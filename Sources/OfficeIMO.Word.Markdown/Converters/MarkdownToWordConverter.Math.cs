@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             } catch (Exception ex) when (ex is OfficeMathParseException or FormatException or ArgumentException or NotSupportedException) {
                 // NotSupportedException covers shared math nodes, such as gathered stacks, that Office Math cannot hold losslessly.
-                options.OnWarning?.Invoke($"TeX math '{tex}' could not be converted to Office Math and is kept as text. {ex.Message}");
+                options.Warn($"TeX math '{tex}' could not be converted to Office Math and is kept as text. {ex.Message}");
                 return false;
             }
         }
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Markdown {
                 paragraph.AddEquation(omml);
                 return true;
             } catch (Exception ex) when (ex is ArgumentException or System.Xml.XmlException) {
-                options.OnWarning?.Invoke($"TeX math '{tex}' produced Office Math that Word cannot accept and is kept as text. {ex.Message}");
+                options.Warn($"TeX math '{tex}' produced Office Math that Word cannot accept and is kept as text. {ex.Message}");
                 return false;
             }
         }

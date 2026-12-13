@@ -30,7 +30,7 @@ public sealed class WordMarkdownTemplatePathTests {
             output.AddParagraph("Caller-owned output");
             Assert.NotEmpty(output.ToBytes());
             Assert.Equal(path, options.TemplatePath);
-            Assert.Null(options.Template);
+            Assert.Throws<ArgumentException>(() => output.AddMarkdown(markdown, options));
             Assert.Equal(original, File.ReadAllBytes(path));
         } finally {
             Directory.Delete(root, true);

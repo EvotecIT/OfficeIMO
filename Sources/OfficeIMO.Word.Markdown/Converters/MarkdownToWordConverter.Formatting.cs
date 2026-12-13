@@ -138,9 +138,9 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static Omd.MarkdownVisualTheme? ResolveTheme(MarkdownWordExportOptions options) {
-            Omd.MarkdownVisualTheme? theme = Omd.MarkdownVisualTheme.ResolveOrDefault(options.ThemeSnapshot, options.ApplyDefaultTheme);
+            Omd.MarkdownVisualTheme? theme = options.ThemeSnapshot;
             // A template owns its native styles and page settings; the common theme is a composition fallback.
-            return theme?.SourceTheme != null && (options.Template != null || options.TemplatePath != null) ? null : theme;
+            return theme?.SourceTheme != null && options.IntoExistingContent ? null : theme;
         }
 
         private static void ApplyHeadingTheme(WordParagraph paragraph, MarkdownWordExportOptions options) {

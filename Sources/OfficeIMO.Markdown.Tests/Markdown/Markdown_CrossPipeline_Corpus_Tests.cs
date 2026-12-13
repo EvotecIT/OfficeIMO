@@ -173,7 +173,7 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
         MarkdownWordExportOptions wordOptions = fixture.CreateWordOptions?.Invoke() ?? new MarkdownWordExportOptions { FontFamily = "Calibri" };
         using var wordDocument = OfficeIMO.Markdown.MarkdownDocument.Parse(pipelineMarkdown, wordOptions.CreateReaderOptions()).ToWord(wordOptions);
         var wordRoundTripMarkdown = NormalizeMarkdown(
-            wordDocument.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true }).ToMarkdown());
+            wordDocument.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true }).ToMarkdown());
 
         foreach (var markdownNeedle in fixture.MarkdownNeedles) {
             Assert.Contains(markdownNeedle, sourceMarkdown, StringComparison.Ordinal);

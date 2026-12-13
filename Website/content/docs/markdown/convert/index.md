@@ -135,8 +135,8 @@ Stop the **scheduler** before you start.
 """);
 
 using WordDocument word = markdown.ToWord(new MarkdownWordExportOptions {
-    AllowLocalImages = true,
-    FitImagesToPageContentWidth = true
+    ImageSources = { IncludeLocalFiles = true },
+    ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth }
 });
 word.Save("runbook.docx");
 ```

@@ -420,6 +420,33 @@
           "new": "-MaxColumns"
         }
       ]
+    },
+    {
+      "id": "word-markdown-option-cmdlets",
+      "title": "Word and Markdown option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeWordMarkdownOptions -EnableUnderline",
+        "New-OfficeWordMarkdownOptions -EnableHighlight",
+        "New-OfficeWordMarkdownOptions -ImageExportMode Base64",
+        "New-OfficeWordMarkdownOptions -ImageExportMode File",
+        "New-OfficeMarkdownWordOptions -FitImagesToPageContentWidth",
+        "New-OfficeMarkdownWordOptions -FitImagesToContextWidth"
+      ],
+      "new": [
+        "-IncludeUnderline",
+        "-IncludeHighlight",
+        "-ImageExportMode Auto",
+        "-ImageExportMode Embedded",
+        "-ImageExportMode Files",
+        "-ImageFit"
+      ],
+      "replacement": "- `New-OfficeWordMarkdownOptions`: `-EnableUnderline` and `-EnableHighlight` → `-IncludeUnderline` and `-IncludeHighlight`; `-ImageExportMode Base64|File` → `Embedded|Files`, with `Auto` as the new default.\n- `New-OfficeMarkdownWordOptions`: `-FitImagesToPageContentWidth` and `-FitImagesToContextWidth` → `-ImageFit PageContentWidth` and `-ImageFit ContextContentWidth`.",
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeWordMarkdownOptions -EnableUnderline -ImageExportMode File",
+        "after": "New-OfficeWordMarkdownOptions -IncludeUnderline -ImageExportMode Files"
+      }
     }
   ]
 }

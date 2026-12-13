@@ -329,3 +329,23 @@ OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
 OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
+const OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes = 33554432 -> long
+OfficeIMO.OfficeImageSourcePolicy
+OfficeIMO.OfficeImageSourcePolicy.OfficeImageSourcePolicy() -> void
+OfficeIMO.OfficeImageSourcePolicy.Clone() -> OfficeIMO.OfficeImageSourcePolicy!
+OfficeIMO.OfficeImageSourcePolicy.AllowedDirectories.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.OfficeImageSourcePolicy.AllowedSchemes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.OfficeImageSourcePolicy.UrlFilter.get -> System.Func<System.Uri!, bool>?
+OfficeIMO.OfficeImageSourcePolicy.UrlFilter.set -> void
+OfficeIMO.OfficeImageSourcePolicy.Resolver.get -> System.Func<System.Uri!, byte[]?>?
+OfficeIMO.OfficeImageSourcePolicy.Resolver.set -> void
+OfficeIMO.OfficeImageSourcePolicy.RemoteLoadOptions.get -> OfficeIMO.Drawing.OfficeRemoteImageLoadOptions!
+OfficeIMO.OfficeImageSourcePolicy.RemoteLoadOptions.set -> void
+OfficeIMO.OfficeImageSourcePolicy.IncludeLocalFiles.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeLocalFiles.set -> void
+OfficeIMO.OfficeImageSourcePolicy.IncludeRemoteImages.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeRemoteImages.set -> void
+OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.set -> void
+OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.get -> long
+OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.set -> void

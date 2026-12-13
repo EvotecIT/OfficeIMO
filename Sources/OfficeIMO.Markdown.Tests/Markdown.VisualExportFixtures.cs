@@ -18,13 +18,10 @@ namespace OfficeIMO.Tests {
             string markdown = File.ReadAllText(fixturePath).Replace("{{LOCAL_IMAGE}}", imagePath);
 
             var options = new MarkdownWordExportOptions {
-                AllowLocalImages = true,
+                ImageSources = { IncludeLocalFiles = true },
                 PreferNarrativeSingleLineDefinitions = true,
-                FitImagesToPageContentWidth = true,
                 DefaultPageSize = WordPageSize.Letter,
-                ImageLayout = {
-                    AllowUpscale = true
-                }
+                ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth, AllowUpscale = true }
             };
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);
 

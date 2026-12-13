@@ -8630,7 +8630,7 @@
             },
             {
               "name": "ImageExportMode",
-              "type": "WordMarkdownImageExportMode",
+              "type": "OfficeImageExportMode",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8648,12 +8648,12 @@
         {
           "title": "Convert to Markdown",
           "description": "Converts a runbook to Markdown, keeping underline formatting.",
-          "code": "$options = New-OfficeWordMarkdownOptions -EnableUnderline\nConvert-OfficeDocument -Path .\\Runbooks\\SQL-Failover.docx -To Markdown -OutputPath .\\docs\\sql-failover.md -Options $options"
+          "code": "$options = New-OfficeWordMarkdownOptions -IncludeUnderline\nConvert-OfficeDocument -Path .\\Runbooks\\SQL-Failover.docx -To Markdown -OutputPath .\\docs\\sql-failover.md -Options $options"
         },
         {
           "title": "Move runbooks into a Git repository",
           "description": "Converts each runbook to Markdown and writes its images as files next to the pages.",
-          "code": "$options = New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory .\\docs\\images\nGet-ChildItem -Path .\\Runbooks -Filter *.docx |\n    Convert-OfficeDocument -To Markdown -OutputDirectory .\\docs -Options $options"
+          "code": "$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\\docs\\images\nGet-ChildItem -Path .\\Runbooks -Filter *.docx |\n    Convert-OfficeDocument -To Markdown -OutputDirectory .\\docs -Options $options"
         }
       ]
     },
@@ -8937,7 +8937,7 @@
         {
           "title": "Insert Markdown into a branded template",
           "description": "Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.",
-          "code": "$options = New-OfficeMarkdownWordOptions -Template .\\Templates\\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\\docs\\images -FitImagesToPageContentWidth\nConvert-OfficeDocument -Path .\\docs\\sql-failover.md -To Word -OutputPath .\\Runbooks\\SQL-Failover.docx -Options $options"
+          "code": "$options = New-OfficeMarkdownWordOptions -Template .\\Templates\\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\\docs\\images -ImageFit PageContentWidth\nConvert-OfficeDocument -Path .\\docs\\sql-failover.md -To Word -OutputPath .\\Runbooks\\SQL-Failover.docx -Options $options"
         }
       ]
     },
@@ -9511,8 +9511,8 @@
         "AllowDataUriImages": "New-OfficeMarkdownWordOptions -NoDataUriImages",
         "MaxDataUriImageBytes": "New-OfficeMarkdownWordOptions -MaxDataUriImageBytes",
         "PreferNarrativeSingleLineDefinitions": "New-OfficeMarkdownWordOptions -PreferNarrativeSingleLineDefinitions",
-        "FitImagesToPageContentWidth": "New-OfficeMarkdownWordOptions -FitImagesToPageContentWidth",
-        "FitImagesToContextWidth": "New-OfficeMarkdownWordOptions -FitImagesToContextWidth",
+        "FitImagesToPageContentWidth": "New-OfficeMarkdownWordOptions -ImageFit PageContentWidth",
+        "FitImagesToContextWidth": "New-OfficeMarkdownWordOptions -ImageFit ContextContentWidth",
         "MaxImageWidthPercentOfContent": "New-OfficeMarkdownWordOptions -MaxImageWidthPercentOfContent",
         "NormalizeInput": "New-OfficeMarkdownWordOptions -NoNormalizeInput",
         "MaxImageWidthPixels": "New-OfficeMarkdownWordOptions -MaxImageWidth",
@@ -9564,8 +9564,8 @@
       "parameterSet": "PathFile | Document",
       "parameters": {
         "FontFamily": "New-OfficeWordMarkdownOptions -Font",
-        "EnableUnderline": "New-OfficeWordMarkdownOptions -EnableUnderline",
-        "EnableHighlight": "New-OfficeWordMarkdownOptions -EnableHighlight",
+        "EnableUnderline": "New-OfficeWordMarkdownOptions -IncludeUnderline",
+        "EnableHighlight": "New-OfficeWordMarkdownOptions -IncludeHighlight",
         "ImageExportMode": "New-OfficeWordMarkdownOptions -ImageExportMode",
         "ImageDirectory": "New-OfficeWordMarkdownOptions -ImageDirectory"
       },

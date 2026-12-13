@@ -391,7 +391,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             protected override void VisitFrontMatterBlock(Omd.FrontMatterBlock block) {
-                if (!_options.RenderFrontMatter) {
+                if (!(_options.IncludeFrontMatter ?? !_options.IntoExistingContent)) {
                     return;
                 }
 

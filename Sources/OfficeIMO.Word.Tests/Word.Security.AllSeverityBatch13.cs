@@ -71,7 +71,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
             images[1].FileName = "../b/logo.jpg";
 
             string markdown = ((document.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = WordMarkdownImageExportMode.File,
+                ImageExportMode = OfficeImageExportMode.Files,
                 ImageDirectory = output
             }).ToMarkdown()));
 

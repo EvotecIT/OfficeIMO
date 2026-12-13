@@ -43,7 +43,7 @@ public sealed class WordMarkdownLoadedTypesTests {
         header.Edit(p => p.AppendChild(RubyFieldRun(inCompatibilityBranch)));
 
         using WordDocument document = Reload(source);
-        string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FailOnLoss = true }).ToMarkdown();
+        string markdown = document.ToMarkdown(new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }).ToMarkdown();
 
         Assert.Contains("Body text", markdown, StringComparison.Ordinal);
     }
@@ -66,7 +66,7 @@ public sealed class WordMarkdownLoadedTypesTests {
         source.AddParagraph().Edit(p => p.AppendChild(run));
 
         using WordDocument document = Reload(source);
-        var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
+        var options = new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep };
         string markdown = document.ToMarkdown(options).ToMarkdown();
 
         Assert.DoesNotContain("Unsupported Word content: chart", markdown, StringComparison.Ordinal);
@@ -110,7 +110,7 @@ public sealed class WordMarkdownLoadedTypesTests {
         source.AddParagraph().Edit(p => p.AppendChild(run));
 
         using WordDocument document = Reload(source);
-        var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
+        var options = new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep };
         string markdown = document.ToMarkdown(options).ToMarkdown();
 
         Assert.Contains("Unsupported Word content: chart", markdown, StringComparison.Ordinal);

@@ -27,14 +27,21 @@ internal sealed class OfficeConversionAssets : IDisposable {
         scope._assets.Add(new Asset(Path.GetFullPath(path), staged));
     }
 
-    internal void Complete() {
+    /// <summary>Refuses the conversion before anything is written when the policy protects a sidecar that already exists.</summary>
+    internal void RejectConflicts(OfficeFileConflictPolicy policy) {
+        if (_parent != null) return;
+        foreach (Asset asset in _assets) OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict), asset.TargetPath);
+    }
+
+    internal void Complete(OfficeFileConflictPolicy policy = OfficeFileConflictPolicy.Replace) {
         if (TransferToParent()) return;
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) {
             _token.ThrowIfCancellationRequested();
             OfficeFileCommit.Write(asset.TargetPath, output => {
                 using var input = File.OpenRead(asset.StagedPath);
                 input.CopyTo(output);
-            }, _token);
+            }, _token, conflict);
         }
         _completed = true;
     }

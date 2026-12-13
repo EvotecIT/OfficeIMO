@@ -64,12 +64,12 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
         if (BoundSwitch(nameof(NoFrontMatter)) is bool noFrontMatter) options.RenderFrontMatter = !noFrontMatter;
         if (SlideSize.HasValue) options.SlideSize = SlideSize.Value;
         if (BaseDirectory != null) options.BaseDirectory = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaseDirectory);
-        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.AllowLocalImages = local;
+        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.ImageSources.IncludeLocalFiles = local;
         foreach (string directory in AllowedImageDirectory ?? Array.Empty<string>())
-            options.AllowedImageDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
-        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.AllowRemoteImages = remote;
-        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.AllowDataUriImages = !noData;
-        if (MaximumDataUriImageBytes.HasValue) options.MaximumDataUriImageBytes = MaximumDataUriImageBytes.Value;
+            options.ImageSources.AllowedDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
+        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.ImageSources.IncludeRemoteImages = remote;
+        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.ImageSources.IncludeDataUris = !noData;
+        if (MaximumDataUriImageBytes.HasValue) options.ImageSources.MaxDataUriBytes = MaximumDataUriImageBytes.Value;
         WriteObject(options);
     }
 }

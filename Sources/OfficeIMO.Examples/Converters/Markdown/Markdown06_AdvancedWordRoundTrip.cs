@@ -16,23 +16,21 @@ namespace OfficeIMO.Examples.Word.Converters {
             BuildSourceDocument(document);
             document.Save();
 
-            var warnings = new List<string>();
             var exportOptions = new WordMarkdownExportOptions {
                 IncludeHeadersAndFootersAsSemanticBlocks = true,
                 PageBreakMode = WordMarkdownPageBreakMode.SemanticBlock,
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder,
-                VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile,
-                OnWarning = warnings.Add
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep,
+                VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
             };
 
-            document.SaveAsMarkdown(markdownPath, exportOptions);
+            OfficeConversionReport report = document.SaveAsMarkdown(markdownPath, exportOptions);
 
             string markdown = ResolveSidecarResourceLinks(File.ReadAllText(markdownPath), markdownPath, resourcesPath);
             var importOptions = new MarkdownWordExportOptions {
                 FontFamily = "Calibri",
-                AllowLocalImages = true
+                ImageSources = { IncludeLocalFiles = true }
             };
-            importOptions.AllowedImageDirectories.Add(Path.GetFullPath(resourcesPath));
+            importOptions.ImageSources.AllowedDirectories.Add(Path.GetFullPath(resourcesPath));
             using var roundTrip = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, importOptions.CreateReaderOptions()).ToWord(importOptions);
             roundTrip.Save(roundTripPath);
 
@@ -44,8 +42,8 @@ namespace OfficeIMO.Examples.Word.Converters {
             Console.WriteLine($"  Page break block: {markdown.Contains("officeimo-word-page-break", StringComparison.Ordinal)}");
             Console.WriteLine($"  Header block:     {markdown.Contains("officeimo-word-header", StringComparison.Ordinal)}");
             Console.WriteLine($"  TOC marker:       {markdown.Contains("[TOC", StringComparison.Ordinal)}");
-            foreach (string warning in warnings) {
-                Console.WriteLine($"  Warning:          {warning}");
+            foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
+                Console.WriteLine($"  Warning:          {diagnostic.Message}");
             }
 
             if (openWord) {

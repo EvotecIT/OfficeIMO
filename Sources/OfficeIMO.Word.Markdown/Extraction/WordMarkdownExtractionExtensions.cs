@@ -21,7 +21,7 @@ public static class WordMarkdownExtractionExtensions {
         string? sourcePath = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        markdownOptions ??= new WordMarkdownExportOptions();
+        markdownOptions = WordMarkdownExportOptions.CreateEffective(markdownOptions);
         chunking ??= new WordMarkdownChunkingOptions();
 
         if (chunking.MaxChars < 256) chunking.MaxChars = 256;

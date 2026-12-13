@@ -67,12 +67,9 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
     /// <summary>PreferNarrativeSingleLineDefinitions override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter PreferNarrativeSingleLineDefinitions { get; set; }
-    /// <summary>FitImagesToPageContentWidth override; omission preserves the native default.</summary>
+    /// <summary>Width images are fitted to: the text width less list and quote indents (the default), the page text width, or None.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter FitImagesToPageContentWidth { get; set; }
-    /// <summary>FitImagesToContextWidth override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter FitImagesToContextWidth { get; set; }
+    public WordMarkdownImageFitMode? ImageFit { get; set; }
     /// <summary>MaxImageWidth override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeLengthTransformation]
@@ -97,33 +94,32 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
             throw new PSArgumentException("Template insertion parameters require -Template.");
         var options = new MarkdownWordExportOptions();
         if (Theme != null) options.Theme = MarkdownVisualTheme.FromOfficeTheme(Theme.Resolve(OfficeTheme.FromDocument));
-        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.AllowRemoteImages = remote;
+        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.ImageSources.IncludeRemoteImages = remote;
         if (Template != null) options.TemplatePath = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Template);
         if (BookmarkName != null) options.BookmarkName = BookmarkName;
         if (ContentControlTag != null) options.ContentControlTag = ContentControlTag;
         if (ContentControlAlias != null) options.ContentControlAlias = ContentControlAlias;
         if (BoundSwitch(nameof(KeepPlaceholder)) is bool keep) options.ReplacePlaceholder = !keep;
-        if (BoundSwitch(nameof(NoFrontMatter)) is bool noFrontMatter) options.RenderFrontMatter = !noFrontMatter;
+        if (BoundSwitch(nameof(NoFrontMatter)) is bool noFrontMatter) options.IncludeFrontMatter = !noFrontMatter;
         if (Font != null) options.FontFamily = Font;
         if (DefaultParagraphStyle != null) options.DefaultParagraphStyleId = DefaultParagraphStyle;
         if (BoundSwitch(nameof(PreferDocumentStyles)) is bool documentStyles) options.PreferDocumentStyles = documentStyles;
         if (BaseUri != null) options.BaseUri = BaseUri;
-        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.AllowLocalImages = local;
-        foreach (var directory in AllowedImageDirectory ?? Array.Empty<string>()) options.AllowedImageDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
+        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.ImageSources.IncludeLocalFiles = local;
+        foreach (var directory in AllowedImageDirectory ?? Array.Empty<string>()) options.ImageSources.AllowedDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
         var reader = ReaderOptions?.Clone() ?? (Profile.HasValue ? MarkdownLoadOptions.CreateProfile(Profile.Value) : null);
         if (NormalizeInput.HasValue) {
             reader ??= MarkdownLoadOptions.CreateOfficeIMOProfile();
             reader.InputNormalization.ApplyPreset(NormalizeInput.Value);
         }
-        options.ReaderOptions = reader;
-        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.AllowDataUriImages = !noData;
-        if (MaxDataUriImageBytes.HasValue) options.MaxDataUriImageBytes = MaxDataUriImageBytes.Value;
+        if (reader != null) options.ReaderOptions = reader;
+        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.ImageSources.IncludeDataUris = !noData;
+        if (MaxDataUriImageBytes.HasValue) options.ImageSources.MaxDataUriBytes = MaxDataUriImageBytes.Value;
         if (BoundSwitch(nameof(PreferNarrativeSingleLineDefinitions)) is bool narrative) options.PreferNarrativeSingleLineDefinitions = narrative;
-        if (BoundSwitch(nameof(FitImagesToPageContentWidth)) is bool fitPage) options.FitImagesToPageContentWidth = fitPage;
-        if (BoundSwitch(nameof(FitImagesToContextWidth)) is bool fitContext) options.FitImagesToContextWidth = fitContext;
-        if (MaxImageWidth.HasValue) options.MaxImageWidth = MaxImageWidth.Value;
-        if (MaxImageHeight.HasValue) options.MaxImageHeight = MaxImageHeight.Value;
-        if (MaxImageWidthPercentOfContent.HasValue) options.MaxImageWidthPercentOfContent = MaxImageWidthPercentOfContent.Value;
+        if (ImageFit.HasValue) options.ImageLayout.FitMode = ImageFit.Value;
+        if (MaxImageWidth.HasValue) options.ImageLayout.MaxWidth = MaxImageWidth.Value;
+        if (MaxImageHeight.HasValue) options.ImageLayout.MaxHeight = MaxImageHeight.Value;
+        if (MaxImageWidthPercentOfContent.HasValue) options.ImageLayout.MaxWidthPercentOfContent = MaxImageWidthPercentOfContent.Value;
         WriteObject(options);
     }
 }

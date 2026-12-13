@@ -39,13 +39,12 @@ namespace OfficeIMO.Tests {
                 </details>
                 """;
             var options = new MarkdownWordExportOptions {
-                Template = document,
                 BookmarkName = "Content",
                 PreferDocumentStyles = true,
                 DefaultParagraphStyleId = "Corps de texte"
             };
 
-            OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);
+            document.AddMarkdown(OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()), options);
 
             List<Paragraph> paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
             Assert.Equal("Titre1", StyleOf(paragraphs, "Report"));
@@ -82,9 +81,9 @@ namespace OfficeIMO.Tests {
             }
             stream.Position = 0;
             using WordDocument document = WordDocument.Load(stream);
-            var options = new MarkdownWordExportOptions { Template = document, BookmarkName = "Content", DefaultParagraphStyleId = "Quote" };
+            var options = new MarkdownWordExportOptions { BookmarkName = "Content", DefaultParagraphStyleId = "Quote" };
 
-            OfficeIMO.Markdown.MarkdownDocument.Parse("> Outer\n>\n> > Inner", options.CreateReaderOptions()).ToWord(options);
+            document.AddMarkdown(OfficeIMO.Markdown.MarkdownDocument.Parse("> Outer\n>\n> > Inner", options.CreateReaderOptions()), options);
 
             Paragraph outer = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Outer");
             Paragraph inner = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Inner");
@@ -110,10 +109,10 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using WordDocument document = WordDocument.Load(stream);
             var options = new MarkdownWordExportOptions {
-                Template = document, BookmarkName = "Content", PreferDocumentStyles = preferDocumentStyles, DefaultParagraphStyleId = "CorpsTexte"
+                BookmarkName = "Content", PreferDocumentStyles = preferDocumentStyles, DefaultParagraphStyleId = "CorpsTexte"
             };
 
-            OfficeIMO.Markdown.MarkdownDocument.Parse("Body\n\n> Outer\n>\n> > Inner", options.CreateReaderOptions()).ToWord(options);
+            document.AddMarkdown(OfficeIMO.Markdown.MarkdownDocument.Parse("Body\n\n> Outer\n>\n> > Inner", options.CreateReaderOptions()), options);
 
             List<Paragraph> paragraphs = WordPartXml.Body(document).Elements<Paragraph>().ToList();
             Paragraph body = Assert.Single(paragraphs, paragraph => paragraph.InnerText == "Body");
@@ -142,9 +141,9 @@ namespace OfficeIMO.Tests {
             }
             stream.Position = 0;
             using WordDocument document = WordDocument.Load(stream);
-            var options = new MarkdownWordExportOptions { Template = document, BookmarkName = "Content" };
+            var options = new MarkdownWordExportOptions { BookmarkName = "Content" };
 
-            OfficeIMO.Markdown.MarkdownDocument.Parse("> # Quoted heading", options.CreateReaderOptions()).ToWord(options);
+            document.AddMarkdown(OfficeIMO.Markdown.MarkdownDocument.Parse("> # Quoted heading", options.CreateReaderOptions()), options);
 
             Paragraph heading = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Quoted heading");
             Assert.Equal("Titre1", heading.ParagraphProperties?.ParagraphStyleId?.Val?.Value);

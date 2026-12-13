@@ -119,7 +119,7 @@ public static partial class OfficeConverter {
                     WordHtmlExportOptions options = settings.WordHtml ?? (settings.Theme == null ? new() : WordHtmlExportOptions.CreateSemanticDocumentProfile()); options.FailOnLoss |= settings.FailOnLoss;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 } else {
-                    WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); options.FailOnLoss |= settings.FailOnLoss;
+                    WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -192,7 +192,7 @@ public static partial class OfficeConverter {
             case "markdown-docx":
             case "markdown-html": {
                 MarkdownLoadOptions? callerLoad = id == "markdown-html" ? settings.MarkdownHtml?.ReaderOptions
-                    : id == "markdown-docx" ? settings.MarkdownWord?.ReaderOptions : null;
+                    : id == "markdown-docx" ? settings.MarkdownWord?.AssignedReaderOptions : null;
                 MarkdownLoadOptions load = id == "markdown-html" ? callerLoad?.Clone() ?? new()
                     : id == "markdown-docx" ? (settings.MarkdownWord ?? new()).CreateReaderOptions() : new();
                 load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? settings.MaximumInputBytes, settings.MaximumInputBytes);
@@ -208,11 +208,11 @@ public static partial class OfficeConverter {
                     options.BaseDirectory ??= settings.ResourceDirectory;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "markdown-docx") {
-                    MarkdownWordExportOptions options = ConfigureMarkdownHtml(settings.MarkdownWord, token); options.FailOnLoss |= settings.FailOnLoss;
+                    MarkdownWordExportOptions options = ConfigureMarkdownHtml(settings.MarkdownWord, token); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     if (settings.Theme != null) options.Theme ??= MarkdownVisualTheme.FromOfficeTheme(settings.Theme);
                     options.SourceDirectory ??= settings.ResourceDirectory;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
-                        model => model.SaveAsync(output, settings.WordSave, token), options.Template).ConfigureAwait(false);
+                        model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else {
                     MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); options.FailOnLoss |= settings.FailOnLoss;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);

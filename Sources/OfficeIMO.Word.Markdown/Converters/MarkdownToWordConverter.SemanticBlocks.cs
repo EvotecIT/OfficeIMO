@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (sectionNumber != 1) {
-                options.OnWarning?.Invoke($"Semantic {block.SemanticKind} block requested section {sectionNumber}, but MarkdownToWord currently restores headers and footers only for section 1.");
+                options.Warn($"Semantic {block.SemanticKind} block requested section {sectionNumber}, but MarkdownToWord currently restores headers and footers only for section 1.");
             }
 
             var slot = block.FenceInfo.GetAttribute("slot");
@@ -191,7 +191,7 @@ namespace OfficeIMO.Word.Markdown {
             string slot,
             MarkdownWordExportOptions options,
             Omd.SemanticFencedBlock block) {
-            options.OnWarning?.Invoke($"Semantic {block.SemanticKind} block requested unsupported slot '{slot}'. Falling back to default header or footer.");
+            options.Warn($"Semantic {block.SemanticKind} block requested unsupported slot '{slot}'. Falling back to default header or footer.");
             return WordHeaderFooterType.Default;
         }
 

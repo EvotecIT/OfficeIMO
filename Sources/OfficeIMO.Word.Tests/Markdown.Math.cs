@@ -8,10 +8,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TexMath_BecomesNativeOfficeMath_AndUnreadableTexStaysText() {
             const string markdown = "Energy $E = mc^2$ holds.\n\n$$\n\\sqrt{x}\n$$\n\n```math\n\\begin{unknownenv}x\\end{unknownenv}\n```\n\n```math\n\\begin{gathered}a\\\\b\\end{gathered}\n```";
-            var warnings = new List<string>();
 
             using WordDocument document = MarkdownDocument.Parse(markdown, new MarkdownLoadOptions { Math = true })
-                .ToWord(new MarkdownWordExportOptions { OnWarning = warnings.Add });
+                .ToWord(null, out OfficeConversionReport report);
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Equal(2, document.Equations.Count);
             Assert.Equal("E=mc^(2)", document.Equations[0].ToExpression().ToPlainText());

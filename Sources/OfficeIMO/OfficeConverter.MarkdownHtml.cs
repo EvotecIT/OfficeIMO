@@ -8,7 +8,7 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     internal static MarkdownWordExportOptions ConfigureMarkdownHtml(MarkdownWordExportOptions? options, CancellationToken token) {
-        MarkdownWordExportOptions configured = WordMarkdownConverterExtensions.CopyOptions(options ?? new());
+        MarkdownWordExportOptions configured = options?.Clone() ?? new();
         configured.RawHtmlRenderer = (text, destination, sink) => {
             token.ThrowIfCancellationRequested();
             var html = HtmlConversionDocument.Parse(text, null, token);

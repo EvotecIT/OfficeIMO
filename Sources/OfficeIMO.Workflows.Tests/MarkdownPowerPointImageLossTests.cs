@@ -12,8 +12,7 @@ public class MarkdownPowerPointImageLossTests {
             FailOnLoss = true,
             RouteOptions = new OfficeWorkflowRouteOptions {
                 MarkdownPowerPoint = new MarkdownToPowerPointOptions {
-                    AllowDataUriImages = true, MaximumDataUriImageBytes = 1
-                }
+                    ImageSources = { IncludeDataUris = true, MaxDataUriBytes = 1 }}
             }
         };
         byte[] sentinel = Encoding.UTF8.GetBytes("unchanged destination");

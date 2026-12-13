@@ -26,9 +26,9 @@ namespace OfficeIMO.Tests
             var table = document.AddTable(2, 2);
             table.Rows[0].Cells[0].Paragraphs[0].AddText("Combined");
             table.Rows[0].Cells[0].MergeHorizontally(1);
-            WordToMarkdownResult result = document.ConvertToMarkdownWithEvidence();
-            Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
-            Assert.True(result.Report.HasLoss);
+            document.ToMarkdown(null, out OfficeConversionReport result);
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
+            Assert.True(result.HasLoss);
         }
 
         [Fact]
@@ -38,13 +38,13 @@ namespace OfficeIMO.Tests
             var cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
             cell.Paragraphs[0].AddText("Value");
             cell.Edit(c => c.TableCellProperties!.TableCellBorders = new TableCellBorders());
-            WordToMarkdownResult emptyBorders = document.ConvertToMarkdownWithEvidence();
-            Assert.False(emptyBorders.Report.HasLoss);
-            emptyBorders.Report.ThrowIfLoss();
+            document.ToMarkdown(null, out OfficeConversionReport emptyBorders);
+            Assert.False(emptyBorders.HasLoss);
+            emptyBorders.ThrowIfLoss();
             cell.Edit(c => c.TableCellProperties!.TableCellBorders!.Append(new TopBorder { Val = BorderValues.None }));
-            WordToMarkdownResult authoredBorder = document.ConvertToMarkdownWithEvidence();
-            Assert.Contains(authoredBorder.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
-            Assert.True(authoredBorder.Report.HasLoss);
+            document.ToMarkdown(null, out OfficeConversionReport authoredBorder);
+            Assert.Contains(authoredBorder.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            Assert.True(authoredBorder.HasLoss);
         }
 
         [Fact]
@@ -55,9 +55,9 @@ namespace OfficeIMO.Tests
             cell.Paragraphs[0].AddText("Combined");
             cell.MergeHorizontally(1);
             cell.Edit(c => c.TableCellProperties!.TableCellBorders = new TableCellBorders(new TopBorder { Val = BorderValues.None }));
-            WordToMarkdownResult result = document.ConvertToMarkdownWithEvidence();
-            Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
-            Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            document.ToMarkdown(null, out OfficeConversionReport result);
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -68,13 +68,13 @@ namespace OfficeIMO.Tests
             WordTable direct = document.AddTable(1, 1, WordTableStyle.TableNormal);
             direct.Rows[0].Cells[0].Paragraphs[0].Text = "Direct";
             direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single }));
-            WordToMarkdownResult directResult = document.ConvertToMarkdownWithEvidence();
-            Assert.Contains(directResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            document.ToMarkdown(null, out OfficeConversionReport directResult);
+            Assert.Contains(directResult.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableBorders = null);
             direct.Style = WordTableStyle.TableGrid;
             direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle!.Val = "InheritedGrid");
-            WordToMarkdownResult inheritedResult = document.ConvertToMarkdownWithEvidence();
-            Assert.Contains(inheritedResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            document.ToMarkdown(null, out OfficeConversionReport inheritedResult);
+            Assert.Contains(inheritedResult.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -91,9 +91,11 @@ namespace OfficeIMO.Tests
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle!.Val = "ConditionalOnly");
             table.ConditionalFormattingFirstRow = false;
-            Assert.DoesNotContain(document.ConvertToMarkdownWithEvidence().Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            document.ToMarkdown(null, out OfficeConversionReport disabled);
+            Assert.DoesNotContain(disabled.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             table.ConditionalFormattingFirstRow = true;
-            Assert.Contains(document.ConvertToMarkdownWithEvidence().Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
+            document.ToMarkdown(null, out OfficeConversionReport enabled);
+            Assert.Contains(enabled.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -101,7 +103,7 @@ namespace OfficeIMO.Tests
         {
             string md = "" + "# Report\n" + "Intro with **bold**, *italic*, ~~strike~~, <u>underline</u>, and `code`.\\n\n" + "- Item 1\n" + "- [x] Task done\n" + "- [ ] Task todo\n" + "- Link: [Docs](https://example.com)\n\n" + "1. First\n2. Second\n\n" + "| Name | Score | Date |\n" + "|:-----|------:|:----:|\n" + "| Alice | 98.5 | 2024-01-10 |\n" + "| Bob   | 91.0 | 2023-08-22 |\n\n" + "Here is a ref[^1].\n\n" + "[^1]: Footnote body.";
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord();
-            var md2 = (doc.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true })).ToMarkdown();
+            var md2 = (doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true })).ToMarkdown();
             Assert.Contains("# Report", md2);
             Assert.Contains("**bold**", md2);
             Assert.Contains("*italic*", md2);
@@ -170,7 +172,7 @@ namespace OfficeIMO.Tests
                 row9.Cells[1].Paragraphs[0].Text = System.Convert.ToString("91.0") ?? string.Empty;
             }
 
-            var md = (doc.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true })).ToMarkdown();
+            var md = (doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true })).ToMarkdown();
             Assert.Contains("# Title", md);
             Assert.Contains("Hello world", md);
             Assert.Contains("- One", md);

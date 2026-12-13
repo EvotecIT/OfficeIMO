@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Markdown {
             block = null!;
 
             if (!chart.TryGetOfficeSnapshot(out var snapshot)) {
-                options.OnWarning?.Invoke("Word chart could not be rendered as an SVG Markdown image because its cached chart data could not be read.");
+                options.Warn("Word chart could not be rendered as an SVG Markdown image because its cached chart data could not be read.");
                 return false;
             }
 
@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Markdown {
                 OfficeChartSnapshot officeSnapshot = snapshot;
                 OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(officeSnapshot, useMinimumCanvas: false);
                 if (rendering.QualityReport.HasIssues) {
-                    options.OnWarning?.Invoke("Rendered Word chart '" + GetChartDisplayName(snapshot) + "' with shared drawing quality warnings: " + FormatQualityIssues(rendering.QualityReport));
+                    options.Warn("Rendered Word chart '" + GetChartDisplayName(snapshot) + "' with shared drawing quality warnings: " + FormatQualityIssues(rendering.QualityReport));
                 }
 
                 byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(rendering.Drawing);
@@ -30,10 +30,10 @@ namespace OfficeIMO.Word.Markdown {
                 var sequence = new InlineSequence { AutoSpacing = false };
                 sequence.AddRaw(new ImageInline(alt, source, title: null, plainAlt: alt));
                 block = new ParagraphBlock(sequence);
-                options.OnWarning?.Invoke("Rendered Word chart '" + displayName + "' as an SVG Markdown image fallback.");
+                options.Warn("Rendered Word chart '" + displayName + "' as an SVG Markdown image fallback.");
                 return true;
             } catch (Exception ex) {
-                options.OnWarning?.Invoke("Word chart could not be rendered as an SVG Markdown image fallback. " + ex.Message);
+                options.Warn("Word chart could not be rendered as an SVG Markdown image fallback. " + ex.Message);
                 return false;
             }
         }

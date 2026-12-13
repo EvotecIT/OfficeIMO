@@ -248,7 +248,7 @@ namespace OfficeIMO.Word.Markdown {
 
             // No heading owns this fragment. Keep it as an in-document link so a bookmark with that name
             // (for example one added to a template) can still satisfy it, and report the unresolved target.
-            options.OnWarning?.Invoke($"Internal link '#{fragment}' does not match any heading; it was written as a Word bookmark link that may not resolve.");
+            options.Warn($"Internal link '#{fragment}' does not match any heading; it was written as a Word bookmark link that may not resolve.");
             var unused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             return CreateUniqueBookmarkName(fragment, unused);
         }

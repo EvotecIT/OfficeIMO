@@ -56,7 +56,7 @@ public sealed class WordDocumentFontTests {
         WordParagraph paragraph = document.AddParagraph("Run ");
         paragraph.AddText("dotnet test").FontFamily(AbsentFont);
 
-        string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FontFamily = AbsentFont }).ToMarkdown();
+        string markdown = document.ToMarkdown(new WordMarkdownExportOptions { CodeFontFamily = AbsentFont }).ToMarkdown();
 
         Assert.Contains("`dotnet test`", markdown);
     }

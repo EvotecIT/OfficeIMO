@@ -318,8 +318,9 @@ them.
   pick a precedence now:
   - OneNote `EmbedImages` with its projection's flag, and Jupyter's two
     `FailOnLoss` flags.
-  - Markdown to Word's `RemoteImageResolver` bypasses `AllowRemoteImages`
-    (documented: a caller resolver owns its own I/O policy).
+  - Markdown to Word's `RemoteImageResolver` bypassed `AllowRemoteImages`. In
+    `OfficeImageSourcePolicy` the resolver runs only while `IncludeRemoteImages`
+    is on.
   - The Excel formula-cache booleans exist on both save and calculation options.
 
 ### Rules
@@ -450,7 +451,7 @@ Each options type must be able to grow later without breaking callers.
 | --- | --- |
 | `OfficeFileConflictPolicy` (`Fail`, `Replace`, `Rename`), one default (`Replace`), on every path save. `Rename` writes to the first free numbered name, as Studio's "Create numbered copy" does, and is accepted only where the call returns the written path (conversion and publication results); a `Save(path)` that returns nothing rejects it | `OverwriteExisting`, `NoClobber`, `SaveWithConflictPolicy`, `OfficeConversionFileConflictPolicy`, `OfficePublicationPolicy`, positional `overwrite` arguments |
 | `OfficeLimits` constants in Core: embedded image bytes, table rows, columns and cells, nesting depth, output bytes, pages | per-class constants that disagree for no reason (embedded images 1, 5, 8, 10, 16, 32 or 64 MiB; table rows 4,096 or 100,000; output 64, 128 or 256 MiB; pages 100 to 1,000) |
-| `OfficeImageSourcePolicy`: local, remote and data-URI permissions, allowed folders and hosts, per-image and total byte limits, resolver | the separate Allow*, Allowed* and resolver members of Markdown to Word, PowerPoint and PDF, and the HTML import allow-lists |
+| `OfficeImageSourcePolicy`: local, remote and data-URI permissions, allowed folders, schemes and URLs, per-image byte limits, resolver | the separate Allow*, Allowed* and resolver members of Markdown to Word and PowerPoint, and the HTML import allow-lists. Markdown to PDF keeps `PdfResourcePolicy`, which also decides about fonts |
 | `MarkdownSaveOptions Output` on every *to-Markdown* options type | Markdown output settings that AsciiDoc, LaTeX, Jupyter, Word and OneNote can't set today, and the RTF and CHM encoding copies |
 | `PdfCreateOptions.Metadata` (title, author, subject, keywords) and `PdfCreateOptions` text resources (font family, resource policy, text fallbacks) | the copies on Word, Excel, PowerPoint, Markdown, RTF, HTML, OneNote, Jupyter and PDF-from-EPUB options |
 | `HtmlImportLimits`, composed by every HTML importer | the flat limit copies on HTML to Word, RTF, Markdown, Excel and PowerPoint |

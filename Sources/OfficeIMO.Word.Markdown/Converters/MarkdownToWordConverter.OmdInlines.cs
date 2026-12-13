@@ -449,7 +449,7 @@ namespace OfficeIMO.Word.Markdown {
                     var hyperlink = _paragraph.AddHyperLink(inline.Text, uri).Paragraph;
                     ApplyHyperlinkFormattingOmd(hyperlink, _fmt, _defaultFont, _options);
                 } catch (UriFormatException ex) {
-                    _options.OnWarning?.Invoke($"Invalid URI '{inline.Url}' - emitting as text. {ex.Message}");
+                    _options.Warn($"Invalid URI '{inline.Url}' - emitting as text. {ex.Message}");
                     if (inline.LabelInlines != null && inline.LabelInlines.Nodes.Count > 0) {
                         VisitNested(inline.LabelInlines, _fmt);
                     } else {
@@ -471,7 +471,7 @@ namespace OfficeIMO.Word.Markdown {
                     var hyperlink = _paragraph.AddHyperLink(label, uri).Paragraph;
                     ApplyHyperlinkFormattingOmd(hyperlink, _fmt, _defaultFont, _options);
                 } catch (UriFormatException ex) {
-                    _options.OnWarning?.Invoke($"Invalid URI '{linkUrl}' - emitting alt text. {ex.Message}");
+                    _options.Warn($"Invalid URI '{linkUrl}' - emitting alt text. {ex.Message}");
                     AddRun(_paragraph, label, _fmt, _defaultFont, _defaultTextColorHex);
                 }
             }

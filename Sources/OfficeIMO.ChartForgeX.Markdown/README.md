@@ -42,7 +42,7 @@ reader.DocumentTransforms.Add(ChartForgeXMarkdownAdapter.CreateTransform(
 reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
 reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform());
 var report = MarkdownDocument.Parse(markdown, reader);
-using var word = report.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+using var word = report.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");
 ~~~
 
@@ -63,7 +63,7 @@ reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(
     diagnostic: item => Console.WriteLine($"{item.Code} at line {item.Line}. {item.Message}")));
 var document = MarkdownDocument.Parse(markdown, reader);
 
-using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("review.docx");
 document.SaveAsPdf("review.pdf");
 ~~~
@@ -146,7 +146,7 @@ using OfficeIMO.Word.Markdown;
 var document = MermaidMarkdownAdapter.Materialize(
     MarkdownDocument.Parse(markdown), diagnostic => Console.WriteLine(diagnostic.Message));
 
-using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");
 document.SaveAsPdf("report.pdf");
 ```

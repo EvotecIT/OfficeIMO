@@ -52,7 +52,7 @@ public sealed class MermaidDocumentTests {
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         var png = Convert.FromBase64String(image.Path.Substring(image.Path.IndexOf(',') + 1));
 
-        using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         AssertWordImageFitsContent(word);
         using var stream = new MemoryStream();
         word.Save(stream);
@@ -88,7 +88,7 @@ public sealed class MermaidDocumentTests {
         var error = Assert.Single(diagnostics, item => item.Severity == VisualDiagnosticSeverity.Error);
         Assert.Equal(16, error.Line);
 
-        using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         using var stream = new MemoryStream();
         word.Save(stream);
         stream.Position = 0;
@@ -118,7 +118,7 @@ public sealed class MermaidDocumentTests {
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         Assert.StartsWith("data:image/svg+xml;base64,", image.Path, StringComparison.Ordinal);
 
-        using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         using var stream = new MemoryStream();
         word.Save(stream);
         stream.Position = 0;

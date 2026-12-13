@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddText(" normal").FontFamily(normalFont);
 
             var options = new WordMarkdownExportOptions {
-                FontFamily = codeFont
+                CodeFontFamily = codeFont
             };
 
             string markdown = doc.ToMarkdown(options).ToMarkdown();

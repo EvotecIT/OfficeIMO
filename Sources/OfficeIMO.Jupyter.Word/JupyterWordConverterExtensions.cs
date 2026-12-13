@@ -25,11 +25,7 @@ public static class JupyterWordConverterExtensions {
             Title = options.Title,
             Author = options.Author
         }, out OfficeConversionReport sourceReport, cancellationToken);
-        WordDocument word = projection.ToWord(new MarkdownWordExportOptions {
-            AllowLocalImages = false,
-            AllowRemoteImages = false,
-            AllowDataUriImages = true
-        }, out OfficeConversionReport targetReport, cancellationToken);
+        WordDocument word = projection.ToWord(null, out OfficeConversionReport targetReport, cancellationToken);
         try {
             report = new OfficeConversionReport("Jupyter Notebook", "DOCX", itemsWritten: sourceReport.ItemsWritten,
                 elapsed: timer.Elapsed, diagnostics: sourceReport.Diagnostics.Concat(targetReport.Diagnostics));

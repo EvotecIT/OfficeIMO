@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
 
                 foreach (string? baseUri in new[] { directory, new Uri(directory + Path.DirectorySeparatorChar).AbsoluteUri, null }) {
                     using var document = Omd.MarkdownDocument.Load(markdownPath).ToWord(
-                        new MarkdownWordExportOptions { BaseUri = baseUri, AllowLocalImages = true }, out var report);
+                        new MarkdownWordExportOptions { BaseUri = baseUri, ImageSources = { IncludeLocalFiles = true } }, out var report);
                     Assert.Single(document.Images);
                     Assert.False(report.HasLoss);
                 }
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
                     && diagnostic.LossKind == OfficeConversionLossKind.Omission);
 
                 using var missing = Omd.MarkdownDocument.Parse("![Missing](missing.png)").ToWord(
-                    new MarkdownWordExportOptions { BaseUri = directory, AllowLocalImages = true }, out var missingReport);
+                    new MarkdownWordExportOptions { BaseUri = directory, ImageSources = { IncludeLocalFiles = true } }, out var missingReport);
                 Assert.Empty(missing.Images);
                 Assert.Contains(missingReport.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ImageLoadFailed);
             } finally {
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownToWord_NormalStyleUsesNativeDefaultsAndNumericAlignmentRequiresTheme(bool applyTheme) {
             var markdown = Omd.MarkdownDocument.Parse("| Region | Revenue |\n|---|---|\n| EMEA | 1,250 |\n| APAC | 980 |\n");
             using var document = applyTheme
-                ? markdown.ToWord(new MarkdownWordExportOptions { ApplyDefaultTheme = true })
+                ? markdown.ToWord(new MarkdownWordExportOptions { Theme = OfficeIMO.Markdown.MarkdownVisualTheme.Default() })
                 : markdown.ToWord();
             var main = WordPackageXml.OpenSaved(document).MainDocumentPart!;
             var styles = main.StyleDefinitionsPart!.Styles!;

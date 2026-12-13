@@ -26,7 +26,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 New-OfficeWordHtmlOptions
                 $htmlOptions = New-OfficeWordHtmlOptions -IncludeDefaultCss:$enabled -ExcludeFootnotes:$enabled -UseImagePaths:$enabled
-                $markdownOptions = New-OfficeWordMarkdownOptions -EnableUnderline:$enabled -EnableHighlight:$false -ImageExportMode File -ImageDirectory $images
+                $markdownOptions = New-OfficeWordMarkdownOptions -IncludeUnderline:$enabled -IncludeHighlight:$false -ImageExportMode Files -ImageDirectory $images
                 if (Test-Path -LiteralPath $images) { throw 'Option creation wrote an image folder' }
                 $document | Convert-OfficeDocument -To Html -Options $htmlOptions -ErrorAction Stop
                 $document | Convert-OfficeDocument -To Markdown -Options $markdownOptions -ErrorAction Stop
@@ -47,8 +47,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Equal(enabled, htmlOptions.IncludeDefaultCss);
             Assert.Equal(!enabled, htmlOptions.ExportFootnotes); Assert.Equal(!enabled, htmlOptions.EmbedImagesAsBase64);
             var markdownOptions = Assert.IsType<WordMarkdownExportOptions>(output[4].BaseObject);
-            Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.EnableHighlight);
-            Assert.Equal(WordMarkdownImageExportMode.File, markdownOptions.ImageExportMode);
+            Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.IncludeHighlight);
+            Assert.Equal(OfficeImageExportMode.Files, markdownOptions.ImageExportMode);
             Assert.Equal(WordUnderlineStyle.Single, paragraph.Underline);
             Assert.Contains(paragraph, document.Paragraphs);
         } finally { Directory.Delete(root, true); }

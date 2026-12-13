@@ -89,14 +89,18 @@ public sealed class OfficeConverterThemesTests {
         using var fromHtml = WordDocument.Load(new MemoryStream(htmlWord));
         Assert.Equal(OfficeLength.Points(17), fromHtml.Paragraphs.Single(paragraph => paragraph.Text == "Authored marker").FontSize);
 
-        using var template = WordDocument.Create();
-        template.PageSetup.Margins.Left = OfficeLength.Points(19);
-        settings.MarkdownWord = new MarkdownWordExportOptions { Template = template, FontFamily = "Verdana" };
-        byte[] templatedBytes = await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Word, settings);
-        using var templated = WordDocument.Load(new MemoryStream(templatedBytes));
-        Assert.Equal(OfficeLength.Points(19), templated.PageSetup.Margins.Left);
-        Assert.Equal("Verdana", templated.Paragraphs.Single(paragraph => paragraph.Text == "Markup marker").FontFamily);
-        template.AddParagraph("Still caller-owned");
+        string templatePath = Path.Combine(Path.GetTempPath(), "officeimo-theme-" + Guid.NewGuid().ToString("N") + ".docx");
+        try {
+            using (var template = WordDocument.Create()) {
+                template.PageSetup.Margins.Left = OfficeLength.Points(19);
+                template.Save(templatePath);
+            }
+            settings.MarkdownWord = new MarkdownWordExportOptions { TemplatePath = templatePath, FontFamily = "Verdana" };
+            byte[] templatedBytes = await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Word, settings);
+            using var templated = WordDocument.Load(new MemoryStream(templatedBytes));
+            Assert.Equal(OfficeLength.Points(19), templated.PageSetup.Margins.Left);
+            Assert.Equal("Verdana", templated.Paragraphs.Single(paragraph => paragraph.Text == "Markup marker").FontFamily);
+        } finally { File.Delete(templatePath); }
     }
 
     [Fact]

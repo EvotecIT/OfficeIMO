@@ -209,8 +209,8 @@ public class ConversionOptionsTests {
     public void MarkdownToWordOptions_EnableBoundedDataUriImagesByDefault() {
         var options = new MarkdownWordExportOptions();
 
-        Assert.True(options.AllowDataUriImages);
-        Assert.Equal(32L * 1024L * 1024L, options.MaxDataUriImageBytes);
+        Assert.True(options.ImageSources.IncludeDataUris);
+        Assert.Equal(32L * 1024L * 1024L, options.ImageSources.MaxDataUriBytes);
     }
 
 }

@@ -78,7 +78,7 @@ public sealed class OfficeConverterStreamIdentityTests {
         await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(input, destination, OfficeDocumentFormat.Markdown,
             new OfficeConversionOptions {
                 FileConflict = OfficeFileConflictPolicy.Replace,
-                WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = WordMarkdownImageExportMode.File, ImageDirectory = scope.Root }
+                WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = scope.Root }
             }));
         Assert.Equal(2, destination.Position);
         Assert.Equal(original, File.ReadAllBytes(input));

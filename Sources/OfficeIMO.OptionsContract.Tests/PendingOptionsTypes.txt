@@ -26,6 +26,4 @@ OfficeIMO.Rtf.RtfSaveOptions
 OfficeIMO.Word.Html.HtmlWordExportOptions
 OfficeIMO.Word.Html.WordHtmlExportOptions
 OfficeIMO.Word.IWork.PagesWordExportOptions
-OfficeIMO.Word.Markdown.MarkdownWordExportOptions
-OfficeIMO.Word.Markdown.WordMarkdownExportOptions
 OfficeIMO.Workflows.BookOnixExportOptions

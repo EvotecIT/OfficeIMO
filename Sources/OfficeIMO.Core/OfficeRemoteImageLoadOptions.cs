@@ -29,6 +29,15 @@ public sealed class OfficeRemoteImageLoadOptions {
     /// </summary>
     public ISet<string> AllowedHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+    internal OfficeRemoteImageLoadOptions Copy() {
+        var copy = new OfficeRemoteImageLoadOptions {
+            MaximumBytes = MaximumBytes, Timeout = Timeout, MaximumRedirects = MaximumRedirects,
+            AllowPrivateNetworkAddresses = AllowPrivateNetworkAddresses
+        };
+        foreach (string host in AllowedHosts) copy.AllowedHosts.Add(host);
+        return copy;
+    }
+
     internal Snapshot CreateSnapshot() {
         if (MaximumBytes <= 0) {
             throw new ArgumentOutOfRangeException(nameof(MaximumBytes), "MaximumBytes must be greater than zero.");

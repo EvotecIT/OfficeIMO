@@ -83,10 +83,10 @@ namespace OfficeIMO.Word.Markdown {
         internal string RenderRuns(WordParagraph paragraph, WordMarkdownExportOptions options) {
             var sb = new StringBuilder();
             // Inline code detection:
-            // 1) If caller specifies options.FontFamily, treat runs with that font as code
+            // 1) If caller specifies options.CodeFontFamily, treat runs with that font as code
             // 2) Else, treat runs with the platform monospace (WordFontResolver.Resolve("monospace")) as code
             // 3) Else, fallback to a conservative known-monospace allowlist or names containing "Mono"
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             foreach (var run in paragraph.GetRuns()) {
                 // Respect explicit line breaks embedded in runs (non-page breaks)
@@ -123,7 +123,7 @@ namespace OfficeIMO.Word.Markdown {
                     text = $"*{text}*";
                 }
 
-                if (options.EnableUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+                if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
                     text = $"<u>{text}</u>";
                 }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Word.Markdown {
                     text = $"~~{text}~~";
                 }
 
-                if (options.EnableHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
+                if (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
                     text = $"=={text}==";
                 }
 
@@ -191,11 +191,11 @@ namespace OfficeIMO.Word.Markdown {
                     source = image.ExternalRelationshipId ?? string.Empty;
                 }
 
-                options.OnWarning?.Invoke($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
+                options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
                 return $"![{alt}]({source})";
             }
 
-            if (options.ImageExportMode == WordMarkdownImageExportMode.File) {
+            if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
                 string extension = Path.GetExtension(image.FilePath);
                 if (string.IsNullOrEmpty(extension)) {
@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.Markdown {
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
 
-                return $"![{alt}]({fileName})";
+                return $"![{alt}]({BuildImageLink(fileName, options)})";
             } else {
                 byte[] bytes = ReadEmbeddedImageBytes(image, options);
                 string extension = Path.GetExtension(image.FilePath);
@@ -312,6 +312,11 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             return output.ToArray();
+        }
+
+        private static string BuildImageLink(string fileName, WordMarkdownExportOptions options) {
+            string prefix = NormalizeMarkdownPath(options.ImagePathPrefix);
+            return string.IsNullOrEmpty(prefix) ? fileName : prefix + "/" + fileName;
         }
 
         private static void WriteImageFile(WordImage image, string targetPath) {

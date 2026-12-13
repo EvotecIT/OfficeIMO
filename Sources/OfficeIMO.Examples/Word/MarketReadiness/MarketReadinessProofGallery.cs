@@ -250,21 +250,18 @@ namespace OfficeIMO.Examples.Word {
                 string docxPath = Path.Combine(scenarioPath, scenario.Key + ".docx");
                 string roundTripPath = Path.Combine(scenarioPath, scenario.Key + ".roundtrip.md");
                 string diagnosticsPath = Path.Combine(scenarioPath, scenario.Key + ".diagnostics.md");
-                var warnings = new List<string>();
 
                 File.WriteAllText(sourcePath, scenario.Value, Encoding.UTF8);
 
                 var toWordOptions = new MarkdownWordExportOptions {
-                    OnWarning = warnings.Add,
                     PreferNarrativeSingleLineDefinitions = true
                 };
-                using WordDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse(scenario.Value, toWordOptions.CreateReaderOptions()).ToWord(toWordOptions);
+                using WordDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse(scenario.Value, toWordOptions.CreateReaderOptions()).ToWord(toWordOptions, out OfficeConversionReport toWordReport);
                 document.Save(docxPath);
 
-                var toMarkdownOptions = new WordMarkdownExportOptions {
-                    OnWarning = warnings.Add
-                };
-                File.WriteAllText(roundTripPath, (document.ToMarkdown(toMarkdownOptions)).ToMarkdown(), Encoding.UTF8);
+                string roundTrip = document.ToMarkdown(null, out OfficeConversionReport toMarkdownReport).ToMarkdown();
+                File.WriteAllText(roundTripPath, roundTrip, Encoding.UTF8);
+                List<string> warnings = toWordReport.Diagnostics.Concat(toMarkdownReport.Diagnostics).Select(diagnostic => diagnostic.Message).ToList();
                 WriteWarnings(diagnosticsPath, warnings);
             }
 

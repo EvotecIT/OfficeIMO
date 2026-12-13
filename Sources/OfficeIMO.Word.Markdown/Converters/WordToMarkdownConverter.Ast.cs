@@ -348,7 +348,7 @@ namespace OfficeIMO.Word.Markdown {
                 const string message = "Word block content controls were exported as static content. Their editing behavior is not represented in Markdown.";
                 options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
                     message, OfficeConversionLossKind.Approximation, location: "BlockContentControl", format: "Word"));
-                options.OnWarning?.Invoke(message);
+                options.Warn(message);
             }
 
             var listStack = new List<PendingListFrame>();
@@ -536,7 +536,7 @@ namespace OfficeIMO.Word.Markdown {
             bool trimBoundaryWhitespace) {
             var blocks = new List<IMarkdownBlock>();
             InlineSequence inlines = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
 
@@ -707,7 +707,7 @@ namespace OfficeIMO.Word.Markdown {
             bool trimBoundaryWhitespace) {
             var blocks = new List<IMarkdownBlock>();
             var segment = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
@@ -939,7 +939,7 @@ namespace OfficeIMO.Word.Markdown {
 
         private InlineSequence BuildParagraphInlines(WordParagraph paragraph, WordMarkdownExportOptions options, bool trimBoundaryWhitespace = false) {
             var sequence = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
@@ -1155,7 +1155,7 @@ namespace OfficeIMO.Word.Markdown {
                     ReportOmission(options, "A Word page break was omitted from Markdown.", "PageBreak");
                     return null;
                 default:
-                    options.OnWarning?.Invoke($"Unsupported page break mode '{options.PageBreakMode}'. Emitting a semantic page-break block.");
+                    options.Warn($"Unsupported page break mode '{options.PageBreakMode}'. Emitting a semantic page-break block.");
                     return new SemanticFencedBlock(
                         WordMarkdownSemanticBlocks.PageBreakSemanticKind,
                         WordMarkdownSemanticBlocks.PageBreakFenceLanguage,
@@ -1299,22 +1299,9 @@ namespace OfficeIMO.Word.Markdown {
             string message = $"Unsupported Word {normalizedKind} has no native Markdown representation.";
             ReportOmission(options, message, normalizedKind);
 
-            switch (options.UnsupportedContentMode) {
-                case WordMarkdownUnsupportedContentMode.WarnOnly:
-                    options.OnWarning?.Invoke(message);
-                    return null;
-                case WordMarkdownUnsupportedContentMode.Placeholder:
-                    options.OnWarning?.Invoke(message);
-                    return new ParagraphBlock(CreateInlineSequence().Text($"Unsupported Word content: {normalizedKind}"));
-                case WordMarkdownUnsupportedContentMode.HtmlComment:
-                    options.OnWarning?.Invoke(message);
-                    return new HtmlCommentBlock($"<!-- Unsupported Word content: {EscapeHtmlCommentText(normalizedKind)} -->");
-                case WordMarkdownUnsupportedContentMode.Omit:
-                    return null;
-                default:
-                    options.OnWarning?.Invoke($"Unsupported content mode '{options.UnsupportedContentMode}'. Falling back to warning-only handling. {message}");
-                    return null;
-            }
+            return options.UnsupportedContent == OfficeUnsupportedContentMode.Keep
+                ? new ParagraphBlock(CreateInlineSequence().Text($"Unsupported Word content: {normalizedKind}"))
+                : null;
         }
 
         private bool TryCreateVisualFallbackBlock(
@@ -1339,7 +1326,7 @@ namespace OfficeIMO.Word.Markdown {
 
                     return false;
                 default:
-                    options.OnWarning?.Invoke($"Unsupported visual fallback mode '{options.VisualFallbackMode}'. Falling back to unsupported-content handling.");
+                    options.Warn($"Unsupported visual fallback mode '{options.VisualFallbackMode}'. Falling back to unsupported-content handling.");
                     return false;
             }
         }
@@ -1401,10 +1388,6 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             return string.IsNullOrWhiteSpace(snapshot.Name) ? "Chart" : snapshot.Name;
-        }
-
-        private static string EscapeHtmlCommentText(string text) {
-            return (text ?? string.Empty).Replace("--", "- -");
         }
 
         private static void ResolveParagraphCheckboxState(WordParagraph paragraph, out bool hasCheckbox, out bool checkboxChecked) {
@@ -1514,8 +1497,8 @@ namespace OfficeIMO.Word.Markdown {
                 || run.Strikethrough
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Superscript
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Subscript
-                || (options.EnableUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
-                || (options.EnableHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
+                || (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
+                || (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
                 || IsCodeRun(run, preferredCodeFont, implicitCodeFont)
                 || (run.IsHyperLink && GetHyperlinkTarget(run.Hyperlink) != null);
         }
@@ -1536,7 +1519,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = WrapInline("sub", node);
             }
 
-            if (options.EnableUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
                 node = WrapInline("u", node);
             }
 
@@ -1544,7 +1527,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = new StrikethroughSequenceInline(WrapInlineSequence(node));
             }
 
-            if (options.EnableHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
+            if (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
                 node = new HighlightSequenceInline(WrapInlineSequence(node));
             }
 
@@ -1648,7 +1631,7 @@ namespace OfficeIMO.Word.Markdown {
                 return externalSource;
             }
 
-            if (options.ImageExportMode == WordMarkdownImageExportMode.File) {
+            if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
                     string fileExtension = Path.GetExtension(image.FilePath);
                 if (string.IsNullOrEmpty(fileExtension)) {
@@ -1660,7 +1643,7 @@ namespace OfficeIMO.Word.Markdown {
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
 
-                return fileName;
+                return BuildImageLink(fileName, options);
             }
 
             byte[] bytes = ReadEmbeddedImageBytes(image, options);
@@ -1691,7 +1674,7 @@ namespace OfficeIMO.Word.Markdown {
                 source = image.ExternalRelationshipId ?? string.Empty;
             }
 
-            options.OnWarning?.Invoke($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
+            options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
             return true;
         }
 
@@ -1711,9 +1694,9 @@ namespace OfficeIMO.Word.Markdown {
                 HasChildrenIncludingMarkup(cell.Node().ModelChild("tcPr").ModelChild("tcBorders"))));
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
-                options.OnWarning?.Invoke("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
+                options.Warn("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
             if (hasCellBorders || hasTableBorders)
-                options.OnWarning?.Invoke("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
+                options.Warn("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
 
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 var row = table.Rows[rowIndex];

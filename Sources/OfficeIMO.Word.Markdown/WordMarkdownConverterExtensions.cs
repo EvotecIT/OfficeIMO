@@ -6,23 +6,15 @@ namespace OfficeIMO.Word.Markdown {
     /// Extension methods enabling Markdown conversions for <see cref="WordDocument"/> instances.
     /// </summary>
     public static partial class WordMarkdownConverterExtensions {
-
-
-
-
-
-
-
-
         private static WordMarkdownExportOptions CreateFileSaveOptions(string markdownPath, WordMarkdownExportOptions? options) {
-            var effectiveOptions = CopyOptions(options ?? new WordMarkdownExportOptions());
-            if (options == null) {
-                // A saved Markdown file has a folder next to it, so images are written as files there instead of
-                // inflating the text with base64 data URIs. In-memory conversion keeps data URIs.
-                effectiveOptions.ImageExportMode = WordMarkdownImageExportMode.File;
-            }
-            if (effectiveOptions.ImageExportMode == WordMarkdownImageExportMode.File && string.IsNullOrEmpty(effectiveOptions.ImageDirectory)) {
-                effectiveOptions.ImageDirectory = Path.GetDirectoryName(markdownPath) ?? Directory.GetCurrentDirectory();
+            WordMarkdownExportOptions effectiveOptions = WordMarkdownExportOptions.CreateEffective(options);
+            string markdownFolder = Path.GetDirectoryName(Path.GetFullPath(markdownPath)) ?? Directory.GetCurrentDirectory();
+            // A saved Markdown file has a folder next to it, so images are written as files there instead of
+            // inflating the text with base64 data URIs. In-memory conversion keeps data URIs.
+            if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Auto) effectiveOptions.ImageExportMode = OfficeImageExportMode.Files;
+            if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Files) {
+                if (string.IsNullOrEmpty(effectiveOptions.ImageDirectory)) effectiveOptions.ImageDirectory = markdownFolder;
+                else effectiveOptions.ImagePathPrefix = MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!);
             }
 
             if (effectiveOptions.VisualFallbackMode != WordMarkdownVisualFallbackMode.SvgFile) {
@@ -47,28 +39,6 @@ namespace OfficeIMO.Word.Markdown {
             return effectiveOptions;
         }
 
-        internal static WordMarkdownExportOptions CopyOptions(WordMarkdownExportOptions source) {
-            return new WordMarkdownExportOptions {
-                FailOnLoss = source.FailOnLoss,
-                DiagnosticSink = source.DiagnosticSink,
-                FontFamily = source.FontFamily,
-                EnableUnderline = source.EnableUnderline,
-                EnableHighlight = source.EnableHighlight,
-                ImageExportMode = source.ImageExportMode,
-                ImageDirectory = source.ImageDirectory,
-                MaxEmbeddedImageBytes = source.MaxEmbeddedImageBytes,
-                MaxListNestingDepth = source.MaxListNestingDepth,
-                FallbackExternalImagesToLinks = source.FallbackExternalImagesToLinks,
-                PageBreakMode = source.PageBreakMode,
-                UnsupportedContentMode = source.UnsupportedContentMode,
-                VisualFallbackMode = source.VisualFallbackMode,
-                VisualFallbackDirectory = source.VisualFallbackDirectory,
-                VisualFallbackPathPrefix = source.VisualFallbackPathPrefix,
-                OnWarning = source.OnWarning,
-                IncludeHeadersAndFootersAsSemanticBlocks = source.IncludeHeadersAndFootersAsSemanticBlocks
-            };
-        }
-
         private static WordToMarkdownResult ConvertToMarkdownResult(
             WordDocument document,
             WordMarkdownExportOptions effectiveOptions,
@@ -79,12 +49,10 @@ namespace OfficeIMO.Word.Markdown {
             effectiveOptions.DiagnosticSink = diagnostic => {
                 diagnostics.Add(diagnostic); typedMessages.Add(diagnostic.Message); callerDiagnostic?.Invoke(diagnostic);
             };
-            Action<string>? callerWarning = effectiveOptions.OnWarning;
-            effectiveOptions.OnWarning = message => {
+            effectiveOptions.WarningSink = message => {
                 if (!typedMessages.Contains(message))
                     diagnostics.Add(new WordMarkdownConversionDiagnostic(
                         OfficeDiagnosticCodes.WordToMarkdownWarning, message, OfficeConversionLossKind.Approximation));
-                callerWarning?.Invoke(message);
             };
 
             MarkdownDocument value = new WordToMarkdownConverter().ConvertToDocument(document, effectiveOptions, cancellationToken);
@@ -118,52 +86,28 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-
-
-        /// <summary>
-        /// Converts the Word document to a typed Markdown document with a structured fidelity report.
-        /// </summary>
-        internal static WordToMarkdownResult ConvertToMarkdownWithEvidence(
-            this WordDocument document,
-            WordMarkdownExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            return ConvertToMarkdownResult(document, CopyOptions(options ?? new WordMarkdownExportOptions()), cancellationToken);
-        }
-
-
-
-        /// <summary>
-        /// Converts a typed Markdown document to Word with a structured fidelity report.
-        /// </summary>
-        internal static MarkdownToWordResult ConvertToWordWithEvidence(
-            this MarkdownDocument markdown,
-            MarkdownWordExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            MarkdownWordExportOptions effectiveOptions = CopyOptions(options ?? new MarkdownWordExportOptions());
+        /// <summary>Converts Markdown into <paramref name="target"/>, a copy of the template file or a new document.</summary>
+        private static MarkdownToWordResult ConvertToWordResult(
+            MarkdownDocument markdown,
+            MarkdownWordExportOptions effectiveOptions,
+            WordDocument? target,
+            CancellationToken cancellationToken) {
             if (effectiveOptions.SourceDirectory == null && !string.IsNullOrWhiteSpace(markdown.FilePath)) {
                 effectiveOptions.SourceDirectory = Path.GetDirectoryName(markdown.FilePath);
             }
+            effectiveOptions.IntoExistingContent = target != null || effectiveOptions.TemplatePath != null;
             var diagnostics = new List<WordMarkdownConversionDiagnostic>();
             Action<WordMarkdownConversionDiagnostic>? callerDiagnostic = effectiveOptions.DiagnosticSink;
             effectiveOptions.DiagnosticSink = diagnostic => {
                 diagnostics.Add(diagnostic);
                 callerDiagnostic?.Invoke(diagnostic);
             };
-            Action<string>? callerWarning = effectiveOptions.OnWarning;
-            effectiveOptions.OnWarning = message => {
-                diagnostics.Add(new WordMarkdownConversionDiagnostic(
-                    "markdown-to-word-warning",
-                    message,
-                    OfficeConversionLossKind.Approximation));
-                callerWarning?.Invoke(message);
-            };
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (effectiveOptions.Template != null && effectiveOptions.TemplatePath != null) {
-                throw new ArgumentException("Use either Template or TemplatePath.", nameof(options));
-            }
             WordDocument value;
-            if (effectiveOptions.TemplatePath != null) {
+            if (target != null) {
+                value = new MarkdownToWordConverter().ConvertIntoTemplate(markdown, target, effectiveOptions, cancellationToken);
+            } else if (effectiveOptions.TemplatePath != null) {
                 value = WordDocument.Create(new WordCreateOptions { Template = effectiveOptions.TemplatePath });
                 try {
                     new MarkdownToWordConverter().ConvertIntoTemplate(markdown, value, effectiveOptions, cancellationToken);
@@ -172,66 +116,9 @@ namespace OfficeIMO.Word.Markdown {
                     throw;
                 }
             } else {
-                value = effectiveOptions.Template == null
-                    ? new MarkdownToWordConverter().Convert(markdown, effectiveOptions, cancellationToken)
-                    : new MarkdownToWordConverter().ConvertIntoTemplate(markdown, effectiveOptions.Template, effectiveOptions, cancellationToken);
+                value = new MarkdownToWordConverter().Convert(markdown, effectiveOptions, cancellationToken);
             }
             return new MarkdownToWordResult(value, new WordMarkdownConversionReport(diagnostics));
         }
-
-
-
-        internal static MarkdownWordExportOptions CopyOptions(MarkdownWordExportOptions source) {
-            var copy = new MarkdownWordExportOptions {
-                Template = source.Template,
-                TemplatePath = source.TemplatePath,
-                ContentControlTag = source.ContentControlTag,
-                ContentControlAlias = source.ContentControlAlias,
-                BookmarkName = source.BookmarkName,
-                ReplacePlaceholder = source.ReplacePlaceholder,
-                RawHtmlRenderer = source.RawHtmlRenderer,
-                RawHtmlParser = source.RawHtmlParser,
-                DiagnosticSink = source.DiagnosticSink,
-                SourceDirectory = source.SourceDirectory,
-                Theme = source.Theme,
-                ApplyDefaultTheme = source.ApplyDefaultTheme,
-                FailOnLoss = source.FailOnLoss,
-                FontFamily = source.FontFamily,
-                DefaultParagraphStyleId = source.DefaultParagraphStyleId,
-                PreferDocumentStyles = source.PreferDocumentStyles,
-                BaseUri = source.BaseUri,
-                OnWarning = source.OnWarning,
-                MaxNestingDepth = source.MaxNestingDepth,
-                DefaultPageSize = source.DefaultPageSize,
-                DefaultOrientation = source.DefaultOrientation,
-                AllowLocalImages = source.AllowLocalImages,
-                AllowRemoteImages = source.AllowRemoteImages,
-                RemoteImageLoadOptions = MarkdownWordExportOptions.CopyRemoteImageOptions(source.RemoteImageLoadOptions),
-                RemoteImageResolver = source.RemoteImageResolver,
-                AllowDataUriImages = source.AllowDataUriImages,
-                MaxDataUriImageBytes = source.MaxDataUriImageBytes,
-                MaximumRemoteImageBytes = source.MaximumRemoteImageBytes,
-                ImageUrlValidator = source.ImageUrlValidator,
-                FallbackRemoteImagesToHyperlinks = source.FallbackRemoteImagesToHyperlinks,
-                OnImageLayoutDiagnostic = source.OnImageLayoutDiagnostic,
-                PreferNarrativeSingleLineDefinitions = source.PreferNarrativeSingleLineDefinitions,
-                ReaderOptions = source.ReaderOptions?.Clone(),
-                RenderFrontMatter = source.RenderFrontMatter
-            };
-
-            foreach (string directory in source.AllowedImageDirectories) copy.AllowedImageDirectories.Add(directory);
-            copy.AllowedImageSchemes.Clear();
-            foreach (string scheme in source.AllowedImageSchemes) copy.AllowedImageSchemes.Add(scheme);
-            copy.ImageLayout.FitMode = source.ImageLayout.FitMode;
-            copy.ImageLayout.HintPrecedence = source.ImageLayout.HintPrecedence;
-            copy.ImageLayout.MaxWidth = source.ImageLayout.MaxWidth;
-            copy.ImageLayout.MaxHeight = source.ImageLayout.MaxHeight;
-            copy.ImageLayout.MaxWidthPercentOfContent = source.ImageLayout.MaxWidthPercentOfContent;
-            copy.ImageLayout.AllowUpscale = source.ImageLayout.AllowUpscale;
-            return copy;
-        }
-
-
-
     }
 }

@@ -3,7 +3,13 @@ namespace OfficeIMO.Word.Markdown {
     /// Controls how markdown image dimensions are normalized before insertion into Word.
     /// </summary>
     public sealed class WordMarkdownImageLayoutOptions {
-        internal WordMarkdownImageLayoutOptions CloneForConversion() => (WordMarkdownImageLayoutOptions)MemberwiseClone();
+        /// <summary>Creates an independent copy.</summary>
+        public WordMarkdownImageLayoutOptions Clone() => (WordMarkdownImageLayoutOptions)MemberwiseClone();
+
+        internal void Validate() {
+            if (!Enum.IsDefined(typeof(WordMarkdownImageFitMode), FitMode)) throw new ArgumentOutOfRangeException(nameof(FitMode));
+            if (!Enum.IsDefined(typeof(WordMarkdownImageHintPrecedence), HintPrecedence)) throw new ArgumentOutOfRangeException(nameof(HintPrecedence));
+        }
 
         /// <summary>
         /// Selects how container width should constrain markdown images.

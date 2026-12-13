@@ -8,6 +8,7 @@ namespace OfficeIMO.Workflows;
 internal static partial class MarkdownPowerPointProjection {
     internal static async Task PrepareImagesAsync(IList<OfficeMarkupBlock> blocks, MarkdownToPowerPointOptions options,
         string temporaryRoot, IDictionary<string, string> downloads, List<OfficeDiagnostic> findings, CancellationToken token) {
+        OfficeImageSourcePolicy sources = options.ImageSources;
         for (int index = 0; index < blocks.Count; index++) {
             token.ThrowIfCancellationRequested();
             OfficeMarkupBlock block = blocks[index];
@@ -15,31 +16,29 @@ internal static partial class MarkdownPowerPointProjection {
                 try {
                     string path = image.Source;
                     if (path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) {
-                        if (!options.AllowDataUriImages) throw new InvalidOperationException("Data URI images are disabled.");
+                        if (!sources.IncludeDataUris) throw new InvalidOperationException("Data URI images are disabled.");
                         continue; // The native renderer enforces the decoded-byte and encoding limits.
                     }
                     Uri.TryCreate(path, UriKind.Absolute, out var uri);
                     if (uri == null && Uri.TryCreate(options.ReaderOptions?.BaseUri, UriKind.Absolute, out var baseUri) &&
                         baseUri.Scheme is "http" or "https") Uri.TryCreate(baseUri, path, out uri);
                     if (uri != null && !uri.IsFile) {
-                        if (!options.AllowRemoteImages || uri.Scheme is not ("http" or "https"))
-                            throw new InvalidOperationException("Remote image retrieval is disabled or its scheme is unsupported.");
+                        if (!sources.IncludeRemoteImages || !sources.AcceptsUrl(uri))
+                            throw new InvalidOperationException("Remote image retrieval is disabled or the URL is not allowed.");
                         if (!downloads.TryGetValue(path, out string? captured)) {
-                            OfficeRemoteImage loaded = await OfficeRemoteImageLoader.LoadAsync(uri, options.RemoteImageLoadOptions, token).ConfigureAwait(false);
-                            captured = Path.Combine(temporaryRoot, Guid.NewGuid().ToString("N") + Path.GetExtension(loaded.FileName));
+                            (byte[] bytes, string extension) = await ReadRemoteImageAsync(uri, sources, token).ConfigureAwait(false);
+                            captured = Path.Combine(temporaryRoot, Guid.NewGuid().ToString("N") + extension);
                             using (var output = OfficeTemporaryFile.CreateAtPath(captured, 81920, FileOptions.Asynchronous))
-                                await OfficeStreamWriter.WriteAllBytesAsync(output, loaded.ToBytes(), token).ConfigureAwait(false);
+                                await OfficeStreamWriter.WriteAllBytesAsync(output, bytes, token).ConfigureAwait(false);
                             downloads.Add(path, captured);
                         }
                         path = captured!;
                     } else {
-                        if (!options.AllowLocalImages) throw new InvalidOperationException("Local images are disabled.");
+                        if (!sources.IncludeLocalFiles) throw new InvalidOperationException("Local images are disabled.");
                         path = uri?.IsFile == true ? uri.LocalPath : path;
                         path = Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(options.BaseDirectory
                             ?? throw new InvalidOperationException("Relative images require a base directory."), path));
-                        IEnumerable<string> roots = options.AllowedImageDirectories.Count > 0 ? options.AllowedImageDirectories
-                            : options.BaseDirectory == null ? Array.Empty<string>() : new[] { options.BaseDirectory };
-                        if (!roots.Any(root => OfficePathIdentity.IsSameOrDescendant(path, root)))
+                        if (sources.AllowedDirectories.Count == 0 && options.BaseDirectory == null || !sources.AcceptsLocalFile(path, options.BaseDirectory))
                             throw new InvalidOperationException("The image is outside the allowed directories.");
                         using var snapshot = await OfficeStreamFileSnapshot.CaptureAsync(_ => Task.FromResult<Stream>(
                             OfficePathIdentity.OpenRegularFileForRead(path, Path.GetDirectoryName(OfficePathIdentity.ResolvePhysicalPath(path))!, 81920)),
@@ -70,5 +69,16 @@ internal static partial class MarkdownPowerPointProjection {
                     await PrepareImagesAsync(child, options, temporaryRoot, downloads, findings, token).ConfigureAwait(false);
             }
         }
+    }
+
+    private static async Task<(byte[] Bytes, string Extension)> ReadRemoteImageAsync(Uri uri, OfficeImageSourcePolicy sources, CancellationToken token) {
+        if (sources.Resolver is { } resolver) {
+            byte[] resolved = resolver(uri) ?? throw new InvalidOperationException("The remote image resolver returned no data.");
+            if (resolved.LongLength > sources.RemoteLoadOptions.MaximumBytes)
+                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {sources.RemoteLoadOptions.MaximumBytes} bytes.");
+            return (resolved, Path.GetExtension(uri.AbsolutePath));
+        }
+        OfficeRemoteImage loaded = await OfficeRemoteImageLoader.LoadAsync(uri, sources.RemoteLoadOptions, token).ConfigureAwait(false);
+        return (loaded.ToBytes(), Path.GetExtension(loaded.FileName));
     }
 }

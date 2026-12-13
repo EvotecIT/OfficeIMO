@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void MarkdownQuoteRuleRequiresATheme(bool themed) {
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse("> Source quote\n").ToWord(
-                new MarkdownWordExportOptions { ApplyDefaultTheme = themed });
+                new MarkdownWordExportOptions { Theme = themed ? OfficeIMO.Markdown.MarkdownVisualTheme.Default() : null });
             var quote = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Source quote");
             Assert.True(quote.IndentationBefore > OfficeLength.Zero);
             Assert.Equal(themed ? WordBorderStyle.Single : (WordBorderStyle?)null, quote.Borders.LeftStyle);
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownTable_UsesHorizontalRulesAndLeavesSpaceAfterIt() {
             string md = "| Item | Qty |\n|---|---:|\n| Licences | 12 |\n\nAfter the table.\n";
-            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new OfficeIMO.Word.Markdown.MarkdownWordExportOptions { ApplyDefaultTheme = true });
+            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new OfficeIMO.Word.Markdown.MarkdownWordExportOptions { Theme = OfficeIMO.Markdown.MarkdownVisualTheme.Default() });
 
             var table = doc.Tables.Single();
             foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownCodeBlock_KeepsItsRuleOffTheText() {
             string md = "```powershell\nGet-Process\n```\n";
-            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new OfficeIMO.Word.Markdown.MarkdownWordExportOptions { ApplyDefaultTheme = true });
+            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new OfficeIMO.Word.Markdown.MarkdownWordExportOptions { Theme = OfficeIMO.Markdown.MarkdownVisualTheme.Default() });
 
             var code = doc.Paragraphs.First(paragraph => paragraph.Text.Contains("Get-Process"));
             Assert.Equal(WordBorderStyle.Single, code.Borders.LeftStyle);

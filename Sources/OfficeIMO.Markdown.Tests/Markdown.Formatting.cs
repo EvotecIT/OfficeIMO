@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("==highlighted==", markdownDefault);
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                EnableUnderline = true,
-                EnableHighlight = true
+                IncludeUnderline = true,
+                IncludeHighlight = true
             }).ToMarkdown()));
 
             Assert.Contains("<u>underlined</u>", markdown);

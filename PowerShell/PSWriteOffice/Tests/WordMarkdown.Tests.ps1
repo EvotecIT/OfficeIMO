@@ -39,7 +39,7 @@ Describe 'Word Markdown conversions' {
             }
         } | Out-Null
 
-        Convert-OfficeDocument -To Markdown -Path $docPath -WhatIf -Options (New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory $imageDirectory) -AsString | Out-Null
+        Convert-OfficeDocument -To Markdown -Path $docPath -WhatIf -Options (New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory $imageDirectory) -AsString | Out-Null
 
         Test-Path -LiteralPath $imageDirectory | Should -BeFalse
     }

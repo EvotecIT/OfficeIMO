@@ -4,19 +4,6 @@ using Omd = OfficeIMO.Markdown;
 
 namespace OfficeIMO.Word.Markdown {
     internal partial class MarkdownToWordConverter {
-        private static bool LocalPathAllowed(string path, MarkdownWordExportOptions options) {
-            if (!options.AllowLocalImages) return false;
-            if (options.AllowedImageDirectories.Count == 0) return true;
-            try {
-                var full = System.IO.Path.GetFullPath(path);
-                foreach (var root in options.AllowedImageDirectories) {
-                    var rootFull = System.IO.Path.GetFullPath(root.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar);
-                    if (full.StartsWith(rootFull, System.StringComparison.OrdinalIgnoreCase)) return true;
-                }
-            } catch { return false; }
-            return false;
-        }
-
         private static double EstimatePageContentWidthPixels(WordDocument document) {
             var section = document.Sections.FirstOrDefault();
             var pageWidthTwips = (double?)section?.PageSetup.Size.Width?.ToTwips() ?? DefaultPageWidthTwips;
@@ -65,7 +52,7 @@ namespace OfficeIMO.Word.Markdown {
 
             if (localImagePath != null) {
                 imageSource = localImagePath;
-                if (options.AllowLocalImages && LocalPathAllowed(imageSource, options)) {
+                if (options.ImageSources.AcceptsLocalFile(imageSource)) {
                     global::OfficeIMO.OfficeLength? naturalW = null;
                     global::OfficeIMO.OfficeLength? naturalH = null;
                     if (TryGetImageDimensionsFromFile(imageSource, out var fileW, out var fileH)) {
@@ -90,9 +77,9 @@ namespace OfficeIMO.Word.Markdown {
                     paragraph.AddImage(imageSource, finalW, finalH, options: new OfficeIMO.Word.WordImageOptions { AltText = alt ?? string.Empty });
                 } else {
                     ReportImageLoss(options, OfficeDiagnosticCodes.ImageSkippedByPolicy,
-                        options.AllowLocalImages
-                            ? $"Local image '{pathOrUrl}' is outside AllowedImageDirectories; its alternative text was written instead."
-                            : $"Local image '{pathOrUrl}' was not embedded because AllowLocalImages is disabled; its alternative text was written instead.",
+                        options.ImageSources.IncludeLocalFiles
+                            ? $"Local image '{pathOrUrl}' is outside ImageSources.AllowedDirectories; its alternative text was written instead."
+                            : $"Local image '{pathOrUrl}' was not embedded because ImageSources.IncludeLocalFiles is off; its alternative text was written instead.",
                         pathOrUrl);
                     AddImageFallbackText(paragraph, alt, System.IO.Path.GetFileName(imageSource), options, format);
                 }
@@ -108,16 +95,15 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (uri != null) {
-                if (options.AllowedImageSchemes.Contains(uri.Scheme) &&
-                    (options.ImageUrlValidator == null || options.ImageUrlValidator(uri))) {
-                    if (options.RemoteImageResolver != null) {
+                if (options.ImageSources.AcceptsUrl(uri)) {
+                    if (options.ImageSources.IncludeRemoteImages && options.ImageSources.Resolver is { } resolver) {
                         try {
-                            byte[]? resolved = options.RemoteImageResolver(uri);
+                            byte[]? resolved = resolver(uri);
                             if (resolved == null) {
                                 throw new InvalidOperationException("The remote image resolver returned no data.");
                             }
-                            if (options.MaximumRemoteImageBytes >= 0 && resolved.LongLength > options.MaximumRemoteImageBytes) {
-                                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {options.MaximumRemoteImageBytes} bytes.");
+                            if (resolved.LongLength > options.ImageSources.RemoteLoadOptions.MaximumBytes) {
+                                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {options.ImageSources.RemoteLoadOptions.MaximumBytes} bytes.");
                             }
 
                             byte[] bytes = (byte[])resolved.Clone();
@@ -150,19 +136,19 @@ namespace OfficeIMO.Word.Markdown {
                             using var stream = new System.IO.MemoryStream(bytes, writable: false);
                             paragraph.AddImage(stream, fileName, finalW, finalH, options: new OfficeIMO.Word.WordImageOptions { AltText = alt ?? string.Empty });
                         } catch (Exception ex) {
-                            options.OnWarning?.Invoke($"Remote image '{uri}' could not be downloaded. {ex.Message}");
+                            options.Warn($"Remote image '{uri}' could not be downloaded. {ex.Message}");
                             if (options.FallbackRemoteImagesToHyperlinks) {
                                 AddImageFallbackLink(paragraph, alt ?? uri.ToString(), uri, options, format);
                             }
                         }
                     } else {
-                        options.OnWarning?.Invoke($"Remote image '{uri}' was not resolved because MarkdownWordExportOptions.RemoteImageResolver is not configured.");
+                        options.Warn($"Remote image '{uri}' was not retrieved because ImageSources.IncludeRemoteImages is off.");
                         if (options.FallbackRemoteImagesToHyperlinks) {
                             AddImageFallbackLink(paragraph, alt ?? uri.ToString(), uri, options, format);
                         }
                     }
                 } else {
-                    options.OnWarning?.Invoke($"Remote image '{uri}' was rejected by the configured URL policy.");
+                    options.Warn($"Remote image '{uri}' was rejected by the configured URL policy.");
                     if (options.FallbackRemoteImagesToHyperlinks) {
                         AddImageFallbackLink(paragraph, alt ?? uri.ToString(), uri, options, format);
                     }
@@ -177,12 +163,8 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static void ReportImageLoss(MarkdownWordExportOptions options, string code, string message, string? location) {
-            if (options.DiagnosticSink != null) {
-                options.DiagnosticSink(new WordMarkdownConversionDiagnostic(code, message, OfficeConversionLossKind.Omission,
-                    OfficeDiagnosticSeverity.Warning, location, "Markdown"));
-            } else {
-                options.OnWarning?.Invoke(message);
-            }
+            options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(code, message, OfficeConversionLossKind.Omission,
+                OfficeDiagnosticSeverity.Warning, location, "Markdown"));
         }
 
         /// <summary>
@@ -271,15 +253,15 @@ namespace OfficeIMO.Word.Markdown {
                 return false;
             }
 
-            if (!options.AllowDataUriImages) {
-                options.OnWarning?.Invoke("Data URI image was skipped because AllowDataUriImages is disabled.");
+            if (!options.ImageSources.IncludeDataUris) {
+                options.Warn("Data URI image was skipped because ImageSources.IncludeDataUris is off.");
                 AddImageFallbackText(paragraph, alt, string.Empty, options, format);
                 return true;
             }
 
             if (!TryDecodeDataUriImage(source, options, out var bytes, out var fileName, out var warning)) {
                 if (!string.IsNullOrWhiteSpace(warning)) {
-                    options.OnWarning?.Invoke(warning!);
+                    options.Warn(warning!);
                 }
 
                 AddImageFallbackText(paragraph, alt, string.Empty, options, format);
@@ -311,7 +293,7 @@ namespace OfficeIMO.Word.Markdown {
             try {
                 paragraph.AddImage(stream, fileName, finalW, finalH, options: new OfficeIMO.Word.WordImageOptions { AltText = alt ?? string.Empty });
             } catch (Exception ex) when (IsRecoverableDataUriImageInsertionException(ex)) {
-                options.OnWarning?.Invoke($"Data URI image could not be inserted as a supported Word image. {ex.Message}");
+                options.Warn($"Data URI image could not be inserted as a supported Word image. {ex.Message}");
                 AddImageFallbackText(paragraph, alt, string.Empty, options, format);
             }
 
@@ -354,10 +336,9 @@ namespace OfficeIMO.Word.Markdown {
                 return false;
             }
 
-            if (options.MaxDataUriImageBytes >= 0 &&
-                TryEstimateBase64DecodedLength(payload, out long estimatedBytes) &&
-                estimatedBytes > options.MaxDataUriImageBytes) {
-                warning = $"Data URI image payload is at least {estimatedBytes} bytes, exceeding the configured limit of {options.MaxDataUriImageBytes} bytes.";
+            if (TryEstimateBase64DecodedLength(payload, out long estimatedBytes) &&
+                estimatedBytes > options.ImageSources.MaxDataUriBytes) {
+                warning = $"Data URI image payload is at least {estimatedBytes} bytes, exceeding the configured limit of {options.ImageSources.MaxDataUriBytes} bytes.";
                 return false;
             }
 
@@ -368,8 +349,8 @@ namespace OfficeIMO.Word.Markdown {
                 return false;
             }
 
-            if (options.MaxDataUriImageBytes >= 0 && bytes.LongLength > options.MaxDataUriImageBytes) {
-                warning = $"Data URI image payload is {bytes.LongLength} bytes, exceeding the configured limit of {options.MaxDataUriImageBytes} bytes.";
+            if (bytes.LongLength > options.ImageSources.MaxDataUriBytes) {
+                warning = $"Data URI image payload is {bytes.LongLength} bytes, exceeding the configured limit of {options.ImageSources.MaxDataUriBytes} bytes.";
                 bytes = Array.Empty<byte>();
                 return false;
             }

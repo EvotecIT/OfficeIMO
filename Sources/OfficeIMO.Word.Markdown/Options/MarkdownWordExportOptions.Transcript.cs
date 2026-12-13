@@ -2,7 +2,7 @@ using OfficeIMO.Markdown;
 
 namespace OfficeIMO.Word.Markdown;
 
-public partial class MarkdownWordExportOptions {
+public sealed partial class MarkdownWordExportOptions {
     private const int MinIntelligenceXVisualMaxWidthPx = 320;
     private const int MaxIntelligenceXVisualMaxWidthPx = 2000;
     private const int DefaultIntelligenceXVisualMaxWidthPx = 760;
@@ -21,12 +21,14 @@ public partial class MarkdownWordExportOptions {
 
         var options = new MarkdownWordExportOptions {
             FontFamily = "Calibri",
-            AllowLocalImages = allowedImageDirectories is { Count: > 0 },
+            ImageSources = { IncludeLocalFiles = allowedImageDirectories is { Count: > 0 } },
             PreferNarrativeSingleLineDefinitions = true,
             ReaderOptions = readerOptions,
-            MaxImageWidthPercentOfContent = 100d,
-            FitImagesToPageContentWidth = true,
-            MaxImageWidth = global::OfficeIMO.OfficeLength.Pixels(NormalizeIntelligenceXVisualMaxWidth(visualMaxWidth))
+            ImageLayout = {
+                FitMode = WordMarkdownImageFitMode.PageContentWidth,
+                MaxWidthPercentOfContent = 100d,
+                MaxWidth = OfficeLength.Pixels(NormalizeIntelligenceXVisualMaxWidth(visualMaxWidth))
+            }
         };
 
         if (allowedImageDirectories is { Count: > 0 }) {
@@ -36,9 +38,7 @@ public partial class MarkdownWordExportOptions {
                     continue;
                 }
 
-                if (!options.AllowedImageDirectories.Contains(directory)) {
-                    options.AllowedImageDirectories.Add(directory);
-                }
+                options.ImageSources.AllowedDirectories.Add(directory);
             }
         }
 

@@ -40,8 +40,7 @@ internal static partial class OfficeBatchExecutor {
         if (options.Theme != null)
             throw new NotSupportedException("A common Theme is execution-only and requires an ordinary batch without checkpoints.");
         if (options.Html?.ResourceResolver != null || options.Html?.TextShapingProvider != null || options.Markdown?.RemoteImageResolver != null ||
-            options.MarkdownWord?.RemoteImageResolver != null || options.MarkdownWord?.OnWarning != null ||
-            options.MarkdownWord?.Template != null || options.HtmlWord?.StyleMissingHandler != null ||
+            options.MarkdownWord?.ImageSources.Resolver != null || options.HtmlWord?.StyleMissingHandler != null ||
             options.Markdown?.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution == true ||
             options.Html?.ResourcePolicy.AllowRemoteResourceResolution == true)
             throw new NotSupportedException("Runtime resource callbacks and remote resources require an ordinary batch without checkpoints.");

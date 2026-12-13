@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             const string codeFont = "Courier New";
             doc.AddParagraph("System.out.println(\"Hello\");").FontFamily(codeFont).StyleId("CodeLang_java");
 
-            var options = new WordMarkdownExportOptions { FontFamily = codeFont };
+            var options = new WordMarkdownExportOptions { CodeFontFamily = codeFont };
             string markdown = doc.ToMarkdown(options).ToMarkdown();
 
             Assert.Equal(string.Join(Environment.NewLine, "```java", "System.out.println(\"Hello\");", "```", ""), markdown);

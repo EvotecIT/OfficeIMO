@@ -97,18 +97,16 @@ namespace OfficeIMO.Tests {
                 visualFenceLanguageMode: MarkdownVisualFenceLanguageMode.IntelligenceXAliasFence);
 
             Assert.Equal("Calibri", options.FontFamily);
-            Assert.True(options.AllowLocalImages);
+            Assert.True(options.ImageSources.IncludeLocalFiles);
             Assert.True(options.PreferNarrativeSingleLineDefinitions);
-            Assert.True(options.FitImagesToPageContentWidth);
-            Assert.False(options.FitImagesToContextWidth);
-            Assert.Equal(100d, options.MaxImageWidthPercentOfContent);
-            Assert.Equal(2000, options.MaxImageWidth?.ToPixels());
-            Assert.Equal(2, options.AllowedImageDirectories.Count);
-            Assert.Contains("C:\\allowed-a", options.AllowedImageDirectories);
-            Assert.Contains("C:\\allowed-b", options.AllowedImageDirectories);
-            Assert.NotNull(options.ReaderOptions);
+            Assert.Equal(WordMarkdownImageFitMode.PageContentWidth, options.ImageLayout.FitMode);
+            Assert.Equal(100d, options.ImageLayout.MaxWidthPercentOfContent);
+            Assert.Equal(2000, options.ImageLayout.MaxWidth?.ToPixels());
+            Assert.Equal(2, options.ImageSources.AllowedDirectories.Count);
+            Assert.Contains("C:\\allowed-a", options.ImageSources.AllowedDirectories);
+            Assert.Contains("C:\\allowed-b", options.ImageSources.AllowedDirectories);
             Assert.IsType<MarkdownLoadOptions>(options.ReaderOptions);
-            Assert.True(options.ReaderOptions!.PreferNarrativeSingleLineDefinitions);
+            Assert.True(options.ReaderOptions.PreferNarrativeSingleLineDefinitions);
             Assert.True(options.ReaderOptions.Callouts);
             Assert.True(options.ReaderOptions.DefinitionLists);
             Assert.NotNull(options.ReaderOptions.InputNormalization);

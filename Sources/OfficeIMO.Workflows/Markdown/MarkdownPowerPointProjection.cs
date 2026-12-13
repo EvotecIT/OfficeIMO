@@ -179,7 +179,7 @@ internal static partial class MarkdownPowerPointProjection {
 
     internal static MarkupPowerPointExportOptions ExportOptions(MarkdownToPowerPointOptions options, string root) {
         var output = new MarkupPowerPointExportOptions { BaseDirectory = root, IncludeImagesOutsideBaseDirectory = false,
-            IncludeDataUriImages = options.AllowDataUriImages, MaxDataUriImageBytes = options.MaximumDataUriImageBytes,
+            IncludeDataUriImages = options.ImageSources.IncludeDataUris, MaxDataUriImageBytes = options.ImageSources.MaxDataUriBytes,
             // Keep diagram source and native loss diagnostics without invoking an external renderer.
             MermaidDiagramsAsImages = false };
         if (options.SlideSize is { } size) {
