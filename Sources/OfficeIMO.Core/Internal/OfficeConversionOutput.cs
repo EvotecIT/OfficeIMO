@@ -16,6 +16,19 @@ internal static class OfficeConversionOutput {
         return value;
     }
 
+    /// <summary>Applies the call's loss policy and returns the value; a rejected disposable value is disposed.</summary>
+    internal static T Complete<T>(T value, OfficeConversionReport source, OfficeOutputOptions options, out OfficeConversionReport report) =>
+        Complete(value, source, options.LossPolicy == OfficeLossPolicy.Fail, out report);
+
+    /// <summary>Applies the loss policy and the output limit to converted text.</summary>
+    internal static string CompleteText(string value, OfficeConversionReport source, OfficeOutputOptions options, Encoding? encoding,
+        out OfficeConversionReport report) {
+        report = source;
+        if (options.LossPolicy == OfficeLossPolicy.Fail) source.ThrowIfLoss();
+        OfficeConversionFailures.Run(source, () => OfficeOutputBytes.Check(value, encoding, options));
+        return value;
+    }
+
     /// <summary>Encodes a converted value; when the writer refuses it, the exception keeps the conversion's own report.</summary>
     internal static byte[] Encode(OfficeConversionReport report, Func<byte[]> encode) {
         byte[] bytes = Array.Empty<byte>();
@@ -88,6 +101,22 @@ internal static class OfficeConversionOutput {
         CancellationToken cancellationToken) {
         OfficeConversionFailures.Run(report, () => OfficeOutputBytes.Check(bytes, options));
         return SaveAsync(report, stream, bytes, cancellationToken);
+    }
+
+    /// <summary>Saves HTML to a path, with the stylesheet file the conversion prepared for it.</summary>
+    internal static OfficeConversionReport SaveHtml(OfficeConversionReport report, string path, byte[] bytes, OfficeHtmlDocumentOptions document,
+        OfficeOutputOptions options, CancellationToken cancellationToken) {
+        OfficeConversionReport saved = Save(report, path, bytes, options, cancellationToken);
+        OfficeConversionFailures.Run(saved, () => OfficeHtmlStylesheetFile.Write(document, options, cancellationToken));
+        return saved;
+    }
+
+    /// <inheritdoc cref="SaveHtml"/>
+    internal static async Task<OfficeConversionReport> SaveHtmlAsync(OfficeConversionReport report, string path, byte[] bytes,
+        OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        OfficeConversionReport saved = await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(saved, () => OfficeHtmlStylesheetFile.WriteAsync(document, options, cancellationToken)).ConfigureAwait(false);
+        return saved;
     }
 
     /// <summary>Runs CPU-bound conversion work on the thread pool and pairs the value with its report.</summary>

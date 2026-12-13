@@ -10,12 +10,8 @@ namespace OfficeIMO.Word.Html {
             IElement head,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
-            if (!options.EmitDocumentShell) {
-                if (options.IncludeDefaultCss) {
-                    var fragmentStyle = CreateOutputElement(htmlDoc, "style");
-                    SetMetadataText(htmlDoc, fragmentStyle, WordHtmlResources.GetDefaultCss(options.Theme, options.UseSharedDocumentShell) + GetDocumentFontCss(document, options), "DocumentMetadata:default-css");
-                    head.AppendChild(fragmentStyle);
-                }
+            if (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment) {
+                AppendDefaultStyles(document, htmlDoc, head, options);
                 return;
             }
 
@@ -25,7 +21,7 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(htmlDoc, charset, "charset", "UTF-8", "DocumentMetadata:charset");
             head.AppendChild(charset);
 
-            if (options.IncludeDefaultCss && !options.AdditionalMetaTags.Any(tag =>
+            if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None && !options.AdditionalMetaTags.Any(tag =>
                 string.Equals(tag.Name, "viewport", StringComparison.OrdinalIgnoreCase))) {
                 var viewport = CreateOutputElement(htmlDoc, "meta");
                 SetOutputAttribute(htmlDoc, viewport, "name", "viewport", "DocumentMetadata:viewport-name");
@@ -35,10 +31,10 @@ namespace OfficeIMO.Word.Html {
 
             var props = document.Properties;
             var title = CreateOutputElement(htmlDoc, "title");
-            var titleText = !string.IsNullOrWhiteSpace(options.Title)
-                ? options.Title!
+            var titleText = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title)
+                ? options.DocumentOutput.Title!
                 : !string.IsNullOrEmpty(props?.Title) ? props!.Title!
-                : GetFirstHeadingText(document) ?? "Document";
+                : GetFirstHeadingText(document) ?? options.DocumentOutput.TitleFallback ?? "Document";
             SetMetadataText(htmlDoc, title, titleText, "DocumentMetadata:title");
             head.AppendChild(title);
 
@@ -78,15 +74,33 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
-            if (options.IncludeDefaultCss) {
-                var style = CreateOutputElement(htmlDoc, "style");
-                SetMetadataText(htmlDoc, style, WordHtmlResources.GetDefaultCss(options.Theme, options.UseSharedDocumentShell) + GetDocumentFontCss(document, options), "DocumentMetadata:default-css");
-                head.AppendChild(style);
-            }
+            AppendDefaultStyles(document, htmlDoc, head, options);
         }
 
+        private static void AppendDefaultStyles(WordDocument document, IDocument htmlDoc, IElement head, WordHtmlExportOptions options) {
+            OfficeHtmlDocumentOptions output = options.DocumentOutput;
+            if (output.DefaultStyles == OfficeHtmlStyleDelivery.None) return;
+            if (output.DefaultStyles == OfficeHtmlStyleDelivery.Inline) {
+                var style = CreateOutputElement(htmlDoc, "style");
+                SetMetadataText(htmlDoc, style, GetDefaultCss(document, options), "DocumentMetadata:default-css");
+                head.AppendChild(style);
+                return;
+            }
+            string href = output.DefaultStyles == OfficeHtmlStyleDelivery.Link
+                ? output.StylesheetHref!
+                : OfficeHtmlDocumentShell.WriteStylesheetFile(output, GetDefaultCss(document, options));
+            var link = CreateOutputElement(htmlDoc, "link");
+            SetOutputAttribute(htmlDoc, link, "rel", "stylesheet", "DocumentMetadata:stylesheet-rel");
+            SetOutputAttribute(htmlDoc, link, "href", href, "DocumentMetadata:stylesheet-href");
+            head.AppendChild(link);
+        }
+
+        private static string GetDefaultCss(WordDocument document, WordHtmlExportOptions options) =>
+            (options.Theme == null ? OfficeHtmlDocumentShell.GetThemeCss(options.Style) : OfficeHtmlDocumentShell.GetThemeCss(options.Theme))
+            + "li p{margin:0}" + GetDocumentFontCss(document, options);
+
         private static void ApplyDocumentShellMetadata(WordDocument document, IDocument htmlDoc, WordHtmlExportOptions options) {
-            var language = options.Language ?? document.Settings.Language;
+            var language = options.DocumentOutput.Language ?? document.Settings.Language;
             if (!string.IsNullOrWhiteSpace(language)) {
                 SetOutputAttribute(
                     htmlDoc,
@@ -96,30 +110,28 @@ namespace OfficeIMO.Word.Html {
                     "DocumentMetadata:language");
             }
 
-            if (options.UseSharedDocumentShell) {
+            SetOutputAttribute(
+                htmlDoc,
+                htmlDoc.DocumentElement,
+                "data-officeimo-profile",
+                GetProfileName(options),
+                "DocumentMetadata:profile");
+            if (htmlDoc.Body != null) {
                 SetOutputAttribute(
                     htmlDoc,
-                    htmlDoc.DocumentElement,
-                    "data-officeimo-profile",
-                    options.Profile.ToString(),
-                    "DocumentMetadata:profile");
-            }
-            if (htmlDoc.Body != null &&
-                (options.UseSharedDocumentShell ||
-                 !string.Equals(options.DocumentOutput.BodyClass, "officeimo-html officeimo-word-html", StringComparison.Ordinal))) {
-                string bodyClass = OfficeHtmlDocumentShell.MergeBodyClasses(
-                    "officeimo-html officeimo-word-html",
-                    options.DocumentOutput.BodyClass);
-                if (bodyClass.Length > 0) {
-                    SetOutputAttribute(
-                        htmlDoc,
-                        htmlDoc.Body,
-                        "class",
-                        bodyClass,
-                        "DocumentMetadata:body-class");
-                }
+                    htmlDoc.Body,
+                    "class",
+                    OfficeHtmlDocumentShell.MergeBodyClasses("officeimo-html officeimo-word-html", options.DocumentOutput.BodyClass),
+                    "DocumentMetadata:body-class");
             }
         }
+
+        /// <summary>The profile name written to the root element; HTML importers recognize it.</summary>
+        private static string GetProfileName(WordHtmlExportOptions options) => (options.ExportProfile switch {
+            WordHtmlExportProfile.DocumentRoundTrip => OfficeHtmlConversionProfile.WordDocumentRoundTrip,
+            WordHtmlExportProfile.PrintReview => OfficeHtmlConversionProfile.WordPrintReview,
+            _ => OfficeHtmlConversionProfile.WordSemanticDocument
+        }).ToString();
 
         private static void AddMeta(IDocument htmlDoc, IElement head, string name, string? value) {
             if (!string.IsNullOrEmpty(value)) {

@@ -22,15 +22,15 @@ internal static class ExcelHtmlCapabilityGalleryExtensions {
 
         string filePrefix = ToFilePrefix(options.ScenarioId);
         string semanticHtml = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
-            Theme = options.Theme,
-            Title = options.Title
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
+            Style = options.Theme,
+            DocumentOutput = { Title = options.Title }
         });
         string visualHtml = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelVisualReview,
-            Theme = options.Theme,
-            Title = options.Title + " Visual Review",
-            VisualOptions = options.VisualOptions
+            ExportProfile = ExcelHtmlExportProfile.VisualReview,
+            Style = options.Theme,
+            DocumentOutput = { Title = options.Title + " Visual Review" },
+            VisualOptions = options.VisualOptions ?? new ExcelHtmlExportOptions().VisualOptions
         });
 
         string semanticPath = Path.Combine(directoryPath, filePrefix + ".semantic.html");

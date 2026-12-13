@@ -47,7 +47,7 @@ namespace OfficeIMO.Word.Html {
                 using var countingWriter = new CountingHtmlWriter();
                 htmlDoc.DocumentElement.ToHtml(countingWriter, HtmlMarkupFormatter.Instance);
                 return SaturatingAdd(countingWriter.CharacterCount,
-                    options.EmitDocumentShell ? "<!doctype html>".Length + options.NewLine.Length : 0L);
+                    options.DocumentOutput.Shell == OfficeHtmlShell.Document ? "<!doctype html>".Length + options.DocumentOutput.NewLine.Length : 0L);
             }
 
             long MeasureSerializedHtmlCharacters(INode node) {
@@ -76,6 +76,19 @@ namespace OfficeIMO.Word.Html {
                     message,
                     source);
                 reservedImageOutputCharacters = imageOutputCharacters;
+            }
+
+            int imageFileCount = 0;
+            // Files are numbered in document order, so two images with the same name never collide.
+            string WriteImageFile(WordImage image) {
+                string name = image.FileName ?? string.Empty;
+                string extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+                if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
+                string fileName = options.ImageFileNamePrefix + (++imageFileCount).ToString(CultureInfo.InvariantCulture) + "." + extension;
+                byte[] bytes = ReadEmbeddedImageBytes(image, name);
+                global::OfficeIMO.Core.Internal.OfficeConversionAssets.WriteFile(Path.Combine(options.ImageDirectory!, fileName),
+                    output => output.Write(bytes, 0, bytes.Length));
+                return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
             }
 
             byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null, bool inlineMarkup = false) {
@@ -291,7 +304,7 @@ namespace OfficeIMO.Word.Html {
                                 : includeAll ? run.Image : null) is WordImage imgObj) {
                         var ext = Path.GetExtension(imgObj.FileName)?.ToLowerInvariant();
                         if (ext == ".svg") {
-                            if (options.EmbedImagesAsBase64) {
+                            if (options.ImageExportMode != OfficeImageExportMode.Files) {
                                 byte[] svgBytes = ReadEmbeddedImageBytes(
                                     imgObj,
                                     imgObj.FileName ?? "image.svg",
@@ -318,7 +331,7 @@ namespace OfficeIMO.Word.Html {
                                 if (imgObj.IsExternal && imgObj.ExternalUri != null) {
                                     srcSvg = imgObj.ExternalUri.ToString();
                                 } else {
-                                    srcSvg = string.IsNullOrEmpty(imgObj.FilePath) ? (imgObj.FileName ?? string.Empty) : imgObj.FilePath!;
+                                    srcSvg = WriteImageFile(imgObj);
                                 }
                                 SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
                                 if (imgObj.Width is { } displayWidth) {
@@ -341,8 +354,8 @@ namespace OfficeIMO.Word.Html {
                             string src;
                             if (imgObj.IsExternal && imgObj.ExternalUri != null) {
                                 src = imgObj.ExternalUri.ToString();
-                            } else if (!options.EmbedImagesAsBase64) {
-                                src = string.IsNullOrEmpty(imgObj.FilePath) ? (imgObj.FileName ?? string.Empty) : imgObj.FilePath!;
+                            } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
+                                src = WriteImageFile(imgObj);
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
@@ -350,7 +363,7 @@ namespace OfficeIMO.Word.Html {
                                 var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
                                 src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
                             }
-                            if (imgObj.IsExternal || !options.EmbedImagesAsBase64) {
+                            if (imgObj.IsExternal || options.ImageExportMode == OfficeImageExportMode.Files) {
                                 SetOutputAttribute(htmlDoc, img, "src", src, "Image:src");
                             } else {
                                 SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
@@ -1747,21 +1760,21 @@ namespace OfficeIMO.Word.Html {
             using var outputWriter = new BoundedHtmlWriter(
                 options.MaxOutputCharacters,
                 actual => ThrowExportLimitExceeded(options, "word-html-output-limit-exceeded", "Generated HTML exceeds the configured output-character limit.", "MaxOutputCharacters", actual, options.MaxOutputCharacters));
-            if (options.EmitDocumentShell) {
+            if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
                 outputWriter.Write("<!doctype html>");
-                outputWriter.Write(options.NewLine);
+                outputWriter.Write(options.DocumentOutput.NewLine);
                 htmlDoc.DocumentElement.ToHtml(outputWriter, HtmlMarkupFormatter.Instance);
             } else {
                 bool wroteNode = false;
-                if (options.IncludeDefaultCss) {
-                    foreach (IElement style in head.QuerySelectorAll("style")) {
-                        if (wroteNode) outputWriter.Write(options.NewLine);
+                if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                    foreach (IElement style in head.QuerySelectorAll("style,link[rel=stylesheet]")) {
+                        if (wroteNode) outputWriter.Write(options.DocumentOutput.NewLine);
                         style.ToHtml(outputWriter, HtmlMarkupFormatter.Instance);
                         wroteNode = true;
                     }
                 }
                 foreach (INode node in body.ChildNodes) {
-                    if (wroteNode) outputWriter.Write(options.NewLine);
+                    if (wroteNode) outputWriter.Write(options.DocumentOutput.NewLine);
                     node.ToHtml(outputWriter, HtmlMarkupFormatter.Instance);
                     wroteNode = true;
                 }

@@ -13,55 +13,62 @@ public static partial class HtmlExcelConverterExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlToExcelResult result = document.ConvertToExcelWithEvidence(options);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
+        HtmlToExcelResult result = document.ConvertToExcelWithEvidence(effective);
         ExcelDocument value = GetWorkbookOrThrow(result);
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("Html", "Excel", result.Report.NativeDiagnostics);
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(value, source, effective, out report);
     }
 
     /// <summary>Converts prepared HTML into a native workbook, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this HtmlConversionDocument document, HtmlExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (document.ToExcel(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToExcel(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsExcel(this HtmlConversionDocument document, string path, HtmlExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes());
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
+        using ExcelDocument value = document.ToExcel(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsExcel(this HtmlConversionDocument document, Stream stream, HtmlExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes());
+        ArgumentNullException.ThrowIfNull(stream);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
+        using ExcelDocument value = document.ToExcel(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this HtmlConversionDocument document, string path, HtmlExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport converted, cancellationToken);
+            using ExcelDocument value = document.ToExcel(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this HtmlConversionDocument document, Stream stream, HtmlExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        ArgumentNullException.ThrowIfNull(stream);
+        HtmlExcelExportOptions effective = HtmlExcelExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport converted, cancellationToken);
+            using ExcelDocument value = document.ToExcel(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

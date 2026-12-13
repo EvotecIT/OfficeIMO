@@ -23,17 +23,17 @@ public static class PowerPointHtmlCapabilityGalleryExtensions {
 
         string filePrefix = ToFilePrefix(options.ScenarioId);
         string semanticHtml = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides,
-            Theme = options.Theme,
-            Title = options.Title,
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides,
+            Style = options.Theme,
+            DocumentOutput = { Title = options.Title },
             IncludeHiddenSlides = options.IncludeHiddenSlides,
             IncludeNotes = options.IncludeNotes,
             IncludeTables = options.IncludeTables
         });
         string visualHtml = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointVisualReview,
-            Theme = options.Theme,
-            Title = options.Title + " Visual Review",
+            ExportProfile = PowerPointHtmlExportProfile.VisualReview,
+            Style = options.Theme,
+            DocumentOutput = { Title = options.Title + " Visual Review" },
             IncludeHiddenSlides = options.IncludeHiddenSlides,
             IncludeNotes = options.IncludeNotes,
             IncludeTables = options.IncludeTables

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Html;
 
 namespace OfficeIMO.Word.Html;
@@ -8,18 +9,30 @@ public static partial class WordHtmlConverterExtensions {
     public static string ToHtml(this WordDocument document, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) => document.ToHtml(options, out _, cancellationToken);
     /// <summary>Converts Word to HTML text and returns completed-stage findings.</summary>
     public static string ToHtml(this WordDocument document, WordHtmlExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        var timer = Stopwatch.StartNew();
-        var result = document.ConvertToHtmlWithEvidence(options, cancellationToken);
-        report = HtmlConversionEvidence.CreateReport("Word", "Html", result.Report.NativeDiagnostics, timer.Elapsed);
-        if (options?.FailOnLoss == true) report.ThrowIfLoss();
-        return result.RequireValue();
+        ArgumentNullException.ThrowIfNull(document);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        string value = ConvertToHtml(document, effective, assets, out report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        return value;
     }
+
     /// <summary>Converts Word to HTML text with its completed-stage report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static async Task<OfficeConversionResult<string>> ToHtmlAsync(this WordDocument document, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new WordHtmlExportOptions()).CloneForConversion();
-        return await Task.Run(() => { string value = document.ToHtml(options, out var report, cancellationToken);
-            return new OfficeConversionResult<string>(value, report); }, cancellationToken).ConfigureAwait(false);
+    public static Task<OfficeConversionResult<string>> ToHtmlAsync(this WordDocument document, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToHtml(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
+
+    private static string ConvertToHtml(WordDocument document, WordHtmlExportOptions effective, OfficeConversionAssets assets,
+        out OfficeConversionReport report, CancellationToken cancellationToken) {
+        var timer = Stopwatch.StartNew();
+        HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(effective, cancellationToken);
+        OfficeConversionReport source = HtmlConversionEvidence.CreateReport("Word", "Html", result.Report.NativeDiagnostics, timer.Elapsed);
+        string value = OfficeConversionOutput.CompleteText(result.RequireValue(), source, effective, null, out report);
+        OfficeConversionFailures.Run(report, () => assets.RejectConflicts(effective.FileConflict));
+        return value;
     }
 
     /// <summary>Converts prepared HTML into a Word document.</summary>
@@ -29,84 +42,110 @@ public static partial class WordHtmlConverterExtensions {
         var timer = Stopwatch.StartNew();
         var result = document.ConvertToWordWithEvidence(options, cancellationToken);
         report = HtmlConversionEvidence.CreateReport("Html", "Word", result.Report.NativeDiagnostics, timer.Elapsed);
-        try { if (options?.FailOnLoss == true) report.ThrowIfLoss(); return result.RequireValue(); }
-        catch { result.Value.Dispose(); throw; }
+        return CompleteWord(result, report, options);
     }
     /// <summary>Converts prepared HTML into Word with its completed-stage report.</summary>
     public static async Task<OfficeConversionResult<WordDocument>> ToWordAsync(this HtmlConversionDocument document, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new HtmlWordExportOptions()).Clone();
+        options = options?.Clone();
         var timer = Stopwatch.StartNew();
         var result = await document.ConvertToWordWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
         var report = HtmlConversionEvidence.CreateReport("Html", "Word", result.Report.NativeDiagnostics, timer.Elapsed);
-        try { if (options?.FailOnLoss == true) report.ThrowIfLoss(); return new OfficeConversionResult<WordDocument>(result.RequireValue(), report); }
-        catch { result.Value.Dispose(); throw; }
+        return new OfficeConversionResult<WordDocument>(CompleteWord(result, report, options), report);
     }
 
-    /// <summary>Saves converted Html content with its completed-stage report.</summary>
+    private static WordDocument CompleteWord(HtmlToWordResult result, OfficeConversionReport report, HtmlWordExportOptions? options) {
+        try {
+            if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+            return result.RequireValue();
+        } catch {
+            result.Value.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Saves converted HTML content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsHtml(this WordDocument document, string path, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        var value = document.ToHtml(options, out var report, cancellationToken);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(path, value));
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, path);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        report = OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(value), effective.DocumentOutput, effective, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        return report;
     }
 
-    /// <summary>Saves converted Html content with its completed-stage report.</summary>
+    /// <summary>Saves converted HTML content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this WordDocument document, string path, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new WordHtmlExportOptions()).CloneForConversion();
-        var converted = await document.ToHtmlAsync(options, cancellationToken).ConfigureAwait(false);
-        var value = converted.Value;
-        var report = converted.Report;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(path, value, cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options, path);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        return report;
     }
 
-    /// <summary>Saves converted Html content with its completed-stage report.</summary>
+    /// <summary>Saves converted HTML content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsHtml(this WordDocument document, Stream stream, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        var value = document.ToHtml(options, out var report, cancellationToken);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(stream, value));
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(stream);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+        report = OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
+        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        return report;
     }
 
-    /// <summary>Saves converted Html content with its completed-stage report.</summary>
+    /// <summary>Saves converted HTML content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this WordDocument document, Stream stream, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new WordHtmlExportOptions()).CloneForConversion();
-        var converted = await document.ToHtmlAsync(options, cancellationToken).ConfigureAwait(false);
-        var value = converted.Value;
-        var report = converted.Report;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(stream, value, cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(stream);
+        WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        var (bytes, report) = await EncodeHtmlAsync(document, effective, assets, cancellationToken).ConfigureAwait(false);
+        report = await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionFailures.Run(report, () => assets.Complete(effective.FileConflict));
+        return report;
     }
+
+    private static Task<(byte[] Bytes, OfficeConversionReport Report)> EncodeHtmlAsync(WordDocument document, WordHtmlExportOptions effective,
+        OfficeConversionAssets assets, CancellationToken cancellationToken) => Task.Run(() => {
+            string value = ConvertToHtml(document, effective, assets, out OfficeConversionReport report, cancellationToken);
+            return (OfficeConversionOutput.Text(value), report);
+        }, cancellationToken);
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        using var value = document.ToWord(options, out var report, cancellationToken);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytes(path, value.ToBytes()));
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new HtmlWordExportOptions()).Clone();
-        var converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
-        using var value = converted.Value;
-        var report = converted.Report;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytesAsync(path, value.ToBytes(), cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        options = options?.Clone();
+        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        using WordDocument value = converted.Value;
+        return await OfficeConversionOutput.SaveAsync(converted.Report, path, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this HtmlConversionDocument document, Stream stream, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        using var value = document.ToWord(options, out var report, cancellationToken);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytes(stream, value.ToBytes()));
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(stream);
+        using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this HtmlConversionDocument document, Stream stream, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new HtmlWordExportOptions()).Clone();
-        var converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
-        using var value = converted.Value;
-        var report = converted.Report;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytesAsync(stream, value.ToBytes(), cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(stream);
+        options = options?.Clone();
+        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        using WordDocument value = converted.Value;
+        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken).ConfigureAwait(false);
     }
 }

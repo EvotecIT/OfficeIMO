@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using PptCore = OfficeIMO.PowerPoint;
@@ -17,19 +18,19 @@ public static partial class PowerPointHtmlConverterExtensions {
     public static string ToHtml(this PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        PowerPointToHtmlResult result = presentation.ConvertToHtmlWithEvidence(options, cancellationToken);
-        report = HtmlConversionEvidence.CreateReport("PowerPoint", "Html", result.Report.NativeDiagnostics, timer.Elapsed);
-        if (options?.FailOnLoss == true) report.ThrowIfLoss();
-        return result.RequireValue();
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options);
+        PowerPointToHtmlResult result = presentation.ConvertToHtmlWithEvidence(effective, cancellationToken);
+        OfficeConversionReport source = HtmlConversionEvidence.CreateReport("PowerPoint", "Html", result.Report.NativeDiagnostics, timer.Elapsed);
+        return OfficeConversionOutput.CompleteText(result.RequireValue(), source, effective, null, out report);
     }
 
     /// <summary>Converts a presentation to HTML text with its completed-stage report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static async Task<OfficeConversionResult<string>> ToHtmlAsync(this PptCore.PowerPointDocument presentation,
         PowerPointHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PowerPointHtmlExportOptions()).Clone();
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options);
         return await Task.Run(() => {
-            string value = presentation.ToHtml(options, out OfficeConversionReport report, cancellationToken);
+            string value = presentation.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
             return new OfficeConversionResult<string>(value, report);
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -38,8 +39,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         PowerPointHtmlExportOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(presentation);
         cancellationToken.ThrowIfCancellationRequested();
-        PowerPointHtmlExportOptions operation = (options ?? new PowerPointHtmlExportOptions()).Clone();
-        operation.Validate();
+        PowerPointHtmlExportOptions operation = PowerPointHtmlExportOptions.CreateEffective(options);
         var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
         var conversionDiagnostics = new List<HtmlDiagnostic>();
         string html = operation.ExportProfile == PowerPointHtmlExportProfile.VisualReview
@@ -53,7 +53,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         IReadOnlyList<string> extractionProof = GetExtractionProof(presentation, options);
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "powerpoint", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "powerpoint", GetProfileName(options));
         body.Append('>');
         AppendHeading(body, options, "PowerPoint Presentation");
         if (options.IncludeMasterInventory) AppendMasterInventory(body, presentation, diagnostics);
@@ -79,7 +79,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         IReadOnlyList<string> extractionProof = GetExtractionProof(presentation, options);
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "powerpoint", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "powerpoint", GetProfileName(options));
         body.Append('>');
         AppendHeading(body, options, "PowerPoint Visual Review");
         if (options.IncludeMasterInventory) AppendMasterInventory(body, presentation, diagnostics);
@@ -106,7 +106,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         AppendHiddenSlideAttribute(body, slide);
         AppendSemanticSlideStyle(body, slide, options);
         body.Append('>');
-        if (options.IncludeSlideHeadings) body.Append("<h2>Slide ").Append(visibleIndex.ToString(CultureInfo.InvariantCulture)).Append("</h2>");
+        if (options.SlideHeadings == OfficeHeadingMode.Include) body.Append("<h2>Slide ").Append(visibleIndex.ToString(CultureInfo.InvariantCulture)).Append("</h2>");
 
         AppendSemanticShapes(body, slide, options, diagnostics);
 
@@ -124,7 +124,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append('"');
         AppendHiddenSlideAttribute(body, slide);
         body.Append('>');
-        if (options.IncludeSlideHeadings) body.Append("<h2>Slide ").Append(slideNumber.ToString(CultureInfo.InvariantCulture)).Append("</h2>");
+        if (options.SlideHeadings == OfficeHeadingMode.Include) body.Append("<h2>Slide ").Append(slideNumber.ToString(CultureInfo.InvariantCulture)).Append("</h2>");
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.PowerPoint\" data-officeimo-visual-boundary=\"positioned-review\">");
         body.Append("<div class=\"officeimo-slide-canvas\" style=\"width:")
             .Append(FormatNumber(width))
@@ -165,7 +165,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendHeading(StringBuilder body, PowerPointHtmlExportOptions options, string fallback) {
-        if (!options.IncludeHeading) return;
+        if (options.Heading == OfficeHeadingMode.Omit) return;
         body.Append("<h1>").Append(OfficeHtmlText.Escape(GetTitle(options, fallback))).Append("</h1>");
     }
 
@@ -710,17 +710,22 @@ public static partial class PowerPointHtmlConverterExtensions {
             .ToList();
     }
 
+    /// <summary>The profile name written to the root element; HTML importers recognize it.</summary>
+    private static string GetProfileName(PowerPointHtmlExportOptions options) => (options.ExportProfile == PowerPointHtmlExportProfile.VisualReview
+        ? OfficeHtmlConversionProfile.PowerPointVisualReview
+        : OfficeHtmlConversionProfile.PowerPointSemanticSlides).ToString();
+
     private static string Wrap(string body, PowerPointHtmlExportOptions options, string title) {
         OfficeHtmlDocumentOptions output = options.DocumentOutput.Clone();
         output.Title = title;
         output.BodyClass = OfficeHtmlDocumentShell.MergeBodyClasses(
-            "officeimo-html officeimo-powerpoint-html",
+            "officeimo-powerpoint-html",
             output.BodyClass);
-        return OfficeHtmlDocumentShell.WrapBody(body, output);
+        return OfficeHtmlDocumentShell.WrapBody(body, output, options.Style, options.Theme);
     }
 
     private static string GetTitle(PowerPointHtmlExportOptions options, string fallback) {
-        return string.IsNullOrWhiteSpace(options.Title) ? fallback : options.Title!;
+        return string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.TitleFallback ?? fallback : options.DocumentOutput.Title!;
     }
 
     private static string NormalizeText(string? text) {

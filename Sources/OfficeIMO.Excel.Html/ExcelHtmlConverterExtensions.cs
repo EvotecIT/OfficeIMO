@@ -9,8 +9,7 @@ namespace OfficeIMO.Excel.Html;
 public static partial class ExcelHtmlConverterExtensions {
     internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelDocument workbook, ExcelHtmlExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(workbook);
-        ExcelHtmlExportOptions operation = (options ?? new ExcelHtmlExportOptions()).Clone();
-        operation.Validate();
+        ExcelHtmlExportOptions operation = ExcelHtmlExportOptions.CreateEffective(options);
         var diagnostics = new List<HtmlDiagnostic>();
         if (operation.ExportProfile == ExcelHtmlExportProfile.SemanticTables) {
             ReportNamedTableLoss(workbook.GetTables(), diagnostics);
@@ -23,8 +22,7 @@ public static partial class ExcelHtmlConverterExtensions {
 
     internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelSheet sheet, ExcelHtmlExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(sheet);
-        ExcelHtmlExportOptions operation = (options ?? new ExcelHtmlExportOptions()).Clone();
-        operation.Validate();
+        ExcelHtmlExportOptions operation = ExcelHtmlExportOptions.CreateEffective(options);
         var diagnostics = new List<HtmlDiagnostic>();
         ReportNamedTableLoss(sheet.GetTables(), diagnostics);
         string html = operation.ExportProfile == ExcelHtmlExportProfile.VisualReview
@@ -36,9 +34,9 @@ public static partial class ExcelHtmlConverterExtensions {
     private static string ConvertWorkbookSemantic(ExcelDocument workbook, ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", GetProfileName(options));
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Workbook"))).Append("</h1>");
+        AppendHeading(body, options, GetWorkbookTitle(workbook, options, "Excel Workbook"));
         foreach (ExcelSheet sheet in workbook.Sheets) {
             AppendSheetTable(body, sheet, options, diagnostics);
         }
@@ -50,7 +48,7 @@ public static partial class ExcelHtmlConverterExtensions {
     private static string ConvertSheetSemantic(ExcelSheet sheet, ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", GetProfileName(options));
         body.Append('>');
         AppendSheetTable(body, sheet, options, diagnostics);
         body.Append("</main>");
@@ -60,10 +58,10 @@ public static partial class ExcelHtmlConverterExtensions {
     private static string ConvertWorkbookVisual(ExcelDocument workbook, ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", GetProfileName(options));
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Visual Review"))).Append("</h1>");
-        ExcelImageExportOptions visualOptions = ResolveWorkbookVisualOptions(options.VisualOptions);
+        AppendHeading(body, options, GetWorkbookTitle(workbook, options, "Excel Visual Review"));
+        ExcelImageExportOptions visualOptions = options.VisualOptions.Clone();
         visualOptions.Format = OfficeImageExportFormat.Svg;
         Dictionary<string, ExcelSheet> sheetsByName = workbook.Sheets.ToDictionary(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
         var reportedTableSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -85,10 +83,10 @@ public static partial class ExcelHtmlConverterExtensions {
     private static string ConvertSheetVisual(ExcelSheet sheet, ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
-        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
+        OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", GetProfileName(options));
         body.Append('>');
-        body.Append("<h1>").Append(OfficeHtmlText.Escape(GetTitle(options, sheet.Name))).Append("</h1>");
-        ExcelImageExportOptions visualOptions = ResolveWorkbookVisualOptions(options.VisualOptions);
+        AppendHeading(body, options, GetTitle(options, sheet.Name));
+        ExcelImageExportOptions visualOptions = options.VisualOptions.Clone();
         visualOptions.Format = OfficeImageExportFormat.Svg;
         visualOptions.PageSelector = null;
         AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", diagnostics);
@@ -121,8 +119,10 @@ public static partial class ExcelHtmlConverterExtensions {
             .Append(OfficeHtmlText.EscapeAttribute(usedRange))
             .Append('"');
         AppendSheetVisibilityAttribute(body, sheet);
+        bool includeSheetHeading = options.SheetHeadings == OfficeHeadingMode.Include;
+        if (!includeSheetHeading) body.Append(" aria-label=\"").Append(OfficeHtmlText.EscapeAttribute(sheet.Name)).Append('"');
         body.Append('>');
-        body.Append("<h2>").Append(OfficeHtmlText.Escape(sheet.Name)).Append("</h2>");
+        if (includeSheetHeading) body.Append("<h2>").Append(OfficeHtmlText.Escape(sheet.Name)).Append("</h2>");
 
         ParseUsedRange(usedRange, out int firstRow, out int firstColumn, out int rowCount, out int columnCount);
         int maxColumns = Math.Min(Math.Min(columnCount, columnLimit), options.MaxCellsPerSheet);
@@ -130,7 +130,7 @@ public static partial class ExcelHtmlConverterExtensions {
         if (maxColumns > 0 && (long)maxRows * maxColumns > options.MaxCellsPerSheet) {
             maxRows = Math.Min(maxRows, Math.Max(1, options.MaxCellsPerSheet / maxColumns));
         }
-        if (options.ApplyCellPresentation && maxRows == rowCount) {
+        if (options.IncludeCellPresentation && maxRows == rowCount) {
             // Rows below the data that hold neither values nor formatting stretch the used range and
             // show as an empty grid. Formatted empty cells stay, so templates keep their styling.
             while (maxRows > 1) {
@@ -142,7 +142,7 @@ public static partial class ExcelHtmlConverterExtensions {
             }
         }
 
-        if (options.ApplyCellPresentation && maxColumns == columnCount) {
+        if (options.IncludeCellPresentation && maxColumns == columnCount) {
             while (maxColumns > 1) {
                 int lastColumn = firstColumn + maxColumns - 1;
                 if (mergedRanges.Any(range => range.StartColumn <= lastColumn && range.EndColumn >= lastColumn)
@@ -164,7 +164,7 @@ public static partial class ExcelHtmlConverterExtensions {
         }
 
         bool firstRowIsHeader = options.HeaderMode == ExcelHtmlHeaderMode.FirstRow;
-        body.Append(options.ApplyCellPresentation
+        body.Append(options.IncludeCellPresentation
             ? "<table class=\"officeimo-table\" style=\"border-collapse:collapse\">"
             : "<table class=\"officeimo-table\">");
         if (firstRowIsHeader) {
@@ -174,7 +174,7 @@ public static partial class ExcelHtmlConverterExtensions {
         }
 
         var fidelityDiagnostics = new CellFidelityDiagnostics(sheet.Name);
-        SemanticCellPresentation? presentation = options.ApplyCellPresentation
+        SemanticCellPresentation? presentation = options.IncludeCellPresentation
             ? SemanticCellPresentation.TryCreate(sheet, firstRow, firstColumn, maxRows, maxColumns, diagnostics)
             : null;
         // A first row that the sheet itself styles (a filled band or a merged title) keeps that
@@ -225,10 +225,10 @@ public static partial class ExcelHtmlConverterExtensions {
                     if (tag == "th" && !hasFill && firstRowIsStyledBySheet) boxCss = boxCss == null ? "background-color:transparent" : boxCss + ";background-color:transparent";
                 } else {
                     cellStyle = sheet.Cell(cellRow, cellColumn).GetStyle();
-                    if (options.ApplyCellPresentation && isMergedCell) cellStyle = ResolveFallbackMergedBorder(sheet, merge, cellStyle, diagnostics);
-                    if (options.ApplyCellPresentation) boxCss = CreateCellBoxCss(cellStyle, null, null);
+                    if (options.IncludeCellPresentation && isMergedCell) cellStyle = ResolveFallbackMergedBorder(sheet, merge, cellStyle, diagnostics);
+                    if (options.IncludeCellPresentation) boxCss = CreateCellBoxCss(cellStyle, null, null);
                 }
-                if (options.ApplyCellPresentation) {
+                if (options.IncludeCellPresentation) {
                     ReportCssBorderFidelity(cellStyle.Border, cellRow, cellColumn, fidelityDiagnostics);
                     ReportCssFillFidelity(cellStyle, cellRow, cellColumn, fidelityDiagnostics);
                 }
@@ -245,7 +245,7 @@ public static partial class ExcelHtmlConverterExtensions {
                     body.Append(" scope=\"col\"");
                 }
 
-                bool splitCellDecorations = AppendExcelTextStyleAttributes(body, cellStyle, includeDecorations: richTextRuns.Count == 0, boxCss, options.IncludeDefaultStyles);
+                bool splitCellDecorations = AppendExcelTextStyleAttributes(body, cellStyle, includeDecorations: richTextRuns.Count == 0, boxCss, (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None));
 
                 if (hasSnapshot) {
                     ExcelNativeCellValueInfo cellSnapshot = snapshot!;
@@ -511,7 +511,7 @@ public static partial class ExcelHtmlConverterExtensions {
             }
 
             body.Append('>');
-            bool renderedChart = options.RenderCharts && AppendChartSvg(body, chart, label, diagnostics);
+            bool renderedChart = options.IncludeCharts && AppendChartSvg(body, chart, label, diagnostics);
             // The drawn chart shows its own title; the label stays in the markup for round trips.
             body.Append(renderedChart ? "<span class=\"officeimo-feature-label\" hidden>" : "<span class=\"officeimo-feature-label\">")
                 .Append(OfficeHtmlText.Escape(label))
@@ -861,28 +861,26 @@ public static partial class ExcelHtmlConverterExtensions {
         });
     }
 
-    /// <summary>A copy of the caller's visual options, or the default with comment bodies drawn. The caller's instance is never changed.</summary>
-    private static ExcelImageExportOptions ResolveWorkbookVisualOptions(ExcelImageExportOptions? workbookOptions) {
-        if (workbookOptions == null) {
-            return new ExcelImageExportOptions {
-                Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies
-            };
-        }
+    /// <summary>The profile name written to the root element; HTML importers recognize it.</summary>
+    private static string GetProfileName(ExcelHtmlExportOptions options) => (options.ExportProfile == ExcelHtmlExportProfile.VisualReview
+        ? OfficeHtmlConversionProfile.ExcelVisualReview
+        : OfficeHtmlConversionProfile.ExcelSemanticTables).ToString();
 
-        return workbookOptions.Clone();
+    private static void AppendHeading(StringBuilder body, ExcelHtmlExportOptions options, string text) {
+        if (options.Heading == OfficeHeadingMode.Include) body.Append("<h1>").Append(OfficeHtmlText.Escape(text)).Append("</h1>");
     }
 
     private static string Wrap(string body, ExcelHtmlExportOptions options, string title) {
         OfficeHtmlDocumentOptions output = options.DocumentOutput.Clone();
         output.Title = title;
         output.BodyClass = OfficeHtmlDocumentShell.MergeBodyClasses(
-            "officeimo-html officeimo-excel-html",
+            "officeimo-excel-html",
             output.BodyClass);
-        return OfficeHtmlDocumentShell.WrapBody(body, output);
+        return OfficeHtmlDocumentShell.WrapBody(body, output, options.Style, options.Theme);
     }
 
     private static string GetWorkbookTitle(ExcelDocument workbook, ExcelHtmlExportOptions options, string fallback) {
-        if (!string.IsNullOrWhiteSpace(options.Title)) return options.Title!;
+        if (!string.IsNullOrWhiteSpace(options.DocumentOutput.Title)) return options.DocumentOutput.Title!;
         string? title = null;
         try {
             title = workbook.Properties?.Title;
@@ -892,11 +890,11 @@ public static partial class ExcelHtmlConverterExtensions {
         if (!string.IsNullOrWhiteSpace(title)) return title!.Trim();
         string? path = workbook.FilePath;
         string? name = string.IsNullOrWhiteSpace(path) ? null : System.IO.Path.GetFileNameWithoutExtension(path);
-        return string.IsNullOrWhiteSpace(name) ? fallback : name!;
+        return string.IsNullOrWhiteSpace(name) ? options.DocumentOutput.TitleFallback ?? fallback : name!;
     }
 
     private static string GetTitle(ExcelHtmlExportOptions options, string fallback) {
-        return string.IsNullOrWhiteSpace(options.Title) ? fallback : options.Title!;
+        return string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? fallback : options.DocumentOutput.Title!;
     }
 
     private static void AppendSheetVisibilityAttribute(StringBuilder body, ExcelSheet sheet) {

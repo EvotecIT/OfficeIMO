@@ -5,26 +5,6 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         private static ExportInspection InspectExport(WordDocument document, WordHtmlExportOptions options) {
-            HtmlConversionProfileContracts.Get(options.SharedProfile);
-            options.DocumentOutput.Validate();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDocumentElements, nameof(options.MaxDocumentElements));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEmbeddedImageBytes, nameof(options.MaxEmbeddedImageBytes));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTotalEmbeddedImageBytes, nameof(options.MaxTotalEmbeddedImageBytes));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxOutputCharacters, nameof(options.MaxOutputCharacters));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEquationNestingDepth, nameof(options.MaxEquationNestingDepth));
-            if (options.MaxEquationNestingDepth > WordMath.DefaultMaximumProjectionDepth) {
-                throw new ArgumentOutOfRangeException(
-                    nameof(options.MaxEquationNestingDepth),
-                    "MaxEquationNestingDepth cannot exceed the supported OMML projection depth of " +
-                    WordMath.DefaultMaximumProjectionDepth + ".");
-            }
-            if (!Enum.IsDefined(typeof(WordTrackedChangeExportPolicy), options.TrackedChangePolicy)) {
-                throw new ArgumentOutOfRangeException(nameof(options.TrackedChangePolicy));
-            }
-            if (!Enum.IsDefined(typeof(WordFieldExportPolicy), options.FieldPolicy)) {
-                throw new ArgumentOutOfRangeException(nameof(options.FieldPolicy));
-            }
-
             long elements = 0;
             bool hasFields = false;
             bool hasRevisions = false;
@@ -202,7 +182,7 @@ namespace OfficeIMO.Word.Html {
                     "Picture bullet " + pictureBulletId + " is represented by a text bullet in HTML output.",
                     OfficeConversionLossKind.Approximation);
             }
-            if (!options.EmitDocumentShell &&
+            if (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment &&
                 (options.IncludeCustomProperties || options.AdditionalMetaTags.Count > 0 || options.AdditionalLinkTags.Count > 0)) {
                 AddExportDiagnostic(options, "document-head-metadata-omitted-for-fragment",
                     "Document-head metadata and links were omitted because fragment output was requested.",

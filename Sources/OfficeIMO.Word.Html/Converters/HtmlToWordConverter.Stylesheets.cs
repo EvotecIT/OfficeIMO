@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.Html {
             var readLimit = GetCssReadLimit();
             if (readLimit.Limit.HasValue && content.Headers.ContentLength.HasValue && content.Headers.ContentLength.Value > readLimit.Limit.Value) {
                 if (readLimit.LimitedByTotalBudget) {
-                    ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + content.Headers.ContentLength.Value, _options.MaxTotalCssBytes!.Value);
+                    ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + content.Headers.ContentLength.Value, _options.Limits.MaxTotalCssBytes!.Value);
                 }
 
                 ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", source, content.Headers.ContentLength.Value, readLimit.Limit.Value);
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.Html {
                 total += read;
                 if (readLimit.Limit.HasValue && total > readLimit.Limit.Value) {
                     if (readLimit.LimitedByTotalBudget) {
-                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + total, _options.MaxTotalCssBytes!.Value);
+                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + total, _options.Limits.MaxTotalCssBytes!.Value);
                     }
 
                     ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", source, total, readLimit.Limit.Value);
@@ -137,7 +137,7 @@ namespace OfficeIMO.Word.Html {
                 var length = new FileInfo(path).Length;
                 if (length > readLimit.Limit.Value) {
                     if (readLimit.LimitedByTotalBudget) {
-                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", path, _cssBytesUsed + length, _options.MaxTotalCssBytes!.Value);
+                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", path, _cssBytesUsed + length, _options.Limits.MaxTotalCssBytes!.Value);
                     }
 
                     ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", path, length, readLimit.Limit.Value);

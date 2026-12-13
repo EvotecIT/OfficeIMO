@@ -9,17 +9,18 @@ public static partial class PowerPointHtmlConverterExtensions {
     public static OfficeConversionReport SaveAsHtml(this PptCore.PowerPointDocument presentation, string path,
         PowerPointHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string value = presentation.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(path, value));
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options, path);
+        string value = presentation.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(value), effective.DocumentOutput, effective, cancellationToken);
     }
 
     /// <summary>Writes a presentation as UTF-8 HTML to a stream, leaves it open and returns its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsHtml(this PptCore.PowerPointDocument presentation, Stream stream,
         PowerPointHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        string value = presentation.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(stream, value));
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(stream);
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options);
+        string value = presentation.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously saves a presentation as UTF-8 HTML and returns its completed-stage report.</summary>
@@ -27,19 +28,20 @@ public static partial class PowerPointHtmlConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PptCore.PowerPointDocument presentation, string path,
         PowerPointHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(options, cancellationToken).ConfigureAwait(false);
-        OfficeConversionReport report = converted.Report;
-        await OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(path, converted.Value, cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options, path);
+        OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(effective, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlAsync(converted.Report, path, OfficeConversionOutput.Text(converted.Value),
+            effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes a presentation as UTF-8 HTML to a stream, leaves it open and returns its completed-stage report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the stream is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PptCore.PowerPointDocument presentation, Stream stream,
         PowerPointHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(options, cancellationToken).ConfigureAwait(false);
-        OfficeConversionReport report = converted.Report;
-        await OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(stream, converted.Value, cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport(report.Source, report.Target, null, report.ItemsWritten, report.Elapsed, report.Diagnostics);
+        ArgumentNullException.ThrowIfNull(stream);
+        PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options);
+        OfficeConversionResult<string> converted = await presentation.ToHtmlAsync(effective, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, OfficeConversionOutput.Text(converted.Value), effective,
+            cancellationToken).ConfigureAwait(false);
     }
 }

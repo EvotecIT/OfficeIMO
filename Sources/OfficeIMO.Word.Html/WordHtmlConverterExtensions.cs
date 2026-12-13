@@ -11,25 +11,15 @@ namespace OfficeIMO.Word.Html {
             return args;
         }
 
-
-
-
-
-
-
         /// <summary>Converts the document to HTML with the shared structured result contract.</summary>
         internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this WordDocument document, WordHtmlExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default) {
             System.ArgumentNullException.ThrowIfNull(document);
-            WordHtmlExportOptions resolved = (options ?? new WordHtmlExportOptions()).CloneForConversion();
+            WordHtmlExportOptions resolved = WordHtmlExportOptions.CreateEffective(options);
             var converter = new WordToHtmlConverter();
             string html = converter.Convert(document, resolved, cancellationToken);
             return new HtmlTextConversionResult(html, resolved.ConversionReport);
         }
-
-
-
-
 
         internal static HtmlWordExportOptions CreateWordOptionsForSharedDocument(HtmlInputTrust trust = HtmlInputTrust.Untrusted) {
             return trust == HtmlInputTrust.Trusted
@@ -44,6 +34,7 @@ namespace OfficeIMO.Word.Html {
             resolved.HyperlinkUrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, resolved.HyperlinkUrlPolicy);
             resolved.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy, resolved.ResourceUrlPolicy);
             resolved.Limits = HtmlConversionLimits.Intersect(document.Limits, resolved.Limits);
+            resolved.Validate();
             return resolved;
         }
 

@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.Html {
 
             var mono = WordFontResolver.Resolve("monospace");
             bool bookmarkAdded = false;
-            if (options.RenderPreAsTable) {
+            if (options.PreformattedTextAsTable) {
                 WordTable preTable;
                 if (cell != null) {
                     preTable = cell.AddTable(1, 1);

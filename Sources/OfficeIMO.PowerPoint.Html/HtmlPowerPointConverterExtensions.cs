@@ -14,7 +14,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         const HtmlCssMediaContext mediaContext = HtmlCssMediaContext.Screen;
         IHtmlDocument adapterDocument = document.CreateNativeDocumentForConversion(mediaContext);
-        HtmlPowerPointExportOptions resolved = options?.Clone() ?? new HtmlPowerPointExportOptions();
+        HtmlPowerPointExportOptions resolved = HtmlPowerPointExportOptions.CreateEffective(options);
         HtmlUrlPolicy adapterHyperlinkPolicy = resolved.HyperlinkUrlPolicy;
         resolved.HyperlinkUrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, resolved.HyperlinkUrlPolicy);
         resolved.NormalizedHyperlinkUrlPolicy = resolved.HyperlinkUrlPolicy.Clone();
@@ -45,8 +45,6 @@ public static partial class HtmlPowerPointConverterExtensions {
         HtmlPowerPointExportOptions options,
         IEnumerable<HtmlDiagnostic>? initialDiagnostics = null,
         HtmlEditableLayoutProjection? editableLayout = null) {
-        options.Limits.Validate();
-        if (!Enum.IsDefined(typeof(HtmlImportMode), options.Mode)) throw new ArgumentOutOfRangeException(nameof(options.Mode));
         PptCore.PowerPointDocument presentation = PptCore.PowerPointDocument.CreateForImport();
         var result = new HtmlToPowerPointResult(presentation);
         if (initialDiagnostics != null) {

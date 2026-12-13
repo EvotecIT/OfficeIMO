@@ -93,7 +93,7 @@ public static partial class WordHtmlConverterExtensions {
         HtmlConversionDocument document,
         HtmlWordExportOptions options) {
         if (options.StylesheetPaths.Any(path => !string.IsNullOrWhiteSpace(path))) return true;
-        if (!options.AllowDocumentStylesheetLinks) return false;
+        if (!options.IncludeDocumentStylesheetLinks) return false;
         AngleSharp.Html.Dom.IHtmlDocument source = document.CreateSourceDocumentForConversion();
         return source.QuerySelectorAll("link[rel~='stylesheet'][href]").Length > 0;
     }

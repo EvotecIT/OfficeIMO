@@ -4,32 +4,35 @@ namespace OfficeIMO.Html;
 /// Shared document shell and theme CSS for OfficeIMO-generated HTML adapters.
 /// </summary>
 public static class OfficeHtmlDocumentShell {
+    private const string BaseBodyClass = "officeimo-html";
     private const string StyleResourceName = "OfficeIMO.Html.Assets.OfficeHtmlDocumentShell.css";
     private static readonly Lazy<string> SharedStyles = new Lazy<string>(LoadSharedStyles, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    /// <summary>
-    /// Wraps a body fragment in a complete HTML document using the shared OfficeIMO shell.
-    /// </summary>
-    public static string WrapBody(string bodyHtml, OfficeHtmlDocumentOptions? options = null) {
+    /// <summary>Wraps body content in a complete HTML document, or returns it unchanged when <paramref name="options"/> asks for a fragment.</summary>
+    /// <param name="bodyHtml">HTML content of the body.</param>
+    /// <param name="options">Document settings. Null writes a complete document with inline default styles.</param>
+    /// <param name="style">Built-in stylesheet to write when default styles are on.</param>
+    /// <param name="theme">Colors and fonts that replace the stylesheet's own. Null keeps them.</param>
+    public static string WrapBody(string bodyHtml, OfficeHtmlDocumentOptions? options = null,
+        OfficeVisualThemeKind style = OfficeVisualThemeKind.WordLike, OfficeTheme? theme = null) {
         options ??= new OfficeHtmlDocumentOptions();
         options.Validate();
-        if (!options.EmitDocumentShell) return bodyHtml ?? string.Empty;
+        if (options.Shell == OfficeHtmlShell.Fragment) return bodyHtml ?? string.Empty;
         string nl = options.NewLine;
+        string title = !string.IsNullOrWhiteSpace(options.Title) ? options.Title!
+            : !string.IsNullOrWhiteSpace(options.TitleFallback) ? options.TitleFallback!
+            : "OfficeIMO HTML";
         var builder = new StringBuilder();
         builder.Append("<!doctype html>").Append(nl);
         builder.Append("<html lang=\"").Append(OfficeHtmlText.EscapeAttribute(options.Language ?? "en")).Append("\">").Append(nl);
         builder.Append("<head>").Append(nl);
         builder.Append("<meta charset=\"utf-8\">").Append(nl);
         builder.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">").Append(nl);
-        builder.Append("<title>").Append(OfficeHtmlText.Escape(string.IsNullOrWhiteSpace(options.Title) ? "OfficeIMO HTML" : options.Title!)).Append("</title>").Append(nl);
-        if (options.IncludeDefaultStyles) {
-            builder.Append("<style>").Append(nl);
-            builder.Append(options.DocumentTheme == null ? GetThemeCss(options.Theme, nl) : GetThemeCss(options.DocumentTheme, nl)).Append(nl);
-            builder.Append("</style>").Append(nl);
-        }
-
+        builder.Append("<title>").Append(OfficeHtmlText.Escape(title)).Append("</title>").Append(nl);
+        string styles = GetStylesheetMarkup(options, () => theme == null ? GetThemeCss(style, nl) : GetThemeCss(theme, nl));
+        if (styles.Length > 0) builder.Append(styles).Append(nl);
         builder.Append("</head>").Append(nl);
-        builder.Append("<body class=\"").Append(OfficeHtmlText.EscapeAttribute(options.BodyClass)).Append("\">").Append(nl);
+        builder.Append("<body class=\"").Append(OfficeHtmlText.EscapeAttribute(MergeBodyClasses(BaseBodyClass, options.BodyClass))).Append("\">").Append(nl);
         builder.Append(bodyHtml ?? string.Empty);
         if (!builder.ToString().EndsWith(nl, StringComparison.Ordinal)) {
             builder.Append(nl);
@@ -39,6 +42,34 @@ public static class OfficeHtmlDocumentShell {
         builder.Append("</html>").Append(nl);
         return builder.ToString();
     }
+
+    /// <summary>
+    /// The head markup that delivers a stylesheet: a style element, a link, or nothing. For a stylesheet file the CSS goes to the
+    /// file the path save writes.
+    /// </summary>
+    internal static string GetStylesheetMarkup(OfficeHtmlDocumentOptions options, Func<string> css) {
+        switch (options.DefaultStyles) {
+            case OfficeHtmlStyleDelivery.Inline:
+                return "<style>" + options.NewLine + css() + options.NewLine + "</style>";
+            case OfficeHtmlStyleDelivery.Link:
+                return LinkMarkup(options.StylesheetHref!);
+            case OfficeHtmlStyleDelivery.ExternalFile:
+                return LinkMarkup(WriteStylesheetFile(options, css()));
+            default:
+                return string.Empty;
+        }
+    }
+
+    /// <summary>Hands <paramref name="css"/> to the path save and returns the address to link.</summary>
+    internal static string WriteStylesheetFile(OfficeHtmlDocumentOptions options, string css) {
+        OfficeHtmlStylesheetFile file = options.StylesheetFile ?? throw new ArgumentException(
+            "A stylesheet file can only be written beside an HTML file saved to a path. Use Inline, None or Link for text and streams.",
+            nameof(options));
+        file.Content = css;
+        return file.Href;
+    }
+
+    private static string LinkMarkup(string href) => "<link rel=\"stylesheet\" href=\"" + OfficeHtmlText.EscapeAttribute(href) + "\">";
 
     /// <summary>
     /// Gets the shared CSS for an OfficeIMO HTML document theme.

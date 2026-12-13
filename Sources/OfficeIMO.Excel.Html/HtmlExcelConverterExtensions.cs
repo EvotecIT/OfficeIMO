@@ -15,7 +15,7 @@ public static partial class HtmlExcelConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         const HtmlCssMediaContext mediaContext = HtmlCssMediaContext.Screen;
         IHtmlDocument adapterDocument = document.CreateNativeDocumentForConversion(mediaContext);
-        HtmlExcelExportOptions resolved = options?.Clone() ?? new HtmlExcelExportOptions();
+        HtmlExcelExportOptions resolved = HtmlExcelExportOptions.CreateEffective(options);
         var budget = new HtmlImportBudget(resolved.Limits);
         bool targetSemantic = resolved.Mode != HtmlImportMode.Generic
             && (resolved.Mode == HtmlImportMode.Semantic
@@ -48,8 +48,6 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlEditableLayoutProjection? editableLayout = null,
         HtmlUrlPolicy? hyperlinkPolicy = null,
         Uri? baseUri = null) {
-        options.Limits.Validate();
-        if (!Enum.IsDefined(typeof(HtmlImportMode), options.Mode)) throw new ArgumentOutOfRangeException(nameof(options.Mode));
         ExcelDocument workbook = ExcelDocument.Create();
         var result = new HtmlToExcelResult(workbook);
         if (initialDiagnostics != null) {
@@ -119,7 +117,7 @@ public static partial class HtmlExcelConverterExtensions {
                 ImportComments(section, sheet, result, budget);
             }
 
-            if (options.ImportImages || options.ImportChartInventory) {
+            if (options.IncludeImages || options.ImportChartInventory) {
                 ImportDrawings(section, sheet, options, result, budget, hyperlinkPolicy, baseUri);
             }
 
@@ -136,7 +134,7 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlToExcelResult result) {
         if (!options.ImportFormulas
             || trust == HtmlInputTrust.Trusted
-            || options.AllowUntrustedFormulas) {
+            || options.ImportUntrustedFormulas) {
             return;
         }
 
@@ -291,7 +289,7 @@ public static partial class HtmlExcelConverterExtensions {
     private static void ImportDrawings(IElement section, ExcelSheet sheet, HtmlExcelExportOptions options, HtmlToExcelResult result, HtmlImportBudget budget, HtmlUrlPolicy? hyperlinkPolicy, Uri? baseUri) {
         var drawings = new List<ExcelDrawingImportItem>();
         int fallbackOrder = 0;
-        if (options.ImportImages) {
+        if (options.IncludeImages) {
             foreach (IElement item in section.QuerySelectorAll("section.officeimo-images li")) {
                 drawings.Add(new ExcelDrawingImportItem(item, ExcelDrawingImportKind.Image, ReadOptionalIntAttribute(item, "data-officeimo-layer-index"), fallbackOrder++));
             }

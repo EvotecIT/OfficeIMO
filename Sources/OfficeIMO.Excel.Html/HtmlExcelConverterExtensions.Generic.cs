@@ -85,7 +85,7 @@ public static partial class HtmlExcelConverterExtensions {
                     if (narrativeCells >= maxTableCells || row > ExcelA1.MaxRows) break;
                     bool sectionHasNarrative = HasSectionNarrative(section);
                     if (!sectionHasNarrative && tables.Count > 0) {
-                        if (options.ImportImages) {
+                        if (options.IncludeImages) {
                             foreach (HtmlSemanticBlock block in section.Blocks) {
                                 ImportBlockImages(block, narrativeSheet, result, budget, placedImages, ref row);
                             }
@@ -103,7 +103,7 @@ public static partial class HtmlExcelConverterExtensions {
                     }
                     foreach (HtmlSemanticBlock block in section.Blocks) {
                         if (!IsSectionNarrativeBlock(section, block)) {
-                            if (options.ImportImages) {
+                            if (options.IncludeImages) {
                                 ImportBlockImages(block, narrativeSheet, result, budget, placedImages, ref row);
                             }
                             continue;
@@ -114,7 +114,7 @@ public static partial class HtmlExcelConverterExtensions {
                                 lossKind: OfficeConversionLossKind.Omission, detail: "limit=" + maxTableCells);
                             break;
                         }
-                        if (options.ImportImages) {
+                        if (options.IncludeImages) {
                             ImportBlockImages(block, narrativeSheet, result, budget, placedImages, ref row,
                                 beforeText: true);
                         }
@@ -132,7 +132,7 @@ public static partial class HtmlExcelConverterExtensions {
                             result.Cells++;
                             narrativeCells++;
                         }
-                        if (options.ImportImages) {
+                        if (options.IncludeImages) {
                             ImportBlockImages(block, narrativeSheet, result, budget, placedImages, ref row,
                                 beforeText: false);
                         }
@@ -141,7 +141,7 @@ public static partial class HtmlExcelConverterExtensions {
             }
         }
 
-        if (options.ImportImages && workbook.Sheets.Count > 0) {
+        if (options.IncludeImages && workbook.Sheets.Count > 0) {
             ExcelSheet imageSheet = narrativeSheet ?? workbook.Sheets[0];
             int imageRow = narrativeSheet != null ? row : 2;
             if (narrativeSheet == null
@@ -272,7 +272,7 @@ public static partial class HtmlExcelConverterExtensions {
             result.Cells++;
             occupied.Add(bounds);
 
-            if (options.ImportImages) {
+            if (options.IncludeImages) {
                 foreach (HtmlEditableLayoutPicture image in
                          HtmlEditableLayoutProjector.EnumeratePictures(region.Visuals, includeBackgroundImages: false)) {
                     if (!TryPrepareExcelImage(image.Bytes, image.ContentType, result, budget, image.Source,

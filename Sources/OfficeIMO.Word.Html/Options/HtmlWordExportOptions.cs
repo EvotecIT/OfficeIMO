@@ -5,15 +5,19 @@ namespace OfficeIMO.Word.Html {
     /// <summary>
     /// Options controlling HTML to Word conversion.
     /// </summary>
+    /// <remarks>
+    /// HTML to Word reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+    /// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class HtmlWordExportOptions {
-        /// <summary>Rejects a converted target when completed stages report fidelity loss.</summary>
-        public bool FailOnLoss { get; set; }
-
+    public sealed class HtmlWordExportOptions : OfficeOutputOptions {
         /// <summary>Shared visual identity applied when creating a new Word document. Adding HTML to an existing document preserves its theme.</summary>
         public OfficeTheme? Theme { get; set; }
 
         private HtmlConversionLimits _limits = new HtmlConversionLimits();
+        private HtmlUrlPolicy _hyperlinkUrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile();
+        private HtmlUrlPolicy _resourceUrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
+
         /// <summary>
         /// Creates the default OfficeIMO HTML import profile.
         /// </summary>
@@ -44,12 +48,14 @@ namespace OfficeIMO.Word.Html {
                 MaxImageBytes = 5L * 1024L * 1024L,
                 MaxDecodedImagePixels = 4_000_000,
                 MaxTotalImageBytes = 20L * 1024L * 1024L,
-                MaxHtmlNodes = 10000,
-                MaxHtmlDepth = 64,
-                MaxCssBytes = 256L * 1024L,
-                MaxTotalCssBytes = 512L * 1024L,
+                Limits = {
+                    MaxHtmlNodes = 10000,
+                    MaxHtmlDepth = 64,
+                    MaxCssBytes = 256L * 1024L,
+                    MaxTotalCssBytes = 512L * 1024L
+                },
                 MaxTableCells = 50000,
-                EnableAccessibilityDiagnostics = true,
+                IncludeAccessibilityDiagnostics = true,
                 UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Warn
             };
 
@@ -65,14 +71,14 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         /// <remarks>
         /// This profile preserves default conversion behavior and validation settings while enabling
-        /// <see cref="AllowDocumentStylesheetLinks"/>. Callers should still configure host allow-lists
+        /// <see cref="IncludeDocumentStylesheetLinks"/>. Callers should still configure host allow-lists
         /// or byte limits when trusted documents can reference broad network locations.
         /// </remarks>
         /// <returns>A new <see cref="HtmlWordExportOptions"/> instance configured for trusted document links.</returns>
         public static HtmlWordExportOptions CreateTrustedDocumentProfile() {
             var options = new HtmlWordExportOptions {
                 ImageProcessing = WordHtmlImageProcessingMode.Embed,
-                AllowDocumentStylesheetLinks = true
+                IncludeDocumentStylesheetLinks = true
             };
             options.AllowedImageUriSchemes.Add(Uri.UriSchemeFile);
             return options;
@@ -178,12 +184,18 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Shared URL policy applied before imported HTML anchors are materialized as Word hyperlinks.
         /// </summary>
-        public HtmlUrlPolicy HyperlinkUrlPolicy { get; set; } = HtmlUrlPolicy.CreateHyperlinkProfile();
+        public HtmlUrlPolicy HyperlinkUrlPolicy {
+            get => _hyperlinkUrlPolicy;
+            set => _hyperlinkUrlPolicy = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>
         /// Shared URL policy applied before imported image resources are resolved or materialized.
         /// </summary>
-        public HtmlUrlPolicy ResourceUrlPolicy { get; set; } = HtmlUrlPolicy.CreateOfficeIMOProfile();
+        public HtmlUrlPolicy ResourceUrlPolicy {
+            get => _resourceUrlPolicy;
+            set => _resourceUrlPolicy = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>
         /// Controls how images are processed during conversion.
@@ -204,7 +216,7 @@ namespace OfficeIMO.Word.Html {
         public HttpClient? HttpClient { get; set; }
 
         /// <summary>
-        /// Allows remote images and stylesheets from loopback, private, link-local and other non-public network
+        /// Loads remote images and stylesheets from loopback, private, link-local and other non-public network
         /// addresses. Default: false. Enable it only when the HTML and the hosts it names are trusted.
         /// </summary>
         /// <remarks>
@@ -213,7 +225,7 @@ namespace OfficeIMO.Word.Html {
         /// address. A supplied <see cref="HttpClient"/> resolves names itself, so only IP literals and localhost names
         /// are screened for it. Browser runtimes cannot resolve names, so the same screening applies there.
         /// </remarks>
-        public bool AllowPrivateNetworkAddresses { get; set; }
+        public bool IncludePrivateNetworkAddresses { get; set; }
 
         /// <summary>
         /// Optional timeout applied when downloading remote resources.
@@ -334,46 +346,10 @@ namespace OfficeIMO.Word.Html {
             "text/css"
         };
 
-        /// <summary>
-        /// Optional maximum number of parsed HTML nodes allowed for a conversion operation.
-        /// When exceeded, conversion stops with <see cref="HtmlConversionLimitException"/> and an error diagnostic.
-        /// </summary>
-        public int? MaxHtmlNodes {
-            get => Limits.MaxHtmlNodes;
-            set => Limits.MaxHtmlNodes = value;
-        }
-
-        /// <summary>
-        /// Optional maximum parsed HTML tree depth allowed for a conversion operation.
-        /// When exceeded, conversion stops with <see cref="HtmlConversionLimitException"/> and an error diagnostic.
-        /// </summary>
-        public int? MaxHtmlDepth {
-            get => Limits.MaxHtmlDepth;
-            set => Limits.MaxHtmlDepth = value;
-        }
-
-        /// <summary>
-        /// Optional maximum UTF-8 byte count allowed for each stylesheet before parsing.
-        /// When exceeded, conversion stops with <see cref="HtmlConversionLimitException"/> and an error diagnostic.
-        /// </summary>
-        public long? MaxCssBytes {
-            get => Limits.MaxCssBytes;
-            set => Limits.MaxCssBytes = value;
-        }
-
-        /// <summary>
-        /// Optional maximum UTF-8 byte count allowed across all stylesheets in a single import operation.
-        /// When exceeded, conversion stops with <see cref="HtmlConversionLimitException"/> and an error diagnostic.
-        /// </summary>
-        public long? MaxTotalCssBytes {
-            get => Limits.MaxTotalCssBytes;
-            set => Limits.MaxTotalCssBytes = value;
-        }
-
         /// <summary>Shared HTML parsing and CSS limits used by the core engine and Word adapter.</summary>
         public HtmlConversionLimits Limits {
             get => _limits;
-            set => _limits = value ?? new HtmlConversionLimits();
+            set => _limits = value ?? throw new ArgumentNullException(nameof(value));
         }
 
         /// <summary>
@@ -396,7 +372,7 @@ namespace OfficeIMO.Word.Html {
         /// document usability, such as missing image alternate text, weak link text, skipped heading levels,
         /// and data tables without header cells.
         /// </summary>
-        public bool EnableAccessibilityDiagnostics { get; set; }
+        public bool IncludeAccessibilityDiagnostics { get; set; }
 
         /// <summary>
         /// When true, raw HTML comment nodes are imported as native Word comments anchored at their DOM position.
@@ -442,12 +418,12 @@ namespace OfficeIMO.Word.Html {
         /// Keep this disabled for untrusted HTML and prefer <see cref="StylesheetPaths"/> or
         /// <see cref="StylesheetContents"/> for caller-provided stylesheets.
         /// </summary>
-        public bool AllowDocumentStylesheetLinks { get; set; }
+        public bool IncludeDocumentStylesheetLinks { get; set; }
 
         /// <summary>
         /// When true, <c>&lt;pre&gt;</c> elements are rendered inside a single-cell table.
         /// </summary>
-        public bool RenderPreAsTable { get; set; }
+        public bool PreformattedTextAsTable { get; set; }
 
         /// <summary>
         /// Specifies where table captions should be inserted relative to the table.
@@ -467,9 +443,11 @@ namespace OfficeIMO.Word.Html {
         /// start empty on the clone so evidence from one conversion is never carried into the next.
         /// </remarks>
         /// <returns>A new <see cref="HtmlWordExportOptions"/> with the same configuration values.</returns>
-        public HtmlWordExportOptions Clone() {
+        public HtmlWordExportOptions Clone() => (HtmlWordExportOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
             var clone = new HtmlWordExportOptions {
-                FailOnLoss = FailOnLoss,
                 Theme = Theme,
                 FontFamily = FontFamily,
                 DefaultParagraphStyleId = DefaultParagraphStyleId,
@@ -485,11 +463,11 @@ namespace OfficeIMO.Word.Html {
                 BasePath = BasePath,
                 NoteReferenceType = NoteReferenceType,
                 LinkNoteUrls = LinkNoteUrls,
-                HyperlinkUrlPolicy = HyperlinkUrlPolicy?.Clone() ?? HtmlUrlPolicy.CreateHyperlinkProfile(),
-                ResourceUrlPolicy = ResourceUrlPolicy?.Clone() ?? HtmlUrlPolicy.CreateOfficeIMOProfile(),
+                HyperlinkUrlPolicy = HyperlinkUrlPolicy.Clone(),
+                ResourceUrlPolicy = ResourceUrlPolicy.Clone(),
                 ImageProcessing = ImageProcessing,
                 HttpClient = HttpClient,
-                AllowPrivateNetworkAddresses = AllowPrivateNetworkAddresses,
+                IncludePrivateNetworkAddresses = IncludePrivateNetworkAddresses,
                 ResourceTimeout = ResourceTimeout,
                 MaxConcurrentResourceLoads = MaxConcurrentResourceLoads,
                 TextBackgroundMode = TextBackgroundMode,
@@ -503,14 +481,14 @@ namespace OfficeIMO.Word.Html {
                 Limits = Limits.Clone(),
                 MaxTableCells = MaxTableCells,
                 StyleMissingHandler = StyleMissingHandler,
-                EnableAccessibilityDiagnostics = EnableAccessibilityDiagnostics,
+                IncludeAccessibilityDiagnostics = IncludeAccessibilityDiagnostics,
                 ImportHtmlComments = ImportHtmlComments,
                 ImportEditableLayoutRegions = ImportEditableLayoutRegions,
                 HtmlCommentAuthor = HtmlCommentAuthor,
                 HtmlCommentInitials = HtmlCommentInitials,
                 UnsupportedCssHandling = UnsupportedCssHandling,
-                AllowDocumentStylesheetLinks = AllowDocumentStylesheetLinks,
-                RenderPreAsTable = RenderPreAsTable,
+                IncludeDocumentStylesheetLinks = IncludeDocumentStylesheetLinks,
+                PreformattedTextAsTable = PreformattedTextAsTable,
                 TableCaptionPosition = TableCaptionPosition,
                 SectionTagHandling = SectionTagHandling
             };
@@ -524,8 +502,22 @@ namespace OfficeIMO.Word.Html {
             CopySet(AllowedStylesheetUriSchemes, clone.AllowedStylesheetUriSchemes);
             CopySet(AllowedStylesheetHosts, clone.AllowedStylesheetHosts);
             CopySet(AllowedStylesheetContentTypes, clone.AllowedStylesheetContentTypes);
-
+            CopyOutputOptionsTo(clone);
             return clone;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("HTML to Word");
+            if (Progress != null) throw new ArgumentException("HTML to Word reports no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(WordHtmlImageProcessingMode), ImageProcessing)) throw new ArgumentOutOfRangeException(nameof(ImageProcessing));
+            if (!Enum.IsDefined(typeof(WordHtmlNoteReferenceType), NoteReferenceType)) throw new ArgumentOutOfRangeException(nameof(NoteReferenceType));
+            if (!Enum.IsDefined(typeof(WordHtmlTextBackgroundMode), TextBackgroundMode)) throw new ArgumentOutOfRangeException(nameof(TextBackgroundMode));
+            if (!Enum.IsDefined(typeof(WordHtmlUnsupportedCssHandling), UnsupportedCssHandling)) throw new ArgumentOutOfRangeException(nameof(UnsupportedCssHandling));
+            if (!Enum.IsDefined(typeof(WordHtmlTableCaptionPosition), TableCaptionPosition)) throw new ArgumentOutOfRangeException(nameof(TableCaptionPosition));
+            if (!Enum.IsDefined(typeof(WordHtmlSectionTagHandling), SectionTagHandling)) throw new ArgumentOutOfRangeException(nameof(SectionTagHandling));
+            if (MaxConcurrentResourceLoads < 1) throw new ArgumentOutOfRangeException(nameof(MaxConcurrentResourceLoads), "The resource load limit must be positive.");
+            Limits.Validate();
         }
 
         private static void CopyDictionary<TKey, TValue>(IDictionary<TKey, TValue> source, IDictionary<TKey, TValue> destination) {
