@@ -3,6 +3,19 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesignerNode {
+        // Layout nodes are immutable. Repeated sections can share the same PNG snapshot
+        // without exposing its bytes or retaining the database in a global cache.
+        private byte[]? _reportPng;
+
+        internal byte[] ReportPng(ref int remaining, CancellationToken token) {
+            var bitmap = Properties.Single(p => p.NativeCode == 188).Payload;
+            AccessControlDrawing.CountBitmap(bitmap.Length, ref remaining);
+            var cached = Volatile.Read(ref _reportPng);
+            if (cached != null) return cached;
+            var encoded = AccessControlDrawing.EncodePng(bitmap.GetBytes(), token);
+            return Interlocked.CompareExchange(ref _reportPng, encoded, null) ?? encoded;
+        }
+
         /// <summary>Decodes a stored 4-bit, 8-bit or 24-bit bitmap from an image control without resolving picture names or links.</summary>
         /// <remarks>Returns false for unsupported storage, ambiguous properties or more than four million pixels.
         /// The returned raster is independent of the stored bytes. Scaling and visibility belong to the layout.</remarks>

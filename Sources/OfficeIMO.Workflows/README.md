@@ -120,7 +120,7 @@ result.SavePageAsPng(1, "StockSummary.png", dpi: 144);
 
 The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to `Paginate` and your chosen export method to cancel either step.
 
-Preparation defaults to 1,000 pages and accepts up to 100,000 controls and four million characters in string values across the report. To work directly with a PDF document use `AccessReportWorkflow.CreatePdf`. To generate an HTML string with each page’s default font use `AccessReportWorkflow.ToFixedHtml`.
+Preparation defaults to 1,000 pages and accepts up to 100,000 controls and four million characters in string values across the report. `Prepare`, `CreatePdf` and `ToFixedHtml` each accept up to 64 MiB of embedded PNG data per report. Every placement counts, including repeated logos. Split larger reports into batches before export. To work directly with a PDF document use `AccessReportWorkflow.CreatePdf`. To generate an HTML string with each page’s default font use `AccessReportWorkflow.ToFixedHtml`.
 
 For batch image export, supply a list of paginated pages and register the report font. A scale of 1 produces 96 dpi. The example uses 144 dpi and limits the input to 100 pages before writing any files.
 

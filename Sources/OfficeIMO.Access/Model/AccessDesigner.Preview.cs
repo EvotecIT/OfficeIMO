@@ -83,7 +83,7 @@ namespace OfficeIMO.Access {
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
             int remainingText = 1000000;
-            int remainingImages = 16 * 1024 * 1024;
+            int remainingImages = AccessControlDrawing.BitmapBudget;
             var aggregates = layout.Controls.Where(c => c.Expression?.HasAggregate == true).Select(c => c.Expression!).ToArray();
             var totals = aggregates.Length == 0 ? null : new AccessAggregateScope.Group(aggregates, cancellation);
             AccessExpressionContext? current = null;

@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
             drawing.AddShape(paper, 0, 0);
             font ??= DefaultFont;
             int remaining = 1000000;
-            int remainingImages = 16 * 1024 * 1024;
+            int remainingImages = AccessControlDrawing.BitmapBudget;
             foreach (var placement in Sections) {
                 var section = placement.Content;
                 foreach (var control in section.Layout.Children) {
@@ -26,8 +26,9 @@ namespace OfficeIMO.Access {
                     double width = Math.Min(control.Width!.Value / twips, drawing.Width - x);
                     double height = Math.Min(control.Height!.Value / twips, drawing.Height - y);
                     if (control.NativeKind == 103) {
-                        var bitmap = control.Properties.Single(p => p.NativeCode == 188).Payload.GetBytes();
-                        AccessControlDrawing.DrawBitmap(drawing, bitmap, x, y, width, height, ref remainingImages, cancellationToken);
+                        var imagePlacement = new OfficeImagePlacement(x, y, width, height);
+                        drawing.AddImageShared(control.ReportPng(ref remainingImages, cancellationToken), "image/png",
+                            new OfficeImageProjection(imagePlacement));
                         continue;
                     }
                     var value = section.Values[control.Name!];

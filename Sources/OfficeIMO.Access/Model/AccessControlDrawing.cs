@@ -3,14 +3,24 @@ using System.Globalization;
 
 namespace OfficeIMO.Access {
     internal static class AccessControlDrawing {
+        internal const int BitmapBudget = 16 * 1024 * 1024;
+
+        internal static void CountBitmap(int length, ref int remaining) {
+            remaining -= length;
+            if (remaining < 0) throw new InvalidOperationException("The drawing exceeds 16 MiB of embedded bitmaps.");
+        }
+
         internal static void DrawBitmap(OfficeDrawing drawing, byte[] bitmap, double x, double y, double width, double height,
             ref int remaining, CancellationToken token) {
-            remaining -= bitmap.Length;
-            if (remaining < 0) throw new InvalidOperationException("The drawing exceeds 16 MiB of embedded bitmaps.");
+            CountBitmap(bitmap.Length, ref remaining);
+            var placement = new OfficeImagePlacement(x, y, width, height);
+            drawing.AddImageShared(EncodePng(bitmap, token), "image/png", new OfficeImageProjection(placement));
+        }
+
+        internal static byte[] EncodePng(byte[] bitmap, CancellationToken token) {
             if (!AccessDesignerNode.TryDecodeBitmap(bitmap, out var image, token, allowIndexed: true))
                 throw new InvalidDataException("Invalid embedded bitmap.");
-            var placement = new OfficeImagePlacement(x, y, width, height);
-            drawing.AddImage(OfficePngWriter.Encode(image!, token), "image/png", new OfficeImageProjection(placement));
+            return OfficePngWriter.Encode(image!, token);
         }
 
         // A bound text box uses the field's display defaults. This is separate

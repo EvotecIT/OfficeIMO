@@ -10,6 +10,7 @@ namespace OfficeIMO.Workflows;
 public static partial class AccessReportWorkflow {
     /// <summary>Creates a PDF with one fixed canvas per supplied Access page, in enumeration order.</summary>
     /// <remarks>Supply the regular TrueType face for the report. The caller owns the returned document.
+    /// Counts up to 64 MiB of embedded PNG data across all image placements.
     /// No database, printer, query or event handler is opened during composition.</remarks>
     public static PdfDocument CreatePdf(IEnumerable<AccessReportPage> pages, PdfEmbeddedFontFamily font,
         int? maxPages = null, CancellationToken cancellationToken = default) {
@@ -26,8 +27,7 @@ public static partial class AccessReportWorkflow {
         var document = PdfDocument.Create(options);
         try {
             document.Compose(pdf => {
-                foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
-                    var drawing = page.CreateDrawing(page.DefaultFont.WithFamilyName(font.FamilyName), cancellationToken);
+                foreach (var drawing in CheckedDrawings(pages, font.FamilyName, maxPages, cancellationToken)) {
                     var width = OfficeLength.Points(drawing.Width);
                     var height = OfficeLength.Points(drawing.Height);
                     pdf.Page(sheet => sheet.Size(width, height).Margin(zero)
@@ -42,7 +42,7 @@ public static partial class AccessReportWorkflow {
     }
 
     /// <summary>Returns a self-contained HTML document with one fixed-size inline SVG per report page.</summary>
-    /// <remarks>Text uses the viewer's installed Arial face. Printing requires support for named CSS pages.</remarks>
+    /// <remarks>Each image placement counts toward a 64 MiB embedded PNG limit. Text uses the viewer's installed Arial face. Printing requires support for named CSS pages.</remarks>
     public static string ToFixedHtml(IEnumerable<AccessReportPage> pages, int? maxPages = null,
         CancellationToken cancellationToken = default) {
         if (pages == null) throw new ArgumentNullException(nameof(pages));
@@ -53,8 +53,7 @@ public static partial class AccessReportWorkflow {
         var styles = new StringBuilder("body{margin:0}svg{display:block}section{overflow:hidden}section+section{break-before:page}");
         var body = new StringBuilder();
         int index = 0;
-        foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
-            var drawing = page.CreateDrawing(cancellationToken: cancellationToken);
+        foreach (var drawing in CheckedDrawings(pages, null, maxPages, cancellationToken)) {
             string name = "access-" + (++index).ToString(CultureInfo.InvariantCulture);
             string width = drawing.Width.ToString(CultureInfo.InvariantCulture) + "pt";
             string height = drawing.Height.ToString(CultureInfo.InvariantCulture) + "pt";
@@ -73,15 +72,22 @@ public static partial class AccessReportWorkflow {
             .Append("</style></head><body>").Append(body.ToString()).Append("</body></html>").ToString();
     }
 
-    private static IEnumerable<AccessReportPage> CheckedPages(IEnumerable<AccessReportPage> pages, int? maxPages,
-        CancellationToken cancellationToken) {
+    private static IEnumerable<OfficeDrawing> CheckedDrawings(IEnumerable<AccessReportPage> pages, string? family,
+        int? maxPages, CancellationToken cancellationToken, Action<AccessReportPage>? validate = null) {
         int count = 0;
+        int remaining = 64 * 1024 * 1024;
         foreach (var page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
             if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
             if (count == maxPages) throw new InvalidOperationException("The Access report exceeds the page limit.");
             count++;
-            yield return page;
+            validate?.Invoke(page);
+            var drawing = page.CreateDrawing(family == null ? null : page.DefaultFont.WithFamilyName(family), cancellationToken);
+            foreach (var image in drawing.Images) {
+                remaining -= image.EncodedBytes.Length;
+                if (remaining < 0) throw new InvalidOperationException("The Access report exceeds 64 MiB of embedded PNG data.");
+            }
+            yield return drawing;
             cancellationToken.ThrowIfCancellationRequested();
         }
         cancellationToken.ThrowIfCancellationRequested();

@@ -125,6 +125,40 @@ public sealed class AccessReportWorkflowTests {
     }
 
     [Fact]
+    public void PreparedReportCountsRepeatedImagesAndStopsAtTheFirstOverBudgetPage() {
+        using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
+        model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
+        using var app = model.BuildApplication();
+        var image = new OfficeRasterImage(320, 320);
+        var random = new Random(37);
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+        var report = app.Reports.Add("Listing", new AccessDesign("Items", 5000, 5400)
+            .TextBox("Item", app.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
+            .EmbeddedImage("Picture", image, 0, 500));
+        var page = report.PrepareReport().Paginate("Items", new[] { new AccessRowValues { ["Title"] = "Example" } },
+            CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), new AccessReportPageSettings(6000, 6600, 400, 400, 400, 400)).Single();
+        var bytes = page.CreateDrawing().Images.Single().Bytes;
+        int allowed = 64 * 1024 * 1024 / bytes.Length;
+        Array.Clear(bytes, 0, bytes.Length);
+        var next = page.CreateDrawing().Images.Single().Bytes;
+        Assert.Equal(image.GetPixels(), OfficeRasterImageDecoder.Decode(next).GetPixels());
+        var font = Font();
+        Assert.Equal(allowed, AccessReportWorkflow.Prepare(Enumerable.Repeat(page, allowed), font).PageCount);
+        int requested = 0;
+        IEnumerable<AccessReportPage> Overflow() {
+            while (requested <= allowed) {
+                requested++;
+                yield return page;
+            }
+            throw new Exception("Read beyond the first oversized page.");
+        }
+        Assert.Throws<InvalidOperationException>(() => AccessReportWorkflow.Prepare(Overflow(), font));
+        Assert.Equal(allowed + 1, requested);
+    }
+
+    [Fact]
     public void FixedHtmlAllowsEmbeddedReportPixelsWithoutExternalImageSources() {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
