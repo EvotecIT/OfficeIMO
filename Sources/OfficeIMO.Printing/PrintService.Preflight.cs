@@ -44,6 +44,7 @@ public sealed partial class PrintService {
 
     internal static async Task<PrintPreflight> ValidateIppAsync(string destination, IppPrintClient client, IppPrinterCapabilities printer,
         PrintJob job, PrintDeliveryOptions options, CancellationToken token) {
+        IppPdfPrinter.RefuseOutputFile(options);
         IppDeliveryPlan plan = IppPdfPrinter.Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, destination);
         PrintValidation validation = PrintValidation.IppValidateJob;
         bool refused = false;
@@ -62,18 +63,19 @@ public sealed partial class PrintService {
             "two-sided-short-edge" => PrintDuplex.ShortEdge,
             _ => PrintDuplex.PrinterDefault
         };
-        PrintArea? area = plan.Ignored.Contains(PrintSettingKind.Paper) ? null : ImageableArea(printer, job.Plan.Sheets[0], options);
+        PrintArea? area = plan.Ignored.Contains(PrintSettingKind.Paper) ? null : ImageableArea(printer, job.Plan.Sheets[0], options, plan.Ignored);
         return PrintPreflight.Create(job, options, destination, validation, duplex, plan.Ignored.ToList(), area, refused);
     }
 
-    private static PrintArea? ImageableArea(IppPrinterCapabilities printer, PrintSheet sheet, PrintDeliveryOptions options) {
+    private static PrintArea? ImageableArea(IppPrinterCapabilities printer, PrintSheet sheet, PrintDeliveryOptions options, IgnoredPrintSettings ignored) {
         const double unit = 72d / 2540;
         double width = sheet.PaperSize.Width.ToPoints(), height = sheet.PaperSize.Height.ToPoints();
-        if (options.Borderless) return new(0, 0, width, height);
+        if (options.Borderless && !ignored.Contains(PrintSettingKind.Borderless)) return new(0, 0, width, height);
+        string? source = ignored.Contains(PrintSettingKind.PaperSource) ? null : options.PaperSourceId;
+        string? type = ignored.Contains(PrintSettingKind.MediaType) ? null : options.MediaTypeId;
         var areas = new List<PrintArea>();
         foreach (var media in printer.MediaSizes) {
-            if (options.PaperSourceId != null && media.Source != options.PaperSourceId ||
-                options.MediaTypeId != null && media.Type != options.MediaTypeId) continue;
+            if (source != null && media.Source != source || type != null && media.Type != type) continue;
             if (media.LeftMargin is not int left || media.RightMargin is not int right ||
                 media.TopMargin is not int top || media.BottomMargin is not int bottom) continue;
             if (Math.Abs(media.Width * unit - Math.Min(width, height)) > 1 ||

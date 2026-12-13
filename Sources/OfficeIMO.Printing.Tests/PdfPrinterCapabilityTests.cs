@@ -236,6 +236,8 @@ public sealed class PdfPrinterCapabilityTests {
 
         Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions { MediaTypeId = "258", PaperSourceId = "7" }, capabilities, a4).Ignored.Count);
         Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions(), capabilities, Sheet(new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(432)))).Ignored.Count);
+        // A simplex printer prints single-sided whether or not it is asked to.
+        Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions { Duplex = PrintDuplex.SingleSided }, capabilities, a4).Ignored.Count);
         WindowsJobSettings left = WindowsJobSettings.Resolve(new PrintDeliveryOptions {
             MediaTypeId = "3", PaperSourceId = "8", Duplex = PrintDuplex.LongEdge, Borderless = true, Finishings = { PrintFinishing.Staple }
         }, capabilities, a4);

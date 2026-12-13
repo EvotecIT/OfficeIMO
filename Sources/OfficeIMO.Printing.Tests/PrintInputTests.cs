@@ -27,10 +27,10 @@ public sealed class PrintInputTests {
         image.Position = 3;
         var request = PrintRequest.FromStream(image, "queue");
         request.JobOptions = new PrintJobOptions { MaximumPixelsPerImage = 799 };
-        await Assert.ThrowsAsync<InvalidDataException>(() => service.PrepareAsync(request));
+        Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);
         Assert.Equal(3, image.Position);
         request.JobOptions = new PrintJobOptions { MaximumContentBytes = 10 };
-        await Assert.ThrowsAsync<InvalidDataException>(() => service.PrepareAsync(request));
+        Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.PrepareAsync(request, new CancellationToken(true)));
         Assert.Equal(3, image.Position);
     }

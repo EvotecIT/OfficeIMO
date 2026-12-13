@@ -150,7 +150,7 @@
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only] [--epub-layout auto|reflowable|fixed-layout] [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>] [--ocr-provider-assembly <file>] [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]",
+        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only] [--project-format mpp14|mpp12|mpp9|mpp8] [--project-currency CODE] [--epub-layout auto|reflowable|fixed-layout] [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>] [--ocr-provider-assembly <file>] [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]",
         "officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>] [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]",
         "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--keynote-pdf-layout notes|slides] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
         "officeimo convert <input> <output.md|output.markdown|output.json> [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
@@ -333,6 +333,9 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "mts",
         "ndjson",
@@ -499,6 +502,7 @@
         "jsonl",
         "md",
         "mdb",
+        "mpp",
         "msg",
         "odp",
         "ods",
@@ -1486,6 +1490,81 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "project-docx",
+          "source": "Project",
+          "target": "DOCX",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".docx"
+        },
+        {
+          "id": "project-html",
+          "source": "Project",
+          "target": "HTML",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".html"
+        },
+        {
+          "id": "project-pdf",
+          "source": "Project",
+          "target": "PDF",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".pdf"
+        },
+        {
+          "id": "project-pptx",
+          "source": "Project",
+          "target": "PPTX",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".pptx"
+        },
+        {
+          "id": "project-xml",
+          "source": "Project",
+          "target": "Project XML",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".xml"
+        },
+        {
+          "id": "project-xlsx",
+          "source": "Project",
+          "target": "XLSX",
+          "sourceExtensions": [
+            ".mpp",
+            ".mpt",
+            ".mpx"
+          ],
+          "targetExtension": ".xlsx"
+        },
+        {
+          "id": "project-xml-mpp",
+          "source": "Project XML",
+          "target": "Project",
+          "sourceExtensions": [
+            ".xml"
+          ],
+          "targetExtension": ".mpp"
+        },
+        {
           "id": "publisher-pdf",
           "source": "Publisher",
           "target": "PDF",
@@ -2057,6 +2136,9 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "mts",
         "numbers",
@@ -2352,6 +2434,9 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "mts",
         "numbers",
@@ -3067,6 +3152,9 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "mts",
         "numbers",
@@ -4469,7 +4557,7 @@
           ],
           "summary": "Print a document to a queue or an IPP printer.",
           "usage": [
-            "officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media] [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale] [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--use-queue | --prefer-direct] [--preflight] [--require-exact] [--require-encrypted-ipp] [--output-file <new-local-path>] [--format json|text]"
+            "officeimo workflow print <document> [--printer <queue|ipp://uri>] [print-plan options; --paper defaults to the printer's media] [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale] [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--prefer-direct] [--preflight] [--require-exact] [--output-file <new-local-path>] [--format json|text]"
           ],
           "options": [
             {
@@ -4513,10 +4601,6 @@
               "value": null
             },
             {
-              "name": "--use-queue",
-              "value": null
-            },
-            {
               "name": "--prefer-direct",
               "value": null
             },
@@ -4526,10 +4610,6 @@
             },
             {
               "name": "--require-exact",
-              "value": null
-            },
-            {
-              "name": "--require-encrypted-ipp",
               "value": null
             },
             {
@@ -4671,6 +4751,9 @@
         "md",
         "mdb",
         "mobi",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "ndjson",
         "odg",
@@ -6390,7 +6473,7 @@
           ],
           "summary": "Convert a document to Markdown, JSON or an Office or PDF file.",
           "usage": [
-            "officeimo agent convert <path> --output <file> [--format markdown|json|docx|xlsx|pptx|pdf|eml|msg] [--force]"
+            "officeimo agent convert <path> --output <file> [--format markdown|json|docx|xlsx|pptx|pdf|xml|mpp|eml|msg] [--force]"
           ],
           "options": [
             {
@@ -6399,7 +6482,7 @@
             },
             {
               "name": "--format",
-              "value": "markdown|json|docx|xlsx|pptx|pdf|eml|msg"
+              "value": "markdown|json|docx|xlsx|pptx|pdf|xml|mpp|eml|msg"
             },
             {
               "name": "--force",
@@ -6596,6 +6679,9 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpp",
+        "mpt",
+        "mpx",
         "msg",
         "mts",
         "numbers",

@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # Stop-OfficePrintJob
 ## SYNOPSIS
-Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.
+Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Stop-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Stop-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,14 +21,30 @@ A job that has already finished is reported unchanged. Pages the printer has alr
 
 ### EXAMPLE 1
 ```powershell
-PS> Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob
+PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob
 ```
 
 
 ## PARAMETERS
 
+### -AllowUnencryptedCredentials
+Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
+User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.
 
 ```yaml
 Type: PSCredential
@@ -75,6 +91,22 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -RequireEncryption
+Refuse every connection to a printer that is not encrypted.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -TrustedCertificateFingerprint
 SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
 
@@ -100,7 +132,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PrintJobSnapshot`
+- `OfficeIMO.Printing.PrintJobStatus`
 
 ## RELATED LINKS
 

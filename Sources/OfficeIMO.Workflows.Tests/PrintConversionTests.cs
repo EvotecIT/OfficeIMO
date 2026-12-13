@@ -42,7 +42,7 @@ public sealed class PrintConversionTests {
     public async Task ForwardOnlyConversionStopsAtTheFirstByteOverTheLimit() {
         using var source = new ForwardOnly(new byte[4096]);
         PrintRequest request = PrintRequest.FromStream(source).WithConversion(OfficeDocumentFormat.Text, new OfficeConversionOptions { MaximumInputBytes = 32 });
-        await Assert.ThrowsAsync<InvalidDataException>(() => new RecordingPrinters().PrepareAsync(request));
+        Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => new RecordingPrinters().PrepareAsync(request))).Reason);
         Assert.Equal(33, source.Position);
     }
 

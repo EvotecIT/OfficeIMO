@@ -1,0 +1,599 @@
+#nullable enable
+OfficeIMO.Printing.IPrintService
+OfficeIMO.Printing.IPrintService.CancelJobAsync(string! printerName, string! jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+OfficeIMO.Printing.IPrintService.GetCapabilitiesAsync(string! printerName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrinterCapabilities!>!
+OfficeIMO.Printing.IPrintService.GetJobAsync(string! printerName, string! jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+OfficeIMO.Printing.IPrintService.GetPrinterStatusAsync(string! printerName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrinterStatus!>!
+OfficeIMO.Printing.IPrintService.GetPrintersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterInfo!>!>!
+OfficeIMO.Printing.IPrintService.PreflightAsync(OfficeIMO.Printing.PrintJob! job, OfficeIMO.Printing.PrintDeliveryOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintPreflight!>!
+OfficeIMO.Printing.IPrintService.SubmitAsync(OfficeIMO.Printing.PrintJob! job, OfficeIMO.Printing.PrintDeliveryOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintSubmission!>!
+OfficeIMO.Printing.PreparedPrint
+OfficeIMO.Printing.PreparedPrint.Conversion.get -> OfficeIMO.OfficeConversionReport?
+OfficeIMO.Printing.PreparedPrint.Job.get -> OfficeIMO.Printing.PrintJob!
+OfficeIMO.Printing.PreparedPrint.PreflightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintPreflight!>!
+OfficeIMO.Printing.PreparedPrint.PrinterName.get -> string!
+OfficeIMO.Printing.PreparedPrint.SubmitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintResult!>!
+OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.Bottom = 7 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.BottomLeft = 6 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.BottomRight = 8 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.Center = 0 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.Left = 4 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.Right = 5 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.Top = 2 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.TopLeft = 1 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintAlignment.TopRight = 3 -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintArea
+OfficeIMO.Printing.PrintArea.<Clone>$() -> OfficeIMO.Printing.PrintArea!
+OfficeIMO.Printing.PrintArea.Deconstruct(out double Left, out double Top, out double Width, out double Height) -> void
+OfficeIMO.Printing.PrintArea.Equals(OfficeIMO.Printing.PrintArea? other) -> bool
+OfficeIMO.Printing.PrintArea.Height.get -> double
+OfficeIMO.Printing.PrintArea.Height.init -> void
+OfficeIMO.Printing.PrintArea.Left.get -> double
+OfficeIMO.Printing.PrintArea.Left.init -> void
+OfficeIMO.Printing.PrintArea.PrintArea(double Left, double Top, double Width, double Height) -> void
+OfficeIMO.Printing.PrintArea.Top.get -> double
+OfficeIMO.Printing.PrintArea.Top.init -> void
+OfficeIMO.Printing.PrintArea.Width.get -> double
+OfficeIMO.Printing.PrintArea.Width.init -> void
+OfficeIMO.Printing.PrintColorMode
+OfficeIMO.Printing.PrintColorMode.Color = 0 -> OfficeIMO.Printing.PrintColorMode
+OfficeIMO.Printing.PrintColorMode.Grayscale = 1 -> OfficeIMO.Printing.PrintColorMode
+OfficeIMO.Printing.PrintContentKind
+OfficeIMO.Printing.PrintContentKind.Raster = 1 -> OfficeIMO.Printing.PrintContentKind
+OfficeIMO.Printing.PrintContentKind.Vector = 0 -> OfficeIMO.Printing.PrintContentKind
+OfficeIMO.Printing.PrintDeliveryFormat
+OfficeIMO.Printing.PrintDeliveryFormat.Pdf = 0 -> OfficeIMO.Printing.PrintDeliveryFormat
+OfficeIMO.Printing.PrintDeliveryFormat.Raster = 1 -> OfficeIMO.Printing.PrintDeliveryFormat
+OfficeIMO.Printing.PrintDeliveryFormat.Xps = 2 -> OfficeIMO.Printing.PrintDeliveryFormat
+OfficeIMO.Printing.PrintDeliveryOptions
+OfficeIMO.Printing.PrintDeliveryOptions.Borderless.get -> bool
+OfficeIMO.Printing.PrintDeliveryOptions.Borderless.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.Copies.get -> int
+OfficeIMO.Printing.PrintDeliveryOptions.Copies.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.DocumentName.get -> string?
+OfficeIMO.Printing.PrintDeliveryOptions.DocumentName.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.Duplex.get -> OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintDeliveryOptions.Duplex.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.Finishings.get -> System.Collections.Generic.IList<OfficeIMO.Printing.PrintFinishing>!
+OfficeIMO.Printing.PrintDeliveryOptions.Finishings.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.get -> double
+OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.MediaTypeId.get -> string?
+OfficeIMO.Printing.PrintDeliveryOptions.MediaTypeId.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.OutputFilePath.get -> string?
+OfficeIMO.Printing.PrintDeliveryOptions.OutputFilePath.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.PaperSourceId.get -> string?
+OfficeIMO.Printing.PrintDeliveryOptions.PaperSourceId.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.PreferDirectDelivery.get -> bool
+OfficeIMO.Printing.PrintDeliveryOptions.PreferDirectDelivery.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.PrintDeliveryOptions() -> void
+OfficeIMO.Printing.PrintDeliveryOptions.PrinterName.get -> string?
+OfficeIMO.Printing.PrintDeliveryOptions.PrinterName.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.Quality.get -> OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintDeliveryOptions.Quality.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.RasterizeGrayscale.get -> bool
+OfficeIMO.Printing.PrintDeliveryOptions.RasterizeGrayscale.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.RequireExactSettings.get -> bool
+OfficeIMO.Printing.PrintDeliveryOptions.RequireExactSettings.set -> void
+OfficeIMO.Printing.PrintDeliveryOptionsFluent
+OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintDuplex.LongEdge = 2 -> OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintDuplex.PrinterDefault = 0 -> OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintDuplex.ShortEdge = 3 -> OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintDuplex.SingleSided = 1 -> OfficeIMO.Printing.PrintDuplex
+OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.Fold = 10 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.FoldHalf = 93 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.FoldLetter = 96 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.FoldZ = 100 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.Punch = 5 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchDualBottom = 77 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchDualLeft = 74 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchDualRight = 76 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchDualTop = 75 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchQuadBottom = 85 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchQuadLeft = 82 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchQuadRight = 84 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchQuadTop = 83 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchTripleBottom = 81 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchTripleLeft = 78 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchTripleRight = 80 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.PunchTripleTop = 79 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.SaddleStitch = 8 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.Staple = 4 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleBottomLeft = 21 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleBottomRight = 23 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleDualBottom = 31 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleDualLeft = 28 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleDualRight = 30 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleDualTop = 29 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleTopLeft = 20 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintFinishing.StapleTopRight = 22 -> OfficeIMO.Printing.PrintFinishing
+OfficeIMO.Printing.PrintJob
+OfficeIMO.Printing.PrintJob.ContentKind.get -> OfficeIMO.Printing.PrintContentKind
+OfficeIMO.Printing.PrintJob.ContentLength.get -> long
+OfficeIMO.Printing.PrintJob.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrintJob.OpenContent() -> System.IO.Stream!
+OfficeIMO.Printing.PrintJob.Plan.get -> OfficeIMO.Printing.PrintPlan!
+OfficeIMO.Printing.PrintJob.RenderSheet(int sheetNumber, double dpi, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Printing.PrintSheetImage!
+OfficeIMO.Printing.PrintJobOptions
+OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaximumSheets.get -> int
+OfficeIMO.Printing.PrintJobOptions.MaximumSheets.set -> void
+OfficeIMO.Printing.PrintJobOptions.PrintJobOptions() -> void
+OfficeIMO.Printing.PrintJobOptions.RasterContentDpi.get -> double
+OfficeIMO.Printing.PrintJobOptions.RasterContentDpi.set -> void
+OfficeIMO.Printing.PrintJobOptionsFluent
+OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Aborted = 5 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Canceled = 4 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Completed = 6 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Held = 1 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Pending = 0 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Processing = 2 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Removed = 7 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Stopped = 3 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobState.Unknown = 8 -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobStatus
+OfficeIMO.Printing.PrintJobStatus.<Clone>$() -> OfficeIMO.Printing.PrintJobStatus!
+OfficeIMO.Printing.PrintJobStatus.Deconstruct(out string! PrinterName, out string! JobId, out OfficeIMO.Printing.PrintJobState State) -> void
+OfficeIMO.Printing.PrintJobStatus.Equals(OfficeIMO.Printing.PrintJobStatus? other) -> bool
+OfficeIMO.Printing.PrintJobStatus.IsTerminal.get -> bool
+OfficeIMO.Printing.PrintJobStatus.JobId.get -> string!
+OfficeIMO.Printing.PrintJobStatus.JobId.init -> void
+OfficeIMO.Printing.PrintJobStatus.PrintJobStatus(string! PrinterName, string! JobId, OfficeIMO.Printing.PrintJobState State) -> void
+OfficeIMO.Printing.PrintJobStatus.Printer.get -> OfficeIMO.Printing.PrinterStatus?
+OfficeIMO.Printing.PrintJobStatus.Printer.init -> void
+OfficeIMO.Printing.PrintJobStatus.PrinterName.get -> string!
+OfficeIMO.Printing.PrintJobStatus.PrinterName.init -> void
+OfficeIMO.Printing.PrintJobStatus.State.get -> OfficeIMO.Printing.PrintJobState
+OfficeIMO.Printing.PrintJobStatus.State.init -> void
+OfficeIMO.Printing.PrintJobStatus.StateMessage.get -> string?
+OfficeIMO.Printing.PrintJobStatus.StateMessage.init -> void
+OfficeIMO.Printing.PrintJobStatus.StateReasons.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrintJobStatus.StateReasons.init -> void
+OfficeIMO.Printing.PrintLayoutOptions
+OfficeIMO.Printing.PrintLayoutOptions.Alignment.get -> OfficeIMO.Printing.PrintAlignment
+OfficeIMO.Printing.PrintLayoutOptions.Alignment.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.ColorMode.get -> OfficeIMO.Printing.PrintColorMode
+OfficeIMO.Printing.PrintLayoutOptions.ColorMode.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.CustomScalePercent.get -> double
+OfficeIMO.Printing.PrintLayoutOptions.CustomScalePercent.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.Margin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Printing.PrintLayoutOptions.Margin.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.MarginBottom.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Printing.PrintLayoutOptions.MarginBottom.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.MarginLeft.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Printing.PrintLayoutOptions.MarginLeft.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.MarginRight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Printing.PrintLayoutOptions.MarginRight.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.MarginTop.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Printing.PrintLayoutOptions.MarginTop.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.Orientation.get -> OfficeIMO.Printing.PrintOrientation
+OfficeIMO.Printing.PrintLayoutOptions.Orientation.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.PageSubset.get -> OfficeIMO.Printing.PrintPageSubset
+OfficeIMO.Printing.PrintLayoutOptions.PageSubset.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.Pages.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Printing.PrintLayoutOptions.Pages.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.PagesPerSheet.get -> int
+OfficeIMO.Printing.PrintLayoutOptions.PagesPerSheet.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.PaperSize.get -> OfficeIMO.Pdf.PdfPageSize?
+OfficeIMO.Printing.PrintLayoutOptions.PaperSize.set -> void
+OfficeIMO.Printing.PrintLayoutOptions.PrintLayoutOptions() -> void
+OfficeIMO.Printing.PrintLayoutOptions.ScaleMode.get -> OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintLayoutOptions.ScaleMode.set -> void
+OfficeIMO.Printing.PrintLayoutOptionsFluent
+OfficeIMO.Printing.PrintOrientation
+OfficeIMO.Printing.PrintOrientation.Automatic = 0 -> OfficeIMO.Printing.PrintOrientation
+OfficeIMO.Printing.PrintOrientation.Landscape = 2 -> OfficeIMO.Printing.PrintOrientation
+OfficeIMO.Printing.PrintOrientation.Portrait = 1 -> OfficeIMO.Printing.PrintOrientation
+OfficeIMO.Printing.PrintPageSubset
+OfficeIMO.Printing.PrintPageSubset.All = 0 -> OfficeIMO.Printing.PrintPageSubset
+OfficeIMO.Printing.PrintPageSubset.Even = 2 -> OfficeIMO.Printing.PrintPageSubset
+OfficeIMO.Printing.PrintPageSubset.Odd = 1 -> OfficeIMO.Printing.PrintPageSubset
+OfficeIMO.Printing.PrintPlacement
+OfficeIMO.Printing.PrintPlacement.Height.get -> double
+OfficeIMO.Printing.PrintPlacement.IsClipped.get -> bool
+OfficeIMO.Printing.PrintPlacement.PageNumber.get -> int
+OfficeIMO.Printing.PrintPlacement.Scale.get -> double
+OfficeIMO.Printing.PrintPlacement.SlotHeight.get -> double
+OfficeIMO.Printing.PrintPlacement.SlotWidth.get -> double
+OfficeIMO.Printing.PrintPlacement.SlotX.get -> double
+OfficeIMO.Printing.PrintPlacement.SlotY.get -> double
+OfficeIMO.Printing.PrintPlacement.Width.get -> double
+OfficeIMO.Printing.PrintPlacement.X.get -> double
+OfficeIMO.Printing.PrintPlacement.Y.get -> double
+OfficeIMO.Printing.PrintPlan
+OfficeIMO.Printing.PrintPlan.ColorMode.get -> OfficeIMO.Printing.PrintColorMode
+OfficeIMO.Printing.PrintPlan.SelectedPages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Printing.PrintPlan.Sheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintSheet!>!
+OfficeIMO.Printing.PrintPlan.SourcePageCount.get -> int
+OfficeIMO.Printing.PrintPreflight
+OfficeIMO.Printing.PrintPreflight.BlankBacks.get -> int?
+OfficeIMO.Printing.PrintPreflight.BlankBacks.init -> void
+OfficeIMO.Printing.PrintPreflight.CanSubmit.get -> bool
+OfficeIMO.Printing.PrintPreflight.CanSubmit.init -> void
+OfficeIMO.Printing.PrintPreflight.Copies.get -> int
+OfficeIMO.Printing.PrintPreflight.Copies.init -> void
+OfficeIMO.Printing.PrintPreflight.Destination.get -> string!
+OfficeIMO.Printing.PrintPreflight.Destination.init -> void
+OfficeIMO.Printing.PrintPreflight.PhysicalSheets.get -> int?
+OfficeIMO.Printing.PrintPreflight.PhysicalSheets.init -> void
+OfficeIMO.Printing.PrintPreflight.PrintPreflight() -> void
+OfficeIMO.Printing.PrintPreflight.PrintableArea.get -> OfficeIMO.Printing.PrintArea?
+OfficeIMO.Printing.PrintPreflight.PrintableArea.init -> void
+OfficeIMO.Printing.PrintPreflight.PrintedSides.get -> int
+OfficeIMO.Printing.PrintPreflight.PrintedSides.init -> void
+OfficeIMO.Printing.PrintPreflight.SelectedPages.get -> int
+OfficeIMO.Printing.PrintPreflight.SelectedPages.init -> void
+OfficeIMO.Printing.PrintPreflight.Settings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintSetting!>!
+OfficeIMO.Printing.PrintPreflight.Settings.init -> void
+OfficeIMO.Printing.PrintPreflight.TotalPhysicalSheets.get -> long?
+OfficeIMO.Printing.PrintPreflight.Validation.get -> OfficeIMO.Printing.PrintValidation
+OfficeIMO.Printing.PrintPreflight.Validation.init -> void
+OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintQuality.Draft = 3 -> OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintQuality.High = 5 -> OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintQuality.Normal = 4 -> OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintQuality.PrinterDefault = 0 -> OfficeIMO.Printing.PrintQuality
+OfficeIMO.Printing.PrintRequest
+OfficeIMO.Printing.PrintRequest.Delivery.get -> OfficeIMO.Printing.PrintDeliveryOptions!
+OfficeIMO.Printing.PrintRequest.Delivery.set -> void
+OfficeIMO.Printing.PrintRequest.JobOptions.get -> OfficeIMO.Printing.PrintJobOptions?
+OfficeIMO.Printing.PrintRequest.JobOptions.set -> void
+OfficeIMO.Printing.PrintRequest.Layout.get -> OfficeIMO.Printing.PrintLayoutOptions!
+OfficeIMO.Printing.PrintRequest.Layout.set -> void
+OfficeIMO.Printing.PrintRequest.PdfPassword.get -> string?
+OfficeIMO.Printing.PrintRequest.PdfPassword.set -> void
+OfficeIMO.Printing.PrintRequest.PermissionPolicy.get -> OfficeIMO.Pdf.PdfPermissionPolicy
+OfficeIMO.Printing.PrintRequest.PermissionPolicy.set -> void
+OfficeIMO.Printing.PrintRequestFluent
+OfficeIMO.Printing.PrintResult
+OfficeIMO.Printing.PrintResult.ContentKind.get -> OfficeIMO.Printing.PrintContentKind
+OfficeIMO.Printing.PrintResult.Conversion.get -> OfficeIMO.OfficeConversionReport?
+OfficeIMO.Printing.PrintResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrintResult.Submission.get -> OfficeIMO.Printing.PrintSubmission!
+OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintScaleMode.ActualSize = 1 -> OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintScaleMode.Custom = 3 -> OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintScaleMode.Fill = 2 -> OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintScaleMode.Fit = 0 -> OfficeIMO.Printing.PrintScaleMode
+OfficeIMO.Printing.PrintService
+OfficeIMO.Printing.PrintService.CancelJobAsync(string! printerName, string! jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+OfficeIMO.Printing.PrintService.GetCapabilitiesAsync(string! printerName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrinterCapabilities!>!
+OfficeIMO.Printing.PrintService.GetJobAsync(string! printerName, string! jobId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+OfficeIMO.Printing.PrintService.GetPrinterStatusAsync(string! printerName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrinterStatus!>!
+OfficeIMO.Printing.PrintService.GetPrintersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterInfo!>!>!
+OfficeIMO.Printing.PrintService.PreflightAsync(OfficeIMO.Printing.PrintJob! job, OfficeIMO.Printing.PrintDeliveryOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintPreflight!>!
+OfficeIMO.Printing.PrintService.PrintService() -> void
+OfficeIMO.Printing.PrintService.PrintService(OfficeIMO.Printing.PrintServiceOptions! options) -> void
+OfficeIMO.Printing.PrintService.SubmitAsync(OfficeIMO.Printing.PrintJob! job, OfficeIMO.Printing.PrintDeliveryOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintSubmission!>!
+OfficeIMO.Printing.PrintServiceExtensions
+OfficeIMO.Printing.PrintServiceOptions
+OfficeIMO.Printing.PrintServiceOptions.AllowUnencryptedCredentials.get -> bool
+OfficeIMO.Printing.PrintServiceOptions.AllowUnencryptedCredentials.set -> void
+OfficeIMO.Printing.PrintServiceOptions.Credentials.get -> System.Net.ICredentials?
+OfficeIMO.Printing.PrintServiceOptions.Credentials.set -> void
+OfficeIMO.Printing.PrintServiceOptions.PrintServiceOptions() -> void
+OfficeIMO.Printing.PrintServiceOptions.RequireEncryption.get -> bool
+OfficeIMO.Printing.PrintServiceOptions.RequireEncryption.set -> void
+OfficeIMO.Printing.PrintServiceOptions.TrustedCertificateFingerprints.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Printing.PrintServiceOptions.TrustedCertificateFingerprints.set -> void
+OfficeIMO.Printing.PrintServiceOptionsFluent
+OfficeIMO.Printing.PrintSetting
+OfficeIMO.Printing.PrintSetting.<Clone>$() -> OfficeIMO.Printing.PrintSetting!
+OfficeIMO.Printing.PrintSetting.Attribute.get -> string?
+OfficeIMO.Printing.PrintSetting.Attribute.init -> void
+OfficeIMO.Printing.PrintSetting.Deconstruct(out OfficeIMO.Printing.PrintSettingKind Kind, out string! Requested, out string? Effective, out bool IsIgnored) -> void
+OfficeIMO.Printing.PrintSetting.Effective.get -> string?
+OfficeIMO.Printing.PrintSetting.Effective.init -> void
+OfficeIMO.Printing.PrintSetting.Equals(OfficeIMO.Printing.PrintSetting? other) -> bool
+OfficeIMO.Printing.PrintSetting.IsIgnored.get -> bool
+OfficeIMO.Printing.PrintSetting.IsIgnored.init -> void
+OfficeIMO.Printing.PrintSetting.Kind.get -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSetting.Kind.init -> void
+OfficeIMO.Printing.PrintSetting.PrintSetting(OfficeIMO.Printing.PrintSettingKind Kind, string! Requested, string? Effective = null, bool IsIgnored = false) -> void
+OfficeIMO.Printing.PrintSetting.Requested.get -> string!
+OfficeIMO.Printing.PrintSetting.Requested.init -> void
+OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Borderless = 5 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Color = 8 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Copies = 0 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Duplex = 1 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Finishing = 6 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.MediaType = 4 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Other = 9 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Paper = 2 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.PaperSource = 3 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSettingKind.Quality = 7 -> OfficeIMO.Printing.PrintSettingKind
+OfficeIMO.Printing.PrintSheet
+OfficeIMO.Printing.PrintSheet.PaperSize.get -> OfficeIMO.Pdf.PdfPageSize
+OfficeIMO.Printing.PrintSheet.Placements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintPlacement!>!
+OfficeIMO.Printing.PrintSheet.SheetNumber.get -> int
+OfficeIMO.Printing.PrintSheetImage
+OfficeIMO.Printing.PrintSheetImage.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrintSheetImage.Height.get -> int
+OfficeIMO.Printing.PrintSheetImage.SheetNumber.get -> int
+OfficeIMO.Printing.PrintSheetImage.ToBytes() -> byte[]!
+OfficeIMO.Printing.PrintSheetImage.Width.get -> int
+OfficeIMO.Printing.PrintSubmission
+OfficeIMO.Printing.PrintSubmission.<Clone>$() -> OfficeIMO.Printing.PrintSubmission!
+OfficeIMO.Printing.PrintSubmission.CleanupWarning.get -> string?
+OfficeIMO.Printing.PrintSubmission.CleanupWarning.init -> void
+OfficeIMO.Printing.PrintSubmission.Copies.get -> int
+OfficeIMO.Printing.PrintSubmission.Copies.init -> void
+OfficeIMO.Printing.PrintSubmission.Deconstruct(out string! PrinterName, out string! JobId, out int SheetCount, out int Copies, out string? OutputFilePath) -> void
+OfficeIMO.Printing.PrintSubmission.DeliveryFormat.get -> OfficeIMO.Printing.PrintDeliveryFormat
+OfficeIMO.Printing.PrintSubmission.DeliveryFormat.init -> void
+OfficeIMO.Printing.PrintSubmission.Equals(OfficeIMO.Printing.PrintSubmission? other) -> bool
+OfficeIMO.Printing.PrintSubmission.IgnoredSettings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintSetting!>!
+OfficeIMO.Printing.PrintSubmission.IgnoredSettings.init -> void
+OfficeIMO.Printing.PrintSubmission.JobId.get -> string!
+OfficeIMO.Printing.PrintSubmission.JobId.init -> void
+OfficeIMO.Printing.PrintSubmission.OutputFilePath.get -> string?
+OfficeIMO.Printing.PrintSubmission.OutputFilePath.init -> void
+OfficeIMO.Printing.PrintSubmission.PrintSubmission(string! PrinterName, string! JobId, int SheetCount, int Copies, string? OutputFilePath) -> void
+OfficeIMO.Printing.PrintSubmission.PrinterName.get -> string!
+OfficeIMO.Printing.PrintSubmission.PrinterName.init -> void
+OfficeIMO.Printing.PrintSubmission.SheetCount.get -> int
+OfficeIMO.Printing.PrintSubmission.SheetCount.init -> void
+OfficeIMO.Printing.PrintValidation
+OfficeIMO.Printing.PrintValidation.Capabilities = 0 -> OfficeIMO.Printing.PrintValidation
+OfficeIMO.Printing.PrintValidation.IppValidateJob = 2 -> OfficeIMO.Printing.PrintValidation
+OfficeIMO.Printing.PrintValidation.WindowsDriver = 1 -> OfficeIMO.Printing.PrintValidation
+OfficeIMO.Printing.PrinterCapabilities
+OfficeIMO.Printing.PrinterCapabilities.CustomMediaRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterCustomMediaRange!>!
+OfficeIMO.Printing.PrinterCapabilities.CustomMediaRanges.init -> void
+OfficeIMO.Printing.PrinterCapabilities.DefaultMedia.get -> OfficeIMO.Printing.PrinterMedia?
+OfficeIMO.Printing.PrinterCapabilities.DefaultMedia.init -> void
+OfficeIMO.Printing.PrinterCapabilities.DocumentFormats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrinterCapabilities.DocumentFormats.init -> void
+OfficeIMO.Printing.PrinterCapabilities.Finishings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintFinishing>!
+OfficeIMO.Printing.PrinterCapabilities.Finishings.init -> void
+OfficeIMO.Printing.PrinterCapabilities.MaximumCopies.get -> int?
+OfficeIMO.Printing.PrinterCapabilities.MaximumCopies.init -> void
+OfficeIMO.Printing.PrinterCapabilities.Media.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterMedia!>!
+OfficeIMO.Printing.PrinterCapabilities.Media.init -> void
+OfficeIMO.Printing.PrinterCapabilities.MediaTypes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterMediaType!>!
+OfficeIMO.Printing.PrinterCapabilities.MediaTypes.init -> void
+OfficeIMO.Printing.PrinterCapabilities.PaperSources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterPaperSource!>!
+OfficeIMO.Printing.PrinterCapabilities.PaperSources.init -> void
+OfficeIMO.Printing.PrinterCapabilities.PrinterCapabilities() -> void
+OfficeIMO.Printing.PrinterCapabilities.PrinterName.get -> string!
+OfficeIMO.Printing.PrinterCapabilities.PrinterName.init -> void
+OfficeIMO.Printing.PrinterCapabilities.Qualities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintQuality>!
+OfficeIMO.Printing.PrinterCapabilities.Qualities.init -> void
+OfficeIMO.Printing.PrinterCapabilities.Resolutions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrinterDpi!>!
+OfficeIMO.Printing.PrinterCapabilities.Resolutions.init -> void
+OfficeIMO.Printing.PrinterCapabilities.SupportsBorderless.get -> bool?
+OfficeIMO.Printing.PrinterCapabilities.SupportsBorderless.init -> void
+OfficeIMO.Printing.PrinterCapabilities.SupportsCollation.get -> bool?
+OfficeIMO.Printing.PrinterCapabilities.SupportsCollation.init -> void
+OfficeIMO.Printing.PrinterCapabilities.SupportsColor.get -> bool?
+OfficeIMO.Printing.PrinterCapabilities.SupportsColor.init -> void
+OfficeIMO.Printing.PrinterCapabilities.SupportsDuplex.get -> bool?
+OfficeIMO.Printing.PrinterCapabilities.SupportsDuplex.init -> void
+OfficeIMO.Printing.PrinterCustomMediaRange
+OfficeIMO.Printing.PrinterCustomMediaRange.<Clone>$() -> OfficeIMO.Printing.PrinterCustomMediaRange!
+OfficeIMO.Printing.PrinterCustomMediaRange.Contains(OfficeIMO.Pdf.PdfPageSize paper) -> bool
+OfficeIMO.Printing.PrinterCustomMediaRange.Deconstruct(out OfficeIMO.Pdf.PdfPageSize Minimum, out OfficeIMO.Pdf.PdfPageSize Maximum, out bool IsRoll) -> void
+OfficeIMO.Printing.PrinterCustomMediaRange.Equals(OfficeIMO.Printing.PrinterCustomMediaRange? other) -> bool
+OfficeIMO.Printing.PrinterCustomMediaRange.IsRoll.get -> bool
+OfficeIMO.Printing.PrinterCustomMediaRange.IsRoll.init -> void
+OfficeIMO.Printing.PrinterCustomMediaRange.Maximum.get -> OfficeIMO.Pdf.PdfPageSize
+OfficeIMO.Printing.PrinterCustomMediaRange.Maximum.init -> void
+OfficeIMO.Printing.PrinterCustomMediaRange.Minimum.get -> OfficeIMO.Pdf.PdfPageSize
+OfficeIMO.Printing.PrinterCustomMediaRange.Minimum.init -> void
+OfficeIMO.Printing.PrinterCustomMediaRange.PrinterCustomMediaRange(OfficeIMO.Pdf.PdfPageSize Minimum, OfficeIMO.Pdf.PdfPageSize Maximum, bool IsRoll) -> void
+OfficeIMO.Printing.PrinterDpi
+OfficeIMO.Printing.PrinterDpi.<Clone>$() -> OfficeIMO.Printing.PrinterDpi!
+OfficeIMO.Printing.PrinterDpi.Deconstruct(out int HorizontalDpi, out int VerticalDpi) -> void
+OfficeIMO.Printing.PrinterDpi.Equals(OfficeIMO.Printing.PrinterDpi? other) -> bool
+OfficeIMO.Printing.PrinterDpi.HorizontalDpi.get -> int
+OfficeIMO.Printing.PrinterDpi.HorizontalDpi.init -> void
+OfficeIMO.Printing.PrinterDpi.PrinterDpi(int HorizontalDpi, int VerticalDpi) -> void
+OfficeIMO.Printing.PrinterDpi.VerticalDpi.get -> int
+OfficeIMO.Printing.PrinterDpi.VerticalDpi.init -> void
+OfficeIMO.Printing.PrinterException
+OfficeIMO.Printing.PrinterException.IppStatusCode.get -> int?
+OfficeIMO.Printing.PrinterException.IppStatusCode.init -> void
+OfficeIMO.Printing.PrinterException.JobId.get -> string?
+OfficeIMO.Printing.PrinterException.JobId.init -> void
+OfficeIMO.Printing.PrinterException.PrinterException(OfficeIMO.Printing.PrinterFailureReason reason, string! message, System.Exception? innerException = null) -> void
+OfficeIMO.Printing.PrinterException.Reason.get -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterException.Settings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Printing.PrintSetting!>!
+OfficeIMO.Printing.PrinterException.Settings.init -> void
+OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.AuthenticationRequired = 4 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.CertificateNotTrusted = 6 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.DeliveryUncertain = 9 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.EncryptionRequired = 5 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.Failed = 0 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.PrinterNotFound = 1 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.Rejected = 3 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.Unreachable = 2 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.UnsupportedDocument = 8 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterFailureReason.UnsupportedSettings = 7 -> OfficeIMO.Printing.PrinterFailureReason
+OfficeIMO.Printing.PrinterInfo
+OfficeIMO.Printing.PrinterInfo.<Clone>$() -> OfficeIMO.Printing.PrinterInfo!
+OfficeIMO.Printing.PrinterInfo.Deconstruct(out string! Name, out bool IsDefault, out bool RequiresOutputFile) -> void
+OfficeIMO.Printing.PrinterInfo.Equals(OfficeIMO.Printing.PrinterInfo? other) -> bool
+OfficeIMO.Printing.PrinterInfo.IsDefault.get -> bool
+OfficeIMO.Printing.PrinterInfo.IsDefault.init -> void
+OfficeIMO.Printing.PrinterInfo.Name.get -> string!
+OfficeIMO.Printing.PrinterInfo.Name.init -> void
+OfficeIMO.Printing.PrinterInfo.PrinterInfo(string! Name, bool IsDefault, bool RequiresOutputFile) -> void
+OfficeIMO.Printing.PrinterInfo.RequiresOutputFile.get -> bool
+OfficeIMO.Printing.PrinterInfo.RequiresOutputFile.init -> void
+OfficeIMO.Printing.PrinterMedia
+OfficeIMO.Printing.PrinterMedia.<Clone>$() -> OfficeIMO.Printing.PrinterMedia!
+OfficeIMO.Printing.PrinterMedia.Deconstruct(out string! Id, out string! Name, out OfficeIMO.Pdf.PdfPageSize? Size) -> void
+OfficeIMO.Printing.PrinterMedia.Equals(OfficeIMO.Printing.PrinterMedia? other) -> bool
+OfficeIMO.Printing.PrinterMedia.Id.get -> string!
+OfficeIMO.Printing.PrinterMedia.Id.init -> void
+OfficeIMO.Printing.PrinterMedia.Name.get -> string!
+OfficeIMO.Printing.PrinterMedia.Name.init -> void
+OfficeIMO.Printing.PrinterMedia.PrinterMedia(string! Id, string! Name, OfficeIMO.Pdf.PdfPageSize? Size) -> void
+OfficeIMO.Printing.PrinterMedia.Size.get -> OfficeIMO.Pdf.PdfPageSize?
+OfficeIMO.Printing.PrinterMedia.Size.init -> void
+OfficeIMO.Printing.PrinterMediaType
+OfficeIMO.Printing.PrinterMediaType.<Clone>$() -> OfficeIMO.Printing.PrinterMediaType!
+OfficeIMO.Printing.PrinterMediaType.Deconstruct(out string! Id, out string! Name) -> void
+OfficeIMO.Printing.PrinterMediaType.Equals(OfficeIMO.Printing.PrinterMediaType? other) -> bool
+OfficeIMO.Printing.PrinterMediaType.Id.get -> string!
+OfficeIMO.Printing.PrinterMediaType.Id.init -> void
+OfficeIMO.Printing.PrinterMediaType.Name.get -> string!
+OfficeIMO.Printing.PrinterMediaType.Name.init -> void
+OfficeIMO.Printing.PrinterMediaType.PrinterMediaType(string! Id, string! Name) -> void
+OfficeIMO.Printing.PrinterPaperSource
+OfficeIMO.Printing.PrinterPaperSource.<Clone>$() -> OfficeIMO.Printing.PrinterPaperSource!
+OfficeIMO.Printing.PrinterPaperSource.Deconstruct(out string! Id, out string! Name) -> void
+OfficeIMO.Printing.PrinterPaperSource.Equals(OfficeIMO.Printing.PrinterPaperSource? other) -> bool
+OfficeIMO.Printing.PrinterPaperSource.Id.get -> string!
+OfficeIMO.Printing.PrinterPaperSource.Id.init -> void
+OfficeIMO.Printing.PrinterPaperSource.Name.get -> string!
+OfficeIMO.Printing.PrinterPaperSource.Name.init -> void
+OfficeIMO.Printing.PrinterPaperSource.PrinterPaperSource(string! Id, string! Name) -> void
+OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterState.Idle = 0 -> OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterState.Processing = 1 -> OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterState.Stopped = 2 -> OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterState.Unknown = 3 -> OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterStatus
+OfficeIMO.Printing.PrinterStatus.<Clone>$() -> OfficeIMO.Printing.PrinterStatus!
+OfficeIMO.Printing.PrinterStatus.Deconstruct(out string! PrinterName, out OfficeIMO.Printing.PrinterState State) -> void
+OfficeIMO.Printing.PrinterStatus.Equals(OfficeIMO.Printing.PrinterStatus? other) -> bool
+OfficeIMO.Printing.PrinterStatus.HasReason(string! reason) -> bool
+OfficeIMO.Printing.PrinterStatus.IsAcceptingJobs.get -> bool?
+OfficeIMO.Printing.PrinterStatus.IsAcceptingJobs.init -> void
+OfficeIMO.Printing.PrinterStatus.PrinterName.get -> string!
+OfficeIMO.Printing.PrinterStatus.PrinterName.init -> void
+OfficeIMO.Printing.PrinterStatus.PrinterStatus(string! PrinterName, OfficeIMO.Printing.PrinterState State) -> void
+OfficeIMO.Printing.PrinterStatus.State.get -> OfficeIMO.Printing.PrinterState
+OfficeIMO.Printing.PrinterStatus.State.init -> void
+OfficeIMO.Printing.PrinterStatus.StateMessage.get -> string?
+OfficeIMO.Printing.PrinterStatus.StateMessage.init -> void
+OfficeIMO.Printing.PrinterStatus.StateReasons.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Printing.PrinterStatus.StateReasons.init -> void
+override OfficeIMO.Printing.PrintArea.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrintArea.GetHashCode() -> int
+override OfficeIMO.Printing.PrintArea.ToString() -> string!
+override OfficeIMO.Printing.PrintJobStatus.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrintJobStatus.GetHashCode() -> int
+override OfficeIMO.Printing.PrintJobStatus.ToString() -> string!
+override OfficeIMO.Printing.PrintSetting.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrintSetting.GetHashCode() -> int
+override OfficeIMO.Printing.PrintSetting.ToString() -> string!
+override OfficeIMO.Printing.PrintSubmission.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrintSubmission.GetHashCode() -> int
+override OfficeIMO.Printing.PrintSubmission.ToString() -> string!
+override OfficeIMO.Printing.PrinterCustomMediaRange.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterCustomMediaRange.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterCustomMediaRange.ToString() -> string!
+override OfficeIMO.Printing.PrinterDpi.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterDpi.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterDpi.ToString() -> string!
+override OfficeIMO.Printing.PrinterInfo.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterInfo.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterInfo.ToString() -> string!
+override OfficeIMO.Printing.PrinterMedia.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterMedia.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterMedia.ToString() -> string!
+override OfficeIMO.Printing.PrinterMediaType.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterMediaType.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterMediaType.ToString() -> string!
+override OfficeIMO.Printing.PrinterPaperSource.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterPaperSource.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterPaperSource.ToString() -> string!
+override OfficeIMO.Printing.PrinterStatus.Equals(object? obj) -> bool
+override OfficeIMO.Printing.PrinterStatus.GetHashCode() -> int
+override OfficeIMO.Printing.PrinterStatus.ToString() -> string!
+static OfficeIMO.Printing.PrintArea.operator !=(OfficeIMO.Printing.PrintArea? left, OfficeIMO.Printing.PrintArea? right) -> bool
+static OfficeIMO.Printing.PrintArea.operator ==(OfficeIMO.Printing.PrintArea? left, OfficeIMO.Printing.PrintArea? right) -> bool
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Borderless(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, bool value = true) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Copies(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, int value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.DocumentName(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Duplex(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, OfficeIMO.Printing.PrintDuplex value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Finishing(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, OfficeIMO.Printing.PrintFinishing item) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Finishings(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Printing.PrintFinishing>! items) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MaximumRasterDpi(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, double value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MediaTypeId(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.OutputFilePath(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.PaperSourceId(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.PreferDirectDelivery(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, bool value = true) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.PrinterName(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Quality(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, OfficeIMO.Printing.PrintQuality value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.RasterizeGrayscale(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, bool value = true) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.RequireExactSettings(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, bool value = true) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintJob.Create(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Printing.PrintLayoutOptions? layout = null, OfficeIMO.Printing.PrintJobOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Printing.PrintJob!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.RasterContentDpi(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, double value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobStatus.operator !=(OfficeIMO.Printing.PrintJobStatus? left, OfficeIMO.Printing.PrintJobStatus? right) -> bool
+static OfficeIMO.Printing.PrintJobStatus.operator ==(OfficeIMO.Printing.PrintJobStatus? left, OfficeIMO.Printing.PrintJobStatus? right) -> bool
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.Alignment(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Printing.PrintAlignment value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.ColorMode(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Printing.PrintColorMode value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.CustomScalePercent(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, double value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.Margin(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.MarginBottom(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.MarginLeft(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.MarginRight(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.MarginTop(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.Orientation(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Printing.PrintOrientation value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.PageSubset(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Printing.PrintPageSubset value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.Pages(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.PagesPerSheet(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, int value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.PaperSize(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Pdf.PdfPageSize? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.ScaleMode(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Printing.PrintScaleMode value) -> OfficeIMO.Printing.PrintLayoutOptions!
+static OfficeIMO.Printing.PrintPlan.Create(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Printing.PrintLayoutOptions? layout = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Printing.PrintPlan!
+static OfficeIMO.Printing.PrintRequest.FromDocument(OfficeIMO.Pdf.PdfDocument! document, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequest.FromFile(string! path, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequest.FromStream(System.IO.Stream! stream, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.Delivery(this OfficeIMO.Printing.PrintRequest! printRequest, OfficeIMO.Printing.PrintDeliveryOptions! value) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.Delivery(this OfficeIMO.Printing.PrintRequest! printRequest, System.Action<OfficeIMO.Printing.PrintDeliveryOptions!>! configure) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.JobOptions(this OfficeIMO.Printing.PrintRequest! printRequest, OfficeIMO.Printing.PrintJobOptions? value) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.JobOptions(this OfficeIMO.Printing.PrintRequest! printRequest, System.Action<OfficeIMO.Printing.PrintJobOptions!>! configure) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.Layout(this OfficeIMO.Printing.PrintRequest! printRequest, OfficeIMO.Printing.PrintLayoutOptions! value) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.Layout(this OfficeIMO.Printing.PrintRequest! printRequest, System.Action<OfficeIMO.Printing.PrintLayoutOptions!>! configure) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.PdfPassword(this OfficeIMO.Printing.PrintRequest! printRequest, string? value) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintRequestFluent.PermissionPolicy(this OfficeIMO.Printing.PrintRequest! printRequest, OfficeIMO.Pdf.PdfPermissionPolicy value) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintServiceExtensions.CancelJobAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintSubmission! receipt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.GetDefaultPrinterAsync(this OfficeIMO.Printing.IPrintService! printers, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrinterInfo?>!
+static OfficeIMO.Printing.PrintServiceExtensions.GetJobAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintSubmission! receipt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.PreflightAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintPreflight!>!
+static OfficeIMO.Printing.PrintServiceExtensions.PrepareAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PreparedPrint!>!
+static OfficeIMO.Printing.PrintServiceExtensions.PrintAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintResult!>!
+static OfficeIMO.Printing.PrintServiceExtensions.PrintAsync(this OfficeIMO.Printing.IPrintService! printers, string! path, string? printerName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintResult!>!
+static OfficeIMO.Printing.PrintServiceExtensions.WaitForJobAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintSubmission! receipt, System.TimeSpan timeout, System.TimeSpan? pollInterval = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.WaitForJobAsync(this OfficeIMO.Printing.IPrintService! printers, string! printerName, string! jobId, System.TimeSpan timeout, System.TimeSpan? pollInterval = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.WatchJobAsync(this OfficeIMO.Printing.IPrintService! printers, OfficeIMO.Printing.PrintSubmission! receipt, System.TimeSpan timeout, System.TimeSpan? pollInterval = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.WatchJobAsync(this OfficeIMO.Printing.IPrintService! printers, string! printerName, string! jobId, System.TimeSpan timeout, System.TimeSpan? pollInterval = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Printing.PrintJobStatus!>!
+static OfficeIMO.Printing.PrintServiceExtensions.WatchPrinterAsync(this OfficeIMO.Printing.IPrintService! printers, string! printerName, System.TimeSpan? pollInterval = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Printing.PrinterStatus!>!
+static OfficeIMO.Printing.PrintServiceOptionsFluent.AllowUnencryptedCredentials(this OfficeIMO.Printing.PrintServiceOptions! printServiceOptions, bool value = true) -> OfficeIMO.Printing.PrintServiceOptions!
+static OfficeIMO.Printing.PrintServiceOptionsFluent.Credentials(this OfficeIMO.Printing.PrintServiceOptions! printServiceOptions, System.Net.ICredentials? value) -> OfficeIMO.Printing.PrintServiceOptions!
+static OfficeIMO.Printing.PrintServiceOptionsFluent.RequireEncryption(this OfficeIMO.Printing.PrintServiceOptions! printServiceOptions, bool value = true) -> OfficeIMO.Printing.PrintServiceOptions!
+static OfficeIMO.Printing.PrintServiceOptionsFluent.TrustedCertificateFingerprint(this OfficeIMO.Printing.PrintServiceOptions! printServiceOptions, string! item) -> OfficeIMO.Printing.PrintServiceOptions!
+static OfficeIMO.Printing.PrintServiceOptionsFluent.TrustedCertificateFingerprints(this OfficeIMO.Printing.PrintServiceOptions! printServiceOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Printing.PrintServiceOptions!
+static OfficeIMO.Printing.PrintSetting.operator !=(OfficeIMO.Printing.PrintSetting? left, OfficeIMO.Printing.PrintSetting? right) -> bool
+static OfficeIMO.Printing.PrintSetting.operator ==(OfficeIMO.Printing.PrintSetting? left, OfficeIMO.Printing.PrintSetting? right) -> bool
+static OfficeIMO.Printing.PrintSubmission.operator !=(OfficeIMO.Printing.PrintSubmission? left, OfficeIMO.Printing.PrintSubmission? right) -> bool
+static OfficeIMO.Printing.PrintSubmission.operator ==(OfficeIMO.Printing.PrintSubmission? left, OfficeIMO.Printing.PrintSubmission? right) -> bool
+static OfficeIMO.Printing.PrinterCustomMediaRange.operator !=(OfficeIMO.Printing.PrinterCustomMediaRange? left, OfficeIMO.Printing.PrinterCustomMediaRange? right) -> bool
+static OfficeIMO.Printing.PrinterCustomMediaRange.operator ==(OfficeIMO.Printing.PrinterCustomMediaRange? left, OfficeIMO.Printing.PrinterCustomMediaRange? right) -> bool
+static OfficeIMO.Printing.PrinterDpi.operator !=(OfficeIMO.Printing.PrinterDpi? left, OfficeIMO.Printing.PrinterDpi? right) -> bool
+static OfficeIMO.Printing.PrinterDpi.operator ==(OfficeIMO.Printing.PrinterDpi? left, OfficeIMO.Printing.PrinterDpi? right) -> bool
+static OfficeIMO.Printing.PrinterInfo.operator !=(OfficeIMO.Printing.PrinterInfo? left, OfficeIMO.Printing.PrinterInfo? right) -> bool
+static OfficeIMO.Printing.PrinterInfo.operator ==(OfficeIMO.Printing.PrinterInfo? left, OfficeIMO.Printing.PrinterInfo? right) -> bool
+static OfficeIMO.Printing.PrinterMedia.operator !=(OfficeIMO.Printing.PrinterMedia? left, OfficeIMO.Printing.PrinterMedia? right) -> bool
+static OfficeIMO.Printing.PrinterMedia.operator ==(OfficeIMO.Printing.PrinterMedia? left, OfficeIMO.Printing.PrinterMedia? right) -> bool
+static OfficeIMO.Printing.PrinterMediaType.operator !=(OfficeIMO.Printing.PrinterMediaType? left, OfficeIMO.Printing.PrinterMediaType? right) -> bool
+static OfficeIMO.Printing.PrinterMediaType.operator ==(OfficeIMO.Printing.PrinterMediaType? left, OfficeIMO.Printing.PrinterMediaType? right) -> bool
+static OfficeIMO.Printing.PrinterPaperSource.operator !=(OfficeIMO.Printing.PrinterPaperSource? left, OfficeIMO.Printing.PrinterPaperSource? right) -> bool
+static OfficeIMO.Printing.PrinterPaperSource.operator ==(OfficeIMO.Printing.PrinterPaperSource? left, OfficeIMO.Printing.PrinterPaperSource? right) -> bool
+static OfficeIMO.Printing.PrinterStatus.operator !=(OfficeIMO.Printing.PrinterStatus? left, OfficeIMO.Printing.PrinterStatus? right) -> bool
+static OfficeIMO.Printing.PrinterStatus.operator ==(OfficeIMO.Printing.PrinterStatus? left, OfficeIMO.Printing.PrinterStatus? right) -> bool

@@ -794,7 +794,7 @@ Lists system printer queues, or the current state of a named queue. Requires Pow
 Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficePrintJob](Get-OfficePrintJob.md)
-Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
+Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficeProjectAssignment](Get-OfficeProjectAssignment.md)
 Returns project assignments.
@@ -1420,8 +1420,8 @@ Finds regular-expression or literal matches across supported files and folders.
 ### [Send-OfficeConfluenceAttachment](Send-OfficeConfluenceAttachment.md)
 Uploads or versions a Confluence page attachment.
 
-### [Send-OfficePrinter](Send-OfficePrinter.md)
-Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.
+### [Send-OfficePrintJob](Send-OfficePrintJob.md)
+Prints documents of any format OfficeIMO converts to PDF on the default printer, an installed queue or an IPP printer. Requires PowerShell 7.6 or newer.
 
 ### [Set-OfficeAccessRow](Set-OfficeAccessRow.md)
 Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.
@@ -1616,7 +1616,7 @@ Sets the value at a path in a live YAML document, creating missing mappings on t
 Splits PDF files into consecutive groups, selected ranges or top-level bookmarked chapters.
 
 ### [Stop-OfficePrintJob](Stop-OfficePrintJob.md)
-Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.
+Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer.
 
 ### [Test-OfficeDocument](Test-OfficeDocument.md)
 Validates native document structure, schema, security, accessibility or compliance without changing the input.
@@ -1631,7 +1631,7 @@ Checks an identifier against a local scheme and reports its validation status.
 Tests whether supplied values bind every template marker.
 
 ### [Test-OfficePrintJob](Test-OfficePrintJob.md)
-Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+Checks print settings against the printer and estimates physical sheets without printing the document. Requires PowerShell 7.6 or newer.
 
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.

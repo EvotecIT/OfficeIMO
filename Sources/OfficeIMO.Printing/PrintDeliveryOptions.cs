@@ -57,7 +57,6 @@ public sealed class PrintDeliveryOptions {
     /// <summary>Refuses the job, before anything is sent, when the printer does not support a requested setting or cannot confirm that it does.</summary>
     public bool RequireExactSettings { get; set; }
 
-    internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;
     /// <summary>The resolved printer; <see cref="PrintServiceExtensions.ResolveAsync"/> fills in the default one.</summary>
     internal string Printer => PrinterName ?? throw new InvalidOperationException("The printer name was not resolved.");
     internal string JobName => DocumentName ?? FallbackDocumentName;

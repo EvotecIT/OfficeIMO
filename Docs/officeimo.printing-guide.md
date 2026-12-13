@@ -168,9 +168,11 @@ Every printer failure is a `PrinterException` with a `Reason`:
 | `EncryptionRequired` | The call or its credentials would have crossed an unencrypted connection. |
 | `CertificateNotTrusted` | The printer's certificate isn't trusted. |
 | `UnsupportedSettings` | `RequireExactSettings` is set and the printer can't honor `Settings`. |
-| `UnsupportedDocument` | The document can't be printed as it is, or the printer accepts none of the formats it can be sent in. |
+| `UnsupportedDocument` | The document is damaged, over a size limit or in an unsupported format, or the printer accepts none of the formats it can be sent in. |
 | `DeliveryUncertain` | Delivery was interrupted after it began. Check the queue before printing again, because some pages may have printed. |
 | `Failed` | Anything else the printer, driver or scheduler reported. |
+
+A missing file throws `FileNotFoundException`, and a PDF that needs a password throws `PdfPasswordRequiredException`, as when you open the document yourself.
 
 Only `DeliveryUncertain` can leave a job behind. After any other failure nothing was printed.
 

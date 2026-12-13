@@ -469,13 +469,7 @@ internal static class WorkflowOutput {
             writer.WriteString("severity", diagnostic.Severity.ToString());
             writer.WriteString("code", diagnostic.Code);
             writer.WriteString("message", diagnostic.Message);
-            var details = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (KeyValuePair<string, string> detail in diagnostic.Details) if (detail.Key != "stage") details[detail.Key] = detail.Value;
-            if (diagnostic.Format is { } source) {
-                details["source"] = source;
-                details["lossKind"] = diagnostic.LossKind.ToString();
-            }
-            if (diagnostic.Location is { } location) details["location"] = location;
+            SortedDictionary<string, string> details = WorkflowDiagnosticJsonConverter.DetailsOf(diagnostic);
             if (details.Count != 0) {
                 writer.WriteStartObject("details");
                 foreach (KeyValuePair<string, string> detail in details) writer.WriteString(detail.Key, detail.Value);

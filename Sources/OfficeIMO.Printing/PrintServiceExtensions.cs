@@ -7,7 +7,9 @@ public static partial class PrintServiceExtensions {
     /// <param name="path">File to print.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
     /// <param name="cancellationToken">Cancels reading, composition or submission.</param>
-    /// <exception cref="PrinterException">The document could not be printed.</exception>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="OfficeIMO.Pdf.PdfEncryptionException">The PDF needs a password or uses unsupported encryption.</exception>
+    /// <exception cref="PrinterException">The document could not be read or printed.</exception>
     public static Task<PrintResult> PrintAsync(this IPrintService printers, string path, string? printerName = null, CancellationToken cancellationToken = default) =>
         printers.PrintAsync(PrintRequest.FromFile(path, printerName), cancellationToken);
 

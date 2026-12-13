@@ -66,19 +66,8 @@ public static class OfficeProvenanceReportSerializer {
             diagnostic.Code,
             diagnostic.Message,
             diagnostic.Severity.ToString(),
-            diagnostic.Details.TryGetValue(WorkflowDiagnostics.Stage, out string? stage) ? stage : null,
-            DetailsOf(diagnostic))).ToArray());
-
-    // The published document has its own stage field and keeps an engine's source, location and loss among the details.
-    private static Dictionary<string, string> DetailsOf(OfficeDiagnostic diagnostic) {
-        Dictionary<string, string> details = diagnostic.Details.Where(detail => detail.Key != WorkflowDiagnostics.Stage).ToDictionary(detail => detail.Key, detail => detail.Value, StringComparer.Ordinal);
-        if (diagnostic.Format != null) {
-            details["source"] = diagnostic.Format;
-            details["lossKind"] = diagnostic.LossKind.ToString();
-        }
-        if (diagnostic.Location != null) details["location"] = diagnostic.Location;
-        return details;
-    }
+            WorkflowDiagnosticJsonConverter.StageOf(diagnostic),
+            WorkflowDiagnosticJsonConverter.DetailsOf(diagnostic))).ToArray());
 
     private static OfficeProvenanceReportDocument.AssessmentSummary Describe(OfficeProvenanceAssessmentReport report) => new(
         Describe(report.Structural),

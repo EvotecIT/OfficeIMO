@@ -64,7 +64,16 @@ internal sealed class PrintInput {
         return copy;
     }
 
+    /// <summary>Opens the document. Content that is damaged or too large is reported as an unsupported document; a missing file keeps its own exception.</summary>
     internal async Task<Opened> OpenAsync(string? password, PdfPermissionPolicy permissions, PrintJobOptions limits, CancellationToken token) {
+        try {
+            return await ReadDocumentAsync(password, permissions, limits, token).ConfigureAwait(false);
+        } catch (Exception error) when (error is InvalidDataException or PdfParseException) {
+            throw new PrinterException(PrinterFailureReason.UnsupportedDocument, error.Message, error);
+        }
+    }
+
+    private async Task<Opened> ReadDocumentAsync(string? password, PdfPermissionPolicy permissions, PrintJobOptions limits, CancellationToken token) {
         if (password is not null && IsOpenDocument) throw new ArgumentException("PdfPassword applies only to PDF files and streams.");
         if (!OfficeRuntimeCompatibility.IsDefined(permissions)) throw new ArgumentOutOfRangeException(nameof(permissions));
         if (_document is not null) return new Opened(_document, isOwned: false);

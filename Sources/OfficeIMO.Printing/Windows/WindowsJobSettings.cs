@@ -33,6 +33,8 @@ internal sealed class WindowsJobSettings {
         var settings = new WindowsJobSettings(options, plan);
         foreach (PrintFinishing finishing in options.Finishings.Where(finishing => !capabilities.Finishings.Contains(finishing))) settings.Drop(finishing);
         if (options.Borderless && capabilities.SupportsBorderless != true) settings.Drop(PrintSettingKind.Borderless);
+        // A printer without duplexing prints single-sided anyway, and its driver has no field to ask in.
+        if (options.Duplex == PrintDuplex.SingleSided && capabilities.SupportsDuplex == false) settings.Duplex = PrintDuplex.PrinterDefault;
         if (options.Duplex is PrintDuplex.LongEdge or PrintDuplex.ShortEdge && capabilities.SupportsDuplex == false) settings.Drop(PrintSettingKind.Duplex);
         if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId)) settings.Drop(PrintSettingKind.PaperSource);
         if (options.MediaTypeId is not null && !capabilities.MediaTypes.Any(type => type.Id == options.MediaTypeId)) settings.Drop(PrintSettingKind.MediaType);

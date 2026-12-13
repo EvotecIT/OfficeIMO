@@ -80,12 +80,12 @@ internal sealed class IgnoredPrintSettings {
         }
     }
 
-    /// <summary>A media collection carries whichever media options were requested; without any it only described the paper.</summary>
+    /// <summary>A media collection carries the paper size with whichever media options were requested, and a printer ignores it as a whole.</summary>
     private void AddMediaCollection(string attribute) {
         if (_options.PaperSourceId is not null) Add(PrintSettingKind.PaperSource, attribute: attribute);
         if (_options.MediaTypeId is not null) Add(PrintSettingKind.MediaType, attribute: attribute);
         if (_options.Borderless) Add(PrintSettingKind.Borderless, attribute: attribute);
-        if (!_options.HasMediaOptions) Add(PrintSettingKind.Paper, attribute: attribute);
+        Add(PrintSettingKind.Paper, attribute: attribute);
     }
 
     /// <summary>Refuses the job when exact settings are required and something would be ignored.</summary>
@@ -105,9 +105,10 @@ internal sealed class IgnoredPrintSettings {
         _ => string.Empty
     };
 
+    /// <summary>Names a paper by its portrait size, because turning the sheet does not ask for another paper.</summary>
     internal static string Describe(PdfPageSize paper) => string.Format(CultureInfo.InvariantCulture, "{0:0.#} x {1:0.#} mm",
-        Round(paper.Width.ToMillimeters()), Round(paper.Height.ToMillimeters()));
+        Round(paper.Portrait().Width.ToMillimeters()), Round(paper.Portrait().Height.ToMillimeters()));
 
-    // Sizes given in whole points, such as 595 x 842 for A4, are a fraction of a millimetre off their name.
-    private static double Round(double millimeters) => Math.Abs(millimeters - Math.Round(millimeters)) < 0.15 ? Math.Round(millimeters) : millimeters;
+    // Sizes given in whole points, such as 842 x 1190 for A3, are a fraction of a millimetre off their name.
+    private static double Round(double millimeters) => Math.Abs(millimeters - Math.Round(millimeters)) < 0.2 ? Math.Round(millimeters) : millimeters;
 }

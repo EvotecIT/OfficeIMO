@@ -407,6 +407,31 @@ public sealed class IppPrintClientTests {
         Assert.Equal(2, calls);
     }
 
+    [Fact]
+    public async Task PreflightReportsMarginsAndPaperThePrinterKeeps() {
+        var handler = FakeHandler.Ipp(async request => Reply(await Decode(request), 0, null));
+        using var client = new IppPrintClient(Printer, handler);
+        var caps = new IppPrinterCapabilities {
+            DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MediaSizes = [new IppMedia(21000, 29700) {
+                SizeName = "iso_a4_210x297mm", LeftMargin = 400, RightMargin = 400, TopMargin = 400, BottomMargin = 400
+            }], MediaRanges = [new IppMediaRange(10000, 12000, 10000, 12000, IsRoll: false)]
+        };
+        async Task<PrintPreflight> Check(PrintDeliveryOptions options, params OfficeIMO.Pdf.PdfPageSize[] papers) {
+            using var document = OfficeIMO.Pdf.PdfDocument.Create(d => { foreach (var paper in papers) d.Page(p => p.Size(paper)); });
+            return await PrintService.ValidateIppAsync(Printer.AbsoluteUri, client, caps, PrintJob.Create(document, new PrintLayoutOptions { PaperSize = papers[0] }), options, default);
+        }
+
+        // Borderless printing is ignored, so the printer keeps its margins.
+        PrintPreflight margins = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, Borderless = true }, OfficeIMO.Pdf.PdfPageSizes.A4);
+        Assert.Contains(margins.Settings, item => item.Kind == PrintSettingKind.Borderless && item.IsIgnored);
+        Assert.InRange(margins.PrintableArea!.Left, 11, 12);
+
+        // Portrait and landscape sheets use the same paper, so it is listed once.
+        PrintPreflight mixed = await Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri }, OfficeIMO.Pdf.PdfPageSizes.A3, OfficeIMO.Pdf.PdfPageSizes.A3.Landscape());
+        Assert.Equal("297 x 420 mm", Assert.Single(mixed.Settings, item => item.Kind == PrintSettingKind.Paper && item.IsIgnored).Requested);
+        await Assert.ThrowsAsync<ArgumentException>(() => Check(new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, OutputFilePath = "out.pdf" }, OfficeIMO.Pdf.PdfPageSizes.A4));
+    }
+
     private static IppMessage Reply(IppMessage request, short status, Action<IppAttributeGroup>? job, Action<IppAttributeGroup>? printer = null) {
         var response = new IppMessage(request.VersionMajor, request.VersionMinor, status, request.RequestId);
         response.AddGroup(IppGroupTag.Operation)

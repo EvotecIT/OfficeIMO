@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
+using System.Text;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Printing;
@@ -133,11 +134,14 @@ internal static class IppPdfPrinter {
         return await SubmitAsync(endpoint, client, printer, job, options, token, refuseIgnored).ConfigureAwait(false);
     }
 
+    internal static void RefuseOutputFile(PrintDeliveryOptions options) {
+        if (options.OutputFilePath is not null) throw new ArgumentException("Only Windows file printers write an output file.", nameof(options));
+    }
+
     // refuseIgnored: Refuses a job with settings the printer does not report, because another route may honor them.
     internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, IppPrintClient client, IppPrinterCapabilities printer,
         PrintJob job, PrintDeliveryOptions options, CancellationToken token, bool refuseIgnored = false) {
-        if (options.OutputFilePath is not null)
-            throw new ArgumentException("Only Windows file printers write an output file.", nameof(options));
+        RefuseOutputFile(options);
         IppDeliveryPlan plan = Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, endpoint.PrinterName);
         if (options.RequireExactSettings) {
             plan.Ignored.ThrowIfExactRequired();
@@ -445,7 +449,9 @@ internal static class IppPdfPrinter {
         string name = new(documentName.Select(character => char.IsControl(character) ? ' ' : character).ToArray());
         name = name.Trim();
         if (name.Length == 0) name = PrintDeliveryOptions.FallbackDocumentName;
-        return name.Length > 255 ? name.Substring(0, 255) : name;
+        // IPP names hold at most 255 bytes, and a character outside the basic plane is not split.
+        while (Encoding.UTF8.GetByteCount(name) > 255) name = name.Substring(0, name.Length - (char.IsLowSurrogate(name[name.Length - 1]) ? 2 : 1));
+        return name;
     }
 }
 

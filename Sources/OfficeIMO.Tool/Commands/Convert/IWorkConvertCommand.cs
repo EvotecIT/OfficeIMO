@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Workflows;
@@ -69,7 +70,7 @@ internal static class IWorkConvertCommand {
                 RouteOptions = settings,
                 FileConflict = force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail, Limits = limits
             }, cancellationToken: token).ConfigureAwait(false);
-            await JsonSerializer.SerializeAsync(output, result, IWorkConvertJsonContext.Default.OfficeWorkflowResult, token).ConfigureAwait(false);
+            await JsonSerializer.SerializeAsync(output, result, IWorkConvertReportJson.Type, token).ConfigureAwait(false);
             if (!result.Succeeded) await error.WriteLineAsync(result.Summary).ConfigureAwait(false);
             return result.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : result.FailureKind switch {
                 OfficeWorkflowFailureKind.None => (int)OfficeImoToolExitCode.Success,
@@ -99,3 +100,31 @@ internal static class IWorkConvertCommand {
     UseStringEnumConverter = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(OfficeWorkflowResult))]
 internal sealed partial class IWorkConvertJsonContext : JsonSerializerContext;
+
+internal static class IWorkConvertReportJson {
+    /// <summary>The workflow's own findings keep their published shape; those in the conversion evidence are written as the converter reported them.</summary>
+    internal static JsonTypeInfo<OfficeWorkflowResult> Type { get; } = Create();
+
+    private static JsonTypeInfo<OfficeWorkflowResult> Create() {
+        var options = new JsonSerializerOptions(IWorkConvertJsonContext.Default.Options) {
+            TypeInfoResolver = IWorkConvertJsonContext.Default.WithAddedModifier(static type => {
+                if (type.Type != typeof(OfficeWorkflowResult)) return;
+                type.Properties.Single(property => property.Name == "diagnostics").CustomConverter = new WorkflowDiagnosticListJsonConverter();
+            })
+        };
+        return (JsonTypeInfo<OfficeWorkflowResult>)options.GetTypeInfo(typeof(OfficeWorkflowResult));
+    }
+}
+
+internal sealed class WorkflowDiagnosticListJsonConverter : JsonConverter<IReadOnlyList<OfficeDiagnostic>> {
+    private static readonly WorkflowDiagnosticJsonConverter Item = new();
+
+    public override IReadOnlyList<OfficeDiagnostic> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        throw new NotSupportedException("Workflow findings are only written.");
+
+    public override void Write(Utf8JsonWriter writer, IReadOnlyList<OfficeDiagnostic> value, JsonSerializerOptions options) {
+        writer.WriteStartArray();
+        foreach (OfficeDiagnostic diagnostic in value) Item.Write(writer, diagnostic, options);
+        writer.WriteEndArray();
+    }
+}
