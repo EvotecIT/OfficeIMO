@@ -24,7 +24,7 @@ internal static class IWorkConvertCommand {
                     case "--force": force = true; break;
                     case "--max-input-bytes": limits.MaximumInputBytes = Positive(Value(), option); break;
                     case "--max-output-bytes": limits.MaximumOutputBytes = Positive(Value(), option); break;
-                    case "--allow-partial": policy.AllowPartialEditableReconstruction = true; break;
+                    case "--allow-partial": policy.KeepPartialEditableContent = true; break;
                     case "--allow-incomplete-preview": policy.RequireCompleteVisualCoverage = false; break;
                     case "--normalize-worksheet-names": policy.NormalizeWorksheetNames = true; break;
                     case "--keynote-pdf-layout": keynotePdfLayout = Value() switch {

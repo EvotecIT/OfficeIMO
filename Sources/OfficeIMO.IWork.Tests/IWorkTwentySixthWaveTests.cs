@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_list_placeholder_levels_adopt_their_authored_numbering_kind() {
         using MemoryStream package = CreatePagesPackageWithDescendingListLevels();
         using var result = IWorkSourceDocument.Load(package).ToWord(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;

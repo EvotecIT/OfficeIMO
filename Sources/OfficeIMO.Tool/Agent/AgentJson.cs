@@ -62,7 +62,7 @@ internal static class AgentJson {
 [JsonSerializable(typeof(OfficeReportExportResult))]
 [JsonSerializable(typeof(OfficeIMO.Workflows.HiddenDataResultDto))]
 [JsonSerializable(typeof(OfficeIMO.Tool.Commands.OneNote.OneNoteFileExtractionResultDto))]
-[JsonSerializable(typeof(OfficeIMO.IWork.IWorkConversionOptions))]
+[JsonSerializable(typeof(AgentIWorkOptions))]
 [JsonSerializable(typeof(EpubReaderProfile?))]
 [JsonSerializable(typeof(PdfEpubLayout?))]
 [JsonSerializable(typeof(AgentPdfWorkflowResult))]

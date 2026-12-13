@@ -31,7 +31,7 @@ public sealed class IWorkLegacyRichTextTests {
 
         using var result = source.ToWord(new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true
+            KeepPartialEditableContent = true
         });
         Assert.False(result.IsVisualFallback);
         using var output = new MemoryStream();
@@ -113,7 +113,7 @@ public sealed class IWorkLegacyRichTextTests {
                     .Where(run => run.InlineObject != null).Select(run => run.InlineObject!.Drawable.RecordIdentifier));
             using var result = source.ToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true
+                KeepPartialEditableContent = true
             });
             string[] diagnostics = result.Report.Diagnostics.Select(item => item.Code + ":" + item.LossKind).ToArray();
             if (shared) sharedDiagnostics = diagnostics;

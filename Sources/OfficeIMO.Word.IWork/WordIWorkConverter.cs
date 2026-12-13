@@ -12,7 +12,7 @@ public static partial class WordIWorkConverter {
         IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Snapshot();
+        IWorkConversionOptions settings = IWorkConversionOptions.CreateEffective(options);
         IWorkConversionMode mode = settings.Mode;
         IWorkPreviewAsset? preview = mode == IWorkConversionMode.VisualOnly
             ? source.PreferredRasterPreview
@@ -26,10 +26,10 @@ public static partial class WordIWorkConverter {
             out HashSet<ulong> inlineDrawables, cancellationToken);
         string? destinationLimitation = mode == IWorkConversionMode.VisualOnly
             ? null
-            : FindWordProjectionLimitation(projection, settings.AllowPartialEditableReconstruction,
+            : FindWordProjectionLimitation(projection, settings.KeepPartialEditableContent,
                 standaloneInlineTables, inlineDrawables, cancellationToken);
         bool hasEditableContent = projection.HasEditableContent
-            || settings.AllowPartialEditableReconstruction && projection.HasRecoverableContent;
+            || settings.KeepPartialEditableContent && projection.HasRecoverableContent;
         bool editable = mode != IWorkConversionMode.VisualOnly && hasEditableContent
             && destinationLimitation == null;
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics = !hasEditableContent
@@ -38,14 +38,14 @@ public static partial class WordIWorkConverter {
             : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                 "IWORK_PAGES_WORD_DESTINATION_UNSUPPORTED", destinationLimitation) };
         if (editable && (RequiresWordPageRounding(projection.PageLayout)
-                || settings.AllowPartialEditableReconstruction && RequiresWordRounding(projection, inlineDrawables, cancellationToken))) {
+                || settings.KeepPartialEditableContent && RequiresWordRounding(projection, inlineDrawables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
                 new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_DOCX_PRECISION",
                     "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
         }
-        if (editable && settings.AllowPartialEditableReconstruction && projection.Tables.Any(table =>
+        if (editable && settings.KeepPartialEditableContent && projection.Tables.Any(table =>
                 HasTableGeometry(table) && !CanApplyInlineTableGeometry(table, projection.PageLayout,
                     standaloneInlineTables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
@@ -94,7 +94,7 @@ public static partial class WordIWorkConverter {
             destinationLimitation = omission;
             editable = false;
         }
-        if (editable && settings.AllowPartialEditableReconstruction &&
+        if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || destinationDiagnostics.Count > 0 || projection.Diagnostics.Any(diagnostic =>
                 diagnostic.Severity != IWorkDiagnosticSeverity.Information))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
@@ -217,7 +217,7 @@ public static partial class WordIWorkConverter {
             cancellationToken.ThrowIfCancellationRequested();
             return new PagesToWordResult(document, source, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
-                    settings.AllowPartialEditableReconstruction, reconstructedSectionCount));
+                    settings.KeepPartialEditableContent, reconstructedSectionCount));
         } catch {
             document.Dispose();
             throw;

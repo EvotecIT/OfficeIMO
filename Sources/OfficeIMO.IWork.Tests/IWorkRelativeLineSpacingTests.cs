@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal((double)1.15f, Assert.Single(text.Paragraphs).Style.LineSpacingMultiplier);
         package.Position = 0;
         using var saved = new MemoryStream();
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);
@@ -100,7 +100,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, 1.333333f)]
     public void Relative_line_spacing_outside_destination_range_or_precision_uses_fallback(IWorkDocumentKind kind, float multiplier) {
         using var package = ParagraphLayoutPackage(kind, BytesField(13, FloatField(2, multiplier)));
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(options));
             Assert.True(result.IsVisualFallback);

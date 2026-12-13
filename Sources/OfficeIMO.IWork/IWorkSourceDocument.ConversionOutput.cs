@@ -16,13 +16,15 @@ public sealed partial class IWorkSourceDocument {
     }
 
     internal OfficeConversionReport SaveConverted(OfficeConversionReport report, string requestedPath, byte[] bytes,
-        CancellationToken token) {
-        if (_sourceIdentity is null) return OfficeConversionOutput.Save(report, requestedPath, bytes, token);
+        IWorkConversionOptions options, CancellationToken token) {
+        if (_sourceIdentity is null) return OfficeConversionOutput.Save(report, requestedPath, bytes, options, token);
         string destination = ResolveConversionDestination(requestedPath, token);
         OfficeConversionFailures.Run(report, () => {
+            OfficeOutputBytes.Check(bytes, options);
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), destination);
             string staged = OfficeFileCommit.StageAllBytesWithCancellation(destination, bytes, token);
             try {
-                CommitConversionOutput(staged, destination, token);
+                CommitConversionOutput(staged, destination, options.FileConflict, token);
             } finally {
                 OfficeFileCommit.DeleteIfExists(staged);
             }
@@ -31,15 +33,17 @@ public sealed partial class IWorkSourceDocument {
     }
 
     internal async Task<OfficeConversionReport> SaveConvertedAsync(OfficeConversionReport report, string requestedPath,
-        byte[] bytes, CancellationToken token) {
+        byte[] bytes, IWorkConversionOptions options, CancellationToken token) {
         if (_sourceIdentity is null) {
-            return await OfficeConversionOutput.SaveAsync(report, requestedPath, bytes, token).ConfigureAwait(false);
+            return await OfficeConversionOutput.SaveAsync(report, requestedPath, bytes, options, token).ConfigureAwait(false);
         }
         string destination = ResolveConversionDestination(requestedPath, token);
         await OfficeConversionFailures.RunAsync(report, async () => {
+            OfficeOutputBytes.Check(bytes, options);
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), destination);
             string staged = await OfficeFileCommit.StageAllBytesAsync(destination, bytes, token).ConfigureAwait(false);
             try {
-                CommitConversionOutput(staged, destination, token);
+                CommitConversionOutput(staged, destination, options.FileConflict, token);
             } finally {
                 OfficeFileCommit.DeleteIfExists(staged);
             }
@@ -52,9 +56,9 @@ public sealed partial class IWorkSourceDocument {
         return GetConversionDestination(Path.Combine(OfficePathIdentity.ResolvePhysicalPath(parent), Path.GetFileName(path)), token);
     }
 
-    private void CommitConversionOutput(string staged, string destination, CancellationToken token) {
+    private void CommitConversionOutput(string staged, string destination, OfficeFileConflictPolicy conflict, CancellationToken token) {
         GetConversionDestination(destination, token);
-        if (!File.Exists(destination)) {
+        if (conflict == OfficeFileConflictPolicy.Fail || !File.Exists(destination)) {
             OfficeFileCommit.PublishGuardedFileIfAbsent(staged, destination);
             return;
         }

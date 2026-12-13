@@ -308,7 +308,7 @@ internal sealed partial class OfficeImoAgentService {
         string format = "markdown",
         bool overwrite = false,
         CancellationToken cancellationToken = default,
-        OfficeIMO.IWork.IWorkConversionOptions? iworkOptions = null,
+        AgentIWorkOptions? iworkOptions = null,
         long maximumInputBytes = 256L * 1024L * 1024L,
         long maximumOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,

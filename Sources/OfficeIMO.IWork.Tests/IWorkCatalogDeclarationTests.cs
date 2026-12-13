@@ -217,7 +217,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedCatalogPackage(kind, field,
             Message(BytesField(3, CatalogTestEntry(field)), BytesField(3, broken)));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         string expected = field == 4 ? "First" : "42";
         if (kind == IWorkDocumentKind.Pages) {

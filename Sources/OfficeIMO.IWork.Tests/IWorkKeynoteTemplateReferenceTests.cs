@@ -22,7 +22,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Contains(result.Report.SourceReferenceIssues, issue => issue.FieldPath == "17" && issue.Kind == expected);
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_TEMPLATE_UNRESOLVED");
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Equal("FF0000", partial.Value.Slides[0].BackgroundColor?.ToRgbHex());
         Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_TEMPLATE_UNRESOLVED");
@@ -74,7 +74,7 @@ public sealed partial class IWorkBoundaryTests {
 
         package.Position = 0;
         using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         IWorkSourceUnit omitted = Assert.Single(partial.Report.SourceUnits,
             unit => unit.Identity.RecordIdentifier == unsupportedDrawableId);

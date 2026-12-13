@@ -10,7 +10,7 @@ public sealed partial class IWorkBoundaryTests {
     public void DOCX_marker_font_changes_cannot_restyle_an_earlier_numbering_scope() {
         using var package = DecimalMarkerFontPackage(IWorkDocumentKind.Pages);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.True(Assert.Single(result.Projection.Tables).Cells[0].RichText!.IsFormattingComplete);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var word = WordprocessingDocument.Open(saved, false);
@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
     public void PPTX_decimal_markers_use_exact_point_size_independently_of_body_runs() {
         using var package = DecimalMarkerFontPackage(IWorkDocumentKind.Keynote);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         var paragraphs = Assert.Single(Assert.Single(reopened.Slides).Tables).GetCell(0, 0).Paragraphs;

@@ -11,7 +11,7 @@ public static partial class PowerPointIWorkConverter {
         IWorkSourceDocument source, IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Snapshot();
+        IWorkConversionOptions settings = IWorkConversionOptions.CreateEffective(options);
         IWorkConversionMode mode = settings.Mode;
         IWorkPreviewAsset? preview = mode == IWorkConversionMode.VisualOnly
             ? source.PreferredRasterPreview
@@ -23,9 +23,9 @@ public static partial class PowerPointIWorkConverter {
         IWorkKeynoteProjection projection = source.ReadKeynote();
         string? destinationLimitation = mode == IWorkConversionMode.VisualOnly
             ? null
-            : FindPowerPointProjectionLimitation(projection, settings.AllowPartialEditableReconstruction, cancellationToken);
+            : FindPowerPointProjectionLimitation(projection, settings.KeepPartialEditableContent, cancellationToken);
         bool hasEditableContent = projection.HasEditableContent
-            || settings.AllowPartialEditableReconstruction && projection.HasRecoverableContent;
+            || settings.KeepPartialEditableContent && projection.HasRecoverableContent;
         bool editable = mode != IWorkConversionMode.VisualOnly && hasEditableContent
             && destinationLimitation == null;
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics =
@@ -41,7 +41,7 @@ public static partial class PowerPointIWorkConverter {
             destinationLimitation = omission;
             editable = false;
         }
-        if (editable && settings.AllowPartialEditableReconstruction &&
+        if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || projection.Diagnostics.Any(diagnostic =>
                 diagnostic.Severity != IWorkDiagnosticSeverity.Information)
                 || destinationDiagnostics.Any(diagnostic => diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission))) {
@@ -142,7 +142,7 @@ public static partial class PowerPointIWorkConverter {
             cancellationToken.ThrowIfCancellationRequested();
             return new KeynoteToPowerPointResult(presentation, source, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
-                    settings.AllowPartialEditableReconstruction, omitCellComments: editable));
+                    settings.KeepPartialEditableContent, omitCellComments: editable));
         } catch {
             presentation.Dispose();
             throw;

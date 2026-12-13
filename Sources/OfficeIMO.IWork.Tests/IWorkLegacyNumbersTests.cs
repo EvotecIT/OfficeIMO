@@ -38,7 +38,7 @@ public sealed class IWorkLegacyNumbersTests {
 
         using var converted = source.ToExcel(new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true
+            KeepPartialEditableContent = true
         });
         Assert.False(converted.IsVisualFallback);
         Assert.Contains(converted.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_GRID_DISPLAY_APPROXIMATED"
