@@ -43,7 +43,7 @@ public sealed class EmailMimeProtectionTests {
         Assert.Contains(EmailArtifactDiagnosticCodes.ProtectedContentRewrite, result.DiagnosticCodes);
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.Equal(0, destination.Length);
-        Assert.Throws<InvalidDataException>(() => writer.ToBytes(document, EmailFileFormat.Eml));
+        Assert.Throws<OfficeConversionException>(() => writer.ToBytes(document, EmailFileFormat.Eml));
     }
 
     [Fact]

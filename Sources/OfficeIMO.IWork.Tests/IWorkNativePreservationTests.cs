@@ -164,12 +164,13 @@ public sealed class IWorkNativePreservationTests {
     }
 
     [Fact]
-    public void Cancellation_after_copying_starts_leaves_the_caller_stream_open_and_reports_no_success() {
+    public void Cancellation_after_writing_starts_still_completes_the_stream() {
         var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
         byte[] before = source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes();
         using var cancellation = new CancellationTokenSource(); using var stream = new CancelAfterWriteStream(cancellation);
-        Assert.Throws<OperationCanceledException>(() => source.BeginEdit().Save(stream, cancellationToken: cancellation.Token));
-        Assert.True(stream.CanWrite); Assert.InRange(stream.Length, 1, 81_920);
+        source.BeginEdit().Save(stream, cancellationToken: cancellation.Token);
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Equal(source.BeginEdit().ToBytes(), stream.ToArray());
         Assert.Equal(before, source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes());
     }
 

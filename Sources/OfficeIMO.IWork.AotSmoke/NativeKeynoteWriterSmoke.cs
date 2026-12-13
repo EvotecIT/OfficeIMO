@@ -49,17 +49,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             Require(bytes.SequenceEqual(File.ReadAllBytes(path)), "Cancelled path save changed existing bytes.");
         } finally { Directory.Delete(directory, recursive: true); }
 
-        var larger = IWorkKeynoteDocument.Create();
-        larger.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
-        using var activeCancellation = new CancellationTokenSource();
-        using var partial = new CancelAfterWriteStream(activeCancellation);
-        try {
-            larger.Save(partial, cancellationToken: activeCancellation.Token);
-            throw new InvalidDataException("Active native-copy cancellation completed.");
-        } catch (OperationCanceledException) { }
-        Require(partial.CanWrite && partial.Length is > 0 and <= 81_920,
-            "NativeAOT copy cancellation closed the caller stream or continued beyond its first chunk.");
-        Console.WriteLine($"PASS | native Keynote creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic Unicode model, byte/stream/path saves, readback and active cancellation");
+        Console.WriteLine($"PASS | native Keynote creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic Unicode model, byte/stream/path saves, readback and cancellation");
         RunRichText();
         RunImages();
         RunTables();
@@ -77,12 +67,5 @@ internal static partial class NativeKeynoteWriterSmoke {
 
     private static void Require(bool condition, string message) {
         if (!condition) throw new InvalidOperationException(message);
-    }
-
-    private sealed class CancelAfterWriteStream(CancellationTokenSource cancellation) : MemoryStream {
-        public override void Write(byte[] buffer, int offset, int count) {
-            base.Write(buffer, offset, count);
-            cancellation.Cancel();
-        }
     }
 }

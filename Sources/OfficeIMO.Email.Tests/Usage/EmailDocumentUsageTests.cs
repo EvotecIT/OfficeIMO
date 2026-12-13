@@ -47,7 +47,7 @@ public sealed class EmailDocumentUsageTests {
                 EmailDocumentReader.DetectFormat(File.ReadAllBytes(explicitPath)));
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
                 document.Save(Path.Combine(directory, "ambiguous.bin")));
-            Assert.Contains("explicit EmailFileFormat", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("EmailSaveOptions.Format", exception.Message, StringComparison.Ordinal);
         } finally {
             Directory.Delete(directory, true);
         }

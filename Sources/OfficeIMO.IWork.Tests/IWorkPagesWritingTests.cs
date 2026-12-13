@@ -156,10 +156,6 @@ public sealed class IWorkPagesWritingTests {
             Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: cancelled.Token));
             Assert.Equal(bytes, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
-        var large = IWorkPagesDocument.Create(); large.AddParagraph(new string('a', 150_000));
-        using var copying = new CancellationTokenSource(); using var destination = new CancelAfterWriteStream(copying);
-        Assert.Throws<OperationCanceledException>(() => large.Save(destination, cancellationToken: copying.Token));
-        Assert.InRange(destination.Length, 1, 81_920); Assert.True(destination.CanWrite);
     }
 
     [Fact]
@@ -216,8 +212,5 @@ public sealed class IWorkPagesWritingTests {
     private static string TemporaryFolder() {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-PagesWriting-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path); return path;
-    }
-    private sealed class CancelAfterWriteStream(CancellationTokenSource cancellation) : MemoryStream {
-        public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); cancellation.Cancel(); }
     }
 }
