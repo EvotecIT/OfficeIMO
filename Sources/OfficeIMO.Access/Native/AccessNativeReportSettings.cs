@@ -161,7 +161,15 @@ namespace OfficeIMO.Access {
         // physical edges. dmOrientation applies independently to those edges.
         private static (int Width, int Height) StandardPaper(int paper) {
             static (int, int) Metric(int width, int height) => (Twips(width * 10), Twips(height * 10));
-            return paper switch {
+            // Use the built-in Windows form dimensions, including where the
+            // nominal dimensions in older SDK comments differ. Printer access
+            // is never required to read a saved report.
+            int original = paper switch {
+                >= 84 and <= 87 or >= 106 and <= 118 => paper - 13,
+                92 => 91,
+                _ => paper
+            };
+            var sheet = original switch {
                 1 or 2 or 18 or 54 => (12240, 15840), // Letter, Letter Small, Note, Letter Transverse
                 3 or 17 => (15840, 24480), // Tabloid, 11 x 17
                 4 => (24480, 15840), // Ledger
@@ -172,9 +180,9 @@ namespace OfficeIMO.Access {
                 9 => (11908, 16840), // A4 measured in Access PDF output
                 10 or 55 => Metric(210, 297), // A4 Small and A4 Transverse
                 11 or 61 => Metric(148, 210), // A5 and A5 Transverse
-                12 => Metric(250, 354), // Windows B4 differs from ISO B4 (42)
+                12 => Metric(257, 364), // JIS B4, paired with B4 Rotated (79)
                 13 or 62 => Metric(182, 257), // JIS B5 and B5 Transverse
-                14 => (12240, 18720), // Folio
+                14 or 41 => (12240, 18720), // Folio and German Legal Fanfold
                 15 => Metric(215, 275), // Quarto
                 16 => (14400, 20160), // 10 x 14
                 19 => (5580, 12780), // US envelopes #9 through #14
@@ -204,8 +212,13 @@ namespace OfficeIMO.Access {
                 45 => (14400, 15840), // 10 x 11
                 46 => (21600, 15840), // 15 x 11
                 47 => Metric(220, 220), // Invitation
+                50 or 56 => (13680, 17280), // Letter Extra and Letter Extra Transverse
+                51 => (13680, 21600), // Legal Extra
+                52 => (17280, 25920), // Tabloid Extra
+                53 => (13349, 18274), // A4 Extra, 9.27 x 12.69 inches
                 57 => Metric(227, 356), // Super A
                 58 => Metric(305, 487), // Super B
+                59 => (12240, 18274), // Letter Plus
                 60 => Metric(210, 330), // A4 Plus
                 63 or 68 => Metric(322, 445), // A3 Extra and A3 Extra Transverse
                 64 => Metric(174, 235), // A5 Extra
@@ -213,6 +226,10 @@ namespace OfficeIMO.Access {
                 66 => Metric(420, 594), // A2
                 69 => Metric(200, 148), // Double Japanese postcard
                 70 => Metric(105, 148), // A6
+                71 => Metric(240, 332), // Japanese Kaku #2
+                72 => Metric(216, 277), // Kaku #3
+                73 => Metric(120, 235), // Chou #3
+                74 => Metric(90, 205), // Chou #4
                 75 => (15840, 12240), // Letter Rotated
                 76 => Metric(420, 297), // A3 Rotated
                 77 => Metric(297, 210), // A4 Rotated
@@ -225,8 +242,23 @@ namespace OfficeIMO.Access {
                 88 => Metric(128, 182), // JIS B6
                 89 => Metric(182, 128), // JIS B6 Rotated
                 90 => (17280, 15840), // 12 x 11
+                91 => Metric(105, 235), // Japanese You #4
+                93 => Metric(188, 260), // PRC 16K
+                94 => Metric(130, 184), // PRC 32K
+                95 => Metric(140, 203), // PRC 32K Big
+                96 => Metric(102, 165), // PRC envelopes #1 through #10
+                97 => Metric(102, 176),
+                98 => Metric(125, 176),
+                99 => Metric(110, 208),
+                100 => Metric(110, 220),
+                101 => Metric(120, 230),
+                102 => Metric(160, 230),
+                103 => Metric(120, 309),
+                104 => Metric(229, 324),
+                105 => Metric(324, 458),
                 _ => throw new NotSupportedException("Supply oriented paper dimensions for this saved paper size.")
             };
+            return paper == original ? sheet : (sheet.Item2, sheet.Item1);
         }
 
         private static int Twips(int tenths) => (tenths * 1440 + 127) / 254;

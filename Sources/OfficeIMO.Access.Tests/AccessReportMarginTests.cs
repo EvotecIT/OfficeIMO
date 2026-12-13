@@ -54,10 +54,17 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(38, 1, 5220, 9360)]
         [InlineData(39, 1, 21420, 15840)]
         [InlineData(40, 1, 12240, 17280)]
+        [InlineData(41, 2, 18720, 12240)]
         [InlineData(44, 1, 12960, 15840)]
         [InlineData(45, 1, 14400, 15840)]
         [InlineData(46, 1, 21600, 15840)]
+        [InlineData(50, 1, 13680, 17280)]
+        [InlineData(51, 2, 21600, 13680)]
+        [InlineData(52, 1, 17280, 25920)]
+        [InlineData(53, 2, 18274, 13349)]
         [InlineData(54, 1, 12240, 15840)]
+        [InlineData(56, 1, 13680, 17280)]
+        [InlineData(59, 2, 18274, 12240)]
         [InlineData(75, 2, 12240, 15840)]
         [InlineData(90, 1, 17280, 15840)]
         [InlineData(66, 1, 23811, 33676)]
@@ -71,7 +78,7 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
-        [InlineData(12, 250, 354)]
+        [InlineData(12, 257, 364)]
         [InlineData(13, 182, 257)]
         [InlineData(27, 110, 220)]
         [InlineData(28, 162, 229)]
@@ -108,6 +115,42 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(83, 148, 105)]
         [InlineData(88, 128, 182)]
         [InlineData(89, 182, 128)]
+        [InlineData(71, 240, 332)]
+        [InlineData(72, 216, 277)]
+        [InlineData(73, 120, 235)]
+        [InlineData(74, 90, 205)]
+        [InlineData(84, 332, 240)]
+        [InlineData(85, 277, 216)]
+        [InlineData(86, 235, 120)]
+        [InlineData(87, 205, 90)]
+        [InlineData(91, 105, 235)]
+        [InlineData(92, 235, 105)]
+        [InlineData(93, 188, 260)]
+        [InlineData(94, 130, 184)]
+        [InlineData(95, 140, 203)]
+        [InlineData(96, 102, 165)]
+        [InlineData(97, 102, 176)]
+        [InlineData(98, 125, 176)]
+        [InlineData(99, 110, 208)]
+        [InlineData(100, 110, 220)]
+        [InlineData(101, 120, 230)]
+        [InlineData(102, 160, 230)]
+        [InlineData(103, 120, 309)]
+        [InlineData(104, 229, 324)]
+        [InlineData(105, 324, 458)]
+        [InlineData(106, 260, 188)]
+        [InlineData(107, 184, 130)]
+        [InlineData(108, 203, 140)]
+        [InlineData(109, 165, 102)]
+        [InlineData(110, 176, 102)]
+        [InlineData(111, 176, 125)]
+        [InlineData(112, 208, 110)]
+        [InlineData(113, 220, 110)]
+        [InlineData(114, 230, 120)]
+        [InlineData(115, 230, 160)]
+        [InlineData(116, 309, 120)]
+        [InlineData(117, 324, 229)]
+        [InlineData(118, 458, 324)]
         public void MetricPaperAgreesWithExplicitPrinterDimensionsInBothOrientations(int code, int width, int height) {
             using var document = Load("Application/objects-ace12.accdb");
             var report = document.Reports[0];
@@ -194,7 +237,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
             SetModes(report, Mode(false, 3, 1, 9), Mode(false, 3, 1, 9));
             Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
-            foreach (var mode in new[] { Mode(false, 2, 1, 9), Mode(false, 3, 0, 9), Mode(false, 3, 1, 256),
+            foreach (var mode in new[] { Mode(false, 2, 1, 9), Mode(false, 3, 0, 9), Mode(false, 3, 1, 48), Mode(true, 3, 1, 49),
+                Mode(false, 3, 1, 119), Mode(false, 3, 1, 256),
                 Mode(false, 1, 1, 9), Mode(false, 5, 1, 0, 1000, 1500) }) {
                 SetModes(report, mode);
                 Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
