@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
         public IEnumerator<AccessResourceInfo> GetEnumerator() => Items.GetEnumerator();
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
-        /// <summary>Adds a PNG to an existing ACE 14 shared resource catalog. The attachment name is the resource name plus .png.</summary>
+        /// <summary>Adds a PNG to an existing ACE 12 or ACE 14 shared resource catalog. The attachment name is the resource name plus .png.</summary>
         public AccessResourceInfo AddPng(string name, byte[] png, CancellationToken cancellationToken = default) =>
             _document.AddResourcePng(name, png, cancellationToken);
     }

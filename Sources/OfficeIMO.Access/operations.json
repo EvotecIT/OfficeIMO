@@ -99,17 +99,17 @@
     {
       "operation": "application.create",
       "supported": true,
-      "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries."
+      "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries. ACE 12 applications can include an empty shared resource catalog."
     },
     {
       "operation": "application.resource.png.create",
       "supported": true,
-      "boundary": "Add a local PNG to an existing ACE 14 shared resource catalog with a dedicated Data attachment table, sequential identifiers and qualified indexes. The name uses ASCII letters, digits and underscores. No designer control is created."
+      "boundary": "Add a local PNG to an existing ACE 12 or ACE 14 shared resource catalog with a dedicated Data attachment table, sequential identifiers and qualified indexes. The name uses ASCII letters, digits and underscores. No designer control is created."
     },
     {
       "operation": "application.resource.png.replace",
       "supported": true,
-      "boundary": "ACE 14 img resources with a dedicated Data attachment table and a single raw embedded PNG. Retains the resource row and attachment metadata. Other formats, external links and designer image controls are unqualified."
+      "boundary": "ACE 12 or ACE 14 img resources with a dedicated Data attachment table and a single raw embedded PNG. Retains the resource row and attachment metadata. Other formats, external links and designer image controls are unqualified."
     },
     {
       "operation": "application.data-macro.write",

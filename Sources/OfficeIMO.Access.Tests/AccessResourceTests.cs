@@ -18,6 +18,38 @@ namespace OfficeIMO.Access.Tests {
         private static AccessAttachment File(AccessResourceInfo resource) => Assert.Single(resource.Data!.EnumerateAttachments());
 
         [Fact]
+        public void NewApplicationStoresImagesWithoutExposingStorageAsUserTables() {
+            using var model = AccessDocument.Create();
+            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            using var plain = model.BuildApplication();
+            Assert.False(plain.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
+            var options = new AccessApplicationOptions { IncludeSharedResources = true };
+            using var app = model.BuildApplication(options);
+            Assert.Empty(app.Resources);
+            Assert.True(app.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
+            byte[] png = Png();
+            var logo = app.Resources.AddPng("SalesLogo", png);
+            Assert.Equal(1, logo.NativeId);
+            Assert.Equal(1, logo.Data!.ForeignKey);
+            Assert.Empty(model.Resources);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            Assert.Equal("Items", Assert.Single(copy.Tables).Name);
+            Assert.Equal(png, File(Assert.Single(copy.Resources)).GetBytes());
+            var next = copy.Resources.AddPng("Other", png);
+            Assert.Equal(2, next.NativeId);
+            Assert.Equal(2, next.Data!.ForeignKey);
+
+            using var mdb = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            Assert.Throws<NotSupportedException>(() => mdb.BuildApplication(options));
+            using var jet = mdb.BuildApplication();
+            Assert.False(jet.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
+            Assert.Throws<NotSupportedException>(() => jet.Resources.AddPng("Logo", png));
+        }
+
+        [Fact]
         public void AddPngAllocatesDistinctParentsAndKeepsExistingHandlesAcrossRollbackAndReopen() {
             using var source = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
             using var sample = AccessDocument.Load(Fixture);

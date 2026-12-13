@@ -699,7 +699,19 @@ Use the same parsed expressions when evaluating the scope. Aggregate arguments a
 
 ## Add or replace a shared PNG
 
-Use `Resources.AddPng` in an ACE 14 database with an existing shared resource catalog. The catalog can be empty. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
+For a new ACCDB application, request a shared resource catalog when you build the application. This adds the native tables and attachment indexes needed to store images. The default `BuildApplication()` omits that storage. MDB does not support this option.
+
+```csharp
+using var model = AccessDocument.Create();
+model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+using var application = model.BuildApplication(new AccessApplicationOptions {
+    IncludeSharedResources = true
+});
+application.Resources.AddPng("SalesLogo", File.ReadAllBytes("Logo.png"));
+application.Save("branding.accdb");
+```
+
+Use `Resources.AddPng` in a loaded ACE 12 or ACE 14 database with an existing shared resource catalog. The catalog can be empty. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
 
 ```csharp
 using var database = AccessDocument.Load("theme.accdb");
@@ -707,7 +719,7 @@ var logo = database.Resources.AddPng("SalesLogo", File.ReadAllBytes("Logo.png"))
 database.Save("branding.accdb");
 ```
 
-On a complete, writable ACE 14 database, select the existing image resource by name or native ID. Supply the new file bytes explicitly. The operation retains the resource name, ID, attachment file name and metadata. The stored file name and URL are never used to open files.
+On a complete, writable ACE 12 or ACE 14 database, select the existing image resource by name or native ID. Supply the new file bytes explicitly. The operation retains the resource name, ID, attachment file name and metadata. The stored file name and URL are never used to open files.
 
 ```csharp
 using var database = AccessDocument.Load("branding.accdb");

@@ -40,7 +40,7 @@ namespace OfficeIMO.Access {
         /// <summary>Lazy embedded attachments for the qualified structured resource layout.</summary>
         public AccessComplexValue? Data { get; internal set; }
 
-        /// <summary>Replaces the single embedded PNG of a qualified ACE 14 image resource without opening any file or URL.</summary>
+        /// <summary>Replaces the single embedded PNG of a qualified ACE 12 or ACE 14 image resource without opening any file or URL.</summary>
         /// <remarks>Retains the resource identity, name, attachment metadata and existing designer bindings.</remarks>
         public void ReplacePng(byte[] png, CancellationToken cancellationToken = default) {
             if (png == null) throw new ArgumentNullException(nameof(png));

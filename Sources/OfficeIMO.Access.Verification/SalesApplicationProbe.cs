@@ -15,7 +15,11 @@ internal static class SalesApplicationProbe {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Sales Management" });
             DefineData(model);
             DefineQueries(model);
-            using var app = model.BuildApplication();
+            using var app = model.BuildApplication(new AccessApplicationOptions {
+                IncludeSharedResources = format == AccessFileFormat.Accdb
+            });
+            if (format == AccessFileFormat.Accdb)
+                app.Resources.AddPng("SalesLogo", Logo(false));
             DefineDesigners(app);
             app.Save(path);
             using var loaded = AccessDocument.Load(path);
@@ -34,6 +38,8 @@ internal static class SalesApplicationProbe {
         loaded.Forms["CustomerEditor"].SetCaption("Customer details");
         loaded.Reports["SalesCover"].SetCaption("Sales summary");
         loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
+        if (loaded.Format == AccessFileFormat.Accdb)
+            loaded.Resources.Single().ReplacePng(Logo(true));
         loaded.Save(edited);
         using var reopened = AccessDocument.Load(edited);
         if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
@@ -215,7 +221,26 @@ internal static class SalesApplicationProbe {
         app.SetVbaProject(project);
     }
 
+    private static byte[] Logo(bool edited) {
+        var image = new OfficeRasterImage(48, 48);
+        var background = edited ? OfficeColor.FromRgb(0, 94, 90) : OfficeColor.FromRgb(26, 49, 88);
+        var bar = OfficeColor.FromRgb(255, 195, 72);
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++) {
+                int column = (x - 8) / 12;
+                bool inside = x >= 8 && x < 40 && (x - 8) % 12 < 8 && y >= 28 - column * 10 && y < 40;
+                image.SetPixel(x, y, inside ? bar : background);
+            }
+        return OfficePngWriter.Encode(image);
+    }
+
     private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent) {
+        if (app.Format == AccessFileFormat.Accdb) {
+            var logo = app.Resources.Single();
+            if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
+                !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
+                throw new InvalidDataException($"Changed sales logo in {path}.");
+        } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected MDB resource.");
         if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || app.GetVbaProject().Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");

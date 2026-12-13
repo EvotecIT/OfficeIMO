@@ -4,6 +4,16 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 3 && args[0] == "--new-shared-png") {
+    if (File.Exists(args[2])) throw new IOException("Supply a new destination.");
+    using var model = AccessDocument.Create();
+    model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+    using var app = model.BuildApplication(new AccessApplicationOptions { IncludeSharedResources = true });
+    app.Resources.AddPng("SalesLogo", File.ReadAllBytes(args[1]));
+    app.Save(args[2]);
+    return;
+}
+
 if (args.Length == 4 && args[0] is "--replace-shared-png" or "--add-shared-png") {
     if (File.Exists(args[3])) throw new IOException("Supply a new destination.");
     using var app = AccessDocument.Load(args[1]);

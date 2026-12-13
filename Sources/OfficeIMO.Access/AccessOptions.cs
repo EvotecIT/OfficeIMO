@@ -25,6 +25,13 @@ namespace OfficeIMO.Access {
         Ace17
     }
 
+    /// <summary>Native storage to include when building an editable application.</summary>
+    [PowerForge.Fluent.Fluent]
+    public sealed class AccessApplicationOptions {
+        /// <summary>Include an empty shared resource catalog for embedded images. Requires ACCDB.</summary>
+        public bool IncludeSharedResources { get; set; }
+    }
+
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessCreateOptions : DocumentCreateOptions {

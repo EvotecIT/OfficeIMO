@@ -14,9 +14,9 @@ namespace OfficeIMO.Access {
             if (Resources.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("A resource with this name already exists.", nameof(name));
             var native = _mutation?.ReadProjection ?? NativeDatabase;
-            if (Profile != AccessFormatProfile.Ace14 || native is not { DecodeApplicationObjects: true, SelectedTables: null,
+            if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) || native is not { DecodeApplicationObjects: true, SelectedTables: null,
                     ResourceDefinition.Kind: AccessComplexKind.Attachment })
-                throw new NotSupportedException("Load a complete ACE 14 database with a shared resource catalog.");
+                throw new NotSupportedException("Load a complete ACE 12 or ACE 14 database with a shared resource catalog.");
             ValidateSourceIdentity(token);
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
@@ -47,11 +47,11 @@ namespace OfficeIMO.Access {
         internal void ReplaceResourcePng(AccessResourceInfo resource, AccessComplexValue data, byte[] png, CancellationToken token) {
             EnsureMutationAllowed();
             var native = _mutation?.ReadProjection ?? NativeDatabase;
-            if (Profile != AccessFormatProfile.Ace14 || native is not { DecodeApplicationObjects: true, SelectedTables: null } ||
+            if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) || native is not { DecodeApplicationObjects: true, SelectedTables: null } ||
                 !Resources.Contains(resource) || resource.Type != "img" || resource.Extension != "png" ||
                 data.Definition.Kind != AccessComplexKind.Attachment || data.ForeignKey <= 0 ||
                 Resources.Count(r => r.NativeId == resource.NativeId || r.Data?.ForeignKey == data.ForeignKey) != 1)
-                throw new NotSupportedException("Choose a local ACE 14 PNG image with unambiguous resource storage.");
+                throw new NotSupportedException("Choose a local ACE 12 or ACE 14 PNG image with unambiguous resource storage.");
 
             ValidateSourceIdentity(token);
             var options = new OfficeVbaWriteOptions();

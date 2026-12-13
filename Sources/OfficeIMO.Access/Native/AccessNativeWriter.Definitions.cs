@@ -4,7 +4,8 @@ namespace OfficeIMO.Access {
         private byte[] DefinitionBody(Table table) {
             using MemoryStream content = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(content, AccessNativeBinary.Unicode, true);
             // Access updates the application store with ordinary table and field permissions.
-            bool system = table.Name != "MSysAccessStorage" && table.Name.StartsWith("MSys", StringComparison.Ordinal);
+            bool system = table.Name.StartsWith("MSys", StringComparison.Ordinal) &&
+                table.Name is not ("MSysAccessStorage" or "MSysResources" or "MSysComplexType_Attachment");
             writer.Write(0); writer.Write(1625); writer.Write(table.Rows.Length); writer.Write(table.AutoNumberLast); writer.Write(1);
             writer.Write(0); writer.Write(0L); writer.Write((byte)(system && table.Name != "MSysComplexColumns" ? 0x53 : 0x4e));
             writer.Write((short)table.Columns.Length); writer.Write((short)table.Columns.Count(c => c.Variable)); writer.Write((short)table.Columns.Length);
@@ -55,12 +56,12 @@ namespace OfficeIMO.Access {
         private static void WriteColumnDefinition(BinaryWriter writer, Column column, int number, int variable, int fixedOffset, bool system) {
             writer.Write(column.Type); writer.Write(1625); writer.Write((short)number);
             writer.Write((short)variable); writer.Write((short)number);
-            writer.Write(column.Type == 16 ? column.Precision | (column.Scale << 8) : column.Type == 10 || column.Type == 12 ? 1033 : 0);
+            writer.Write(column.Type == 18 ? column.ComplexId : column.Type == 16 ? column.Precision | (column.Scale << 8) : column.Type == 10 || column.Type == 12 ? 1033 : 0);
             byte flags = (byte)(column.Variable ? 2 : 3);
             if (column.IsSystemSid) flags |= 0x30;
             if (system) flags |= 0x10;
             if (column.AutoNumber) flags |= 4;
-            writer.Write(flags); writer.Write((byte)0); writer.Write(0);
+            writer.Write(flags); writer.Write(column.ExtraFlags); writer.Write(0);
             writer.Write((short)(column.Variable || column.Type == 1 ? 0 : fixedOffset)); writer.Write((short)column.Size);
         }
 

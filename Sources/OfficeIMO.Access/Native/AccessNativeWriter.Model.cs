@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private void Initialize(AccessDocument document, bool preserveStoredEmptyText, bool application) {
+        private void Initialize(AccessDocument document, bool preserveStoredEmptyText, AccessApplicationOptions? application) {
             if (document.Inspection != null || document.Queries.Any(query => query.Model == null)) throw new NotSupportedException("Native creation accepts new table models and typed query definitions. Use AccessPassThrough for unconfigured ODBC text.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);

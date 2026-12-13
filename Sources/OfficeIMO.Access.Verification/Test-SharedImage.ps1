@@ -113,11 +113,23 @@ New-LogoPng $pattern 64 -Pattern
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/Designer/designer-ace12.accdb') -Destination $source
 $engine = New-Object -ComObject DAO.DBEngine.120
 try {
+    $native = Join-Path $root 'native.accdb'
+    dotnet $probe --new-shared-png $pattern $native
+    if ($LASTEXITCODE) { throw 'New resource catalog creation failed.' }
+    $results = @(Test-Resources $engine $native $pattern -Created -WithoutTheme -ResetIds)
+    $expanded = Join-Path $root 'expanded.accdb'
+    Copy-Item -LiteralPath $native -Destination $expanded
+    Add-DaoImage $engine $expanded 'SecondImage' $logo
+    $results += Test-Resources $engine $expanded $pattern -Created -WithoutTheme -ResetIds -ExtraImage $logo
+    $rewritten = Join-Path $root 'rewritten.accdb'
+    $engine.CompactDatabase($expanded, $rewritten)
+    $results += Test-Resources $engine $rewritten $pattern -Created -WithoutTheme -ResetIds -ExtraImage $logo
+
     $created = Join-Path $root 'created.accdb'
     $extended = Join-Path $root 'extended.accdb'
     dotnet $probe --add-shared-png $source $pattern $created
     if ($LASTEXITCODE) { throw 'Shared image creation failed.' }
-    $results = Test-Resources $engine $created $pattern -Created
+    $results += Test-Resources $engine $created $pattern -Created
     Copy-Item -LiteralPath $created -Destination $extended
     Add-DaoImage $engine $extended 'SecondImage' $logo
     $results += Test-Resources $engine $extended $pattern -Created -ExtraImage $logo

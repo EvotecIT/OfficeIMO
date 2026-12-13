@@ -16,16 +16,23 @@ namespace OfficeIMO.Access {
         }
         /// <summary>Builds a separate editable native application from a new table and query model, entirely in memory.</summary>
         /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
-        public AccessDocument BuildApplication(CancellationToken cancellationToken = default) {
+        public AccessDocument BuildApplication(CancellationToken cancellationToken = default) =>
+            BuildApplication(new AccessApplicationOptions(), cancellationToken);
+
+        /// <summary>Builds a separate editable native application with the requested storage from a new model.</summary>
+        public AccessDocument BuildApplication(AccessApplicationOptions options, CancellationToken cancellationToken = default) {
+            if (options == null) throw new ArgumentNullException(nameof(options));
             EnsureNotDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             if (Inspection != null || HasActiveUpdate)
                 throw new InvalidOperationException("Complete the new model before building an application.");
-            var options = new AccessLoadOptions();
-            var plan = AccessNativeWriter.Build(this, options.MaxInputBytes, cancellationToken, application: true);
-            using var output = new OfficeBoundedMemoryStream(options.MaxInputBytes);
+            if (options.IncludeSharedResources && Format != AccessFileFormat.Accdb)
+                throw new NotSupportedException("Shared application resources require ACCDB.");
+            var load = new AccessLoadOptions();
+            var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellationToken, application: options);
+            using var output = new OfficeBoundedMemoryStream(load.MaxInputBytes);
             plan.Write(output, cancellationToken);
-            return FromBytes(output.ToArray(), options, cancellationToken);
+            return FromBytes(output.ToArray(), load, cancellationToken);
         }
 
         /// <summary>Creates a model associated with a validated path; no directory or file is created.</summary>
