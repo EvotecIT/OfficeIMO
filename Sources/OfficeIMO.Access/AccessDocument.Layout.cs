@@ -104,6 +104,17 @@ namespace OfficeIMO.Access {
             return layout;
         }
 
+        internal HashSet<string>? ReadPreviewHandlers(AccessDesigner host, CancellationToken cancellation) {
+            if (host.Definition == null || !host.Definition.DescendantsAndSelf().Any(node =>
+                node.EventBindings.Any(e => e.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase))))
+                return null;
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
+            var project = GetVbaProject(cancellationToken: cancellation);
+            if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
+                throw new NotSupportedException("The form has no matching document class.");
+            return ReadLayoutHandlers(project, host.VbaClassName, cancellation);
+        }
+
         // Only accept the shared writer's exact class prologue and reference-free handlers.
         // Never infer that arbitrary VBA is free of dynamic control references.
         private static HashSet<string> ReadLayoutHandlers(OfficeVbaProject project, string name, CancellationToken cancellation) {

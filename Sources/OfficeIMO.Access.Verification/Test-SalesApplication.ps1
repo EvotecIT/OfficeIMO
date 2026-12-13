@@ -378,7 +378,7 @@ try {
     $checked = Test-SalesFiles $engine $copies ($files + @('AfterSales.mdb','AfterSales.accdb')) -Rewritten
     foreach ($entry in $checked) {
         $original = $entry.File -replace '^After','Edited'
-        foreach ($view in 'LineEditor','Invoice','Invoice-1','Invoice-2','Invoice-3','MonthlySales','CustomerDirectory') {
+        foreach ($view in 'CustomerEditor','OrderEditor','LineEditor','Invoice','Invoice-1','Invoice-2','Invoice-3','MonthlySales','CustomerDirectory') {
             $reference = Join-Path $directory "$original-$view.svg"
             $candidate = Join-Path $copies "$($entry.File)-$view.svg"
             if ((Get-FileHash -LiteralPath $reference).Hash -ne (Get-FileHash -LiteralPath $candidate).Hash) {

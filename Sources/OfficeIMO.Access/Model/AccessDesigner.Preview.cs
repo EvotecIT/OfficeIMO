@@ -2,10 +2,19 @@ using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
+    /// <summary>Controls which stored form designs are eligible for a static preview. No mode invokes events.</summary>
+    public enum AccessFormPreviewMode {
+        /// <summary>Require a supported form without event bindings or an attached class.</summary>
+        RequireEventFree,
+        /// <summary>Also allow qualified named macros and matching designer procedures. Ignore all event effects.</summary>
+        StoredLayout
+    }
+
     public sealed partial class AccessDesigner {
         /// <summary>Draws a static, unbound form in points. Buttons have no behavior.</summary>
-        public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
-            var layout = PreviewLayout(cancellationToken);
+        public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null,
+            AccessFormPreviewMode mode = AccessFormPreviewMode.RequireEventFree, CancellationToken cancellationToken = default) {
+            var layout = PreviewLayout(mode, cancellationToken);
             if (layout.Source != null) throw new InvalidOperationException("Supply one record for this bound form.");
             return DrawForm(layout, 1, _ => null, font, cancellationToken);
         }
@@ -14,9 +23,10 @@ namespace OfficeIMO.Access {
         /// <remarks>A supported combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
             CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null,
-            IReadOnlyList<AccessComboBoxLookup>? lookups = null, CancellationToken cancellationToken = default) {
+            IReadOnlyList<AccessComboBoxLookup>? lookups = null, AccessFormPreviewMode mode = AccessFormPreviewMode.RequireEventFree,
+            CancellationToken cancellationToken = default) {
             if (row == null) throw new ArgumentNullException(nameof(row));
-            var layout = PreviewLayout(cancellationToken, lookups);
+            var layout = PreviewLayout(mode, cancellationToken, lookups);
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
             var context = new AccessExpressionContext(culture, asOf, row);
@@ -28,9 +38,10 @@ namespace OfficeIMO.Access {
         /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>
         public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null,
-            IReadOnlyList<AccessComboBoxLookup>? lookups = null, CancellationToken cancellationToken = default) {
+            IReadOnlyList<AccessComboBoxLookup>? lookups = null, AccessFormPreviewMode mode = AccessFormPreviewMode.RequireEventFree,
+            CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
-            var layout = PreviewLayout(cancellationToken, lookups);
+            var layout = PreviewLayout(mode, cancellationToken, lookups);
             if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
@@ -62,13 +73,13 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private AccessDesign PreviewLayout(CancellationToken cancellation, IReadOnlyList<AccessComboBoxLookup>? lookups = null) {
+        private AccessDesign PreviewLayout(AccessFormPreviewMode mode, CancellationToken cancellation, IReadOnlyList<AccessComboBoxLookup>? lookups = null) {
             EnsureAttached();
             cancellation.ThrowIfCancellationRequested();
             if (!Document.Forms.Contains(this)) throw new InvalidOperationException("Select a form.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
                 throw new NotSupportedException("Static form previews require Jet 4, ACE 12 or a supported ACE 14 desktop form.");
-            return AccessDesignReader.ReadForPreview(this, lookups);
+            return AccessDesignReader.ReadForPreview(this, lookups, mode, cancellation);
         }
 
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,

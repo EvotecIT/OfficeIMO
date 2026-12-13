@@ -9,6 +9,58 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void StoredLayoutPreviewValidatesBindingsWithoutApplyingEventEffects(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            using var app = model.BuildApplication();
+            var form = app.Forms.Add("Entry", new AccessDesign("Product").Button("Done", "Close", 100, 100, 1200, 360));
+            string expected = OfficeDrawingSvgExporter.ToSvg(form.CreateFormPreview());
+            var macro = app.Macros.Add("Notice", AccessMacroAction.MessageBox("Private argument"), AccessMacroAction.StopMacro);
+            form.BindMacro(AccessEventKind.Click, macro, "Done");
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nCancel = True\r\nEnd Sub\r\n");
+            form.BindProcedure(AccessEventKind.Open);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var saved = copy.Forms["Entry"];
+            string Preview() => OfficeDrawingSvgExporter.ToSvg(saved.CreateFormPreview(mode: AccessFormPreviewMode.StoredLayout));
+            Assert.Throws<NotSupportedException>(() => saved.CreateFormPreview());
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(mode: (AccessFormPreviewMode)99));
+            Assert.Equal(expected, Preview());
+            Assert.False(copy.IsModified);
+            using (copy.BeginUpdate()) {
+                saved.SetEventBinding(AccessEventKind.Click, "Unresolved", "Done");
+                Assert.Throws<NotSupportedException>(() => Preview());
+            }
+            using (copy.BeginUpdate()) {
+                saved.SetEventBinding(AccessEventKind.Open, null);
+                Assert.Throws<NotSupportedException>(() => Preview());
+            }
+            Assert.Equal(expected, Preview());
+            Assert.False(copy.IsModified);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void StoredLayoutPreviewRepeatsOnlyTheSuppliedRecordsOnContinuousForms(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Items").Columns.Add("DisplayName", AccessDataType.ShortText, 50);
+            using var app = model.BuildApplication();
+            var form = app.Forms.Add("Listing", new AccessDesign("Items", 4800, 600).FormView(AccessFormView.Continuous)
+                .TextBox("ItemText", app.Tables["Items"].Columns["DisplayName"], 100, 100, 2500, 360));
+            form.BindMacro(AccessEventKind.AfterUpdate, app.Macros.Add("Browse", AccessMacroAction.FindNext), "ItemText");
+            var rows = new[] { new AccessRowValues { ["DisplayName"] = "One" }, new AccessRowValues { ["DisplayName"] = "Two" } };
+            Assert.Throws<NotSupportedException>(() => form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock));
+            var drawing = form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock,
+                mode: AccessFormPreviewMode.StoredLayout);
+            var text = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"));
+            Assert.Equal(new[] { "One", "Two" }, text.Select(t => t.Value));
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb, "designer-jet4.mdb")]
         [InlineData(AccessFileFormat.Accdb, "designer-ace12.accdb")]
         public void NewLookupRetainsDesktopPropertyTypesAndBindsSuppliedLabelsAfterEditing(AccessFileFormat format, string fixture) {

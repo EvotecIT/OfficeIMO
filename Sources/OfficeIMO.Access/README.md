@@ -321,6 +321,18 @@ var preview = form.CreateFormPreview("Items", row,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
 ```
 
+### Preview a form with event bindings
+
+By default, form previews require an event-free layout. To inspect the stored controls of a simple Jet 4 or ACE 12 form with a named macro or qualified VBA handlers, pass `mode: AccessFormPreviewMode.StoredLayout` to `CreateFormPreview` or `CreateContinuousFormPreview`. The preview uses the supplied values even if an Open handler would cancel the form. It never runs a handler or macro.
+
+```csharp
+var customer = database.Forms["CustomerEditor"];
+var values = new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź" };
+var drawing = customer.CreateFormPreview("Customers", values,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1),
+    mode: AccessFormPreviewMode.StoredLayout);
+```
+
 ## Change controls in an existing layout
 
 In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only [supported event procedures](SUPPORT.md#native-vba-persistence). You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. Without a field map, an existing binding requires the current local table in the first projection and every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.

@@ -320,6 +320,29 @@ internal static class SalesApplicationProbe {
             throw new InvalidDataException("Unexpected sales rows.");
 
         var culture = CultureInfo.GetCultureInfo("pl-PL");
+        void PreviewEditor(string name, string table, AccessRowValues row, string[] expected,
+            params AccessComboBoxLookup[] lookups) {
+            var form = app.Forms[name];
+            var view = form.CreateFormPreview(table, row, culture, new DateTime(2026, 1, 1),
+                lookups: lookups, mode: AccessFormPreviewMode.StoredLayout);
+            string svg = OfficeDrawingSvgExporter.ToSvg(view, 1, OfficeSvgSizeUnit.Point);
+            var text = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
+            if (!text.SequenceEqual(expected))
+                throw new InvalidDataException($"Unexpected {name} preview: {string.Join(", ", text)}");
+            File.WriteAllText($"{path}-{name}.svg", svg);
+        }
+        var companies = Read("Customers", "CustomerId", "Company", "City");
+        var selected = companies.Single(r => Equals(r["CustomerId"], 1));
+        var order = Read("Orders", "OrderId", "CustomerId", "EmployeeId", "OrderStatus").Single(r => Equals(r["OrderId"], 1));
+        var customerFields = app.Tables["Customers"].Columns;
+        var employeeFields = app.Tables["Employees"].Columns;
+        PreviewEditor("OrderEditor", "Orders", order, new[] { "Atelier", "Anna Nowak", "Open", "Review" },
+            new AccessComboBoxLookup(customerFields["CustomerId"], customerFields["Company"],
+                companies.ToDictionary(r => (int)r["CustomerId"]!, r => (string?)r["Company"])),
+            new AccessComboBoxLookup(employeeFields["EmployeeId"], employeeFields["FullName"],
+                Read("Employees", "EmployeeId", "FullName").ToDictionary(r => (int)r["EmployeeId"]!, r => (string?)r["FullName"])));
+        PreviewEditor("CustomerEditor", "Customers", selected, new[] { "Atelier", "Łódź" });
+
         string Money(decimal amount) => amount.ToString("C", culture);
         void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
             var plan = app.Reports[report].PrepareReport();
