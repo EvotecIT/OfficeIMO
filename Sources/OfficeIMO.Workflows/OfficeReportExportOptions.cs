@@ -57,8 +57,8 @@ public sealed class OfficeReportExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        if (!Enum.IsDefined(ExcelLayout)) throw new ArgumentOutOfRangeException(nameof(ExcelLayout));
-        if (!Enum.IsDefined(HtmlLayout)) throw new ArgumentOutOfRangeException(nameof(HtmlLayout));
+        if (!Enum.IsDefined(typeof(ReportExcelLayout), ExcelLayout)) throw new ArgumentOutOfRangeException(nameof(ExcelLayout));
+        if (!Enum.IsDefined(typeof(ReportHtmlLayout), HtmlLayout)) throw new ArgumentOutOfRangeException(nameof(HtmlLayout));
     }
 
     internal static OfficeReportExportOptions CreateEffective(OfficeReportExportOptions? options) {
