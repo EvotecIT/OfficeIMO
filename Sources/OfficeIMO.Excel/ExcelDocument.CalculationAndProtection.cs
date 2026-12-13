@@ -337,6 +337,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RefreshChartNumberCaches() {
+            if (IsPackageDeferred && !DeferredPackageHasCharts()) return;
             foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 foreach (ExcelChart chart in sheet.Charts) ExcelChartUtils.RefreshNumberCaches(chart.ChartPart, sheet);
             }

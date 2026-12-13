@@ -44,6 +44,19 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Whether the package holds a chart part, read from its part names without opening the workbook model.</summary>
+        private bool DeferredPackageHasCharts() {
+            lock (_deferredOpenGate) {
+                if (_editableWorkbookPackage != null) return HasCharts(_editableWorkbookPackage);
+                if (_ownedWorkbookSnapshot == null) return false;
+                using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot, writable: false));
+                return HasCharts(package);
+            }
+
+            static bool HasCharts(OfficeOpcEditablePackage package) => package.PartNames.Any(name =>
+                package.GetContentType(name) is OfficeOpcContentTypes.Chart);
+        }
+
         private static byte[] CheckOwnedSnapshotLength(byte[] snapshot, long? limit) {
             if (limit is { } maximum && snapshot.LongLength > maximum)
                 throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
