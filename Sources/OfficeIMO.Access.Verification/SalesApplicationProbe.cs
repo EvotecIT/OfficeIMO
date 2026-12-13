@@ -34,7 +34,7 @@ internal static class SalesApplicationProbe {
         string output = Directory.CreateDirectory(Path.Combine(directory, "print")).FullName;
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         DefineData(model);
-        DefineReportQueries(model);
+        DefineQueries(model, reportsOnly: true);
         using var app = model.BuildApplication();
         var cover = DefineReports(app);
         foreach (bool edited in new[] { false, true }) {
@@ -221,23 +221,56 @@ internal static class SalesApplicationProbe {
                 ["Units"] = units, ["UnitPrice"] = product == 1 ? 2.50m : 7m });
     }
 
-    private static void DefineQueries(AccessDocument model) {
-        var orders = model.Tables["Orders"].Columns;
-        model.Queries.Add("OrderSearch", new AccessSelect(orders["OrderId"], orders["OrderedOn"], orders["Amount"])
-            .WhereEqual(orders["CustomerId"], "CustomerKey").OrderBy(orders["OrderId"]));
-        DefineReportQueries(model);
-        model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
-        model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
+    internal static void EditDaoSales(string source, string destination) {
+        using var original = AccessDocument.Load(source);
+        using var model = AccessDocument.Load(source);
+        if (model.Tables.Count != 5 || model.Relationships.Count != 4 || model.Queries.Count != 5 ||
+            model.Queries["MonthlyRevenue"].Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];" ||
+            model.Queries["OrderSearch"].Parameters.Single().Name != "Buyer" ||
+            !model.Queries["ChangeStatus"].Parameters.Select(p => p.Name).SequenceEqual(new[] { "IdToChange", "StatusText" }) ||
+            !model.Queries["OrdersByMonth"].Sql.Contains("PIVOT [CustomerId]") ||
+            model.Queries["InvoiceLines"].Sql.Contains("UnitPrice"))
+            throw new InvalidDataException("Unexpected DAO Sales definitions.");
+        using (var edit = model.BeginUpdate()) {
+            DefineQueries(model, replace: true);
+            edit.Commit();
+        }
+        model.Save(destination);
+        using var saved = AccessDocument.Load(destination);
+        if (saved.Queries.Count != 5 || saved.Relationships.Count != 4 || saved.Tables.Count != 5)
+            throw new InvalidDataException("Sales catalog changed during query replacement.");
+        foreach (var query in original.Queries) {
+            if (saved.Queries[query.Name].Sql == query.Sql || saved.Queries[query.Name].Sql != model.Queries[query.Name].Sql ||
+                saved.Catalog[query.Name].NativeId != original.Catalog[query.Name].NativeId)
+                throw new InvalidDataException($"Unexpected replacement or changed catalog identity for {query.Name}.");
+        }
+        foreach (var table in original.Tables) {
+            var audit = AccessAudit.Compare(original, saved, table.Name, maxRows: 10);
+            if (audit.RowChanges.Count != 0)
+                throw new InvalidDataException($"Query replacement changed rows in {table.Name}.");
+            if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != "modified"))
+                throw new InvalidDataException("Expected only the five saved queries to change.");
+        }
     }
 
-    private static void DefineReportQueries(AccessDocument model) {
+    private static void DefineQueries(AccessDocument model, bool reportsOnly = false, bool replace = false) {
+        void Store(string name, AccessQuery definition) {
+            if (replace) model.Queries[name].Replace(definition);
+            else model.Queries.Add(name, definition);
+        }
         var orders = model.Tables["Orders"].Columns;
         var lines = model.Tables["OrderLines"].Columns;
         var products = model.Tables["Products"].Columns;
-        model.Queries.Add("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
+        if (!reportsOnly)
+            Store("OrderSearch", new AccessSelect(orders["OrderId"], orders["OrderedOn"], orders["Amount"])
+                .WhereEqual(orders["CustomerId"], "CustomerKey").OrderBy(orders["OrderId"]));
+        Store("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
             lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
-        model.Queries.Add("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
+        Store("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
             .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount").Count(orders["Amount"], "PricedCount"));
+        if (reportsOnly) return;
+        Store("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
+        Store("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
     }
 
     private static void DefineDesigners(AccessDocument app) {

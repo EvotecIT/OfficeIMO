@@ -62,21 +62,67 @@ function Test-MonthlyRevenue($queries) {
     }
 }
 
-function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
-    $source = Join-Path $directory "DaoTotals.$Extension"
-    $edited = Join-Path $directory "EditedDaoTotals.$Extension"
-    $db = $Engine.CreateDatabase($source, ';LANGID=0x0409;CP=1252;COUNTRY=0', $Format)
+function New-DaoSales($Engine, $Path, $Format) {
+    $db = $Engine.CreateDatabase($Path, ';LANGID=0x0409;CP=1252;COUNTRY=0', $Format)
     try {
-        $db.Execute('CREATE TABLE Orders (OrderId COUNTER, SalesMonth LONG, Amount CURRENCY)')
-        $query = $db.CreateQueryDef('MonthlyRevenue', 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced] FROM [Orders] GROUP BY [Orders].[SalesMonth];')
-        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)
+        $db.Execute('CREATE TABLE Customers (CustomerId COUNTER PRIMARY KEY, Company TEXT(80), City TEXT(40), Active YESNO)')
+        $db.Execute('CREATE TABLE Employees (EmployeeId COUNTER PRIMARY KEY, FullName TEXT(80))')
+        $db.Execute('CREATE TABLE Products (ProductId COUNTER PRIMARY KEY, Sku TEXT(20), Price CURRENCY, Stock LONG)')
+        $db.Execute('CREATE TABLE Orders (OrderId COUNTER PRIMARY KEY, CustomerId LONG REFERENCES Customers (CustomerId), EmployeeId LONG REFERENCES Employees (EmployeeId), OrderedOn DATETIME, SalesMonth LONG, OrderStatus TEXT(20), Amount CURRENCY)')
+        $db.Execute('CREATE TABLE OrderLines (LineId COUNTER PRIMARY KEY, OrderId LONG REFERENCES Orders (OrderId), ProductId LONG REFERENCES Products (ProductId), Units LONG, UnitPrice CURRENCY)')
+        $db.Execute("INSERT INTO Customers (Company, City, Active) VALUES ('Atelier','Łódź',True)")
+        $db.Execute("INSERT INTO Customers (Company, Active) VALUES ('Bakery',False)")
+        $db.Execute("INSERT INTO Employees (FullName) VALUES ('Anna Nowak')")
+        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P01',2.50,40)")
+        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P02',7,16)")
+        foreach ($values in "1,1,#2026-01-10#,202601,'Open',12","2,1,#2026-01-10#,202601,'Open',5","1,1,#2026-02-10#,202602,'Open',21","2,1,#2026-02-10#,202602,'Open',Null") {
+            $db.Execute("INSERT INTO Orders (CustomerId,EmployeeId,OrderedOn,SalesMonth,OrderStatus,Amount) VALUES ($values)")
+        }
+        foreach ($values in '1,1,2,2.50','1,2,1,7','2,1,2,2.50','3,2,3,7') {
+            $db.Execute("INSERT INTO OrderLines (OrderId,ProductId,Units,UnitPrice) VALUES ($values)")
+        }
+        $queries = @{
+            OrderSearch = 'PARAMETERS Buyer Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [Buyer] ORDER BY [Orders].[OrderId] DESC;'
+            InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
+            MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Gross, Count([Orders].[Amount]) AS Priced FROM Orders GROUP BY [Orders].[SalesMonth];'
+            OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [CustomerId];'
+            ChangeStatus = 'PARAMETERS IdToChange Long, StatusText Text(255); UPDATE Orders SET OrderStatus = [StatusText] WHERE [Orders].[OrderId] = [IdToChange];'
+        }
+        foreach ($name in $queries.Keys) {
+            $query = $db.CreateQueryDef($name, $queries[$name])
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)
+        }
     } finally { $db.Close() }
+}
+
+function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, $Probe) {
+    $source = Join-Path $Folder "DaoSales.$Extension"
+    $edited = Join-Path $Folder "EditedDaoSales.$Extension"
+    New-DaoSales $Engine $source $Format
     $before = (Get-FileHash -LiteralPath $source).Hash
-    dotnet $probe --edit-dao-totals $source $edited
-    if ($LASTEXITCODE) { throw "Cannot edit DAO totals in $source." }
+    dotnet $Probe --edit-dao-sales $source $edited | Out-Host
+    if ($LASTEXITCODE) { throw "Cannot edit DAO Sales definitions in $source." }
     if ($before -ne (Get-FileHash -LiteralPath $source).Hash) { throw "Editing changed $source." }
-    $db = Open-AccessFixture $Engine $edited
-    try { Test-MonthlyRevenue $db.QueryDefs } finally { $db.Close() }
+    $hash = (Get-FileHash -LiteralPath $edited).Hash
+    $copy = Join-Path $Copies "EditedDaoSales.$Extension"
+    Copy-CompactedSales $Engine $edited $copy $hash
+    foreach ($path in $edited,$copy) {
+        $db = Open-AccessFixture $Engine $path
+        try {
+            Test-SalesQueries $db.QueryDefs
+            Test-SalesMonthlyAmounts $db
+            Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
+            $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
+            try {
+                if ($rows.Fields.Item(0).Value -ne 4) { throw "Unexpected order status in $path." }
+            } finally { $rows.Close() }
+        } finally { $db.Close() }
+    }
+    if ($hash -ne (Get-FileHash -LiteralPath $edited).Hash) { throw "DAO changed $edited." }
+    [pscustomobject]@{
+        Format = $Extension; DaoVersion = $Engine.Version; SourceSha256 = $before
+        EditedSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
+    }
 }
 
 function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
@@ -245,8 +291,11 @@ function Test-SalesCatalog($Database) {
             throw "Unexpected relationship $link."
         }
     }
+    Test-SalesQueries $Database.QueryDefs
+}
+
+function Test-SalesQueries($queries) {
     # Read QueryDef metadata only, including the parameterized UPDATE.
-    $queries = $Database.QueryDefs
     $search = $queries.Item('OrderSearch')
     $join = $queries.Item('InvoiceLines')
     $pivot = $queries.Item('OrdersByMonth')
@@ -446,13 +495,16 @@ function Copy-CompactedSales($Engine, $Source, $Destination, $ExpectedHash) {
 
 $engine = New-Object -ComObject DAO.DBEngine.120
 try {
-    Test-DaoTotalsRoundTrip $engine 'mdb' 64
-    Test-DaoTotalsRoundTrip $engine 'accdb' 128
-    $files = 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb'
-    $results = Test-SalesFiles $engine $directory $files
     $compacted = Join-Path $root 'compacted'
     $copies = Join-Path $compacted 'applications'
     New-Item -ItemType Directory -Path $copies | Out-Null
+    $daoSales = @(
+        Test-DaoSalesRoundTrip $engine 'mdb' 64 $directory $copies $probe
+        Test-DaoSalesRoundTrip $engine 'accdb' 128 $directory $copies $probe
+    )
+    $daoSales | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'dao-sales.json') -Encoding UTF8
+    $files = 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb'
+    $results = Test-SalesFiles $engine $directory $files
     Test-SalesMacroStorage $engine $directory $copies $probe
     $printFiles = Test-SalesPrintCopies $engine $directory $copies $files
     $printFiles | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'print.json') -Encoding UTF8
