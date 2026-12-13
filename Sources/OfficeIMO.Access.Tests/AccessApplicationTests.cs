@@ -1430,6 +1430,35 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(source.DataMacros);
         }
 
+        [Fact]
+        public void DataMacroCurrencyThresholdsRetainPrecisionAndRejectLossyOrMismatchedValues() {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Groups"];
+            var error = AccessDataMacroStatement.RaiseError(5108, "Outside budget");
+            AccessDataMacroComparison<decimal> Limit(string field, decimal value) =>
+                AccessDataMacroStatement.If(field, AccessComparison.LessThan, value, error);
+            Assert.Throws<ArgumentOutOfRangeException>(() => Limit("Cost", 0.00001m));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Limit("Cost", 922337203685477.5808m));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Limit("Cost", -922337203685477.5809m));
+            foreach (string field in new[] { "Quantity", "Reading", "Distance", "DisplayName", "Absent" })
+                Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange, Limit(field, 1m)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, Limit("Cost", 0m)));
+            Assert.False(source.IsModified);
+
+            var limits = new[] { -922337203685477.5808m, -0.0001m, 0m, 12.50m, 922337203685477.5807m };
+            table.SetDataMacro(AccessDataMacroEvent.BeforeDelete, Limit("Budget", 10m));
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange, limits.Select(v => Limit("Cost", v)).ToArray());
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var rules = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body!;
+            Assert.Equal(limits, rules.Select(r => Assert.IsType<AccessDataMacroComparison<decimal>>(r).Value));
+            copy.Tables["Groups"].RemoveDataMacro(AccessDataMacroEvent.BeforeChange);
+            var retained = Assert.Single(copy.DataMacros).Body!;
+            Assert.Equal(10m, Assert.IsType<AccessDataMacroComparison<decimal>>(Assert.Single(retained)).Value);
+        }
+
         [Theory]
         [InlineData("StartAt", "EndAt")]
         [InlineData("Cost", "Budget")]

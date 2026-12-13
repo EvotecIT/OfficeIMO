@@ -64,6 +64,9 @@ namespace OfficeIMO.Access {
                 AccessDataMacroNullCheck => "IsNull(" + field + ")",
                 AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
                     number.Value.ToString(CultureInfo.InvariantCulture),
+                // Keep integral Currency thresholds distinct from integer conditions on reopen.
+                AccessDataMacroComparison<decimal> amount => field + AccessComparisonSyntax.Symbol(amount.Comparison) +
+                    amount.Value.ToString("0.0000", CultureInfo.InvariantCulture),
                 AccessDataMacroComparison<bool> flag => field + AccessComparisonSyntax.Symbol(flag.Comparison) +
                     (flag.Value ? "True" : "False"),
                 AccessDataMacroComparison<string> text => field + AccessComparisonSyntax.Symbol(text.Comparison) +
@@ -85,6 +88,10 @@ namespace OfficeIMO.Access {
             if (literal.Length >= 3 && literal[0] == '[' && literal[literal.Length - 1] == ']')
                 return AccessDataMacroStatement.IfFields(field, comparison, literal.Substring(1, literal.Length - 2), children);
             if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
+            if (literal.Length is >= 6 and <= 21 && literal[literal.Length - 5] == '.' &&
+                decimal.TryParse(literal, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out decimal amount))
+                return AccessDataMacroStatement.If(field, comparison, amount, children);
             if (literal is "True" or "False") return AccessDataMacroStatement.If(field, comparison, literal == "True", children);
             return ReadText(literal) is string value ? AccessDataMacroStatement.If(field, comparison, value, children) : null;
         }

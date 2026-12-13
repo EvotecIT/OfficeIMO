@@ -55,6 +55,7 @@ namespace OfficeIMO.Access {
                             pair.Comparison is AccessComparison.Equal or AccessComparison.NotEqual &&
                             FieldType(pair.OtherFieldName) == type,
                         AccessDataMacroComparison<int> => IntegerField(type),
+                        AccessDataMacroComparison<decimal> => type == AccessDataType.Currency,
                         AccessDataMacroComparison<bool> => type == AccessDataType.Boolean,
                         AccessDataMacroComparison<string> => type == AccessDataType.ShortText,
                         AccessDataMacroNullCheck => OrderedField(type) || type == AccessDataType.ShortText,

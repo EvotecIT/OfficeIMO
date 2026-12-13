@@ -72,6 +72,16 @@ namespace OfficeIMO.Access {
             return new AccessDataMacroComparison<int>(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements));
         }
 
+        /// <summary>Compare a stored Currency field with a fixed amount of up to four decimal places.</summary>
+        public static AccessDataMacroComparison<decimal> If(string fieldName, AccessComparison comparison, decimal value,
+            params AccessDataMacroStatement[] statements) {
+            AccessDesign.ValidateName(fieldName);
+            AccessComparisonSyntax.Symbol(comparison);
+            if (!AccessCurrency.IsValid(value))
+                throw new ArgumentOutOfRangeException(nameof(value), "Supply a Currency amount with at most four decimal places.");
+            return new AccessDataMacroComparison<decimal>(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements));
+        }
+
         /// <summary>Compare a local Short Text field with a literal using equality or inequality.</summary>
         public static AccessDataMacroComparison<string> If(string fieldName, AccessComparison comparison, string value,
             params AccessDataMacroStatement[] statements) {
