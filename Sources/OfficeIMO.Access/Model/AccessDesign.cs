@@ -45,6 +45,7 @@ namespace OfficeIMO.Access {
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
         internal bool DesktopForm { get; set; }
+        internal string[]? RequestedTabOrder { get; private set; }
         internal readonly Dictionary<string, string> AddedComboSources = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, AccessComboBoxLookup> PreviewLookups = new(StringComparer.OrdinalIgnoreCase);
 
@@ -86,6 +87,17 @@ namespace OfficeIMO.Access {
             return this;
         }
 
+        /// <summary>Sets the keyboard order of all Detail text boxes and combo boxes during a compact Jet form edit.</summary>
+        /// <remarks>List each input in the final layout exactly once. This leaves the drawing order unchanged.</remarks>
+        public AccessDesign TabOrder(params string[] controlNames) {
+            if (controlNames == null) throw new ArgumentNullException(nameof(controlNames));
+            if (!DesktopForm) throw new NotSupportedException("Set tab order while editing a compact Jet form.");
+            if (controlNames.Length > 754) throw new ArgumentException("Supply at most 754 inputs.", nameof(controlNames));
+            foreach (var name in controlNames) ValidateName(name);
+            RequestedTabOrder = (string[])controlNames.Clone();
+            return this;
+        }
+
         /// <summary>Removes one named control from this layout. A missing name is an error.</summary>
         public AccessDesign RemoveControl(string name) {
             ValidateName(name);
@@ -113,7 +125,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Adds a two-column lookup to the Detail section during EditLayout on a qualified compact Jet form.</summary>
         /// <remarks>Bind an Int32 field to a local Int32 or AutoNumber key and Short Text label.
-        /// Combo boxes follow the text box in tab order. The lookup is stored without executing SQL.</remarks>
+        /// New combo boxes follow existing inputs unless TabOrder specifies another order. The lookup is stored without executing SQL.</remarks>
         public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
             int left, int top, int width, int height) {
             if (field == null) throw new ArgumentNullException(nameof(field));

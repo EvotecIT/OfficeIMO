@@ -290,6 +290,39 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactFormTabOrderIsIndependentOfDrawingOrderAndSurvivesInputEdits() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub DisplayName2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "DisplayName2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = Save(document);
+            Assert.Equal(new[] { "DisplayName2", "GroupChoice2" }, form.GetTabOrder());
+            foreach (var invalid in new[] {
+                new[] { "DisplayName2" }, new[] { "DisplayName2", "displayname2" },
+                new[] { "Title2", "GroupChoice2" }, new[] { "GroupChoice2", "Missing" }
+            }) Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder(invalid)));
+            Assert.Equal(original, Save(document));
+
+            form.EditLayout(l => l.TabOrder("groupchoice2", "DisplayName2"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            Assert.Equal(new[] { "GroupChoice2", "DisplayName2" }, saved.GetTabOrder());
+            var controls = saved.Definition!.Children.Single(n => n.Name == "Detail").Children;
+            Assert.Equal(new[] { "Title2", "DisplayName2", "GroupChoice2" }, controls.Select(c => c.Name));
+            Assert.Equal("[Event Procedure]", Assert.Single(controls[1].EventBindings).Expression);
+            var id = copy.Tables["Contacts"].Columns["Id"];
+            saved.EditLayout(l => l.TextBox("NumberBox", id, 120, 1920, 3000, 360));
+            Assert.Equal(new[] { "NumberBox", "GroupChoice2", "DisplayName2" }, saved.GetTabOrder());
+            saved.EditLayout(l => l.RemoveControl("NumberBox").TabOrder("DisplayName2", "GroupChoice2"));
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
         public void CompactTextInputsKeepBindingsAndEventsWhenEarlierTabsAreRemoved() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];

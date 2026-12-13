@@ -142,6 +142,13 @@ namespace OfficeIMO.Access {
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 
+        /// <summary>Returns the stored keyboard order of Detail text boxes and combo boxes on a qualified compact Jet form.</summary>
+        public IReadOnlyList<string> GetTabOrder() {
+            if (Definition is not { ExtendedCompact: true, NativeKind: 150, IncludesDelta: false } root || HasPendingDelta)
+                throw new NotSupportedException("Read tab order from a compact Jet form without pending layout changes.");
+            return Array.AsReadOnly(AccessNativeDesigner.DesktopInputs(root).Select(input => input.Name!).ToArray());
+        }
+
         /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
             Document.EditDesigner(this, controlName, null, caption, cancellationToken);

@@ -180,26 +180,31 @@ namespace OfficeIMO.Access {
             }
             var newBoxes = added.Where(c => c.Kind == 109).ToArray();
             var newCombos = added.Where(c => c.Kind == 111).ToArray();
-            bool editInputs = newCombos.Length != 0 || newBoxes.Length != 0 ||
+            bool editInputs = layout.RequestedTabOrder != null || newCombos.Length != 0 || newBoxes.Length != 0 ||
                 old.Values.Any(c => c.Kind is 109 or 111 && layout.Removed.Contains(c.Name));
+            var tabs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (editInputs) {
                 RequireDesktopTextSource(root);
                 if (newBoxes.Any(c => c.Section != AccessSection.Detail))
                     throw new NotSupportedException("Add text boxes to Detail only.");
-                int tab = 0;
-                bool sawCombo = false;
-                foreach (var input in root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100)) {
-                    if (input.NativeKind == 111) sawCombo = true;
-                    else if (input.NativeKind != 109 || sawCombo) throw new NotSupportedException("Unexpected desktop input order.");
-                    var index = input.Properties.SingleOrDefault(p => p.NativeCode == 261);
-                    if (tab == 0 ? index != null : index?.Value is not short value || value != tab)
-                        throw new NotSupportedException("The desktop input has an unexpected tab index.");
+                var inputs = DesktopInputs(root);
+                foreach (var input in inputs) {
                     if (input.NativeKind == 111 && layout.Removed.Contains(input.Name!) &&
                         !input.Properties.Where(p => p.NativeId != 110).Select(p => p.NativeId)
                         .SequenceEqual(new uint[] { 53, 68, 99, 100, 101, 102, 188, 190, 220, 221, 222, 223 }))
                         throw new NotSupportedException("Only a simple combo box without event bindings can be removed.");
-                    tab++;
                 }
+                var retained = inputs.Where(n => !layout.Removed.Contains(n.Name!)).ToList();
+                var order = retained.Select(n => n.Name!).ToList();
+                int firstCombo = retained.FindIndex(n => n.NativeKind == 111);
+                order.InsertRange(firstCombo < 0 ? order.Count : firstCombo, newBoxes.Select(c => c.Name));
+                order.AddRange(newCombos.Select(c => c.Name));
+                if (layout.RequestedTabOrder is string[] requested) {
+                    if (requested.Length != order.Count || !new HashSet<string>(requested, StringComparer.OrdinalIgnoreCase).SetEquals(order))
+                        throw new ArgumentException("List every Detail text box and combo box exactly once in the tab order.");
+                    order = requested.ToList();
+                }
+                foreach (var name in order) tabs.Add(name, tabs.Count);
             }
 
             using var output = new MemoryStream();
@@ -217,7 +222,6 @@ namespace OfficeIMO.Access {
                 int remaining = section.Children.Count(c => !layout.Removed.Contains(c.Name!)) + added.Count(c => c.Section == slot);
                 writer.Write((byte)(remaining == 0 ? 253 : remaining == 1 ? 254 : 255));
                 if (remaining > 1) writer.Write(checked((ushort)remaining));
-                int nextTab = 0;
                 bool wroteBoxes = false;
                 void AppendBoxes() {
                     if (wroteBoxes || slot != AccessSection.Detail) return;
@@ -225,7 +229,7 @@ namespace OfficeIMO.Access {
                     foreach (var box in newBoxes) {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
-                            box.Left, box.Top, box.Width, box.Height, nextTab++);
+                            box.Left, box.Top, box.Width, box.Height, tabs[box.Name]);
                         if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
                     }
                 }
@@ -234,7 +238,7 @@ namespace OfficeIMO.Access {
                     if (blob[end] != 253) throw new NotSupportedException("Expected a leaf control.");
                     if (control.NativeKind is 109 or 111 && editInputs && !layout.Removed.Contains(control.Name!)) {
                         if (control.NativeKind == 111) AppendBoxes();
-                        WriteShiftedInput(writer, blob, control, position, end + 1, nextTab++);
+                        WriteShiftedInput(writer, blob, control, position, end + 1, tabs[control.Name!]);
                     } else if (!layout.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
                     else if (control.EventBindings.Count != 0 || control.NativeKind is not (100 or 109 or 111))
                         throw new NotSupportedException("Removing an event target or unknown control is unsupported.");
@@ -250,7 +254,7 @@ namespace OfficeIMO.Access {
                     foreach (var combo in newCombos) {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.AddedComboSources[combo.Name],
-                            combo.Left, combo.Top, combo.Width, combo.Height, nextTab++);
+                            combo.Left, combo.Top, combo.Width, combo.Height, tabs[combo.Name]);
                         if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
                     }
                 }
@@ -265,6 +269,25 @@ namespace OfficeIMO.Access {
             if (ReadCompact(result, maximumNodes, cancellation) == null)
                 throw new InvalidDataException("The edited compact designer could not be decoded.");
             return result;
+        }
+
+        internal static AccessDesignerNode[] DesktopInputs(AccessDesignerNode root) {
+            var controls = DesktopSections(root).Single().Children;
+            var inputs = new AccessDesignerNode[controls.Count(c => c.NativeKind != 100)];
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var control in controls) {
+                GeometryId(control, true);
+                if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
+                if (control.NativeKind == 100) continue;
+                // Access omits the zero TabIndex. Require a complete permutation
+                // before changing any index, independent of physical control order.
+                var indexes = control.Properties.Where(p => p.NativeCode == 261).ToArray();
+                int tab = indexes.Length == 0 ? 0 : indexes.Length == 1 && indexes[0].Value is short value && value > 0 ? value : -1;
+                if (tab < 0 || tab >= inputs.Length || inputs[tab] != null)
+                    throw new NotSupportedException("The desktop inputs have an invalid tab order.");
+                inputs[tab] = control;
+            }
+            return inputs;
         }
 
         private static void WriteShiftedInput(BinaryWriter writer, byte[] blob, AccessDesignerNode input,
