@@ -36,6 +36,7 @@ public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
             LossPolicy = Options.LossPolicy,
             FileConflict = Options.FileConflict,
             MaxOutputBytes = Options.MaxOutputBytes,
+            Progress = Options.Progress,
             MessageOptions = Options
         };
     }

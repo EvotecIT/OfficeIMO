@@ -270,6 +270,9 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         if (!_finished && !Faulted && !CoreFaulted) Finish();
     }
 
+    /// <summary>Stops disposal from finishing an archive whose operation failed or was cancelled.</summary>
+    internal void Abandon() => Faulted = true;
+
     private void ThrowIfClosed() {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);
         if (_finished) throw new InvalidOperationException("The archive is already finished.");

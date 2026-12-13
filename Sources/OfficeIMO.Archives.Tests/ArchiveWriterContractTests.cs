@@ -71,6 +71,26 @@ public sealed class ArchiveWriterContractTests {
     }
 
     [Fact]
+    public void FailedZipEditKeepsTheArchiveAndDoesNotReportCompletion() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "edited.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip))
+            writer.Add(ArchiveWriteEntry.File("kept.bin", new byte[4096], compression: ArchiveCompression.Stored));
+        byte[] original = File.ReadAllBytes(path);
+        var stages = new List<OfficeProgressStage>();
+
+        Assert.Throws<IOException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { MaxOutputBytes = 1024, Progress = new StageRecorder(stages) }));
+
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.DoesNotContain(OfficeProgressStage.Completed, stages);
+    }
+
+    private sealed class StageRecorder(List<OfficeProgressStage> stages) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) => stages.Add(value.Stage);
+    }
+
+    [Fact]
     public void CreateRejectsSingleStreamsMismatchedOptionsAndForeignEntryCompression() {
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.GZip));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar, new ZipArchiveWriterOptions()));

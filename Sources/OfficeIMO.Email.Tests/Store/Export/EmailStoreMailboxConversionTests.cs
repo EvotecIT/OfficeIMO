@@ -93,6 +93,12 @@ public sealed class EmailStoreMailboxConversionTests {
                     .Select(Path.GetFileName).Where(name => name!.Contains(":2,", StringComparison.Ordinal)).ToArray()!;
                 Assert.Contains(names, name => name.EndsWith(":2,FRS", StringComparison.Ordinal));
                 Assert.Contains(names, name => name.EndsWith(":2,T", StringComparison.Ordinal));
+            } else {
+                // Without the manifest nothing holds the flags, so the default policy refuses the conversion.
+                EmailStoreMailboxConversionReport refused = EmailStoreConverter.ConvertMailbox(mbox, Path.Combine(root, "no-manifest"),
+                    EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions { WriteMaildirManifest = false });
+                Assert.False(refused.Committed);
+                Assert.True(refused.HasLoss);
             }
             AssertCommitted(EmailStoreConverter.ConvertMailbox(maildir, back, EmailStoreMailboxFormat.Mbox));
 
@@ -361,6 +367,23 @@ public sealed class EmailStoreMailboxConversionTests {
             AssertCommitted(report);
             Assert.Equal(1, report.SucceededCount);
             Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId == "search-folder");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PstConversionDoesNotCountSearchFolderCopiesAsLoss() {
+        string root = CreateRoot();
+        try {
+            using EmailStoreSession session = CreateSession(new SearchFolderBackend());
+
+            EmailStorePstConversionReport report = session.ExportToPst(Path.Combine(root, "out.pst"));
+
+            Assert.Equal(2, report.InspectedItems);
+            Assert.Equal(1, report.ConvertedItems);
+            Assert.Equal(0, report.SkippedItems);
+            Assert.False(report.HasLoss);
         } finally {
             Directory.Delete(root, recursive: true);
         }
