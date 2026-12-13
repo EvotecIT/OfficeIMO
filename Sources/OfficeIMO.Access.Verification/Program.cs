@@ -28,6 +28,16 @@ if (args.Length == 4 && args[0] is "--replace-shared-png" or "--add-shared-png")
     return;
 }
 
+if (args.Length == 3 && args[0] == "--write-sales-macros") {
+    OfficeIMO.Access.Verification.SalesMacroProbe.Write(args[1], args[2]);
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--verify-sales-macros") {
+    OfficeIMO.Access.Verification.SalesMacroProbe.VerifyCompaction(args[1], args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--verify-sales-compaction") {
     OfficeIMO.Access.Verification.SalesApplicationProbe.VerifyCompaction(args[1], args[2]);
     return;

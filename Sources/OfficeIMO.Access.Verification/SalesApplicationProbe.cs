@@ -80,6 +80,10 @@ internal static class SalesApplicationProbe {
                 throw new InvalidDataException($"Unexpected order status after DAO update in {file}.");
         }
         if (remaining.Count != 0) throw new InvalidDataException($"Missing orders in {file}.");
+        VerifyStreams(expected, actual, file);
+    }
+
+    internal static void VerifyStreams(AccessDocument expected, AccessDocument actual, string file) {
         var streams = actual.ApplicationStreams.ToDictionary(s => s.Path, StringComparer.Ordinal);
         if (expected.Profile != actual.Profile || expected.ApplicationStreams.Count == 0 ||
             streams.Count != expected.ApplicationStreams.Count)

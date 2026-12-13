@@ -5,6 +5,7 @@
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
+. (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
@@ -281,6 +282,62 @@ function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
     }
 }
 
+function Test-SalesMacroStorage($Engine, $Directory, $Copies, $Probe) {
+    $fixture = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/Designer/designer-ace12.accdb'
+    $copy = Join-Path $Copies 'DesignerSource.accdb'
+    Copy-Item -LiteralPath $fixture -Destination $copy
+    $sourceHash = (Get-FileHash -LiteralPath $copy).Hash
+    $reference = Read-ScriptStorage $Engine (Join-Path $Directory 'Sales.accdb')
+    $actions = $reference.Blobs.ReviewOrder.Bytes
+    $original = Join-Path $Directory 'SalesMacros.accdb'
+    $compact = Join-Path $Copies 'SalesMacros.accdb'
+    dotnet $Probe --write-sales-macros $Directory $copy | Out-Host
+    if ($LASTEXITCODE) { throw 'ACE 14 combined macro authoring failed.' }
+    $hash = (Get-FileHash -LiteralPath $original).Hash
+    Copy-CompactedSales $Engine $original $compact $hash
+    dotnet $Probe --verify-sales-macros $Directory $Copies | Out-Host
+    if ($LASTEXITCODE) { throw 'ACE 14 macro verification after compaction failed.' }
+    $baseline = Read-ScriptStorage $Engine $copy -WithTheme
+    $results = foreach ($file in $original, $compact) {
+        $before = (Get-FileHash -LiteralPath $file).Hash
+        $storage = Read-ScriptStorage $Engine $file -WithTheme
+        if (!$baseline.ThemeSha256 -or $baseline.ThemeSha256 -cne $storage.ThemeSha256 -or
+            ![Linq.Enumerable]::SequenceEqual($actions, $storage.Blobs.ReviewOrder.Bytes)) {
+            throw "Changed theme or ReviewOrder definition in $file."
+        }
+        foreach ($scriptName in 'AutoExec','StopHere') {
+            if (![Linq.Enumerable]::SequenceEqual($baseline.Blobs[$scriptName].Bytes, $storage.Blobs[$scriptName].Bytes)) {
+                throw "Changed original script $scriptName in $file."
+            }
+        }
+        foreach ($label in 'Title1','Title2') {
+            $marker = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($label))
+            $blobs = @($storage.Entries.Values | Where-Object Name -ceq 'Blob' |
+                ForEach-Object { [BitConverter]::ToString($_.Bytes) } | Where-Object { $_.Contains($marker) })
+            $event = if ($label -eq 'Title1') { '[Embedded Macro]' } else { 'ReviewOrder' }
+            $text = [Text.Encoding]::Unicode.GetBytes($event)
+            $click = [byte[]](223,0,0,0,126,0,12,0,0,0,4,0,0,0,$text.Length,0,0,0) + $text
+            $payload = [byte[]](19,1,0,0,235,1,17,0,0,0,4,0,0,0) + [BitConverter]::GetBytes([int]$actions.Length) + $actions
+            if ($blobs.Count -ne 1 -or !$blobs[0].Contains([BitConverter]::ToString([byte[]]$click)) -or
+                $blobs[0].Contains([BitConverter]::ToString([byte[]]$payload)) -ne ($label -eq 'Title1')) {
+                throw "Unexpected Click storage for $label in $file."
+            }
+        }
+        if ($before -ne (Get-FileHash -LiteralPath $file).Hash) { throw "DAO changed $file during inspection." }
+        [pscustomobject]@{
+            File = [IO.Path]::GetFileName($file)
+            Compacted = $file -eq $compact
+            Sha256 = $before
+            SourceSha256 = $sourceHash
+            DaoVersion = $Engine.Version
+            ReviewOrderBytes = $actions.Length
+            ThemeSha256 = $storage.ThemeSha256
+        }
+    }
+    if ($sourceHash -ne (Get-FileHash -LiteralPath $copy).Hash) { throw 'Changed the designer fixture.' }
+    $results | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Directory 'sales-macros.json') -Encoding UTF8
+}
+
 function Copy-CompactedSales($Engine, $Source, $Destination, $ExpectedHash) {
     $ErrorActionPreference = 'Stop'
     if ($Source -notmatch '^[A-Za-z]:[\\/]' -or $Destination -notmatch '^[A-Za-z]:[\\/]' -or
@@ -304,6 +361,7 @@ try {
     $compacted = Join-Path $root 'compacted'
     $copies = Join-Path $compacted 'applications'
     New-Item -ItemType Directory -Path $copies | Out-Null
+    Test-SalesMacroStorage $engine $directory $copies $probe
     foreach ($result in $results) {
         $copy = Join-Path $copies $result.File
         Copy-CompactedSales $engine (Join-Path $directory $result.File) $copy $result.Sha256
