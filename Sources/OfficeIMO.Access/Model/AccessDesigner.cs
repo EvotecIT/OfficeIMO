@@ -7,7 +7,6 @@ namespace OfficeIMO.Access {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
 
-        internal bool HasCodeBehind => Document.VbaProject.Modules.Any(m => m.Name.Equals(VbaClassName, StringComparison.OrdinalIgnoreCase));
 
         internal string VbaClassName => (CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + Name;
 

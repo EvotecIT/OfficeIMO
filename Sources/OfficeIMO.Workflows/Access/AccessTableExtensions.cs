@@ -27,6 +27,8 @@ public sealed class AccessTableExportOptions : OfficeOutputOptions {
         if (Progress != null) throw new ArgumentException("Access table export reports no progress, so Progress must stay null.", nameof(Progress));
         if (FileConflict == OfficeFileConflictPolicy.Rename)
             throw new ArgumentException("Access table export writes to the given path, so FileConflict must be Replace or Fail.", nameof(FileConflict));
+        if (LossPolicy == OfficeLossPolicy.Fail)
+            throw new ArgumentException("Access table export describes its value formats in the report and does not detect loss per row, so LossPolicy must be Report.", nameof(LossPolicy));
         if (MaxRows < 1) throw new ArgumentOutOfRangeException(nameof(MaxRows), "The row limit must be positive.");
     }
 }

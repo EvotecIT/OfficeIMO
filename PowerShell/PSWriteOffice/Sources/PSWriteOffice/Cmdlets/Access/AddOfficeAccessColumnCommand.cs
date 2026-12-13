@@ -70,6 +70,10 @@ public sealed class AddOfficeAccessColumnCommand : OfficeCmdlet {
             throw new PSArgumentException("Precision and Scale apply only to Decimal columns.");
         if (PrimaryKey && table.Indexes.Any(index => index.IsPrimaryKey))
             throw new PSArgumentException($"Table '{table.Name}' already has a primary key.");
+        if (PrimaryKey && Type is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
+            throw new PSArgumentException("A primary key needs a Byte, Int16, Int32, AutoNumber or ShortText column.");
+        if (PrimaryKey && table.Indexes.Any(index => index.Name.Equals("PrimaryKey", StringComparison.OrdinalIgnoreCase)))
+            throw new PSArgumentException($"Table '{table.Name}' already has an index named PrimaryKey.");
         if (Type == AccessDataType.Decimal && Scale > Precision)
             throw new PSArgumentException("Scale cannot exceed Precision.");
         var column = Type == AccessDataType.AutoNumber ? table.Columns.AddAutoNumber(Name, AutoNumberSeed)

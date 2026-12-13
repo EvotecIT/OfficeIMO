@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Access",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "`OfficeVbaEditOptions` replaces `OfficeVbaWriteOptions` for VBA edits in Access, Word, Excel and PowerPoint, and the VBA limits are named `Max...`.",
+  "breaking": [
+    "general/vba-edit-options"
+  ]
+}

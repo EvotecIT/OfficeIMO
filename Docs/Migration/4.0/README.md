@@ -11,9 +11,9 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | Area | Packages | Changes |
 | --- | --- | --- |
 | [Packages, target frameworks and the Open XML SDK](packages.md) | every package | 13 |
-| [Changes across packages](general.md) | every package | 14 |
+| [Changes across packages](general.md) | every package | 15 |
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` | 4 |
-| [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 5 |
+| [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 4 |
 | [OfficeIMO.Workflows printing](printing.md) | `OfficeIMO.Workflows` | 39 |
 | [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 30 |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` | 2 |
@@ -30,6 +30,6 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 8 |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 10 |
 | [Microsoft Project](project.md) | `OfficeIMO.Project` | 10 |
-| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 31 |
+| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 32 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
-| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 11 |
+| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 12 |

@@ -361,6 +361,36 @@
       "title": "PDF conversions use neutral page styling",
       "action": "behavior",
       "replacement": "Converting a document to PDF no longer applies `OfficeTheme.Default` page styling unless `PdfOptions.Theme` is set. Documents composed with `PdfDocument.Create` still use the default theme. Set `PdfOptions.Theme = OfficeTheme.Default` to get the previous look."
+    },
+    {
+      "id": "vba-edit-options",
+      "title": "VBA read and edit options",
+      "action": "rename",
+      "replacement": "One options type covers every VBA write in Access, Word, Excel and PowerPoint, and the limits use the `Max` prefix of the other options.",
+      "renames": [
+        {
+          "old": "OfficeVbaWriteOptions",
+          "new": "OfficeVbaEditOptions"
+        },
+        {
+          "old": "OfficeVbaWriteOptions.AllowSignatureRemoval",
+          "new": "OfficeVbaEditOptions.RemoveSignatures"
+        },
+        {
+          "old": "OfficeVbaWriteOptions.MaximumProjectBytes",
+          "new": "OfficeVbaEditOptions.MaxProjectBytes",
+          "note": "`OfficeVbaReadOptions` has the same rename."
+        },
+        {
+          "old": "OfficeVbaWriteOptions.MaximumExpandedBytes",
+          "new": "OfficeVbaEditOptions.MaxExpandedBytes",
+          "note": "`OfficeVbaReadOptions` has the same rename."
+        },
+        {
+          "old": "OfficeVbaWriteOptions.MaximumRecoveryBytes",
+          "new": "OfficeVbaEditOptions.MaxRecoveryBytes"
+        }
+      ]
     }
   ]
 }

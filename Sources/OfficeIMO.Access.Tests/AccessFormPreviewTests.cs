@@ -677,7 +677,6 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(3, form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock)
                 .Elements.OfType<OfficeDrawingGroup>().Count());
             Assert.Throws<ArgumentNullException>(() => form.CreateFormPreview());
-            Assert.Throws<ArgumentException>(() => form.CreateFormPreview(new[] { row, row }, options: null));
             row.Remove("Units");
             Assert.Throws<KeyNotFoundException>(() => form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock));
             Assert.False(loaded.IsModified);

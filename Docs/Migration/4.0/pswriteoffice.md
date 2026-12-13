@@ -151,3 +151,22 @@ Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPo
 # After
 Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report
 ```
+
+## Access commands
+
+`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Names of tables use `-TableName`, and `-Table` takes a table object.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Open-OfficeAccess -Table` | `Open-OfficeAccess -ReadOnly -TableName` |  |
+| `Get-OfficeAccessRow -Table` | `Get-OfficeAccessRow -TableName` | `-Table` accepts a table from `Get-OfficeAccessTable`. |
+
+```powershell
+# Before
+$db = Open-OfficeAccess -Path .\contacts.accdb -Table Contacts
+$db | Get-OfficeAccessRow -Table Contacts
+
+# After
+$db = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly -TableName Contacts
+$db | Get-OfficeAccessRow -TableName Contacts
+```

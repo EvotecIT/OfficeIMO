@@ -67,18 +67,24 @@ public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocume
     protected override void ProcessRecord() {
         if (TableName != null && !ReadOnly) throw new PSArgumentException("TableName reads part of the database. Add ReadOnly.");
         if (Content != null && ReadOnly) throw new PSArgumentException("A content block saves its changes. Omit ReadOnly.");
-        foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false))
-            RunDocument(path, false, false, source => AccessDocument.Load(source!, new AccessLoadOptions {
-                AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
-                TableNames = TableName, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
-            }), (document, destination, allowLoss) => {
-                document.Save(destination, new AccessSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
-                return null;
-            });
+        foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) {
+            if (Content == null) {
+                RunDocument(path, false, false, source => Load(source!), (_, _, _) => null);
+                continue;
+            }
+            if (!ShouldProcess(path, "Save document")) continue;
+            // The database saves over its own source: that keeps the lock-file and changed-source checks,
+            // and leaves the file alone when the block changed nothing.
+            using AccessDocument document = Load(path);
+            using (OfficeDocumentContext.Push(document)) Content.InvokeReturnAsIs();
+            if (Stopping) throw new PipelineStoppedException();
+            document.Save(new AccessSaveOptions { LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
+            if (PassThru) WriteObject(new FileInfo(path));
+        }
     }
 
-    /// <inheritdoc />
-    protected override void InvokeContent(AccessDocument document) {
-        using (OfficeDocumentContext.Push(document)) Content!.InvokeReturnAsIs();
-    }
+    private AccessDocument Load(string path) => AccessDocument.Load(path, new AccessLoadOptions {
+        AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
+        TableNames = TableName, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
+    });
 }

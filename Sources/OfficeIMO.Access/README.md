@@ -608,7 +608,8 @@ For a fixed-height label sheet, choose the order in which records fill the page.
 ```csharp
 var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
     columnSpacing: OfficeLength.Points(15), rowSpacing: OfficeLength.Points(6), itemWidth: OfficeLength.Points(175), itemHeight: OfficeLength.Points(90));
-var sheet = new AccessReportPageSettings(OfficePageSizes.A4, OfficeLength.Points(18), columns);
+OfficeLength margin = OfficeLength.Points(18);
+var sheet = new AccessReportPageSettings(OfficePageSizes.A4, margin, margin, margin, margin, columns);
 var pages = plan.Paginate(records, sheet);
 ```
 

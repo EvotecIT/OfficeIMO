@@ -12,8 +12,8 @@ namespace OfficeIMO.Access {
                 AccessTwips.From(rightMargin, nameof(rightMargin)), AccessTwips.From(bottomMargin, nameof(bottomMargin)), columns) { }
 
         /// <summary>Describes a page with equal margins on all sides.</summary>
-        public AccessReportPageSettings(OfficePageSize pageSize, OfficeLength margin, AccessReportColumns? columns = null)
-            : this(pageSize, margin, margin, margin, margin, columns) { }
+        public AccessReportPageSettings(OfficePageSize pageSize, OfficeLength margin)
+            : this(pageSize, margin, margin, margin, margin) { }
 
         internal AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin,
             AccessReportColumns? columns = null) {

@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
                 Profile == AccessFormatProfile.Ace14 && HasSingleMacroStream(macro));
 
         internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) =>
-            WithApplicationStorage(() => AddMacroCore(name, actions), default);
+            WithApplicationStorage(target => target.AddMacroCore(name, actions), default);
 
         private AccessMacro AddMacroCore(string name, AccessMacroAction[] actions) {
             EnsureMutationAllowed();

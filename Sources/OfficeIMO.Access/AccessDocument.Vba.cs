@@ -19,7 +19,7 @@ namespace OfficeIMO.Access {
         /// <remarks>Native table schemas and unrelated application objects remain unchanged. No VBA is executed or compiled. Storage, host metadata and permission layouts outside the qualified boundary are rejected before document mutation.</remarks>
         public void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(project);
-            WithApplicationStorage(() => { SetVbaProjectCore(project, options, cancellationToken, null, null); return true; }, cancellationToken);
+            WithApplicationStorage(target => { target.SetVbaProjectCore(project, options, cancellationToken, null, null); return true; }, cancellationToken);
         }
 
         private void SetVbaProjectCore(OfficeVbaProject project, OfficeVbaEditOptions? options, CancellationToken cancellationToken,

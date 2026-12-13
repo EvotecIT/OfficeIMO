@@ -6,7 +6,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>Saves evaluated Access report pages as PDF, HTML and images.</summary>
 /// <remarks>The pages come from <see cref="AccessReportPlan"/>. Exporting them opens no database, query, printer or event.
-/// Every format accepts up to 64 MiB of embedded PNG data, counting each placement.</remarks>
+/// PDF and HTML accept up to 64 MiB of embedded PNG data, counting each placement.</remarks>
 public static partial class AccessReportExtensions {
     private const int MaxImageBytes = 64 * 1024 * 1024;
     private static readonly string[] ReportFonts = { "Arial", "Liberation Sans", "Arimo" };

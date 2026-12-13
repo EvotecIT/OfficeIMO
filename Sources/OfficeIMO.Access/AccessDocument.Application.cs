@@ -11,23 +11,25 @@ namespace OfficeIMO.Access {
 
         // A relational database has no storage for forms, reports, macros or VBA. The first one adds it:
         // a new model gets its native form, a loaded database an undoable catalog edit.
-        private T WithApplicationStorage<T>(Func<T> add, CancellationToken cancellation) {
+        // Giving a model its native form cannot be undone, so the edit is checked first: by validate, or else on a separate copy.
+        private T WithApplicationStorage<T>(Func<AccessDocument, T> add, CancellationToken cancellation, Action? validate = null) {
             EnsureMutationAllowed();
             if (NativeDatabase == null) {
-                CreateApplication(cancellation);
-                return add();
+                validate?.Invoke();
+                CreateApplication(validate == null ? copy => add(copy) : null, cancellation);
+                return add(this);
             }
-            if (!CanInitializeApplication) return add();
+            if (!CanInitializeApplication) return add(this);
             using var scope = HasActiveUpdate ? null : BeginUpdate();
             AddApplicationStorage(cancellation);
-            T result = add();
+            T result = add(this);
             scope?.Commit(cancellation);
             return result;
         }
 
-        private void CreateApplication(CancellationToken cancellation) {
-            if (_undo.Count != 0)
-                throw new InvalidOperationException("Commit the table and query changes before adding the first form, report, macro or VBA project.");
+        private void CreateApplication(Action<AccessDocument>? rehearse, CancellationToken cancellation) {
+            if (HasActiveUpdate)
+                throw new InvalidOperationException("Commit the update before adding the first form, report, macro, picture or VBA project to a new database. Later ones can be part of an update.");
             var load = new AccessLoadOptions();
             var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellation, application: true);
             // One saved query can take many catalog rows. Allow the known count of this generated file.
@@ -37,7 +39,10 @@ namespace OfficeIMO.Access {
             byte[] bytes = output.ToArray();
             // Read the result separately first, so a failure leaves this model untouched.
             AccessInspection header;
-            using (var candidate = FromBytes(bytes, load, cancellation)) header = candidate.Inspection!;
+            using (var candidate = FromBytes(bytes, load, cancellation)) {
+                header = candidate.Inspection!;
+                rehearse?.Invoke(candidate);
+            }
 
             var native = new AccessNativeDatabase(this, bytes, load);
             if (!native.CanDecode(out string reason)) throw new InvalidDataException(reason);

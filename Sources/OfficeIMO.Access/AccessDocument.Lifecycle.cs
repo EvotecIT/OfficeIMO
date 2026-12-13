@@ -251,14 +251,19 @@ namespace OfficeIMO.Access {
             bool replacingSource = _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace;
             if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed, itemsWritten: 0);
             using FileStream? source = replacingSource ? null : LockOfflineSource(cancellationToken);
+            string writtenIdentity = string.Empty;
+            long writtenLength = 0;
             await WriteOffline(path, stream => {
                 WriteNative(stream, cancellationToken);
+                // The document can be edited again before an asynchronous save completes.
+                writtenIdentity = _mutation?.Sha256 ?? Inspection.Sha256;
+                writtenLength = _mutation?.Plan.Length ?? Inspection.Length;
                 if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
             }, cancellationToken, conflict, replacingSource ? _savedSourceIdentity ?? Inspection.Sha256 : null, asynchronous).ConfigureAwait(false);
-            if (Inspection != null && _path != null && SameSourcePath(path, _path)) {
-                _savedSourceIdentity = _mutation?.Sha256 ?? Inspection.Sha256;
-                _inputLimit = Math.Max(_inputLimit, _mutation?.Plan.Length ?? Inspection.Length);
-                _pageLimit = Math.Max(_pageLimit, checked((int)((_mutation?.Plan.Length ?? Inspection.Length) / 4096)));
+            if (_path != null && SameSourcePath(path, _path)) {
+                _savedSourceIdentity = writtenIdentity;
+                _inputLimit = Math.Max(_inputLimit, writtenLength);
+                _pageLimit = Math.Max(_pageLimit, checked((int)(writtenLength / 4096)));
             }
             return CompletedSave(report, path, timer.Elapsed);
         }

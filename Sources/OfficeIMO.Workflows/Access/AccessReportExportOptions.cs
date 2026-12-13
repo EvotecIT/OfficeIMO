@@ -5,7 +5,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>Settings for saving Access report pages as PDF.</summary>
 public sealed class AccessPdfExportOptions : OfficeOutputOptions {
-    /// <summary>Starts with the strict loss policy used by every Access save and export.</summary>
+    /// <summary>Starts with LossPolicy set to Fail.</summary>
     public AccessPdfExportOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>Font embedded for the report text. Null uses the installed Arial, Liberation Sans or Arimo.</summary>
@@ -30,7 +30,7 @@ public sealed class AccessPdfExportOptions : OfficeOutputOptions {
 
 /// <summary>Settings for saving Access report pages as one self-contained HTML file.</summary>
 public sealed class AccessHtmlExportOptions : OfficeOutputOptions {
-    /// <summary>Starts with the strict loss policy used by every Access save and export.</summary>
+    /// <summary>Starts with LossPolicy set to Fail.</summary>
     public AccessHtmlExportOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>Title shown by the browser.</summary>
@@ -58,7 +58,7 @@ public sealed class AccessHtmlExportOptions : OfficeOutputOptions {
 
 /// <summary>Settings for rendering Access report pages as images. A scale of one renders 96 pixels per inch.</summary>
 public sealed class AccessImageExportOptions : OfficeImageExportOptions {
-    /// <summary>Starts with PNG output and the strict loss policy used by every Access save and export.</summary>
+    /// <summary>Starts with PNG output. An export that would lose content fails.</summary>
     public AccessImageExportOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>Font family for the report text, from Fonts or installed on this computer. Null uses the installed Arial, Liberation Sans or Arimo.</summary>

@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
             CancellationToken cancellationToken = default) =>
             Document.RemoveApplicationObject(this[name], cancellationToken, removeCodeBehind, options);
 
-        /// <summary>Creates a designer with a Detail section. Dimensions are in twips (1,440 per inch).</summary>
+        /// <summary>Adds a form or report with the given design.</summary>
         public AccessDesigner Add(string name, AccessDesign design) =>
             Document.AddDesigner(_report, name, design ?? throw new ArgumentNullException(nameof(design)));
     }

@@ -1,8 +1,8 @@
 ---
 title: "OfficeIMO.Access"
-description: "Read Access MDB and ACCDB databases, inspect queries, forms and VBA, and create Jet 4 or ACE table databases without Microsoft Access."
+description: "Read, create and edit Access MDB and ACCDB databases with tables, queries, forms, reports and VBA, without Microsoft Access."
 layout: product
-meta.seo_title: "Access MDB and ACCDB reading and creation for .NET"
+meta.seo_title: "Read, create and edit Access MDB and ACCDB files in .NET"
 product_color: "#a4373a"
 product_label: "Microsoft Access database library"
 install: "dotnet add package OfficeIMO.Access"
@@ -19,7 +19,7 @@ meta.software.price_currency: "USD"
 
 ## Native Access files without Access installed
 
-`OfficeIMO.Access` reads Jet 3/Jet 4 MDB and ACE ACCDB files directly from their native pages. It needs no Microsoft Access, DAO, OLE DB or database provider, and it never runs SQL, VBA, macros or linked-table connections.
+`OfficeIMO.Access` reads, creates and edits MDB and ACCDB files directly. It needs no Microsoft Access, DAO, OLE DB or database provider, and it never runs SQL, VBA, macros or linked-table connections.
 
 ```csharp
 using OfficeIMO.Access;
@@ -38,8 +38,10 @@ Console.WriteLine($"{orders.Name}: {table.Rows.Count} rows");
 - Migrating data out of legacy MDB and ACCDB files on Windows, Linux or macOS.
 - Auditing table schemas, indexes, relationships, saved queries and linked tables.
 - Inventorying forms, reports, macros and VBA modules without opening the application.
-- Updating VBA modules and form or report code-behind in qualified Jet 4 and ACE files.
-- Generating new Jet 4 MDB or ACE 12 ACCDB table databases with rows, keys and indexes.
+- Creating MDB or ACCDB databases with tables, relationships, queries, forms, reports and macros.
+- Editing rows, form and report layouts, and VBA source in existing databases.
+- Saving reports as PDF, HTML or PNG, and tables as CSV or Excel workbooks.
+- Comparing two databases to find changed objects and rows.
 
 ## Built-in safeguards
 
@@ -47,6 +49,6 @@ Loading is bounded by input, page, row and value limits. Binary fields and attac
 
 ## Current limits
 
-Existing databases are read-only for rows and schema; editing is limited to VBA and qualified form/report events. Profile conversion, protected-database decryption, signature operations and authored queries, designers or macros are not supported. Unchanged databases save as exact byte copies.
+Jet 3 (Access 97) files are read-only, and protected databases are not decrypted. Conversion between MDB and ACCDB covers table databases. Subforms, subreports, charts and ActiveX controls are kept in existing files but can't be created. Unchanged databases save as exact byte copies.
 
 Start with the [Access guide](/docs/access/) or review the [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md).

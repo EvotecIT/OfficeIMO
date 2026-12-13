@@ -174,3 +174,15 @@ document.SaveAsPdf(path, new WordPdfExportOptions { LossPolicy = OfficeLossPolic
 ## PDF conversions use neutral page styling
 
 Converting a document to PDF no longer applies `OfficeTheme.Default` page styling unless `PdfOptions.Theme` is set. Documents composed with `PdfDocument.Create` still use the default theme. Set `PdfOptions.Theme = OfficeTheme.Default` to get the previous look.
+
+## VBA read and edit options
+
+One options type covers every VBA write in Access, Word, Excel and PowerPoint, and the limits use the `Max` prefix of the other options.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeVbaWriteOptions` | `OfficeVbaEditOptions` |  |
+| `OfficeVbaWriteOptions.AllowSignatureRemoval` | `OfficeVbaEditOptions.RemoveSignatures` |  |
+| `OfficeVbaWriteOptions.MaximumProjectBytes` | `OfficeVbaEditOptions.MaxProjectBytes` | `OfficeVbaReadOptions` has the same rename. |
+| `OfficeVbaWriteOptions.MaximumExpandedBytes` | `OfficeVbaEditOptions.MaxExpandedBytes` | `OfficeVbaReadOptions` has the same rename. |
+| `OfficeVbaWriteOptions.MaximumRecoveryBytes` | `OfficeVbaEditOptions.MaxRecoveryBytes` |  |

@@ -44,6 +44,15 @@ public sealed class NativeFamilyCmdletTests {
                 Open-OfficeAccess -LiteralPath $outputFile {
                     Add-OfficeAccessRow -Table (Get-OfficeAccessTable Cities) -Key 3 -InputObject @{Name = 'From block'}
                 }
+                $stamp = (Get-Item -LiteralPath $outputFile).LastWriteTimeUtc = [datetime]'2020-01-01'
+                Open-OfficeAccess -LiteralPath $outputFile { $null = Get-OfficeAccessTable Cities }
+                try {
+                    Open-OfficeAccess -LiteralPath $outputFile {
+                        Get-OfficeAccessTable Cities | Remove-OfficeAccessRow -Key 3
+                        throw 'Stop'
+                    }
+                } catch { $_.Exception.Message }
+                (Get-Item -LiteralPath $outputFile).LastWriteTimeUtc -eq $stamp
                 foreach ($path in @($inputFile, $outputFile)) {
                     $db = Open-OfficeAccess -LiteralPath $path -ReadOnly
                     try { ($db | Get-OfficeAccessRow -TableName Cities).Name }
@@ -51,8 +60,8 @@ public sealed class NativeFamilyCmdletTests {
                 }
                 """);
             var result = shell.Invoke();
-            AssertNoErrors(shell);
-            Assert.Equal(new object[] { "Supported", false, false, "Original", "Changed", "From block" },
+            Assert.Empty(shell.Streams.Error); // HadErrors also counts the caught throw.
+            Assert.Equal(new object[] { "Supported", false, false, "Stop", true, "Original", "Changed", "From block" },
                 result.Select(item => item.BaseObject).ToArray());
         });
     }

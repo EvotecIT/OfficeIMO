@@ -61,10 +61,13 @@ namespace OfficeIMO.Access {
         }
 
         internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) =>
-            WithApplicationStorage(() => AddDesignerCore(report, name, layout), default);
+            WithApplicationStorage(target => target.AddDesignerCore(report, name, layout), default, () => {
+                // A design refers to tables and queries of this document, so it cannot be tried on a copy.
+                ValidateNewDesigner(report, name, layout);
+                AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
+            });
 
-        private AccessDesigner AddDesignerCore(bool report, string name, AccessDesign layout) {
-            EnsureMutationAllowed();
+        private void ValidateNewDesigner(bool report, string name, AccessDesign layout) {
             AccessDesign.ValidateName(name);
             var objects = report ? Reports : Forms;
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
@@ -72,6 +75,12 @@ namespace OfficeIMO.Access {
             if (!report && (layout.DetailKeptTogether || layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight > 0))
                 throw new ArgumentException("Detail pagination, ordering, grouping, page sections and report sections require a report.", nameof(layout));
             layout.Validate(this);
+        }
+
+        private AccessDesigner AddDesignerCore(bool report, string name, AccessDesign layout) {
+            EnsureMutationAllowed();
+            ValidateNewDesigner(report, name, layout);
+            var objects = report ? Reports : Forms;
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
             ValidateSourceIdentity(default);

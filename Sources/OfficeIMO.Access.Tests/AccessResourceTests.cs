@@ -45,6 +45,40 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public async Task ARejectedFirstApplicationObjectLeavesTheNewModelEditable() {
+            using var app = AccessDocument.Create();
+            var items = app.Tables.Add("Items");
+            items.Columns.Add("ItemId", AccessDataType.Int32);
+            items.Indexes.AddPrimaryKey("PrimaryKey", "ItemId");
+            void Append(int id) => items.AppendRow(new AccessRowValues { ["ItemId"] = id });
+
+            Assert.Throws<NotSupportedException>(() => app.Resources.AddPng("Logo", Png()));
+            Append(1);
+            Assert.ThrowsAny<ArgumentException>(() => app.Forms.Add("bad[name", new AccessDesign("Items")));
+            Append(2);
+            Assert.ThrowsAny<ArgumentException>(() => app.Macros.Add("not a name", AccessMacroAction.Beep));
+            Append(3);
+            using (app.BeginUpdate())
+                Assert.Throws<InvalidOperationException>(() => app.Macros.Add("StopHere", AccessMacroAction.Beep));
+            Append(4);
+
+            app.Macros.Add("StopHere", AccessMacroAction.Beep);
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".accdb");
+            try {
+                app.Save(path);
+                using var saved = AccessDocument.Load(path);
+                saved.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(1) });
+                Task pending = saved.SaveAsync();
+                saved.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(2) });
+                await pending;
+                saved.Save();
+                using var result = AccessDocument.Load(path);
+                Assert.Equal(new object?[] { 3, 4 }, result.Tables["Items"].ReadRows().Select(row => row["ItemId"]));
+                Assert.Equal("StopHere", Assert.Single(result.Macros).Name);
+            } finally { System.IO.File.Delete(path); }
+        }
+
+        [Fact]
         public void AddPngAllocatesDistinctParentsAndKeepsExistingHandlesAcrossRollbackAndReopen() {
             using var source = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
             using var sample = AccessDocument.Load(Fixture);

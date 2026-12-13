@@ -7,7 +7,7 @@ namespace OfficeIMO.Access {
         };
 
         internal AccessResourceInfo AddResourcePng(string name, byte[] png, CancellationToken token) =>
-            WithApplicationStorage(() => AddResourcePngCore(name, png, token), token);
+            WithApplicationStorage(target => target.AddResourcePngCore(name, png, token), token);
 
         private AccessResourceInfo AddResourcePngCore(string name, byte[] png, CancellationToken token) {
             EnsureMutationAllowed();
