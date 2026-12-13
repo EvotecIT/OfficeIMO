@@ -68,6 +68,7 @@ namespace OfficeIMO.Access {
             }
 
             AddDataMacros(document, objects, references, cancellationToken);
+            AddResources(document.Resources, objects, cancellationToken);
 
             AddDiagnostics(diagnostics, document.VbaProject.Diagnostics);
             foreach (AccessDependency dependency in document.Dependencies) {

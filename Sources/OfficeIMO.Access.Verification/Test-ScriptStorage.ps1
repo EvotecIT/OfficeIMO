@@ -1,5 +1,33 @@
+# DAO exposes the decoded file preceded by its attachment header. Keep the theme package inert.
+function Get-FixtureThemeHash($Database) {
+    $rows = $Database.OpenRecordset('SELECT [Id], [Data] FROM [MSysResources]', 4)
+    try {
+        if ($rows.EOF -or $rows.Fields.Item('Id').Value -ne 1) { throw 'Missing shared theme.' }
+        $files = $rows.Fields.Item('Data').Value
+        try {
+            if ($files.EOF) { throw 'Missing theme attachment.' }
+            $field = $files.Fields.Item('FileData')
+            $length = [int]$field.FieldSize()
+            if ($length -le 22 -or $length -gt 1MB) { throw 'Unexpected theme attachment length.' }
+            $bytes = [byte[]]$field.GetChunk(0, $length)
+            $offset = [BitConverter]::ToInt32($bytes, 0)
+            if ($offset -ne 22 -or [Text.Encoding]::Unicode.GetString($bytes, 12, 8) -cne 'thmx') {
+                throw 'Unexpected theme attachment header.'
+            }
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes, $offset, $length - $offset)).Replace('-', '') }
+            finally { $sha.Dispose() }
+            $files.MoveNext()
+            if (!$files.EOF) { throw 'Unexpected additional theme attachment.' }
+        } finally { $files.Close() }
+        $rows.MoveNext()
+        if (!$rows.EOF) { throw 'Unexpected additional resource.' }
+        return $hash
+    } finally { $rows.Close() }
+}
+
 # Read the Scripts directory and storage through DAO without opening a desktop database.
-function Read-ScriptStorage($Engine, [string] $Path) {
+function Read-ScriptStorage($Engine, [string] $Path, [switch]$WithTheme) {
     $db = Open-AccessFixture $Engine $Path
     try {
         $scripts = $db.Containers.Item('Scripts').Documents
@@ -48,7 +76,9 @@ function Read-ScriptStorage($Engine, [string] $Path) {
             $blobs.Add($name, (Find-ChildRecord $storage.Id 'Blob'))
         }
         if ($blobs.Count -ne $scripts.Count) { throw 'DAO catalog and script directory differ.' }
-        return [pscustomobject]@{ Entries = $records; Blobs = $blobs; Directory = $directory }
+        return [pscustomobject]@{ Entries = $records; Blobs = $blobs; Directory = $directory
+            ThemeSha256 = if ($WithTheme) { Get-FixtureThemeHash $db }
+        }
     } finally { $db.Close() }
 }
 
@@ -64,7 +94,7 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
         $original = Join-Path $Root 'original.accdb'
         Copy-Item -LiteralPath (Join-Path $source $fixture) -Destination $original
         $originalHash = (Get-FileHash -LiteralPath $original).Hash
-        $before = Read-ScriptStorage $engine $original
+        $before = Read-ScriptStorage $engine $original -WithTheme
         $ace12 = Join-Path $Root 'ace12.accdb'
         $ace14 = Join-Path $Root 'ace14.accdb'
         dotnet $Probe --edit-macro (Join-Path $source 'Application/objects-ace12.accdb') $ace12
@@ -73,7 +103,10 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
         if ($LASTEXITCODE) { throw 'ACE 14 macro authoring failed.' }
         $reference = Read-ScriptStorage $engine $ace12
         $editedHash = (Get-FileHash -LiteralPath $ace14).Hash
-        $after = Read-ScriptStorage $engine $ace14
+        $after = Read-ScriptStorage $engine $ace14 -WithTheme
+        if (!$before.ThemeSha256 -or $before.ThemeSha256 -cne $after.ThemeSha256) {
+            throw 'The shared theme changed during macro editing.'
+        }
         if ((Get-FileHash -LiteralPath $original).Hash -ne $originalHash -or
             (Get-FileHash -LiteralPath $ace14).Hash -ne $editedHash) {
             throw 'Unexpected changes to a macro fixture during verification.'
@@ -106,6 +139,6 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
             }
         }
         [pscustomobject]@{ Scripts = $after.Blobs.Count; StorageRows = $after.Entries.Count
-            DaoVersion = $engine.Version; Sha256 = $editedHash }
+            DaoVersion = $engine.Version; Sha256 = $editedHash; ThemeSha256 = $after.ThemeSha256 }
     } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
 }

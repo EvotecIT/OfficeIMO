@@ -53,6 +53,34 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void ResourceComparisonDetectsAnOpaqueAttachmentChangeWithoutExposingPaths() {
+            string path = Fixture("Designer", "designer-ace12.accdb");
+            using var original = AccessDocument.Load(path);
+            var theme = Assert.Single(original.Resources);
+            var attachment = Assert.Single(theme.Data!.EnumerateAttachments());
+            var encoded = attachment.GetEncodedBytes();
+            var resource = Assert.Single(AccessAudit.Inspect(original).Objects, item => item.Kind == "resource");
+            Assert.Equal("1", resource.Name);
+            Assert.Contains(resource.Properties, p => p.Name == "attachmentCount" && p.Value == "1");
+            Assert.Contains(resource.Properties, p => p.Name == "attachments[0].encodedSha256" &&
+                p.Value == "41d4d2b2b33a048d3c6abb5e657bf7d1c5052cc70fc53faf362f75f16db13b6d");
+            Assert.DoesNotContain(resource.Properties, p => p.Value?.Contains(theme.Name!) == true ||
+                p.Value?.Contains(attachment.FileName!) == true);
+
+            // Corrupt the compressed stream in a private copy. Auditing must never inflate it.
+            var bytes = File.ReadAllBytes(path);
+            int offset = bytes.AsSpan().IndexOf(encoded.AsSpan(0, 64));
+            Assert.True(offset >= 0);
+            bytes[offset + 8] ^= 0xff;
+            using var input = new MemoryStream(bytes);
+            using var modified = AccessDocument.Load(input);
+            var change = Assert.Single(AccessAudit.Compare(original, modified).ObjectChanges);
+            Assert.Equal("resource", change.Kind);
+            Assert.Equal(resource.Name, change.Name);
+            Assert.Equal("attachments[0].encodedSha256", Assert.Single(change.Properties));
+        }
+
+        [Fact]
         public void MixedMacroEditsPreserveThemeAndVbaAndIdentifyNestedFieldReads() {
             string path = Fixture("Designer", "designer-ace12.accdb");
             using var before = AccessDocument.Load(path);
@@ -103,7 +131,7 @@ namespace OfficeIMO.Access.Tests {
             var edited = Assert.Single(changes.ObjectChanges, c => c.Kind == "form" && c.Name == "BoundForm1");
             Assert.Contains(click.TargetName + ".payloads[0].sha256", edited.Properties);
             Assert.Equal(4, changes.AddedReferences.Count(r => r.Kind == "macro-field"));
-            Assert.DoesNotContain(changes.ObjectChanges, c => c.Kind == "vba-module" || c.Name == "AutoExec");
+            Assert.DoesNotContain(changes.ObjectChanges, c => c.Kind is "vba-module" or "resource" || c.Name == "AutoExec");
         }
 
         [Fact]
