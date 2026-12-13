@@ -2687,13 +2687,13 @@
       "title": "Operational Excel report",
       "description": "Build an editable regional revenue workbook: formulas and totals, number formats, a table with a colour scale, a SUMIF summary, a chart and a pivot table.",
       "input": "Typed sales rows + a title object",
-      "output": "XLSX + PNG",
-      "proof": "The XLSX and PNG come from the same runnable example. The workbook is saved even when a downstream conversion preflight blocks an unsafe claim.",
-      "limit": "The bundled diagnostic shows the real boundary: first-party PDF export is blocked while pivot output exists only as pivot metadata instead of materialized cells.",
+      "output": "XLSX + PDF + PNG",
+      "proof": "The XLSX, PDF and PNG come from the same runnable example.",
+      "limit": "The PDF shows the pivot table as it was calculated when the file was written. Refresh the pivot in Excel after changing the data.",
       "artifact_url": "/downloads/showcase/excel/report-workflow.xlsx",
       "artifact_label": "Download XLSX",
-      "evidence_url": "/downloads/showcase/excel/report-workflow.preflight.txt",
-      "evidence_label": "Read blocked-PDF diagnostic",
+      "evidence_url": "/downloads/showcase/excel/report-workflow.pdf",
+      "evidence_label": "Open the PDF",
       "source_url": "/downloads/showcase/source/Excel/ReportWorkflow.cs.txt",
       "guide_url": "/docs/workflows/database-reporting/",
       "api_url": "/api/excel/",
@@ -2711,8 +2711,8 @@
           "url": "/downloads/showcase/excel/report-workflow.xlsx"
         },
         {
-          "label": "Report",
-          "url": "/downloads/showcase/excel/report-workflow.preflight.txt"
+          "label": "PDF",
+          "url": "/downloads/showcase/excel/report-workflow.pdf"
         },
         {
           "label": "PNG",
@@ -9438,12 +9438,12 @@
       "evidence": "Dependency-free rendered worksheet range."
     },
     {
-      "id": "excel-preflight",
+      "id": "excel-pdf",
       "sourceRoot": "documents",
-      "source": "ExcelReportWorkflow.preflight.txt",
-      "destination": "excel/report-workflow.preflight.txt",
-      "generator": "OfficeIMO.Excel InspectFeatures",
-      "evidence": "Real blocked-PDF diagnostic for unmaterialized pivot output."
+      "source": "ExcelReportWorkflow.pdf",
+      "destination": "excel/report-workflow.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --excel-report-workflow",
+      "evidence": "PDF export of the same workbook, with the chart and the pivot table."
     },
     {
       "id": "visio-output",
