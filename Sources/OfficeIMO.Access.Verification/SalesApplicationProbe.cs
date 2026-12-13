@@ -248,23 +248,37 @@ internal static class SalesApplicationProbe {
         CheckCatalogCopy(baseline, changed);
     }
 
-    internal static void EditDaoSales(string source, string destination, string application) {
+    internal static void EditDaoSales(string source, string destination, string? application) {
+        int relationships = application == null ? 6 : 4;
         using var original = AccessDocument.Load(source);
         using var model = AccessDocument.Load(source);
-        if (model.Tables.Count != 5 || model.Relationships.Count != 4 || model.Queries.Count != 5 ||
+        if (model.Tables.Count != 5 || model.Relationships.Count != relationships || model.Queries.Count != 5 ||
             model.Queries["MonthlyRevenue"].Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced], Min([Orders].[Amount]) AS [Smallest], Max([Orders].[Amount]) AS [Largest]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];" ||
             model.Queries["OrderSearch"].Parameters.Single().Name != "Buyer" ||
             !model.Queries["ChangeStatus"].Parameters.Select(p => p.Name).SequenceEqual(new[] { "IdToChange", "StatusText" }) ||
             !model.Queries["OrdersByMonth"].Sql.Contains("PIVOT [CustomerId]") ||
             model.Queries["InvoiceLines"].Sql.Contains("UnitPrice"))
             throw new InvalidDataException("Unexpected DAO Sales definitions.");
+        if (application == null) {
+            void ExpectRefusal(Action change) {
+                try { change(); }
+                catch (NotSupportedException) when (!model.IsModified) { return; }
+                throw new InvalidDataException("Unexpected change to the desktop query catalog.");
+            }
+            ExpectRefusal(() => model.Queries.Add("Another", new AccessSelect(model.Tables["Orders"].Columns["OrderId"])));
+            ExpectRefusal(() => model.Queries["OrderSearch"].Rename("Another"));
+            ExpectRefusal(() => model.Queries.Remove("OrderSearch"));
+            using (model.BeginUpdate()) DefineQueries(model, replace: true);
+            if (model.IsModified || original.Queries.Any(q => model.Queries[q.Name].Sql != q.Sql))
+                throw new InvalidDataException("Desktop query rollback failed.");
+        }
         using (var edit = model.BeginUpdate()) {
             DefineQueries(model, replace: true);
             edit.Commit();
         }
         model.Save(destination);
         using var saved = AccessDocument.Load(destination);
-        if (saved.Queries.Count != 5 || saved.Relationships.Count != 4 || saved.Tables.Count != 5)
+        if (saved.Queries.Count != 5 || saved.Relationships.Count != relationships || saved.Tables.Count != 5)
             throw new InvalidDataException("Sales catalog changed during query replacement.");
         foreach (var query in original.Queries) {
             if (saved.Queries[query.Name].Sql == query.Sql || saved.Queries[query.Name].Sql != model.Queries[query.Name].Sql ||
@@ -277,6 +291,10 @@ internal static class SalesApplicationProbe {
                 throw new InvalidDataException($"Query replacement changed rows in {table.Name}.");
             if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != "modified"))
                 throw new InvalidDataException("Expected only the five saved queries to change.");
+        }
+        if (application == null) {
+            VerifyStreams(original, saved, destination);
+            return;
         }
         using var app = saved.BuildApplication();
         DefineDesigners(app);

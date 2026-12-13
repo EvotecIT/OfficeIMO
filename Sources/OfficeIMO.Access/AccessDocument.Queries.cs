@@ -1,8 +1,20 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private bool HasBlankDesktopProject() {
+        // Before the first VBA project, Access stores just the database directory,
+        // its empty object and application properties. Only replace query rows here.
+        internal bool IsProjectlessDesktopCatalog => ApplicationStreams.Count == 3 &&
+            SystemTables.Any(t => t.Name == "MSysNavPaneObjectIDs") &&
+            VbaProject.Name == null && VbaProject.References.Count == 0 &&
+            ApplicationStreams.Any(s => s.Path == "PropData" && s.Payload.Length == 13 &&
+                s.Payload.GetBytes().SequenceEqual(AccessNativeWriter.EmptyApplicationProperties())) &&
+            ApplicationStreams.Any(s => s.Path == "Databases/0/Blob" && s.Payload.Length == 0) &&
+            ApplicationStreams.Any(s => s.Path == "Databases/\u0003DirData" && s.Payload.Length == 22 &&
+                s.Payload.GetBytes().SequenceEqual(AccessNativeWriter.EmptyDatabaseDirectory()));
+
+        private bool HasEmptyDesktopApplication() {
             if (VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || VbaProject.Diagnostics.Count != 0 ||
                 VbaProject.Modules.Count != 0 || HasUnqualifiedVbaStorage()) return false;
+            if (IsProjectlessDesktopCatalog) return Queries.Count != 0 && Queries.All(q => q.NativeFlags != 0x70);
             if (VbaProject.References.Count != 1 || VbaProject.References[0] is not { Name: "stdole", NativeKind: 13 } reference ||
                 !reference.LibraryId.StartsWith(@"*\G{00020430-0000-0000-C000-000000000046}#2.0#", StringComparison.OrdinalIgnoreCase))
                 return false;
@@ -83,12 +95,14 @@ namespace OfficeIMO.Access {
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
             bool rebuild = AccessNativeWriter.RequiresActionRebuild(query, definition);
             EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, query, rebuild),
-                (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer, rebuild));
+                (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer, rebuild), replacing: true);
         }
 
         private void EditSavedQuery(AccessQueryDefinition? target, int? removedId, Action<AccessNativeWriter, AccessNativeDatabase> edit,
-            Action<AccessDocument, AccessNativeWriter> install, int? addedId = null) {
+            Action<AccessDocument, AccessNativeWriter> install, int? addedId = null, bool replacing = false) {
             var source = RequireCatalogEdit(allowSavedQueries: true);
+            if (IsProjectlessDesktopCatalog && !replacing)
+                throw new NotSupportedException("Only replacement of existing queries is supported before the first desktop VBA project.");
             // Pass-through SQL is opaque. Never change another query while it could be referenced.
             if (Queries.Any(q => q != target && q.NativeFlags == 0x70))
                 throw new NotSupportedException("Pass-through SQL prevents edits to other saved queries.");
@@ -103,7 +117,7 @@ namespace OfficeIMO.Access {
             using var candidate = OpenCandidate(writer, limit, default);
             AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default, allowSavedQueries: true);
             if (ApplicationStreams.Count != 0) {
-                if (!candidate.HasBlankDesktopProject())
+                if (candidate.IsProjectlessDesktopCatalog != IsProjectlessDesktopCatalog || !candidate.HasEmptyDesktopApplication())
                     throw new InvalidDataException("The saved query changed application storage.");
                 foreach (var stream in ApplicationStreams) {
                     var copy = candidate.ApplicationStreams.Single(s => s.Path == stream.Path);
@@ -121,6 +135,7 @@ namespace OfficeIMO.Access {
             // The same comparison excludes the two grants on the larger side for either add or removal.
             if (addedId.HasValue) AccessNativeWriter.VerifyQueryPermissions(candidate.NativeDatabase!, source, addedId);
             else AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!, removedId);
+            if (IsProjectlessDesktopCatalog) AccessNativeWriter.VerifyDesktopCatalog(source, candidate.NativeDatabase!);
             install(candidate, writer);
         }
 

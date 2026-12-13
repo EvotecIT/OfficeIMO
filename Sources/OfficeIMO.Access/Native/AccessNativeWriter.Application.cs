@@ -41,12 +41,20 @@ namespace OfficeIMO.Access {
             MutateApplicationRows(database, permissions, grants, new HashSet<uint>(), rowLimit: (long)database.MaxCatalogObjects * 16);
         }
 
-        private void CreateApplicationStorage(int definition, DateTime created) {
+        internal static byte[] EmptyApplicationProperties() {
             var properties = new byte[13];
             properties[4] = 2;
             properties[5] = 105;
             properties[9] = 4;
-            var directory = AccessNativeDatabase.WriteObjectDirectory(new Dictionary<string, int> { ["MSysDb"] = 0 });
+            return properties;
+        }
+
+        internal static byte[] EmptyDatabaseDirectory() =>
+            AccessNativeDatabase.WriteObjectDirectory(new Dictionary<string, int> { ["MSysDb"] = 0 });
+
+        private void CreateApplicationStorage(int definition, DateTime created) {
+            var properties = EmptyApplicationProperties();
+            var directory = EmptyDatabaseDirectory();
             var rows = new List<object?[]>();
             void Add(string name, int parent, byte[]? value = null) =>
                 rows.Add(new object?[] { rows.Count + 1, name, parent, value == null ? 1 : 2, created.ToOADate(), created.ToOADate(), value });

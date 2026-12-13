@@ -3,6 +3,7 @@ namespace OfficeIMO.Access.Verification {
         internal static bool TryRun(string[] args) {
             if (args.Length == 0) return false;
             switch ((args[0], args.Length)) {
+                case ("--edit-desktop-queries", 3): SalesApplicationProbe.EditDaoSales(args[1], args[2], null); return true;
                 case ("--edit-dao-sales", 4): SalesApplicationProbe.EditDaoSales(args[1], args[2], args[3]); return true;
                 case ("--edit-navigation", 3): EditNavigation(args[1], args[2]); return true;
                 case ("--add-select", 3): AddSelect(args[1], args[2]); return true;

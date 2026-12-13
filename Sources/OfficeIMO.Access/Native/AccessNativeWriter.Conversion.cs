@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
             var ids = new HashSet<int>();
             var modeledTables = document.Tables.Where(t => t.NativeDefinitionPage != null).ToDictionary(t => t.Name, t => t.NativeDefinitionPage!.Value);
             var modeledRelations = new HashSet<string>(document.Relationships.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
-            var desktop = allowSavedQueries && document.ApplicationStreams.Count != 0 ? new DesktopQueryCatalog() : null;
+            var desktop = allowSavedQueries && document.ApplicationStreams.Count != 0 ? new DesktopQueryCatalog(document) : null;
             var queries = new Dictionary<string, int>(StringComparer.Ordinal);
             var desktopQueries = new HashSet<int>();
             if (allowSavedQueries) foreach (var query in document.Queries) {
@@ -44,7 +44,7 @@ namespace OfficeIMO.Access {
                 else if (entry.NativeType == 5 && queries.TryGetValue(entry.Name, out int flags) && entry.Flags == flags && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
                     queries.Remove(entry.Name)) {
                     tables.Add(entry.NativeId);
-                    if (desktop != null) desktopQueries.Add(entry.NativeId);
+                    if (desktop is { BeforeProject: false }) desktopQueries.Add(entry.NativeId);
                 }
                 else if (entry.NativeType == 8 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000003 &&
                     modeledRelations.Remove(entry.Name)) relations.Add(entry.NativeId);
@@ -73,7 +73,7 @@ namespace OfficeIMO.Access {
                 expected.Add((id, 0x103, 393216, false));
                 expected.Add((id, 0x102, 20, false));
             }
-            desktop?.AddPermissions(expected);
+            desktop?.AddPermissions(expected, tables, relations, support);
             var permissions = source.Definition(document.SystemTables["MSysACEs"].NativeDefinitionPage!.Value, "MSysACEs", token);
             using var rows = new AccessNativeRowCursor(permissions, token, rowLimit: (long)source.MaxCatalogObjects * 16);
             object Value(string name) => rows.GetValue(permissions.Columns.FindIndex(c => c.Name == name), token)

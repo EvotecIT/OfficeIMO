@@ -20,7 +20,7 @@ namespace OfficeIMO.Access {
             (_mutation?.ReadProjection ?? NativeDatabase) is { SelectedTables: null, DecodeApplicationObjects: true } &&
             (allowSavedQueries || Queries.Count == 0) && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0 &&
             VbaProject.Modules.Count == 0 && DataMacros.Count == 0 &&
-            (ApplicationStreams.Count == 0 || (allowSavedQueries && HasBlankDesktopProject())) &&
+            (ApplicationStreams.Count == 0 || (allowSavedQueries && HasEmptyDesktopApplication())) &&
             CodePage == 1252 && SortOrder == 1033 && Tables.All(t => !t.IsLinked);
 
         private AccessNativeDatabase RequireCatalogEdit(bool allowSavedQueries = false) {

@@ -1,5 +1,5 @@
 ﻿# Synthetic DAO inputs for both relational files and existing Access application storage.
-function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop) {
+function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop, [switch]$AlternateQueries) {
     if ($Desktop) {
         $db = Open-AccessFixture $Engine $Path -Writable -Exclusive
     } else {
@@ -22,7 +22,7 @@ function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop) {
         foreach ($values in '1,1,2,2.50','1,2,1,7','2,1,2,2.50','3,2,3,7') {
             $db.Execute("INSERT INTO OrderLines (OrderId,ProductId,Units,UnitPrice) VALUES ($values)")
         }
-        if ($Desktop) {
+        if ($Desktop -and !$AlternateQueries) {
             $queries = Get-SalesReportSql
             $queries.OrderSearch = 'PARAMETERS CustomerKey Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [CustomerKey] ORDER BY [Orders].[OrderId];'
             $queries.OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [OrderStatus];'
@@ -80,6 +80,16 @@ function Get-SalesCompoundHash($Database) {
     } finally { $bytes.Dispose(); $rows.Close() }
 }
 
+function Test-SalesQueryResults($db, $path) {
+    Test-SalesQueries $db.QueryDefs
+    Test-SalesMonthlyAmounts $db
+    Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
+    $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
+    try {
+        if ($rows.Fields.Item(0).Value -ne 4) { throw "Unexpected order status in $path." }
+    } finally { $rows.Close() }
+}
+
 function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
     $directory = (New-Item -ItemType Directory -Path (Join-Path $Folder 'desktop-base')).FullName
     $compacted = (New-Item -ItemType Directory -Path (Join-Path $Copies 'desktop-base')).FullName
@@ -94,6 +104,24 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
         if ($expected.Count -ne 1 -or $expected[0].sha256 -ne $fixtureHash -or $expected[0].profile -ne $profile) {
             throw "Unexpected desktop fixture $name."
         }
+        $alternate = Join-Path $directory "Alternate.$extension"
+        $replaced = Join-Path $directory "Replaced.$extension"
+        $compactQueries = Join-Path $compacted "Replaced.$extension"
+        [IO.File]::Copy($fixture, $alternate)
+        New-DaoSales $Engine $alternate -Desktop -AlternateQueries
+        $before = (Get-FileHash -LiteralPath $alternate).Hash
+        dotnet $Probe --edit-desktop-queries $alternate $replaced | Out-Host
+        if ($LASTEXITCODE) { throw "Cannot replace $profile desktop queries." }
+        $after = (Get-FileHash -LiteralPath $replaced).Hash
+        Copy-CompactedSales $Engine $replaced $compactQueries $after
+        foreach ($candidate in $replaced,$compactQueries) {
+            $db = Open-AccessFixture $Engine $candidate
+            try { Test-SalesQueryResults $db $candidate } finally { $db.Close() }
+        }
+        if ($before -ne (Get-FileHash -LiteralPath $alternate).Hash -or $after -ne (Get-FileHash -LiteralPath $replaced).Hash) {
+            throw "Changed $profile query source or result."
+        }
+
         $source = Join-Path $directory "Original.$extension"
         [IO.File]::Copy($fixture, $source)
         New-DaoSales $Engine $source -Desktop
@@ -133,6 +161,8 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
                 File = $file; DaoVersion = $Engine.Version; FixtureSha256 = $fixtureHash; SourceSha256 = $baseline
                 ApplicationSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
                 JetCompoundSha256 = $compoundHash
+                AlternateSha256 = $before; ReplacedSha256 = $after
+                CompactedQueriesSha256 = (Get-FileHash -LiteralPath $compactQueries).Hash
             }
         }
     }
@@ -157,17 +187,11 @@ function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, 
     foreach ($path in $edited,$copy,$app,$appCopy) {
         $db = Open-AccessFixture $Engine $path
         try {
-            Test-SalesQueries $db.QueryDefs
+            Test-SalesQueryResults $db $path
             if ($path -in $app,$appCopy) {
                 Test-SalesModules $db $false
                 $null = Test-SalesDesigners $db ($Extension -eq 'mdb') $false
             }
-            Test-SalesMonthlyAmounts $db
-            Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
-            $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
-            try {
-                if ($rows.Fields.Item(0).Value -ne 4) { throw "Unexpected order status in $path." }
-            } finally { $rows.Close() }
         } finally { $db.Close() }
     }
     if ($appHash -ne (Get-FileHash -LiteralPath $app).Hash) { throw "DAO changed $app." }
