@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
         using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new() { RequireCompleteVisualCoverage = false });
         Assert.True(fallback.IsVisualFallback);
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new() { AllowPartialEditableReconstruction = true });
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new() { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         Assert.Contains(partial.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DECIMAL_TAB_SYMBOL_OMITTED"
             && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(true)]
     public void Different_or_unspecified_decimal_tab_symbols_require_destination_fallback(bool unspecified) {
         using var package = DecimalTabPackage(StringField(3, "."), unspecified ? Array.Empty<byte>() : StringField(3, ","));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new() { KeepPartialEditableContent = true, RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_WORD_DESTINATION_UNSUPPORTED"
             && diagnostic.Message.Contains("separators", StringComparison.Ordinal));
@@ -126,7 +126,7 @@ public sealed partial class IWorkBoundaryTests {
                     ArchiveRecord(19, 2022, BytesField(12, selected))));
             var source = IWorkSourceDocument.Load(package, kind);
             // The header role is inactive and must not affect active reconstruction.
-            var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true };
+            var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true };
             if (kind == IWorkDocumentKind.Pages) {
                 using var result = source.ToWord(policy);
                 Assert.False(result.IsVisualFallback);
@@ -161,7 +161,7 @@ public sealed partial class IWorkBoundaryTests {
                     ArchiveRecord(30, 2022, BytesField(12, anchorDecimal ? Message(tabs, StringField(3, ".")) : Message())),
                     ArchiveRecord(31, 2022, BytesField(12, Message(tabs, StringField(3, ","))))));
             var source = IWorkSourceDocument.Load(package, kind);
-            var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true };
+            var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true };
             if (kind == IWorkDocumentKind.Pages) {
                 using var result = source.ToWord(policy);
                 Assert.False(result.IsVisualFallback);

@@ -108,7 +108,7 @@ public sealed class PowerPointOdpLossClosureTests {
         Assert.Contains(conversion.Report.ForFeature("masters-layouts"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -157,6 +157,6 @@ public sealed class PowerPointOdpLossClosureTests {
         Assert.Contains(conversion.Report.ForFeature(feature), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

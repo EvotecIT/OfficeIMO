@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
             if (!SupportsApplicationRemoval() || target.StoragePath == null)
                 throw new NotSupportedException("Choose a decoded application object in an application without startup macros or desktop navigation.");
             ValidateSourceIdentity(cancellation);
-            options ??= new OfficeVbaEditOptions();
+            options ??= ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             // Every non-VBA payload must belong to a checked designer or action

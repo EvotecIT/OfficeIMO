@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.Throws<InvalidDataException>(() => source.ToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = source.ToWord(new() { AllowPartialEditableReconstruction = true });
+        using var result = source.ToWord(new() { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_POSITIONS_OMITTED"
@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.Throws<InvalidDataException>(() => source.ToWord(
             new() { Mode = IWorkConversionMode.EditableOnly }));
-        using var result = source.ToWord(new() { AllowPartialEditableReconstruction = true });
+        using var result = source.ToWord(new() { KeepPartialEditableContent = true });
         var layout = Assert.IsType<IWorkTextBoxLayout>(Assert.Single(result.Projection.TextBoxObjects).Layout);
         Assert.Equal(8d, layout.LeftInsetPoints);
         Assert.Equal(IWorkTextVerticalAlignment.Middle, layout.VerticalAlignment);

@@ -17,7 +17,7 @@ public sealed class NewOfficeRtfMarkdownOptionsCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var options = new OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions();
         if (BoundSwitch(nameof(IncludeHiddenText)) is bool valueIncludeHiddenText) options.IncludeHiddenText = valueIncludeHiddenText;
-        if (BoundSwitch(nameof(NoUnsupportedHtmlComments)) is bool valueNoUnsupportedHtmlComments) options.EmitUnsupportedHtmlComments = !valueNoUnsupportedHtmlComments;
+        if (BoundSwitch(nameof(NoUnsupportedHtmlComments)) is bool valueNoUnsupportedHtmlComments) options.UnsupportedContent = valueNoUnsupportedHtmlComments ? OfficeIMO.OfficeUnsupportedContentMode.Omit : OfficeIMO.OfficeUnsupportedContentMode.Keep;
         WriteObject(options);
     }
 }

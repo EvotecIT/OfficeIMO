@@ -6,12 +6,14 @@ namespace OfficeIMO.Word.IWork;
 public static partial class WordIWorkConverter {
     /// <summary>Converts a Pages document and returns the Word model together with the typed source projection and loss report.</summary>
     /// <remarks>The result keeps the opened source package and its typed projection. Partial reconstructions are returned with their report;
-    /// call <see cref="PagesToWordResult.ThrowIfLoss"/> to reject loss or <see cref="PagesToWordResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
+    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="PagesToWordResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
     /// and incomplete reconstruction. A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
     public static PagesToWordResult ToWord(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
-        return ProjectPages(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), options);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
+        PagesToWordResult result = ProjectPages(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
+        return effective.ApplyLossPolicy(result, result.Report);
     }
 
     /// <summary>Converts a Pages document on the thread pool and returns the Word model together with the typed source projection and loss report.</summary>
@@ -19,55 +21,57 @@ public static partial class WordIWorkConverter {
     public static Task<PagesToWordResult> ToWordAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
-        return Task.Run(() => package.ToWord(options, cancellationToken), cancellationToken);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
+        return Task.Run(() => package.ToWord(effective, cancellationToken), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this IWorkSourceDocument package, string path, PagesWordExportOptions? options = null,
+    public static OfficeConversionReport SaveAsWord(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
-        return package.SaveConverted(report, path, bytes, cancellationToken);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, effective, cancellationToken);
+        return package.SaveConverted(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this IWorkSourceDocument package, Stream stream, PagesWordExportOptions? options = null,
+    public static OfficeConversionReport SaveAsWord(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, bytes, cancellationToken);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsWordAsync(this IWorkSourceDocument package, string path, PagesWordExportOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsWordAsync(this IWorkSourceDocument package, string path, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        return await package.SaveConvertedAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await package.SaveConvertedAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsWordAsync(this IWorkSourceDocument package, Stream stream, PagesWordExportOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsWordAsync(this IWorkSourceDocument package, Stream stream, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, PagesWordExportOptions? options,
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
-        using PagesToWordResult result = package.ToWord(options?.ConversionOptions, cancellationToken);
-        if (options?.FailOnLoss == true) result.Report.ThrowIfLoss();
-        return (result.Value.ToBytes(), result.Report);
+        using PagesToWordResult result = package.ToWord(effective, cancellationToken);
+        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), result.Report);
     }
 }

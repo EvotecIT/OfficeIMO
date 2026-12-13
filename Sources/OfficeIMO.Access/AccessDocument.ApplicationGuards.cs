@@ -1,5 +1,10 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
+        private int _applicationRecoveryLimit = new AccessLoadOptions().MaxRecoveryBytes;
+
+        private OfficeVbaEditOptions ApplicationEditOptions() =>
+            new OfficeVbaEditOptions { MaxRecoveryBytes = _applicationRecoveryLimit };
+
         private void ValidateNativeApplicationMutation(OfficeVbaEditOptions options) {
             if (options.MaxProjectBytes < 1 || options.MaxExpandedBytes < 1 || options.MaxRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
             CheckRecoveryBudget(options.MaxRecoveryBytes);

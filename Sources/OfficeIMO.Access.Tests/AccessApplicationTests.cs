@@ -4,6 +4,44 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
         [Fact]
+        public void ApplicationEditsHonorCreateAndLoadRecoveryLimits() {
+            using var limited = AccessDocument.Create(new AccessCreateOptions { MaxRecoveryBytes = 1 });
+            limited.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            Assert.Throws<InvalidDataException>(() => limited.Macros.Add("Halt", AccessMacroAction.StopMacro));
+            Assert.Throws<InvalidDataException>(() => limited.Forms.Add("Entry", new AccessDesign("Entry").Label("Caption", "Sample", 0, 0, 500, 300)));
+            Assert.Empty(limited.Macros);
+            // The refused edit leaves a relational model that can still change and save.
+            limited.Tables["Items"].Columns.Add("Name", AccessDataType.ShortText, 50);
+            using var bytes = new MemoryStream();
+            limited.Save(bytes);
+            foreach (int budget in new[] { checked((int)bytes.Length * 2), 128 * 1024 * 1024 }) {
+                bytes.Position = 0;
+                using var loaded = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = budget });
+                if (budget < 128 * 1024 * 1024) {
+                    Assert.Throws<InvalidDataException>(() => loaded.Macros.Add("Halt", AccessMacroAction.StopMacro));
+                    Assert.Empty(loaded.Macros);
+                } else {
+                    loaded.Macros.Add("Halt", AccessMacroAction.StopMacro);
+                    Assert.Single(loaded.Macros);
+                }
+            }
+        }
+
+        [Fact]
+        public void MissingCalculationInputLeavesTableBindingIntact() {
+            using var model = AccessDocument.Create();
+            var items = model.Tables.Add("Items");
+            var id = items.Columns.Add("ItemId", AccessDataType.Int32);
+            items.Columns.Add("Amount", AccessDataType.Currency);
+            model.Queries.Add("Identifiers", new AccessSelect(id));
+            var design = new AccessDesign("Items").Bind(items)
+                .CalculatedTextBox("Price", AccessExpression.Parse("=[Amount]"), 0, 0, 1500, 360);
+            Assert.Throws<ArgumentException>(() => design.Bind(model.Queries["Identifiers"]));
+            var report = model.Reports.Add("Listing", design);
+            Assert.Equal(AccessDataType.Currency, report.PrepareReport().RequiredFields["Amount"]);
+        }
+
+        [Fact]
         public void DesignerRecordLimitPreservesTheLastEditableForm() {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
             model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);

@@ -71,7 +71,7 @@ public sealed class LatexAuditConversionTests {
         }
         Assert.Contains(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Outcome == LatexMarkdownConversionOutcome.SourceFallback);
         Assert.ThrowsAny<OfficeConversionException>(() => resultReport.ThrowIfLoss());
-        var omitted = document.ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport4);
+        var omitted = document.ToMarkdown(new LatexMarkdownExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }, out OfficeIMO.OfficeConversionReport conversionReport4);
         var omittedReport = (LatexToMarkdownReport)conversionReport4;
         Assert.Contains(omittedReport.NativeDiagnostics, static diagnostic => diagnostic.Outcome == LatexMarkdownConversionOutcome.Omitted);
     }
@@ -263,7 +263,7 @@ public sealed class LatexAuditConversionTests {
         var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
         string extracted = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         foreach (string text in new[] { "usepackage", "newcommand", "greet World", "TRAILER" }) Assert.Contains(text, extracted, StringComparison.Ordinal);
-        var omitted = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false, PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport19);
+        var omitted = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false, UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }, out OfficeIMO.OfficeConversionReport conversionReport19);
         var omittedReport = (LatexToMarkdownReport)conversionReport19;
         Assert.Empty(omitted.Blocks);
         LatexMarkdownConversionDiagnostic diagnostic = Assert.Single(omittedReport.NativeDiagnostics, static item => item.Code == "LATEXMD297");

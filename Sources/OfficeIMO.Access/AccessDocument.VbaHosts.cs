@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
             ValidateVbaHost(host);
             AccessNativeDatabase native = _mutation?.ReadProjection ?? NativeDatabase
                 ?? throw new NotSupportedException("Code-behind requires an existing native application.");
-            options ??= new OfficeVbaEditOptions(); ValidateNativeApplicationMutation(options);
+            options ??= ApplicationEditOptions(); ValidateNativeApplicationMutation(options);
             byte[] properties = native.GetVbaHostProperties(host);
             int moduleOffset = AccessNativeDatabase.HostModuleValueOffset(properties);
             string name = host.VbaClassName;

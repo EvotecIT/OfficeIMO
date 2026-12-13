@@ -30,7 +30,7 @@ namespace OfficeIMO.Access {
         private void CreateApplication(Action<AccessDocument>? rehearse, CancellationToken cancellation) {
             if (HasActiveUpdate)
                 throw new InvalidOperationException("Commit the update before adding the first form, report, macro, picture or VBA project to a new database. Later ones can be part of an update.");
-            var load = new AccessLoadOptions();
+            var load = new AccessLoadOptions { MaxRecoveryBytes = _applicationRecoveryLimit };
             var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellation, application: true);
             // One saved query can take many catalog rows. Allow the known count of this generated file.
             load.MaxCatalogObjects = Math.Max(load.MaxCatalogObjects, plan.QueryRecordCount);
@@ -41,7 +41,8 @@ namespace OfficeIMO.Access {
             AccessInspection header;
             using (var candidate = FromBytes(bytes, load, cancellation)) {
                 header = candidate.Inspection!;
-                rehearse?.Invoke(candidate);
+                if (rehearse != null) rehearse(candidate);
+                else candidate.CheckRecoveryBudget(_applicationRecoveryLimit, checked(2L * bytes.Length));
             }
 
             var native = new AccessNativeDatabase(this, bytes, load);
@@ -58,14 +59,14 @@ namespace OfficeIMO.Access {
             var source = _mutation?.ReadProjection ?? NativeDatabase!;
             ValidateSourceIdentity(cancellation);
             long limit = new AccessSaveOptions().MaxOutputBytes;
-            CheckRecoveryBudget(limit);
+            CheckRecoveryBudget(_applicationRecoveryLimit);
             AccessNativeWriter writer;
             using (source.PreserveMutationMetadataAllowance()) {
                 AccessNativeWriter.RequireTableCatalog(this, source, cancellation, allowSavedQueries: true);
                 writer = AccessNativeWriter.StartTableEdit(source, limit, cancellation);
                 writer.AddApplicationStorage(source);
             }
-            CheckRecoveryBudget(limit, checked(2 * writer.Length));
+            CheckRecoveryBudget(_applicationRecoveryLimit, checked(2 * writer.Length));
             using var candidate = OpenCandidate(writer, limit, cancellation);
             var known = new HashSet<int>(Catalog.Select(entry => entry.NativeId));
             var entries = candidate.Catalog.Where(entry => !known.Contains(entry.NativeId)).Select(CopyCatalogEntry).ToArray();

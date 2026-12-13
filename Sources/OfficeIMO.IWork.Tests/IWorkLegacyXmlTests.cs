@@ -25,7 +25,7 @@ public sealed class IWorkLegacyXmlTests {
 
         var conversion = new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true
+            KeepPartialEditableContent = true
         };
         using var result = source.ToWord(conversion);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "IWORK_LEGACY_PAGES_CONTENT_LIMITED"
@@ -91,7 +91,7 @@ public sealed class IWorkLegacyXmlTests {
         const string expected = "A\tB\nC\nD\nE";
         var options = new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true
+            KeepPartialEditableContent = true
         };
         using var output = new MemoryStream();
         if (keynote) {

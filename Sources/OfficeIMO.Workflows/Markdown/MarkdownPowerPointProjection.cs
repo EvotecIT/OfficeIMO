@@ -178,10 +178,10 @@ internal static partial class MarkdownPowerPointProjection {
     }
 
     internal static MarkupPowerPointExportOptions ExportOptions(MarkdownToPowerPointOptions options, string root) {
-        var output = new MarkupPowerPointExportOptions { BaseDirectory = root, AllowExternalImagePaths = false,
-            AllowDataUriImages = options.AllowDataUriImages, MaximumDataUriImageBytes = options.MaximumDataUriImageBytes,
+        var output = new MarkupPowerPointExportOptions { BaseDirectory = root, IncludeImagesOutsideBaseDirectory = false,
+            IncludeDataUriImages = options.AllowDataUriImages, MaxDataUriImageBytes = options.MaximumDataUriImageBytes,
             // Keep diagram source and native loss diagnostics without invoking an external renderer.
-            RenderMermaidDiagrams = false };
+            MermaidDiagramsAsImages = false };
         if (options.SlideSize is { } size) {
             (output.SlideWidthInches, output.SlideHeightInches) = size switch {
                 OfficeIMO.PowerPoint.PowerPointSlideSizePreset.Screen4x3 => (10D, 7.5D),

@@ -836,7 +836,7 @@ internal static class RtfToMarkdownConverter {
             sequence.AddRaw(new DecodedHtmlEntityTextRun(text));
         } else {
             context.Report("RTFMD013", RtfMarkdownDiagnosticSeverity.Warning, "RTF generated text omitted because no fallback text is available.", generatedText.Kind.ToString(), RtfConversionAction.Omitted);
-            if (context.EmitUnsupportedHtmlComments) {
+            if (context.KeepUnsupportedContent) {
                 sequence.AddRaw(new HtmlRawInline("<!-- RTF generated text omitted because no fallback text is available. -->"));
             }
         }
@@ -852,14 +852,14 @@ internal static class RtfToMarkdownConverter {
 
     private static void AddUnsupportedBlock(ICollection<IMarkdownBlock> blocks, RtfToMarkdownConversionContext context, string message, string source) {
         context.Report("RTFMD010", RtfMarkdownDiagnosticSeverity.Warning, message, source, RtfConversionAction.Omitted);
-        if (context.EmitUnsupportedHtmlComments) {
+        if (context.KeepUnsupportedContent) {
             blocks.Add(new HtmlRawBlock("<!-- " + message + " -->"));
         }
     }
 
     private static void AppendUnsupportedInline(InlineSequence sequence, RtfToMarkdownConversionContext context, string message, string source) {
         context.Report("RTFMD011", RtfMarkdownDiagnosticSeverity.Warning, message, source, RtfConversionAction.Omitted);
-        if (context.EmitUnsupportedHtmlComments) {
+        if (context.KeepUnsupportedContent) {
             sequence.AddRaw(new DecodedHtmlEntityTextRun("[" + message.TrimEnd('.') + "]"));
         }
     }
@@ -871,7 +871,7 @@ internal static class RtfToMarkdownConverter {
 
         const string message = "RTF header/footer content omitted from Markdown output.";
         context.Report("RTFMD014", RtfMarkdownDiagnosticSeverity.Warning, message, document.HeaderFooters.Count.ToString(CultureInfo.InvariantCulture), RtfConversionAction.Omitted);
-        if (context.EmitUnsupportedHtmlComments) {
+        if (context.KeepUnsupportedContent) {
             blocks.Add(new HtmlRawBlock("<!-- " + message + " -->"));
         }
     }

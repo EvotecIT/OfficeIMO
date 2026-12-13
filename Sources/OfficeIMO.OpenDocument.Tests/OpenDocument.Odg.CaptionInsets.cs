@@ -30,12 +30,12 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var plain = CreateCaption(false); var padded = CreateCaption(true);
         string content = padded.GetXml("content.xml").ToString();
         string styles = padded.GetXml("styles.xml").ToString();
-        var plainFrame = Assert.Single(Frames(plain.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value));
+        var plainFrame = Assert.Single(Frames(plain.Pages[0].ToDrawing().RequireSupported().Value));
         OfficePoint baseline = TextTop(plainFrame);
         double angle = line ? Math.Atan2(routeHeight, routeWidth) : 0;
         var delta = OfficeTransform.RotateDegrees(angle * 180 / Math.PI).TransformPoint(new OfficePoint(along, across));
         foreach (var reopened in RoundTrips(padded)) {
-            var drawing = reopened.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+            var drawing = reopened.Pages[0].ToDrawing().RequireSupported().Value;
             var frame = Assert.Single(Frames(drawing)); var top = TextTop(frame);
             Assert.Equal(baseline.X + delta.X, top.X, 6);
             Assert.Equal(baseline.Y + delta.Y, top.Y, 6);

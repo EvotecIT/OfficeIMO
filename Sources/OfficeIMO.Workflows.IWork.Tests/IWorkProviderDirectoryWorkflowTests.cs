@@ -157,7 +157,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
             Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = route,
             InputPath = "provider://selected/package", OutputPath = Output,
             RouteOptions = new IWorkWorkflowOptions {
-                ConversionOptions = new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = true }
+                ConversionOptions = new() { KeepPartialEditableContent = true, RequireCompleteVisualCoverage = true }
             },
             InputDirectoryPackage = new("source." + _kind, new(Enumerate), new Guard(() => { RootChecks++; return !RootChanged; }), maximumEntries)
         };

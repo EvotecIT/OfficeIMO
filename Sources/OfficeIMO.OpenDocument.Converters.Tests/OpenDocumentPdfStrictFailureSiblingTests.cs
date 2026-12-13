@@ -66,9 +66,7 @@ public sealed class OpenDocumentPdfStrictFailureSiblingTests {
                 // Existing fixture: UnsupportedOdtWritingModesAreReportedAndEnforced.
                 OdtDocument source = OdtDocument.Create();
                 source.AddParagraph("Vertical").WritingMode = "tb-rl";
-                var options = new WordOpenDocumentConversionOptions {
-                    LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
-                };
+                var options = new WordOpenDocumentConversionOptions();
                 return (
                     path => source.SaveAsPdf(path, Export(options)),
                     stream => source.SaveAsPdf(stream, Export(options)),
@@ -81,9 +79,7 @@ public sealed class OpenDocumentPdfStrictFailureSiblingTests {
                 OdsValidation validation = source.AddValidation("Oversized",
                     OdsValidationConditionSyntax.CreateList(new[] { new string('x', 256) }));
                 source.AddSheet("Data").Cell(0, 0).ValidationName = validation.Name;
-                var options = new ExcelOpenDocumentConversionOptions {
-                    LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
-                };
+                var options = new ExcelOpenDocumentConversionOptions();
                 return (
                     path => source.SaveAsPdf(path, Export(options)),
                     stream => source.SaveAsPdf(stream, Export(options)),
@@ -101,9 +97,7 @@ public sealed class OpenDocumentPdfStrictFailureSiblingTests {
                 hyperlink.ShowBehavior = "new";
                 using var input = new MemoryStream(source.ToBytes());
                 OdpPresentation persisted = OdpPresentation.Load(input);
-                var options = new PowerPointOpenDocumentConversionOptions {
-                    LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
-                };
+                var options = new PowerPointOpenDocumentConversionOptions();
                 return (
                     path => persisted.SaveAsPdf(path, Export(options)),
                     stream => persisted.SaveAsPdf(stream, Export(options)),
@@ -115,7 +109,7 @@ public sealed class OpenDocumentPdfStrictFailureSiblingTests {
         }
     }
 
-    private static OdtPdfExportOptions Export(WordOpenDocumentConversionOptions options) => new() { ConversionOptions = options };
-    private static OdsPdfExportOptions Export(ExcelOpenDocumentConversionOptions options) => new() { ConversionOptions = options };
-    private static OdpPdfExportOptions Export(PowerPointOpenDocumentConversionOptions options) => new() { ConversionOptions = options };
+    private static OdtPdfExportOptions Export(WordOpenDocumentConversionOptions options) => new() { ConversionOptions = options, LossPolicy = OfficeLossPolicy.Fail };
+    private static OdsPdfExportOptions Export(ExcelOpenDocumentConversionOptions options) => new() { ConversionOptions = options, LossPolicy = OfficeLossPolicy.Fail };
+    private static OdpPdfExportOptions Export(PowerPointOpenDocumentConversionOptions options) => new() { ConversionOptions = options, LossPolicy = OfficeLossPolicy.Fail };
 }

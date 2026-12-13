@@ -9,7 +9,8 @@ namespace OfficeIMO.Workflows.IWork;
 public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
     /// <summary>Source package and materialization limits. The workflow input limit also applies.</summary>
     public IWorkLoadOptions ReadOptions { get; set; } = new() { PreserveSourceRecords = false };
-    /// <summary>Representation, partial reconstruction, preview coverage, and worksheet naming choices.</summary>
+    /// <summary>Representation, partial reconstruction, preview coverage, worksheet naming and loss choices.</summary>
+    /// <remarks>The workflow request owns the output limit and file conflict handling, so those two settings must keep their defaults here.</remarks>
     public IWorkConversionOptions ConversionOptions { get; set; } = new() { RequireCompleteVisualCoverage = true };
     /// <summary>Pages PDF layout and font options, snapshotted for each request.</summary>
     public WordPdfExportOptions PagesPdfOptions { get; set; } = new();
@@ -43,11 +44,18 @@ public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
         if (KeynotePdfOptions == null) throw new ArgumentException("Keynote PDF options cannot be null.");
         IWorkWorkflowOptions snapshot = Clone();
         snapshot.ReadOptions = ReadOptions.Snapshot();
-        snapshot.ConversionOptions = ConversionOptions.Snapshot();
+        snapshot.ConversionOptions = SnapshotConversion(ConversionOptions);
         if (snapshot.PagesPdfOptions.PdfOptions?.Encryption != null
             || snapshot.NumbersPdfOptions.PdfOptions?.Encryption != null
             || snapshot.KeynotePdfOptions.PdfOptions?.Encryption != null)
             throw new NotSupportedException("Registered iWork PDF options do not support encryption. Use the PDF protection workflow after conversion.");
         return snapshot;
+    }
+
+    internal static IWorkConversionOptions SnapshotConversion(IWorkConversionOptions? options) {
+        IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
+        if (effective.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes || effective.FileConflict != OfficeFileConflictPolicy.Replace)
+            throw new ArgumentException("Set the output limit and file conflict handling on the workflow request, not on the iWork conversion options.", nameof(options));
+        return effective;
     }
 }

@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Role_and_banded_fills_preserve_sparse_defaults_and_selected_overrides_in_saved_destinations(IWorkDocumentKind kind, bool banded) {
         using var package = RoleFillPackage(kind, banded: banded);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
         string?[] expected = { "FF0000", "FFFF00", banded ? "808080" : "0000FF", "FFFF00", null, "0000FF" };
@@ -97,7 +97,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_role_defaults_respect_the_bounded_destination_style_budget() {
         using var package = RoleFillPackage(IWorkDocumentKind.Numbers, rows: 100_001);
         using var result = IWorkSourceDocument.Load(package).ToExcel(
-            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
         Assert.True(result.IsVisualFallback);
         var table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
         Assert.Equal(2, table.Cells.Count);
@@ -111,7 +111,7 @@ public sealed partial class IWorkBoundaryTests {
         string path = CorpusFixture(native.GetProperty("path").GetString()!);
         Assert.Equal(native.GetProperty("sha256").GetString(), Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         var expected = Assert.Single(manifest.RootElement.GetProperty("tables").EnumerateArray());
         var table = Assert.Single(result.Projection.Slides.SelectMany(slide => slide.Tables));

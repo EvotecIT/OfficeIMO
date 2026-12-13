@@ -66,7 +66,7 @@ The `Set...` methods drop the prefix and return the receiver; typed cell values 
 
 ## iWork conversion
 
-`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`.
+`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ The `Set...` methods drop the prefix and return the receiver; typed cell values 
 | `ToExcelResult(options)` | `ToExcel(options)` |  |
 | `ToPowerPointResult(options)` | `ToPowerPoint(options)` |  |
 | `ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)` | `using PagesToWordResult result = source.ToWord(options);` | Read `result.Value` and `result.Report`. Excel and PowerPoint follow the same pattern. |
-| `FailOnLoss = true` | `result.ThrowIfLoss()` |  |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |  |
 
 ## EPUB `Set...` methods
 
@@ -259,3 +259,85 @@ document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Rep
 ## `OneNoteSaveOptions`
 
 `OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected.
+
+## OpenDocument conversion options use the shared output options
+
+`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.
+
+- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.
+- A failed Draw conversion reports the losses of every page, not only the first page with a loss.
+
+| Before | After |
+| --- | --- |
+| `OdfConversionLossPolicy.ReportOnly` | `OfficeLossPolicy.Report` |
+| `OdfConversionLossPolicy.ThrowOnAnyLoss` | `OfficeLossPolicy.Fail` |
+| `ExcelOpenDocumentConversionOptions.MaximumExpandedCells` | `ExcelOpenDocumentConversionOptions.MaxCells` |
+| `ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows` | `ExcelOpenDocumentConversionOptions.MaxRowLayoutRows` |
+| `ExcelOpenDocumentConversionOptions.MaximumRows` | `ExcelOpenDocumentConversionOptions.MaxRows` |
+| `ExcelOpenDocumentConversionOptions.MaximumColumns` | `ExcelOpenDocumentConversionOptions.MaxColumns` |
+| `WordOpenDocumentConversionOptions.MaxConvertedImageBytes` | `WordOpenDocumentConversionOptions.MaxTotalImageBytes` |
+| `WordOpenDocumentConversionOptions.MaxConvertedTableCells` | `WordOpenDocumentConversionOptions.MaxTableCells` |
+| `WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters` | `WordOpenDocumentConversionOptions.MaxTableTextCharacters` |
+
+## OneNote to Markdown options use the shared output options
+
+`OneNoteMarkdownExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `ImageExportMode` replaces `EmbedImages` and still writes placeholders by default.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `EmbedImages = true` | `ImageExportMode = OfficeImageExportMode.Embedded` |
+
+## Jupyter to Markdown and Word options use the shared output options
+
+`JupyterMarkdownExportOptions` and `JupyterWordExportOptions` derive from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. Limits are checked when a conversion starts, not when the property is set.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+
+## CHM conversion options use the shared output options
+
+`ChmConversionOptions`, `ChmEpubExportOptions` and `ChmMarkdownExportOptions` derive from `OfficeOutputOptions`.
+
+- `MaxOutputBytes` defaults to 1 GiB (was 128 MiB). Set it on the EPUB, Markdown or PDF options; those replace the output settings on their nested `ConversionOptions`.
+- `ChmEpubExportOptions.SaveOptions` is `Output`. `EpubOptions`, `Output` and `MarkdownOptions` are never null.
+- `ToHtmlDocumentResult` throws on loss when `LossPolicy` is `Fail`.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `ChmEpubExportOptions.SaveOptions` | `ChmEpubExportOptions.Output` |
+| `ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }` | `MaxOutputBytes = limit` |
+
+## DjVu render options use the image option names
+
+`DjVuRenderOptions` uses the same names as `DjVuImageExportOptions`.
+
+| Before | After |
+| --- | --- |
+| `ApplyRotation = false` | `Rotation = DjVuImageRotation.None` |
+| `DjVuRenderOptions.MaxBytes` | `DjVuRenderOptions.MaxWorkingBytes` |
+| `DjVuRenderOptions.Background` | `DjVuRenderOptions.BackgroundColor` |
+
+## iWork conversions use one options type
+
+`IWorkConversionOptions` derives from `OfficeOutputOptions` and replaces the three options types that wrapped it. `LossPolicy` applies to conversions and saves, `FileConflict` to saves with a path, and `MaxOutputBytes` (1 GiB by default) to every save. MCP calls and the `officeimo` command line keep their option names.
+
+| Before | After |
+| --- | --- |
+| `new PagesWordExportOptions { ConversionOptions = options, FailOnLoss = true }` | `options.LossPolicy = OfficeLossPolicy.Fail` |
+| `AllowPartialEditableReconstruction` | `KeepPartialEditableContent` |
+
+```csharp
+// Before
+source.SaveAsWord("report.docx", new PagesWordExportOptions {
+    ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }
+});
+
+// After
+source.SaveAsWord("report.docx", new IWorkConversionOptions {
+    KeepPartialEditableContent = true,
+    FileConflict = OfficeFileConflictPolicy.Fail
+});
+```

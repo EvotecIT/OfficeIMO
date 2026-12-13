@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(new[] { "7. Value", "8. Next", "3. Restart", "4. Continue" },
             content.Paragraphs.Select(p => IWorkReadProjection.RichTextMarkdown(p)));
         using var result = source.ToWord(new() { Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true });
+            KeepPartialEditableContent = true });
         using var bytes = new MemoryStream(); result.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes);
         Assert.Equal(markers, WordDocumentTraversal.BuildListMarkers(saved).Values.Select(value => value.Marker));
@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
         PowerPointNumberingScheme scheme) {
         using var package = DecimalCounterPackage(IWorkDocumentKind.Keynote, numberType: numberType);
         using var result = IWorkSourceDocument.Load(package).ToPowerPoint(new() {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         var content = Assert.Single(Assert.Single(result.Projection.Slides).Tables).Cells[0].RichText!;
         Assert.True(content.IsFormattingComplete);
         using var bytes = new MemoryStream(); result.Value.Save(bytes); bytes.Position = 0;

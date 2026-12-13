@@ -31,8 +31,11 @@ namespace OfficeIMO.Access {
                 if (projection.Resolve(name) != _projection!.Resolve(name))
                     throw new ArgumentException("Retain the source column and type of each named output.", nameof(query));
             }
-            foreach (var control in Controls)
+            foreach (var control in Controls) {
                 if (control.Output == null && control.Field != null) projection.Resolve(control.Field);
+                if (control.Expression != null)
+                    ValidateCalculationFields(control.Expression, projection, control.Name, control.Section);
+            }
             if (GroupField is { Output: null } group) projection.Resolve(group.Column);
             if (OrderField is { Output: null } order) projection.Resolve(order.Column);
             UseTable(projection.Outputs[0].Column.Table);

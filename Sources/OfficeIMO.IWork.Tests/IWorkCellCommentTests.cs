@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.False(reopened.Sheets[0].TryGetCellValueSnapshot(1, 1, out _));
         } else if (kind == IWorkDocumentKind.Pages) {
             using var source = CommentPackage(kind, empty: true);
-            using var result = IWorkSourceDocument.Load(source, kind).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            using var result = IWorkSourceDocument.Load(source, kind).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_TABLE_COMMENTS_OMITTED");
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -179,7 +179,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_comments_that_cannot_be_preserved_require_destination_fallback_even_under_partial_policy(string text, string author) {
         using var package = CommentPackage(IWorkDocumentKind.Pages, text: text, author: author);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(
-            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
         IWorkCellComment sourceComment = result.Projection.Tables[0].Cells[0].Comment!;
         Assert.Equal(text, sourceComment.Text);
         Assert.Equal(author, sourceComment.Author);
@@ -191,7 +191,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Pages_comment_roots_on_repeated_table_models_have_distinct_saved_destination_anchors() {
         using var package = CommentPackage(IWorkDocumentKind.Pages, repeatModel: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.Equal(2, result.Value.Comments.Count);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

@@ -5,7 +5,7 @@ public static class OneNoteMarkdownProjection {
     /// <summary>Projects one semantic element and its descendants to plain text.</summary>
     public static string ToText(OneNoteElement element) {
         ArgumentNullException.ThrowIfNull(element);
-        OneNoteMarkdownModelValidator.ValidateElement(element, new OneNoteMarkdownExportOptions().CloneValidated());
+        OneNoteMarkdownModelValidator.ValidateElement(element, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
         AppendText(builder, element);
         return builder.ToString().Trim();
@@ -14,7 +14,7 @@ public static class OneNoteMarkdownProjection {
     /// <summary>Projects one table cell to plain text.</summary>
     public static string ToText(OneNoteTableCell cell) {
         ArgumentNullException.ThrowIfNull(cell);
-        OneNoteMarkdownModelValidator.ValidateCell(cell, new OneNoteMarkdownExportOptions().CloneValidated());
+        OneNoteMarkdownModelValidator.ValidateCell(cell, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
         foreach (OneNoteElement element in cell.Content) AppendText(builder, element);
         return builder.ToString().Trim();
@@ -25,7 +25,7 @@ public static class OneNoteMarkdownProjection {
         OneNoteElement element,
         Func<OneNoteBinaryElement, string?>? assetUriResolver = null) {
         ArgumentNullException.ThrowIfNull(element);
-        OneNoteMarkdownExportOptions operation = new OneNoteMarkdownExportOptions { AssetUriResolver = assetUriResolver }.CloneValidated();
+        OneNoteMarkdownExportOptions operation = new OneNoteMarkdownExportOptions { AssetUriResolver = assetUriResolver };
         OneNoteMarkdownModelValidator.ValidateElement(element, operation);
         using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
@@ -36,7 +36,7 @@ public static class OneNoteMarkdownProjection {
     /// <summary>Projects one page to plain text.</summary>
     public static string ToText(OneNotePage page) {
         ArgumentNullException.ThrowIfNull(page);
-        OneNoteMarkdownModelValidator.ValidatePageContent(page, new OneNoteMarkdownExportOptions().CloneValidated());
+        OneNoteMarkdownModelValidator.ValidatePageContent(page, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
         builder.AppendLine(PageTitle(page));
         foreach (OneNoteElement element in OneNoteInkGroups.Group(PageRoots(page))) AppendText(builder, element);
@@ -49,10 +49,10 @@ public static class OneNoteMarkdownProjection {
         int headingLevel = 1,
         Func<OneNoteBinaryElement, string?>? assetUriResolver = null) {
         ArgumentNullException.ThrowIfNull(page);
-        OneNoteMarkdownExportOptions operation = new OneNoteMarkdownExportOptions {
+        OneNoteMarkdownExportOptions operation = OneNoteMarkdownExportOptions.CreateEffective(new OneNoteMarkdownExportOptions {
             HeadingLevel = headingLevel,
             AssetUriResolver = assetUriResolver
-        }.CloneValidated();
+        });
         OneNoteMarkdownModelValidator.ValidatePageContent(page, operation);
         using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
@@ -61,9 +61,12 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects a section, optionally including conflict and historical pages.</summary>
-    public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(section);
-        OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
+    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
+    public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) =>
+        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(section, options);
+
+    internal static string Project(OneNoteSection section, OneNoteMarkdownExportOptions options) {
+        OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
         if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section },
             operation.IncludeConflictPages, operation.IncludeVersionHistory, RelationshipDepth(operation)));
@@ -78,9 +81,12 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects a notebook and its section-group hierarchy.</summary>
-    public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(notebook);
-        OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
+    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
+    public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) =>
+        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(notebook, options);
+
+    internal static string Project(OneNoteNotebook notebook, OneNoteMarkdownExportOptions options) {
+        OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
         if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth,
             operation.IncludeConflictPages, operation.IncludeVersionHistory, RelationshipDepth(operation)));
@@ -107,8 +113,8 @@ public static class OneNoteMarkdownProjection {
         t_linkRewrites != null && t_linkRewrites.TryGetValue(href, out string? anchor) ? anchor : EscapeDestination(href);
 
     private static OneNoteMarkdownExportOptions WithEmbedding(OneNoteMarkdownExportOptions operation) {
-        operation.AssetUriResolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedImages);
-        operation.EmbedImages = false;
+        operation.AssetUriResolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedsImages);
+        operation.ImageExportMode = OfficeImageExportMode.Placeholder;
         return operation;
     }
 

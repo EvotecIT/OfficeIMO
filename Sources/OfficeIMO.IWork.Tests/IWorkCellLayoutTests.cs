@@ -91,7 +91,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] insets = clearPadding ? Message() : CellPadding(4);
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(VarintField(8, 1), BytesField(9, insets))) }, kind: kind);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy);
@@ -163,7 +163,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Destination_cell_padding_overflow_uses_fallback_without_losing_source_points(IWorkDocumentKind kind, float padding) {
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(padding))) }, kind: kind);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback);
@@ -184,7 +184,7 @@ public sealed partial class IWorkBoundaryTests {
         const float native = .125f;
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(native))) }, kind: kind);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = partial };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = partial };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.Equal(!partial, result.IsVisualFallback);

@@ -404,6 +404,44 @@
         "before": "$db = Open-OfficeAccess -Path .\\contacts.accdb -Table Contacts\n$db | Get-OfficeAccessRow -Table Contacts",
         "after": "$db = Open-OfficeAccess -Path .\\contacts.accdb -ReadOnly -TableName Contacts\n$db | Get-OfficeAccessRow -TableName Contacts"
       }
+    },
+    {
+      "id": "opendocument-option-cmdlets",
+      "title": "OpenDocument option cmdlets use the shared loss policy",
+      "action": "change",
+      "old": [
+        "New-OfficeExcelOpenDocumentOptions -MaximumExpandedCells",
+        "New-OfficeExcelOpenDocumentOptions -MaximumRows",
+        "New-OfficeExcelOpenDocumentOptions -MaximumColumns"
+      ],
+      "new": [
+        "New-OfficeExcelOpenDocumentOptions -MaxCells",
+        "New-OfficeExcelOpenDocumentOptions -MaxRows",
+        "New-OfficeExcelOpenDocumentOptions -MaxColumns"
+      ],
+      "replacement": "`-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.",
+      "renames": [
+        {
+          "old": "-LossPolicy ReportOnly",
+          "new": "-LossPolicy Report"
+        },
+        {
+          "old": "-LossPolicy ThrowOnAnyLoss",
+          "new": "-LossPolicy Fail"
+        },
+        {
+          "old": "-MaximumExpandedCells",
+          "new": "-MaxCells"
+        },
+        {
+          "old": "-MaximumRows",
+          "new": "-MaxRows"
+        },
+        {
+          "old": "-MaximumColumns",
+          "new": "-MaxColumns"
+        }
+      ]
     }
   ]
 }

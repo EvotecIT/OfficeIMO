@@ -4,9 +4,34 @@ public sealed class CanonicalConversionTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task SavesReportWhatTheWriterDropped(bool asynchronous) {
+        MarkdownDocument markdown = MarkdownDocument.Parse("café\n");
+        async Task<(string Text, OfficeConversionReport Report)> ToLatex(MarkdownLatexExportOptions options) {
+            using var stream = new MemoryStream();
+            OfficeConversionReport report = asynchronous ? await markdown.SaveAsLatexAsync(stream, options) : markdown.SaveAsLatex(stream, options);
+            return (Encoding.ASCII.GetString(stream.ToArray()), report);
+        }
+        Assert.False((await ToLatex(new())).Report.HasLoss);
+        (string text, OfficeConversionReport replaced) = await ToLatex(new() { Output = { Encoding = Encoding.ASCII } });
+        Assert.Contains("caf?", text, StringComparison.Ordinal);
+        Assert.Single(replaced.Diagnostics, finding => finding.Location == "Encoding" && finding.LossKind == OfficeConversionLossKind.Omission);
+        Assert.IsType<MarkdownToLatexReport>(replaced);
+        Assert.True(replaced.HasLoss);
+        await Assert.ThrowsAsync<OfficeConversionException>(() => ToLatex(new() { LossPolicy = OfficeLossPolicy.Fail, Output = { Encoding = Encoding.ASCII } }));
+
+        LatexDocument latex = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n").Document;
+        using var output = new MemoryStream();
+        var omit = new LatexMarkdownExportOptions { Output = { FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit } };
+        OfficeConversionReport omitted = asynchronous ? await latex.SaveAsMarkdownAsync(output, omit) : latex.SaveAsMarkdown(output, omit);
+        Assert.Contains(omitted.Diagnostics, finding => finding.Location == "FrontMatter");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task SavesRetainDestinationAndNativeEvidence(bool asynchronous) {
         MarkdownDocument source = MarkdownDocument.Parse("# Title\n\n**Bold** and *italic*.\n\n---\n");
-        var options = new MarkdownLatexExportOptions { LineEnding = "\r\n" };
+        var options = new MarkdownLatexExportOptions { Output = { NewLine = "\r\n" } };
         OfficeConversionResult<LatexDocument> converted = await source.ToLatexAsync(options);
         MarkdownToLatexReport report = Assert.IsType<MarkdownToLatexReport>(converted.Report);
         Assert.Null(report.OutputPath);

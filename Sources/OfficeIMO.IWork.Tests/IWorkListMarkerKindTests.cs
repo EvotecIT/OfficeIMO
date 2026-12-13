@@ -81,7 +81,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Native_number_kinds_survive_saved_word_and_powerpoint(int kind, string wordFormat,
         string wordMarker, PowerPointNumberingScheme powerPointScheme) {
         byte[] fields = Message(VarintField(11, 3), VarintField(15, (ulong)kind));
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using (MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Pages, fields, inherited: false, indent: 0)) {
             using var result = IWorkSourceDocument.Load(package).ToWord(policy);
             Assert.True(result.Report.IsPartialEditableReconstruction);

@@ -51,14 +51,10 @@ public sealed class OdfConversionReport : OfficeConversionReport {
         }
     }
 
-    /// <summary>Applies an explicit conversion loss policy.</summary>
-    public void ApplyPolicy(OdfConversionLossPolicy policy) {
-        switch (policy) {
-            case OdfConversionLossPolicy.ReportOnly: return;
-            case OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported: RequireNoSkippedOrUnsupported(); return;
-            case OdfConversionLossPolicy.ThrowOnAnyLoss: ThrowIfLoss(); return;
-            default: throw new ArgumentOutOfRangeException(nameof(policy));
-        }
+    /// <summary>Throws when any feature was approximated, skipped, or unsupported and <paramref name="policy"/> is <see cref="OfficeLossPolicy.Fail"/>.</summary>
+    public void ApplyPolicy(OfficeLossPolicy policy) {
+        if (!Enum.IsDefined(typeof(OfficeLossPolicy), policy)) throw new ArgumentOutOfRangeException(nameof(policy));
+        if (policy == OfficeLossPolicy.Fail) ThrowIfLoss();
     }
 
     /// <summary>Adds one feature-level result and returns this report.</summary>

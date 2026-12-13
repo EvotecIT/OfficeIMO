@@ -229,10 +229,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
         copy.OdtPdf = OdtPdf?.Clone();
         copy.OdsPdf = OdsPdf?.Clone();
         copy.OdpPdf = OdpPdf?.Clone();
-        if (copy.WordRtf != null) copy.WordRtf.SaveOptions = Snapshot(WordRtf?.SaveOptions);
         if (copy.HtmlRtf != null) copy.HtmlRtf.SaveOptions = Snapshot(HtmlRtf?.SaveOptions);
-        if (copy.MarkdownRtf != null) copy.MarkdownRtf.SaveOptions = Snapshot(MarkdownRtf?.SaveOptions);
-        if (copy.RtfMarkdown != null) copy.RtfMarkdown.MarkdownWriteOptions = RtfMarkdown?.MarkdownWriteOptions?.Clone();
         return copy;
     }
 }

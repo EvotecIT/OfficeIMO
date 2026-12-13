@@ -205,7 +205,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         public OfficeWorkflowRequest Request(string route) => new() { Operation = OfficeWorkflowOperation.Convert,
             InputPath = Input, OutputPath = Output, ConversionRouteId = route,
             RouteOptions = new IWorkWorkflowOptions {
-                ConversionOptions = new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = true }
+                ConversionOptions = new() { KeepPartialEditableContent = true, RequireCompleteVisualCoverage = true }
             } };
         public void Dispose() => Directory.Delete(Root, recursive: true);
     }

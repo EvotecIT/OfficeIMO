@@ -20,7 +20,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         source.AddParagraph().AddImage(webp, "image.webp", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
 
         OdfConversionResult<WordDocument> omitted = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length - 1 });
+            new WordOpenDocumentConversionOptions { MaxTotalImageBytes = png.Length - 1 });
         using (WordDocument word = omitted.Value) {
             Assert.Empty(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         }
@@ -28,7 +28,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
             mapping.Status == OdfConversionMappingStatus.Skipped);
 
         OdfConversionResult<WordDocument> included = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
+            new WordOpenDocumentConversionOptions { MaxTotalImageBytes = png.Length });
         using WordDocument includedWord = included.Value;
         Assert.Equal(png.Length, Assert.Single(WordPackageXml.OpenSaved(includedWord).MainDocumentPart!.ImageParts).GetStream().Length);
     }
@@ -42,7 +42,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         source.AddParagraph().AddImage(png, "valid.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
+            new WordOpenDocumentConversionOptions { MaxTotalImageBytes = png.Length });
         using WordDocument word = conversion.Value;
         Assert.Single(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "images" &&
@@ -61,7 +61,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         source.Package.MarkXmlDirty("styles.xml");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
+            new WordOpenDocumentConversionOptions { MaxTotalImageBytes = png.Length });
         using WordDocument word = conversion.Value;
         Assert.Single(WordPackageXml.OpenSaved(word).MainDocumentPart!.ImageParts);
         Assert.DoesNotContain(word.Sections[0].PageSetup.FirstPageHeader.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
@@ -80,7 +80,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         source.PageLayout.EnsureFirstFooter();
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedImageBytes = png.Length });
+            new WordOpenDocumentConversionOptions { MaxTotalImageBytes = png.Length });
         using WordDocument word = conversion.Value;
         Assert.Contains(word.Sections[0].PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
             run => run.IsImage);
@@ -116,7 +116,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "alternate-headers-footers" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         word.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         });
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(odt.ToWord().ToBytes()));
@@ -130,7 +130,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Equal("First footer", Assert.Single(roundTrip.PageSetup.FirstPageFooter.Paragraphs).Text);
         Assert.Equal("Even footer", Assert.Single(roundTrip.PageSetup.EvenPageFooter.Paragraphs).Text);
         odt.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value.Dispose();
     }
 
@@ -170,7 +170,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "header-footer-blocks" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => odt.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 
@@ -257,7 +257,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "hidden-header-footer-content" &&
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 3);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 
@@ -279,7 +279,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Equal("Default header", Assert.Single(section.PageSetup.EvenPageHeader.Paragraphs).Text);
         Assert.Equal("Even footer", Assert.Single(section.PageSetup.EvenPageFooter.Paragraphs).Text);
         source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value.Dispose();
 
         OdtDocument reverse = OdtDocument.Create();
@@ -365,7 +365,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.ForFeature("heading-levels"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 2);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -424,7 +424,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.ForFeature("section-headers-footers"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count >= 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 
@@ -441,7 +441,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.ForFeature("alternate-headers-footers"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -459,7 +459,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.ForFeature("page-numbering"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -474,7 +474,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.Contains(conversion.Report.ForFeature("page-numbering"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

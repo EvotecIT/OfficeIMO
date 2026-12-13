@@ -48,7 +48,7 @@ public sealed class SharedComponentTests {
         }));
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
         Assert.Throws<DjVuResourceLimitException>(() => document.Pages[0].Render(new DjVuRenderOptions {
-            Region = new DjVuRectangle(0, 0, 1, 1), MaxBytes = 512
+            Region = new DjVuRectangle(0, 0, 1, 1), MaxWorkingBytes = 512
         }));
     }
 

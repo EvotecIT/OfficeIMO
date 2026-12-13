@@ -128,9 +128,21 @@ public partial class MarkdownDocument : IDisposable {
         return OfficeOutputBytes.ToStreamAsync(stream, Encode(options, cancellationToken), options, cancellationToken);
     }
 
-    private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken) {
-        if (options.LossPolicy == OfficeLossPolicy.Fail) AssessNativeSave(options).ThrowIfLoss();
-        return OfficeOutputBytes.Encode(ToMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown");
+    private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken) => Encode(options, cancellationToken, out _);
+
+    private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken, out OfficeConversionReport written) {
+        written = AssessNativeSave(options);
+        if (options.LossPolicy == OfficeLossPolicy.Fail) written.ThrowIfLoss();
+        byte[] bytes = OfficeOutputBytes.Encode(ToMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown", out OfficeDiagnostic? loss);
+        if (loss != null) written = written.WithAddedDiagnostics(new[] { loss });
+        return bytes;
+    }
+
+    /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
+    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(MarkdownSaveOptions? options, CancellationToken cancellationToken) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        byte[] bytes = Encode(options, cancellationToken, out OfficeConversionReport written);
+        return (OfficeOutputBytes.Check(bytes, options), written);
     }
 
     internal OfficeConversionReport AssessNativeSave(MarkdownSaveOptions? options) {

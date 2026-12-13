@@ -7,7 +7,7 @@ namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
     private async Task<AgentConvertResult> ConvertIWorkAsync(string path, string outputPath, string format,
-        bool overwrite, IWorkConversionOptions? options, long maximumInputBytes, long maximumOutputBytes,
+        bool overwrite, AgentIWorkOptions? options, long maximumInputBytes, long maximumOutputBytes,
         CancellationToken token) {
         string input = _pathPolicy.ResolveInput(path);
         bool directoryPackage = Directory.Exists(input);
@@ -23,7 +23,7 @@ internal sealed partial class OfficeImoAgentService {
         string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(extension)
             && item.TargetExtension == target && item.Engine.Contains("IWork", StringComparison.Ordinal))?.Id
             ?? throw new AgentUsageException("Choose a Pages-to-DOCX, Numbers-to-XLSX, Keynote-to-PPTX, or iWork-to-PDF conversion.");
-        var settings = new IWorkWorkflowOptions { ConversionOptions = options ?? new() };
+        var settings = new IWorkWorkflowOptions { ConversionOptions = (options ?? new AgentIWorkOptions()).ToConversionOptions() };
         long maximumPackageBytes = Math.Min(maximumInputBytes, settings.ReadOptions.MaxPackageBytes);
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,

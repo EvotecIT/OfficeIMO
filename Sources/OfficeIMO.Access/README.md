@@ -214,6 +214,8 @@ Add forms, reports, macros and modules directly to a new database or to a loaded
 
 For an existing relational file, load the complete database with application decoding enabled, and save and reload pending changes before adding the first object. OfficeIMO keeps the existing table, relationship and query identifiers. This requires local tables, built-in permissions and supported local query definitions.
 
+Application edits reserve recovery space for the source, the staged file, the reopened copy and any retained undo snapshots. The default budget is 64 MiB. For larger applications, set `MaxRecoveryBytes` on `AccessLoadOptions` when loading the file, or on `AccessCreateOptions` for a new database. Operations that take `OfficeVbaEditOptions` use its `MaxRecoveryBytes` instead when you pass it.
+
 Positions and sizes are `OfficeLength` values, so you can use points, inches or millimeters. Each bound text box takes an `AccessColumn` from the same table. The form binds its Done button to a named macro. Saving stores the binding without executing it.
 
 <!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DesignObjects" -->

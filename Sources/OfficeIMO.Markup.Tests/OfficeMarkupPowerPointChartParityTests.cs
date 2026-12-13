@@ -45,7 +45,7 @@ public class OfficeMarkupPowerPointChartParityTests {
         string outputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
         try {
             parsed.Document.SaveAsPowerPoint(outputPath, new MarkupPowerPointExportOptions {
-                    RenderMermaidDiagrams = false
+                    MermaidDiagramsAsImages = false
                 });
 
             using PowerPointDocument presentation = PowerPointDocument.Load(

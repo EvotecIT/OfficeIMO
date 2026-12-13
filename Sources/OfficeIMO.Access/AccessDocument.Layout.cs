@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
             ValidateSourceIdentity(cancellation);
-            var options = new OfficeVbaEditOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             var layout = ValidateLayoutReferences(host, native, cancellation, out _)

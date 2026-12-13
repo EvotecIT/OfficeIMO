@@ -100,7 +100,7 @@ using OfficeIMO.OpenDocument;
 
 using (ExcelDocument workbook = ExcelDocument.Load("report.xlsx")) {
     OfficeConversionReport report = workbook.SaveAsOpenDocument("report.ods", new ExcelOpenDocumentConversionOptions {
-        LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+        LossPolicy = OfficeLossPolicy.Fail
     });
     Console.WriteLine($"{report.Diagnostics.Count} diagnostics");
 }
@@ -116,7 +116,7 @@ The Excel adapter maps worksheets, typed values, formulas (translated structural
 ### PowerShell
 
 ```powershell
-$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaximumRows 10000 -MaximumColumns 100
+$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path ./report.xlsx -OutputPath ./report.ods -Options $options
 Convert-OfficeDocument -Path ./budget.ods -OutputPath ./budget.xlsx
 ```
@@ -167,16 +167,17 @@ officeimo convert slides.odp slides.pptx
 
 ## Reject conversions that lose content
 
-Set `LossPolicy` on the adapter options to make a conversion throw instead of returning a lossy result. `ThrowOnSkippedOrUnsupported` accepts documented approximations; `ThrowOnAnyLoss` rejects those too.
+Set `LossPolicy = OfficeLossPolicy.Fail` on the adapter options to make a conversion throw instead of returning a lossy result. It rejects documented approximations too. To accept those, keep the default `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.
 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 
-var options = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+var options = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
 
 using OdtDocument source = OdtDocument.Load("contract.odt");
 try {

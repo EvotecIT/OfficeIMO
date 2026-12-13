@@ -8,6 +8,19 @@ namespace OfficeIMO.Tests.Rtf;
 
 public class RtfMarkdownConverterTests {
     [Fact]
+    public void AReportKeepsTakingFindingsAfterTheWriterAddedItsOwn() {
+        using RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi caf\u233?}").Document;
+        using var stream = new MemoryStream();
+        var report = Assert.IsType<RtfConversionReport>(document.SaveAsMarkdown(stream, new RtfMarkdownExportOptions { Output = { Encoding = System.Text.Encoding.ASCII } }));
+        Assert.Contains(report.Diagnostics, finding => finding.Location == "Encoding");
+
+        report.Add(RtfConversionSeverity.Warning, "LATER", "Found later.", RtfConversionAction.Omitted);
+
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "LATER");
+        Assert.Contains(report.Diagnostics, finding => finding.Location == "Encoding");
+    }
+
+    [Fact]
     public async Task BidirectionalBridgeExposesBytesStreamsAndRealIoAsyncSaves() {
         RtfDocument rtf = RtfDocument.Create();
         rtf.AddParagraph("RTF to Markdown");

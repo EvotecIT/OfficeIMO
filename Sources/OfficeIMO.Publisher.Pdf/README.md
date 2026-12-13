@@ -48,7 +48,7 @@ and other native layout profiles remain reported approximations.
 
 The report combines the `PublisherReadReport` diagnostics with PDF rendering
 and serialization findings. Inspect it before accepting a conversion; successful
-saving does not imply native fidelity. Set `FailOnLoss` on
+saving does not imply native fidelity. Set `LossPolicy = OfficeLossPolicy.Fail` on
 `PublisherPdfExportOptions` to make reported loss an `OfficeConversionException`
 before anything is written.
 

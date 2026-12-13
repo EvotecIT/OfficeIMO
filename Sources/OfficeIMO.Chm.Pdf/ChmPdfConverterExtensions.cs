@@ -42,7 +42,6 @@ public static partial class ChmPdfConverterExtensions {
                 .ConvertToPdfWithEvidenceAsync(rendering, cancellationToken).ConfigureAwait(false);
             // Bound retained merge inputs before accumulating the entire publication.
             retainedBytes += converted.ToBytes(cancellationToken).LongLength;
-            ChmDocument.EnforceOutput(retainedBytes, configured);
             EnforceOutputLimit(retainedBytes, effective);
             pdfs.Add(converted.Value);
                 diagnostics.AddRange(converted.Diagnostics.Select(item => new global::OfficeIMO.OfficeDiagnostic(item.Code, item.Severity, item.Message, topic.Path, item.Format, item.LossKind)));
@@ -60,7 +59,7 @@ public static partial class ChmPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         if (mergedEncryption != null) {
             PdfSecurityMutationResult encrypted = PdfSecurityEditor.Encrypt(new PdfDocumentConversionResult(value, new PdfConversionReport()).ToBytes(cancellationToken),
-                mergedEncryption, maximumOutputBytes: Math.Min(configured.MaxOutputBytes, effective.MaxOutputBytes), cancellationToken: cancellationToken);
+                mergedEncryption, maximumOutputBytes: effective.MaxOutputBytes, cancellationToken: cancellationToken);
             if (!encrypted.PreservationReport.IsPreserved) throw new InvalidOperationException("CHM PDF encryption did not preserve the merged document.");
             value = encrypted.ToDocument();
         }

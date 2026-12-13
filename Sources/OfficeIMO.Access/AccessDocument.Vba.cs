@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
             ValidateSourceIdentity(cancellationToken);
             AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase;
             IReadOnlyDictionary<OfficeVbaModule, string> appliedNames = ResolveVbaModuleNames(project);
-            options ??= new OfficeVbaEditOptions();
+            options ??= ApplicationEditOptions();
             var (bytes, compound) = WriteVbaProject(project, options, cancellationToken);
             const string prefix = "VBA/VBAProject/";
             AccessStorageStream[] original = ApplicationStreams.Where(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();

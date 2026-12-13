@@ -17,7 +17,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         if (flat) document.SaveFlatXml(stream); else document.Save(stream);
         stream.Position = 0; var loaded = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
         string[] before = XmlState(loaded);
-        var result = loaded.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = loaded.Pages[0].ToDrawing().RequireSupported();
         var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(width, paint.Shape.Width); Assert.Equal(height, paint.Shape.Height);
         Assert.Equal(20, paint.X); Assert.Equal(30, paint.Y);
@@ -36,9 +36,9 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     public void HeightMinimumReplacesSavedFloorAndMaximumCapsMeasuredGrowthWithReportedClipping() {
         var document = Create("Body"); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OdfLength.Points(24);
-        Assert.Equal(24, Paint(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)).Shape.Height);
+        Assert.Equal(24, Paint(page.ToDrawing().RequireSupported()).Shape.Height);
         box.TextBoxMinimumHeight = OdfLength.Points(0);
-        double shortHeight = Paint(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)).Shape.Height;
+        double shortHeight = Paint(page.ToDrawing().RequireSupported()).Shape.Height;
         Assert.InRange(shortHeight, 1, 23.999);
         box.Text = string.Join(" ", Enumerable.Repeat("Alpha beta gamma delta", 12));
         box.Paragraphs[0].FontSize = OdfLength.Points(12);
@@ -47,13 +47,13 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         Assert.Equal(96, Paint(capped).Shape.Height);
         Assert.Equal(96, Assert.Single(capped.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
         AssertLoss(capped.Report, "text-clipped");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
         box.TextBoxMaximumHeight = OdfLength.Points(1000);
-        double grown = Paint(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)).Shape.Height;
+        double grown = Paint(page.ToDrawing().RequireSupported()).Shape.Height;
         Assert.InRange(grown, 96.001, 999.999);
         box.TextBoxMaximumHeight = null;
-        Assert.Equal(grown, Paint(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)).Shape.Height);
+        Assert.Equal(grown, Paint(page.ToDrawing().RequireSupported()).Shape.Height);
     }
 
     [Theory]
@@ -75,7 +75,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Equal(120, Paint(result).Shape.Width); Assert.Equal(48, Paint(result).Shape.Height);
         AssertLoss(result.Report, "text-size-constraints");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 
@@ -88,10 +88,10 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        if (empty) page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        if (empty) page.ToDrawing().RequireSupported();
         else {
             AssertLoss(result.Report, "text-clipped");
-            Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         }
         Assert.Equal(before, XmlState(document));
     }
@@ -104,7 +104,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         AssertLoss(result.Report, "text-clipped");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 

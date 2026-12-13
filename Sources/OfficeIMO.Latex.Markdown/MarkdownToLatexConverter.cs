@@ -8,8 +8,7 @@ internal static class MarkdownToLatexConverter {
         MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= new MarkdownLatexExportOptions();
-        Validate(options);
+        options = MarkdownLatexExportOptions.CreateEffective(options);
         var diagnostics = new List<LatexMarkdownConversionDiagnostic>();
         var state = new ConversionState(options, document.Blocks.OfType<FootnoteDefinitionBlock>());
 
@@ -44,20 +43,20 @@ internal static class MarkdownToLatexConverter {
         if (title != null && !state.TitleConsumed) body.Insert(0, "\\maketitle");
 
         var source = new StringBuilder();
-        source.Append("\\documentclass{").Append(options.DocumentClass).Append('}').Append(options.LineEnding);
+        source.Append("\\documentclass{").Append(options.DocumentClass).Append('}').Append(options.LineBreak);
         foreach (string package in state.Packages.OrderBy(static package => package, StringComparer.Ordinal)) {
             source.Append(package == "ulem" ? "\\usepackage[normalem]{" : "\\usepackage{")
-                .Append(package).Append('}').Append(options.LineEnding);
+                .Append(package).Append('}').Append(options.LineBreak);
         }
         foreach (string theorem in state.TheoremEnvironments.OrderBy(static value => value, StringComparer.Ordinal)) {
-            source.Append("\\newtheorem{").Append(theorem).Append("}{").Append(TheoremDisplayName(theorem)).Append('}').Append(options.LineEnding);
+            source.Append("\\newtheorem{").Append(theorem).Append("}{").Append(TheoremDisplayName(theorem)).Append('}').Append(options.LineBreak);
         }
-        if (titleSource != null) source.Append("\\title{").Append(titleSource).Append('}').Append(options.LineEnding);
-        if (author != null) source.Append("\\author{").Append(MarkdownInlineToLatexConverter.EscapeText(author)).Append('}').Append(options.LineEnding);
-        if (date != null) source.Append("\\date{").Append(MarkdownInlineToLatexConverter.EscapeText(date)).Append('}').Append(options.LineEnding);
-        source.Append("\\begin{document}").Append(options.LineEnding);
-        if (body.Count > 0) source.Append(options.LineEnding).Append(string.Join(options.LineEnding + options.LineEnding, body)).Append(options.LineEnding);
-        source.Append("\\end{document}").Append(options.LineEnding);
+        if (titleSource != null) source.Append("\\title{").Append(titleSource).Append('}').Append(options.LineBreak);
+        if (author != null) source.Append("\\author{").Append(MarkdownInlineToLatexConverter.EscapeText(author)).Append('}').Append(options.LineBreak);
+        if (date != null) source.Append("\\date{").Append(MarkdownInlineToLatexConverter.EscapeText(date)).Append('}').Append(options.LineBreak);
+        source.Append("\\begin{document}").Append(options.LineBreak);
+        if (body.Count > 0) source.Append(options.LineBreak).Append(string.Join(options.LineBreak + options.LineBreak, body)).Append(options.LineBreak);
+        source.Append("\\end{document}").Append(options.LineBreak);
 
         string value = source.ToString();
         cancellationToken.ThrowIfCancellationRequested();
@@ -89,10 +88,10 @@ internal static class MarkdownToLatexConverter {
             case DefinitionListBlock definitions:
                 return ConvertDefinitions(definitions, options, state, diagnostics);
             case CodeBlock code:
-                return ConvertVerbatim(code.Content, code, diagnostics, options.LineEnding);
+                return ConvertVerbatim(code.Content, code, diagnostics, options.LineBreak);
             case SemanticFencedBlock semantic when string.Equals(semantic.SemanticKind, MarkdownSemanticKinds.Math, StringComparison.OrdinalIgnoreCase):
                 state.Packages.Add("amsmath");
-                return "\\begin{equation*}" + options.LineEnding + semantic.Content + Ending(semantic.Content, options.LineEnding) + "\\end{equation*}";
+                return "\\begin{equation*}" + options.LineBreak + semantic.Content + Ending(semantic.Content, options.LineBreak) + "\\end{equation*}";
             case TableBlock table:
                 return ConvertTable(table, options, state, diagnostics);
             case ImageBlock image:
@@ -137,7 +136,7 @@ internal static class MarkdownToLatexConverter {
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         var output = new StringBuilder();
-        output.Append("\\begin{").Append(environment).Append('}').Append(options.LineEnding);
+        output.Append("\\begin{").Append(environment).Append('}').Append(options.LineBreak);
         for (int index = 0; index < items.Count; index++) {
             ListItem item = items[index];
             output.Append("\\item ").Append(Label(item, diagnostics));
@@ -150,10 +149,10 @@ internal static class MarkdownToLatexConverter {
                 "list-level", "Flat list-item indentation was reduced to the current list environment; nested child lists remain structured.", null, item.SourceSpan));
             IReadOnlyList<IMarkdownBlock> children = item.ChildBlocks;
             for (int childIndex = 0; childIndex < children.Count; childIndex++) {
-                if (childIndex > 0) output.Append(options.LineEnding).Append(options.LineEnding);
+                if (childIndex > 0) output.Append(options.LineBreak).Append(options.LineBreak);
                 output.Append(ConvertBlock(children[childIndex], options, state, diagnostics));
             }
-            output.Append(options.LineEnding);
+            output.Append(options.LineBreak);
         }
         output.Append("\\end{").Append(environment).Append('}');
         return output.ToString();
@@ -164,14 +163,14 @@ internal static class MarkdownToLatexConverter {
         MarkdownLatexExportOptions options,
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
-        var output = new StringBuilder("\\begin{description}").Append(options.LineEnding);
+        var output = new StringBuilder("\\begin{description}").Append(options.LineBreak);
         foreach (DefinitionListEntry entry in source.Entries) {
             output.Append("\\item[").Append(MarkdownInlineToLatexConverter.ProtectOptionalArgument(MarkdownInlineToLatexConverter.Convert(entry.Term, state, diagnostics, entry))).Append("] ");
             for (int index = 0; index < entry.DefinitionBlocks.Count; index++) {
-                if (index > 0) output.Append(options.LineEnding).Append(options.LineEnding);
+                if (index > 0) output.Append(options.LineBreak).Append(options.LineBreak);
                 output.Append(ConvertBlock(entry.DefinitionBlocks[index], options, state, diagnostics));
             }
-            output.Append(options.LineEnding);
+            output.Append(options.LineBreak);
         }
         output.Append("\\end{description}");
         return output.ToString();
@@ -190,19 +189,19 @@ internal static class MarkdownToLatexConverter {
         bool useTableEnvironment = !string.IsNullOrWhiteSpace(caption) || !string.IsNullOrWhiteSpace(source.Attributes.ElementId);
         var output = new StringBuilder();
         if (useTableEnvironment) {
-            output.Append("\\begin{table}").Append(options.LineEnding);
+            output.Append("\\begin{table}").Append(options.LineBreak);
             if (!string.IsNullOrWhiteSpace(caption)) {
-                output.Append("\\caption{").Append(MarkdownInlineToLatexConverter.EscapeText(caption!)).Append('}').Append(options.LineEnding);
+                output.Append("\\caption{").Append(MarkdownInlineToLatexConverter.EscapeText(caption!)).Append('}').Append(options.LineBreak);
             }
             output.Append(Label(source, diagnostics));
-            if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(options.LineEnding);
+            if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(options.LineBreak);
         }
         output.Append("\\begin{tabular}{");
         for (int column = 0; column < columns; column++) {
             MarkdownColumnAlignment alignment = column < source.Alignments.Count ? source.Alignments[column] : MarkdownColumnAlignment.None;
             output.Append(alignment == MarkdownColumnAlignment.Center ? 'c' : alignment == MarkdownColumnAlignment.Right ? 'r' : 'l');
         }
-        output.Append('}').Append(options.LineEnding);
+        output.Append('}').Append(options.LineBreak);
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
             int logicalColumn = 0;
             for (int cellIndex = 0; cellIndex < rows[rowIndex].Cells.Count; cellIndex++) {
@@ -219,11 +218,11 @@ internal static class MarkdownToLatexConverter {
                 output.Append(content);
                 logicalColumn += cell.ColumnSpan;
             }
-            output.Append(" \\\\").Append(options.LineEnding);
-            if (rows[rowIndex].IsHeader) output.Append("\\hline").Append(options.LineEnding);
+            output.Append(" \\\\").Append(options.LineBreak);
+            if (rows[rowIndex].IsHeader) output.Append("\\hline").Append(options.LineBreak);
         }
         output.Append("\\end{tabular}");
-        if (useTableEnvironment) output.Append(options.LineEnding).Append("\\end{table}");
+        if (useTableEnvironment) output.Append(options.LineBreak).Append("\\end{table}");
         return output.ToString();
     }
 
@@ -253,10 +252,10 @@ internal static class MarkdownToLatexConverter {
             diagnostics.Add(new LatexMarkdownConversionDiagnostic("MDLATEX025", LatexMarkdownConversionOutcome.Omitted,
                 "image-metadata", "Image alternate text, title, link and layout metadata have no bounded LaTeX representation and were omitted.", null, source.SourceSpan));
         }
-        var output = new StringBuilder("\\begin{figure}").Append(options.LineEnding)
-            .Append("\\includegraphics{").Append(MarkdownInlineToLatexConverter.EscapeArgument(source.Path)).Append('}').Append(options.LineEnding);
-        if (!string.IsNullOrWhiteSpace(source.Caption)) output.Append("\\caption{").Append(MarkdownInlineToLatexConverter.EscapeText(source.Caption!)).Append('}').Append(options.LineEnding);
-        if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(Label(source, diagnostics)).Append(options.LineEnding);
+        var output = new StringBuilder("\\begin{figure}").Append(options.LineBreak)
+            .Append("\\includegraphics{").Append(MarkdownInlineToLatexConverter.EscapeArgument(source.Path)).Append('}').Append(options.LineBreak);
+        if (!string.IsNullOrWhiteSpace(source.Caption)) output.Append("\\caption{").Append(MarkdownInlineToLatexConverter.EscapeText(source.Caption!)).Append('}').Append(options.LineBreak);
+        if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(Label(source, diagnostics)).Append(options.LineBreak);
         output.Append("\\end{figure}");
         return output.ToString();
     }
@@ -273,19 +272,19 @@ internal static class MarkdownToLatexConverter {
             var output = new StringBuilder("\\begin{").Append(theoremKind).Append('}');
             if (!string.IsNullOrWhiteSpace(source.Title)) output.Append('[').Append(MarkdownInlineToLatexConverter.ProtectOptionalArgument(
                 MarkdownInlineToLatexConverter.Convert(source.TitleInlines, state, diagnostics, source))).Append(']');
-            output.Append(options.LineEnding);
-            if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(Label(source, diagnostics)).Append(options.LineEnding);
-            foreach (IMarkdownBlock child in source.ChildBlocks) output.Append(ConvertBlock(child, options, state, diagnostics)).Append(options.LineEnding);
+            output.Append(options.LineBreak);
+            if (!string.IsNullOrWhiteSpace(source.Attributes.ElementId)) output.Append(Label(source, diagnostics)).Append(options.LineBreak);
+            foreach (IMarkdownBlock child in source.ChildBlocks) output.Append(ConvertBlock(child, options, state, diagnostics)).Append(options.LineBreak);
             output.Append("\\end{").Append(theoremKind).Append('}');
             return output.ToString();
         }
-        var quote = new StringBuilder("\\begin{quote}").Append(options.LineEnding)
+        var quote = new StringBuilder("\\begin{quote}").Append(options.LineBreak)
             .Append("\\textbf{").Append(MarkdownInlineToLatexConverter.EscapeText(source.Kind.ToUpperInvariant())).Append(":} ");
-        quote.Append(MarkdownInlineToLatexConverter.Convert(source.TitleInlines, state, diagnostics, source)).Append(options.LineEnding)
+        quote.Append(MarkdownInlineToLatexConverter.Convert(source.TitleInlines, state, diagnostics, source)).Append(options.LineBreak)
             .Append(Label(source, diagnostics));
         diagnostics.Add(new LatexMarkdownConversionDiagnostic("MDLATEX026", LatexMarkdownConversionOutcome.Simplified,
             "callout", "The callout kind, title and body were retained in a quote environment.", null, source.SourceSpan));
-        foreach (IMarkdownBlock child in source.ChildBlocks) quote.Append(ConvertBlock(child, options, state, diagnostics)).Append(options.LineEnding);
+        foreach (IMarkdownBlock child in source.ChildBlocks) quote.Append(ConvertBlock(child, options, state, diagnostics)).Append(options.LineBreak);
         quote.Append("\\end{quote}");
         return quote.ToString();
     }
@@ -298,7 +297,7 @@ internal static class MarkdownToLatexConverter {
         var body = new List<string>();
         if (source.ChildBlocks.Count > 0) body.AddRange(source.ChildBlocks.Select(block => ConvertBlock(block, options, state, diagnostics)));
         else body.AddRange(source.Lines.Select(MarkdownInlineToLatexConverter.EscapeText));
-        return "\\begin{quote}" + options.LineEnding + Label(source, diagnostics) + string.Join(options.LineEnding, body) + options.LineEnding + "\\end{quote}";
+        return "\\begin{quote}" + options.LineBreak + Label(source, diagnostics) + string.Join(options.LineBreak, body) + options.LineBreak + "\\end{quote}";
     }
 
     private static string ConvertVerbatim(
@@ -330,13 +329,13 @@ internal static class MarkdownToLatexConverter {
         MarkdownObject? owner = source as MarkdownObject;
         diagnostics.Add(new LatexMarkdownConversionDiagnostic(
             "MDLATEX099",
-            options.PreserveUnsupportedAsSource ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
             source.GetType().Name,
-            options.PreserveUnsupportedAsSource ? "Unsupported Markdown retained in a verbatim environment." : "Unsupported Markdown omitted.",
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? "Unsupported Markdown retained in a verbatim environment." : "Unsupported Markdown omitted.",
             null,
             owner?.SourceSpan));
-        return options.PreserveUnsupportedAsSource
-            ? ConvertVerbatim(source.RenderMarkdown(), owner ?? new ParagraphBlock(new InlineSequence()), diagnostics, options.LineEnding)
+        return options.UnsupportedContent == OfficeUnsupportedContentMode.Keep
+            ? ConvertVerbatim(source.RenderMarkdown(), owner ?? new ParagraphBlock(new InlineSequence()), diagnostics, options.LineBreak)
             : string.Empty;
     }
 
@@ -377,11 +376,4 @@ internal static class MarkdownToLatexConverter {
 
     private static string Ending(string value, string lineEnding) =>
         value.EndsWith("\n", StringComparison.Ordinal) || value.EndsWith("\r", StringComparison.Ordinal) || value.Length == 0 ? string.Empty : lineEnding;
-
-    private static void Validate(MarkdownLatexExportOptions options) {
-        if (options.LineEnding != "\n" && options.LineEnding != "\r" && options.LineEnding != "\r\n") throw new ArgumentException("LineEnding must be LF, CR, or CRLF.");
-        if (string.IsNullOrWhiteSpace(options.DocumentClass) || options.DocumentClass.Any(static character => !char.IsLetter(character))) {
-            throw new ArgumentException("DocumentClass must be a simple alphabetic class name.");
-        }
-    }
 }

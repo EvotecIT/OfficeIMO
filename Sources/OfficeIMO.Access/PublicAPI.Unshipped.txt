@@ -204,6 +204,8 @@ OfficeIMO.Access.AccessCreateOptions.Format.get -> OfficeIMO.Access.AccessFileFo
 OfficeIMO.Access.AccessCreateOptions.Format.set -> void
 OfficeIMO.Access.AccessCreateOptions.IncludeSharedResources.get -> bool
 OfficeIMO.Access.AccessCreateOptions.IncludeSharedResources.set -> void
+OfficeIMO.Access.AccessCreateOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.Access.AccessCreateOptions.MaxRecoveryBytes.set -> void
 OfficeIMO.Access.AccessCreateOptions.Profile.get -> OfficeIMO.Access.AccessFormatProfile?
 OfficeIMO.Access.AccessCreateOptions.Profile.set -> void
 OfficeIMO.Access.AccessCreateOptionsFluent
@@ -558,6 +560,8 @@ OfficeIMO.Access.AccessLoadOptions.MaxMetadataBytes.get -> int
 OfficeIMO.Access.AccessLoadOptions.MaxMetadataBytes.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxPages.get -> int
 OfficeIMO.Access.AccessLoadOptions.MaxPages.set -> void
+OfficeIMO.Access.AccessLoadOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.Access.AccessLoadOptions.MaxRecoveryBytes.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxRows.get -> long
 OfficeIMO.Access.AccessLoadOptions.MaxRows.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxValueBytes.get -> int
@@ -900,6 +904,7 @@ static OfficeIMO.Access.AccessCreateOptionsFluent.CreatedAt(this OfficeIMO.Acces
 static OfficeIMO.Access.AccessCreateOptionsFluent.DatabaseTitle(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, string? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.Format(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFileFormat value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.IncludeSharedResources(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, bool value = true) -> OfficeIMO.Access.AccessCreateOptions!
+static OfficeIMO.Access.AccessCreateOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, int value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.PersistenceMode(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.Profile(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFormatProfile? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessDataMacroStatement.Comment(string! text) -> OfficeIMO.Access.AccessDataMacroComment!
@@ -941,6 +946,7 @@ static OfficeIMO.Access.AccessLoadOptionsFluent.MaxChainLength(this OfficeIMO.Ac
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxMetadataBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxPages(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
+static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRows(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.PackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.OfficePackageSecurityOptions? value) -> OfficeIMO.Access.AccessLoadOptions!

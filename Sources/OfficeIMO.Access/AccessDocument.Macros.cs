@@ -59,7 +59,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a qualified Scripts namespace and single-stream scripts.");
             byte[] payload = AccessNativeActionMacro.Write(actions);
             ValidateSourceIdentity(default);
-            var options = new OfficeVbaEditOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
@@ -76,7 +76,7 @@ namespace OfficeIMO.Access {
             if (!Macros.Contains(macro) || !SupportsMacroEdit(macro))
                 throw new NotSupportedException("Choose a supported non-startup macro in Jet 4, ACE 12 or single-stream ACE 14.");
             ValidateSourceIdentity(default);
-            var options = new OfficeVbaEditOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native macro.");
             byte[] original = native.GetApplicationBlob(macro);

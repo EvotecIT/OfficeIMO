@@ -14,6 +14,7 @@ namespace OfficeIMO.Access {
             document.Properties = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(properties);
             document.CodePage = 1252; document.SortOrder = 1033;
             document.IncludeSharedResources = options.IncludeSharedResources;
+            document._applicationRecoveryLimit = options.MaxRecoveryBytes;
             return document;
         }
 #pragma warning restore RS0026
@@ -52,6 +53,7 @@ namespace OfficeIMO.Access {
             AccessInspection inspection = InspectBytes(bytes, options, cancellationToken);
             if (path != null) ValidateSourcePath(path, inspection);
             AccessDocument document = new AccessDocument(inspection.Format, options.AccessMode, inspection);
+            document._applicationRecoveryLimit = options.MaxRecoveryBytes;
             document._inputLimit = options.MaxInputBytes; document._pageLimit = options.MaxPages;
             try {
                 AccessNativeDatabase native = new AccessNativeDatabase(document, bytes, options);

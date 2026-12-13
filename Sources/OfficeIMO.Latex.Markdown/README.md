@@ -2,7 +2,7 @@
 
 This package maps the bounded `OfficeIMO.Latex` profile to and from `OfficeIMO.Markdown`. It reports source fallbacks and simplifications, especially for TeX math layout, package-specific commands, bibliography formatting, and unknown environments.
 
-`LatexDocumentProfile.PreserveOnly` retains the complete visible source in a diagnosed LaTeX code block, including preamble declarations and source after `\end{document}`. Setting `PreserveUnsupportedAsSource` to `false` omits that source and reports its full span. Comment suppression still applies. The active OfficeIMO profile projects the document body and ignores the inert trailer.
+`LatexDocumentProfile.PreserveOnly` retains the complete visible source in a diagnosed LaTeX code block, including preamble declarations and source after `\end{document}`. Setting `UnsupportedContent` to `OfficeUnsupportedContentMode.Omit` omits that source and reports its full span. Comment suppression still applies. The active OfficeIMO profile projects the document body and ignores the inert trailer.
 
 Literal control words follow TeX delimiter rules: `A\textasciitilde B` becomes `A~B`, while `A\textasciitilde{} B` keeps the space after the group. Text, metadata, captions, URLs and image paths share this decoding rule.
 
@@ -30,7 +30,7 @@ LatexDocument parsed = markdownDocument.ToLatex(null, out OfficeConversionReport
 string source = ((MarkdownToLatexReport)report).GeneratedSource;
 ```
 
-`SaveAsMarkdown` and `SaveAsLatex` accept paths or caller-owned streams and return the completed report. Async model conversion returns `OfficeConversionResult<T>`. Set `FailOnLoss` on the conversion options to reject diagnosed loss before writing. The generated-source report retains the exact text produced by the conversion.
+`SaveAsMarkdown` and `SaveAsLatex` accept paths or caller-owned streams and return the completed report. Async model conversion returns `OfficeConversionResult<T>`. Set `LossPolicy = OfficeLossPolicy.Fail` on the conversion options to reject diagnosed loss before writing. The generated-source report retains the exact text produced by the conversion.
 
 The bridge maps front matter, headings, inline formatting and links, lists and definitions, footnotes, images/figures, table captions/labels and common spans, theorem callouts with required declarations, verbatim/code, and math transport. Canonical output escapes TeX arguments and deterministically encodes labels. Unrepresented figure/table container source remains visible with diagnostics. Conversions rebind edited native source before projection. Plain source, the `PreserveOnly` profile, and unsupported table containers receive visible fallbacks and fidelity diagnostics. Literal code and link destinations decode the bridge's escapes. URLs and image paths retain literal tildes; a tilde in ordinary prose maps to spacing. Generated optional titles and terms protect embedded brackets. Required arguments bind brace groups or single character/control-sequence tokens; missing arguments remain visible with diagnostics. Graphics options and counter-based references report their unevaluated layout semantics.
 

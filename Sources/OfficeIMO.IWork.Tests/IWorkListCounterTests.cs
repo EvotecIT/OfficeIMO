@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
             content.Paragraphs.Select(p => IWorkReadProjection.RichTextMarkdown(p)));
         package.Position = 0;
         var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true };
+            KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = IWorkSourceDocument.Load(package).ToWord(policy);
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -116,7 +116,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package);
         Assert.Equal(32_768, source.ReadKeynote().Slides[0].Tables[0].Cells[0].RichText!.Paragraphs[1].ListNumber);
         Assert.Contains("counter outside", Assert.Throws<InvalidDataException>(() => source.ToPowerPoint(new() {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true })).Message);
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true })).Message);
     }
 
     [Fact]

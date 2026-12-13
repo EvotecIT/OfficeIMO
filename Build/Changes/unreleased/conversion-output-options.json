@@ -1,0 +1,40 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.AsciiDoc.Markdown",
+    "OfficeIMO.Latex.Markdown",
+    "OfficeIMO.Rtf.Markdown",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.OneNote.Markdown",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Word",
+    "OfficeIMO.Chm",
+    "OfficeIMO.Chm.Epub",
+    "OfficeIMO.Chm.Markdown",
+    "OfficeIMO.Chm.Pdf",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.DocBook",
+    "OfficeIMO.Opml",
+    "OfficeIMO.Adf",
+    "OfficeIMO.Markup.PowerPoint",
+    "PSWriteOffice"
+  ],
+  "description": "OpenDocument, RTF, AsciiDoc, LaTeX, OneNote, Jupyter, CHM, ADF and Markup to PowerPoint conversions share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict` and `MaxOutputBytes` work the same way in each. Text conversions take their writer settings, including line breaks and encoding, from one `Output` property, and `UnsupportedContent` says whether content the target can't express is kept in a readable form or left out. Saves to a path accept `FileConflict = Rename` and report the file they wrote, and the report also lists what the writer dropped, such as characters the chosen encoding can't represent.",
+  "breaking": [
+    "other-formats/opendocument-conversion-options-base",
+    "other-formats/onenote-markdown-options-base",
+    "other-formats/jupyter-conversion-options-base",
+    "rtf-asciidoc-latex/text-conversion-options-base",
+    "pswriteoffice/opendocument-option-cmdlets",
+    "other-formats/chm-conversion-options-base",
+    "other-formats/djvu-render-options-names",
+    "markdown/adf-conversion-options-base",
+    "powerpoint/markup-powerpoint-options-base"
+  ]
+}

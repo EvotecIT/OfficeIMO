@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
         using var opening = new CancellationTokenSource();
         using var operation = new CancellationTokenSource();
         using var source = IWorkSourceDocument.Load(Fixture(fixture), kind, null, opening.Token);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         opening.Cancel();
 
         using IDisposable result = kind switch {
