@@ -63,7 +63,7 @@ function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
 function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
     # Compare DAO bytes directly. Compact Jet uses the property slot and byte length.
     # Expanded ACE also stores the event code, string type, width and 32-bit length.
-    function EventRecord([byte]$Slot, [byte]$Code, [string]$Target) {
+    function StringRecord([byte]$Slot, [byte]$Code, [string]$Target) {
         $text = [Text.Encoding]::Unicode.GetBytes($Target)
         $header = if ($Compact) { $Slot, $text.Length }
             else { $Slot,0,0,0,$Code,0,12,0,0,0,4,0,0,0,$text.Length,0,0,0 }
@@ -78,25 +78,29 @@ function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
     $customer = HostBlob 'CompanyText'
     $cover = HostBlob 'TitleText'
     $tally = if ($Edited) { 'PricedCount' } else { 'OrderCount' }
-    foreach ($output in 'MonthlyRevenue','Revenue','OrderCount','PricedCount') {
-        $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($output))
-        $header = if ($Compact) { '{0:X2}-' -f ($output.Length * 2) }
-            else { '{0:X2}-00-00-00-' -f ($output.Length * 2) }
-        $expected = $output -in 'MonthlyRevenue','Revenue',$tally
-        if ($cover.Contains($header + $pattern) -ne $expected) { throw "Unexpected SalesCover binding for $output." }
+    $group = if ($Compact) { '9F-00-01' } else { '9F-00-01-00-00-00-AF-00-01-00-00-00-01-00-00-00-00-00-00-00' }
+    $end = if ($Compact) { 'FD' } else { 'FD-00-00-00' }
+    $levels = $group, (StringRecord 220 27 'PricedCount'), $end, '9F-00', (StringRecord 220 27 'Revenue'), $end
+    if (!$cover.Contains((StringRecord 220 156 'MonthlyRevenue')) -or !$cover.Contains(($levels -join '-'))) {
+        throw 'Missing grouped SalesCover record source or changed sort level.'
+    }
+    # Text box sources have a different slot from the two group-level sources.
+    foreach ($output in 'Revenue','OrderCount','PricedCount') {
+        $expected = $output -in 'Revenue',$tally
+        if ($cover.Contains((StringRecord 221 27 $output)) -ne $expected) { throw "Unexpected SalesCover binding for $output." }
     }
     $procedure = '[Event Procedure]'
-    $open = EventRecord 227 77 $procedure
-    $before = EventRecord 226 85 $procedure
-    $after = EventRecord 227 86 $procedure
+    $open = StringRecord 227 77 $procedure
+    $before = StringRecord 226 85 $procedure
+    $after = StringRecord 227 86 $procedure
     $company = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes('CompanyText'))
     $city = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes('CityText'))
     if ($customer -cnotmatch "$open.*$company.*$before.*$city.*$after" -or !$cover.Contains($open)) {
         throw 'Missing or misplaced customer or report procedure marker.'
     }
     $order = HostBlob 'ReviewOrder'
-    $click = EventRecord 223 126 'ReviewOrder'
-    $doubleClick = EventRecord 226 224 'ReviewOrder'
+    $click = StringRecord 223 126 'ReviewOrder'
+    $doubleClick = StringRecord 226 224 'ReviewOrder'
     if ($order.Contains($click) -eq $Edited -or $order.Contains($doubleClick) -ne $Edited) {
         throw 'Unexpected Review button macro binding.'
     }

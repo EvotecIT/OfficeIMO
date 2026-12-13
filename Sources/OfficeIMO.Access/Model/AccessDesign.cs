@@ -302,17 +302,6 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Removes the grouping level, its header and footer and their controls. The record source is retained.</summary>
-        public AccessDesign RemoveGrouping() {
-            if (GroupField == null) throw new InvalidOperationException("The layout has no group.");
-            RemoveSectionControls(AccessSection.GroupHeader, AccessSection.GroupFooter);
-            GroupField = null;
-            GroupHeaderHeight = 0;
-            GroupFooterHeight = null;
-            KeepTogether = AccessGroupKeepTogether.None;
-            return this;
-        }
-
         private void RemoveSectionControls(AccessSection header, AccessSection footer) {
             for (int i = Controls.Count - 1; i >= 0; i--) {
                 var control = Controls[i];
@@ -320,59 +309,6 @@ namespace OfficeIMO.Access {
                 Removed.Add(control.Name);
                 Controls.RemoveAt(i);
             }
-        }
-
-        internal AccessColumn? OrderField { get; private set; }
-
-        private static bool IsReportKey(AccessDataType type) => type is AccessDataType.Byte or AccessDataType.Int16
-            or AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Single or AccessDataType.Double
-            or AccessDataType.DateTime or AccessDataType.Currency;
-
-        private static bool SupportsReportKey(AccessColumn field) => IsReportKey(field.DataType) ||
-            (field.DataType == AccessDataType.ShortText && field.HasGeneralLegacySort && !field.IsCalculated);
-
-        /// <summary>Orders details by an ascending integer, Single, Double, Date/Time, Currency or General Legacy Short Text field.</summary>
-        public AccessDesign OrderBy(AccessColumn field) {
-            if (field == null) throw new ArgumentNullException(nameof(field));
-            field.EnsureAttached();
-            if (OrderField != null) throw new InvalidOperationException("Only one detail sort field is supported.");
-            if (field == GroupField) throw new ArgumentException("Choose a field distinct from the group key.", nameof(field));
-            if (!SupportsReportKey(field)) throw new ArgumentException("Order by an integer, Single, Double, Date/Time, Currency or General Legacy Short Text field.", nameof(field));
-            UseField(field);
-            OrderField = field;
-            return this;
-        }
-
-        /// <summary>Removes the detail sort field without changing grouping or the record source.</summary>
-        public AccessDesign RemoveOrdering() {
-            if (OrderField == null) throw new InvalidOperationException("The layout has no detail ordering.");
-            OrderField = null;
-            return this;
-        }
-
-        internal AccessColumn? GroupField { get; private set; }
-        internal int GroupHeaderHeight { get; private set; }
-        internal AccessGroupKeepTogether KeepTogether { get; private set; }
-        internal int? GroupFooterHeight { get; private set; }
-
-        /// <summary>Groups a report by integer, Single, Double, Date/Time, Currency or General Legacy Short Text values with a header and optional footer measured in twips.</summary>
-        public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
-            AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) {
-            if (keepTogether is < AccessGroupKeepTogether.None or > AccessGroupKeepTogether.WithFirstDetail)
-                throw new ArgumentOutOfRangeException(nameof(keepTogether));
-            if (field == null) throw new ArgumentNullException(nameof(field));
-            field.EnsureAttached();
-            if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
-            if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
-            if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
-            if (field == OrderField) throw new ArgumentException("Choose a field distinct from the detail sort field.", nameof(field));
-            if (!SupportsReportKey(field)) throw new NotSupportedException("Group by an integer, Single, Double, Date/Time, Currency or General Legacy Short Text field.");
-            UseField(field);
-            KeepTogether = keepTogether;
-            GroupField = field;
-            GroupHeaderHeight = headerHeight;
-            GroupFooterHeight = footerHeight;
-            return this;
         }
 
         internal static void ValidateCaption(string caption) {
@@ -485,8 +421,8 @@ namespace OfficeIMO.Access {
                 return;
             }
             Source.EnsureAttached();
-            GroupField?.EnsureAttached();
-            OrderField?.EnsureAttached();
+            GroupField?.Column.EnsureAttached();
+            OrderField?.Column.EnsureAttached();
             ValidateBindingName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");
@@ -520,10 +456,8 @@ namespace OfficeIMO.Access {
                 if (!SupportsTextBox(fields.OutputType(field)))
                     throw new NotSupportedException("Bind an integer, Single, Double, Short Text, Date/Time or Currency field from the record source.");
             }
-            if (GroupField != null && !SupportsReportKey(GroupField) || OrderField != null && !SupportsReportKey(OrderField))
+            if (GroupField != null && !SupportsKey(GroupField) || OrderField != null && !SupportsKey(OrderField))
                 throw new NotSupportedException("Unsupported report key type or collation.");
-            if (GroupField != null) fields.OutputName(GroupField);
-            if (OrderField != null) fields.OutputName(OrderField);
         }
     }
 }

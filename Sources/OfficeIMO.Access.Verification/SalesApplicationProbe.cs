@@ -150,6 +150,7 @@ internal static class SalesApplicationProbe {
         // Keep eventful report hosts separate from the three static previews.
         var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
             .Bind(app.Queries["MonthlyRevenue"])
+            .GroupBy("PricedCount", 420).OrderBy("Revenue")
             .Label("TitleText", "Sales Management", 100, 0, 3000, 360)
             .TextBox("GrossAmount", "Revenue", 3200, 0, 1800, 360)
             .TextBox("OrderTally", "OrderCount", 5200, 0, 1600, 360));

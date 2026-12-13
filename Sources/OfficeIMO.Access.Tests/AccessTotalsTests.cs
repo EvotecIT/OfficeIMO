@@ -150,6 +150,57 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Priced", controls.Single(c => c.Name == "Number").ControlSource);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void AggregateAliasesGroupAndSortIndependentlyAcrossEdits(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Orders").Columns;
+            var period = fields.Add("Period", AccessDataType.Int32);
+            var amount = fields.Add("Amount", AccessDataType.Currency);
+            model.Queries.Add("Monthly", AccessTotals.GroupBy(period).Sum(amount, "Revenue").Count(amount, "Priced"));
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+                .GroupBy("priced", 420, 420, AccessGroupKeepTogether.WholeGroup)
+                .TextBox("MonthNumber", app.Tables["Orders"].Columns["Period"], 0, 0, 1500, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Revenue])"), 0, 0, 1500, 360, AccessSection.GroupFooter);
+            Assert.Throws<ArgumentException>(() => design.OrderBy("PRICED"));
+            Assert.Throws<ArgumentException>(() => design.OrderBy("Amount"));
+            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
+            app.Reports.Add("Summary", design.OrderBy("revenue"));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var report = copy.Reports["Summary"];
+            var plan = report.PrepareReport();
+            Assert.Equal("Priced", plan.GroupField);
+            Assert.Equal("Revenue", plan.OrderField);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Priced"]);
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Revenue"]);
+            Assert.Equal(AccessGroupKeepTogether.WholeGroup, plan.KeepTogether);
+            var target = copy.Tables["Orders"].Columns["Amount"].Id;
+            Assert.Contains(copy.Dependencies, d => d.SourceObjectId == report.Id && d.Kind == "group-source" &&
+                d.Reference == "Priced" && d.TargetObjectId == target);
+            Assert.Contains(copy.Dependencies, d => d.SourceObjectId == report.Id && d.Kind == "order-source" &&
+                d.Reference == "Revenue" && d.TargetObjectId == target);
+            AccessRowValues Row(int month, int count, decimal sum) =>
+                new() { ["Period"] = month, ["Priced"] = count, ["Revenue"] = sum };
+            decimal[] Totals(params AccessRowValues[] rows) => plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture,
+                new DateTime(2026, 1, 1)).Where(s => s.Section == AccessSection.GroupFooter)
+                .Select(s => (decimal)s.Values["Total"]!).ToArray();
+            Assert.Equal(new[] { 15m, 2m }, Totals(Row(1, 1, 5m), Row(2, 1, 10m), Row(3, 2, 2m)));
+            Assert.Throws<ArgumentException>(() => Totals(Row(1, 1, 10m), Row(2, 1, 5m)));
+            Assert.Throws<ArgumentException>(() => Totals(Row(1, 2, 5m), Row(2, 1, 10m)));
+            using (copy.BeginUpdate()) {
+                report.EditLayout(d => d.RemoveGrouping().RemoveOrdering().OrderBy("Priced").GroupBy("Revenue", 420));
+                Assert.Equal("Revenue", report.PrepareReport().GroupField);
+                Assert.Equal("Priced", report.PrepareReport().OrderField);
+            }
+            Assert.Equal("Priced", report.PrepareReport().GroupField);
+            Assert.Equal("Revenue", report.PrepareReport().OrderField);
+        }
+
         [Fact]
         public void InvalidAggregatesCannotChangeTheSavedDefinition() {
             using var db = AccessDocument.Create();

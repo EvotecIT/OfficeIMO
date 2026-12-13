@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
         internal Output Resolve(AccessColumn field) {
             if (!_columns.TryGetValue(field, out var output))
                 throw new ArgumentException($"The record source does not project [{field.Name}].", nameof(field));
-            return output ?? throw new ArgumentException($"[{field.Name}] has multiple outputs. Bind the text box by output name.", nameof(field));
+            return output ?? throw new ArgumentException($"[{field.Name}] has multiple outputs. Choose an output name for the binding.", nameof(field));
         }
 
         internal bool Matches(AccessRecordProjection other) => Outputs.SequenceEqual(other.Outputs);

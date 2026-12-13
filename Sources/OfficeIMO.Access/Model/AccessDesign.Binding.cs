@@ -1,15 +1,23 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesign {
+        private IEnumerable<string> NamedOutputs() {
+            if (GroupField?.Output != null) yield return GroupField.Output;
+            if (OrderField?.Output != null) yield return OrderField.Output;
+            foreach (var control in Controls)
+                if (control.Output != null) yield return control.Output;
+        }
+
         /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
         public AccessDesign Bind(AccessTable table) {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            foreach (var control in Controls) {
-                if (control.Output == null) continue;
-                var output = _projection!.Resolve(control.Output);
+            foreach (string name in NamedOutputs()) {
+                var output = _projection!.Resolve(name);
                 if (output.Column.Table != table || output.Name != output.Column.Name || output.Type != output.Column.DataType)
-                    throw new InvalidOperationException("Remove aliased or calculated controls or provide an explicit column map before binding a table.");
+                    throw new InvalidOperationException("Remove aliased or calculated bindings or provide an explicit column map before binding a table.");
             }
             UseTable(table);
+            if (GroupField != null) GroupField = new ReportKey(GroupField.Column);
+            if (OrderField != null) OrderField = new ReportKey(OrderField.Column);
             for (int i = 0; i < Controls.Count; i++)
                 if (Controls[i].Output != null) Controls[i] = Controls[i] with { Output = null };
             Query = null;
@@ -18,14 +26,13 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Uses a saved SELECT, grouped totals query, two-table join or UNION. Its projection must retain the layout’s first source table
-        /// and expose every referenced field. Bind text boxes by output name when multiple outputs share one column. Supply values under query output names.</summary>
+        /// and expose every referenced field. Bind text boxes, grouping and sorting by output name when multiple outputs share one column. Supply values under query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            foreach (var control in Controls) {
-                if (control.Output == null) continue;
-                if (projection.Resolve(control.Output) != _projection!.Resolve(control.Output))
+            foreach (string name in NamedOutputs()) {
+                if (projection.Resolve(name) != _projection!.Resolve(name))
                     throw new ArgumentException("Retain the source column and type of each named output.", nameof(query));
             }
             UseTable(projection.Outputs[0].Column.Table);
@@ -102,8 +109,8 @@ namespace OfficeIMO.Access {
 
             // Stage all replacements before changing the layout. Parsing a longer
             // expression can fail, and a caller may reuse this design after a failure.
-            var group = GroupField == null ? null : columns[GroupField];
-            var order = OrderField == null ? null : columns[OrderField];
+            var group = GroupField == null ? null : new ReportKey(columns[GroupField.Column]);
+            var order = OrderField == null ? null : new ReportKey(columns[OrderField.Column]);
             var controls = Controls.ToArray();
             for (int i = 0; i < controls.Length; i++) {
                 if (controls[i].Field is AccessColumn field) {

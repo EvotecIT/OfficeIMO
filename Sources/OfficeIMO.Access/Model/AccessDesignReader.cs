@@ -161,7 +161,10 @@ namespace OfficeIMO.Access {
                 return column;
             }
 
-            if (order != null) layout.OrderBy(RequireField(order.OrderSource!));
+            if (order != null) {
+                if (query != null) layout.OrderBy(order.OrderSource!);
+                else layout.OrderBy(RequireField(order.OrderSource!));
+            }
             int? footer = Height(AccessSection.GroupFooter);
             if (group != null) {
                 if (group.Children.Count != 0 || group.GroupSource == null || Height(AccessSection.GroupHeader) is not int groupHeight)
@@ -171,8 +174,9 @@ namespace OfficeIMO.Access {
                 var keep = group.Properties.FirstOrDefault(p => p.NativeCode == 75);
                 if (keep != null) codes.Add(75);
                 Check(group, codes.ToArray());
-                layout.GroupBy(RequireField(group.GroupSource), groupHeight, footer,
-                    keep == null ? AccessGroupKeepTogether.None : (AccessGroupKeepTogether)(byte)keep.Value!);
+                var together = keep == null ? AccessGroupKeepTogether.None : (AccessGroupKeepTogether)(byte)keep.Value!;
+                if (query != null) layout.GroupBy(group.GroupSource, groupHeight, footer, together);
+                else layout.GroupBy(RequireField(group.GroupSource), groupHeight, footer, together);
             } else if (footer.HasValue || Height(AccessSection.GroupHeader).HasValue)
                 throw new NotSupportedException("Missing group definition.");
 
