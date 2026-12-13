@@ -28,7 +28,8 @@ public static partial class ExcelIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
+        ExcelDocument.RequireDestination(path);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, path, options, cancellationToken);
         return package.SaveConverted(report, path, bytes, cancellationToken);
     }
 
@@ -37,7 +38,7 @@ public static partial class ExcelIWorkConverter {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, options, cancellationToken);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, null, options, cancellationToken);
         return OfficeConversionOutput.Save(report, stream, bytes, cancellationToken);
     }
 
@@ -48,8 +49,9 @@ public static partial class ExcelIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
+        ExcelDocument.RequireDestination(path);
         options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, path, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await package.SaveConvertedAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -60,14 +62,14 @@ public static partial class ExcelIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         options = options?.Clone();
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, null, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, NumbersExcelExportOptions? options,
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, NumbersExcelExportOptions? options,
         CancellationToken cancellationToken) {
         using NumbersToExcelResult result = package.ToExcel(options?.ConversionOptions, cancellationToken);
         if (options?.FailOnLoss == true) result.Report.ThrowIfLoss();
-        return (result.Value.ToBytes(), result.Report);
+        return (path == null ? result.Value.ToBytes() : result.Value.EncodeForPath(path), result.Report);
     }
 }

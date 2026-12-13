@@ -40,8 +40,20 @@ public sealed partial class PowerPointDocument {
         return effective;
     }
 
+    /// <summary>Refuses a conversion destination whose extension PowerPoint output does not cover.</summary>
+    internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "PowerPoint",
+        PowerPointFormatCatalog.All.Where(static format => format.Extension != ".ppa"));
+
+    /// <summary>The bytes <see cref="Save(string)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
+    internal byte[] EncodeForPath(string path, PowerPointSaveOptions? options = null) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        byte[] bytes = CheckOutputLimit(CreateUnifiedBytesForPath(path, CopyForSave(options)), options);
+        signatures.Complete();
+        return bytes;
+    }
+
     /// <summary>Encodes the presentation in the format the path's extension selects.</summary>
-    internal byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) {
+    private byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) {
         EnsureWritableForSave();
         PowerPointFileFormat format = PowerPointDocumentLoadRouting.GetFormat(path);
         if (IsLegacyBinaryFormat(format)) {

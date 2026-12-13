@@ -41,6 +41,18 @@ namespace OfficeIMO.Excel {
             signatures.Complete();
         }
 
+        /// <summary>Refuses a conversion destination whose extension Excel output does not cover.</summary>
+        internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "Excel",
+            ExcelFormatCatalog.All.Where(static format => format.Generation == OfficeFormatGeneration.Modern || format.Extension == ".xls"));
+
+        /// <summary>The bytes <see cref="Save(string)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
+        internal byte[] EncodeForPath(string path, ExcelSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            byte[] bytes = PrepareSaveCopyBytes(path, ResolvePathFormat(path), CopyForSave(options));
+            signatures.Complete();
+            return bytes;
+        }
+
         private static ExcelFileFormat GetSaveCopyFormat(string filePath) {
             string extension = Path.GetExtension(filePath);
             if (string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)) return ExcelFileFormat.Xlsx;

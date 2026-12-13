@@ -1,0 +1,113 @@
+using System.IO.Compression;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using OfficeIMO.Data.Conversions;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.Html;
+using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.Html;
+using OfficeIMO.Markdown;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.Html;
+using OfficeIMO.PowerPoint.OpenDocument;
+using OfficeIMO.Rtf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using OfficeIMO.Word.Markdown;
+using OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.Rtf;
+using OfficeIMO.Workflows;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>A conversion saved to a path writes the file type its extension names, as the native document's own save does.</summary>
+public sealed class OfficeConversionDestinationFormatTests {
+    private static readonly string[] WordExtensions = [".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot"];
+    private static readonly string[] ExcelExtensions = [".xlsx", ".xlsm", ".xltx", ".xltm", ".xlam", ".xls", ".xlsb"];
+    private static readonly string[] PowerPointExtensions = [".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppam", ".ppt", ".pot", ".pps"];
+
+    private static readonly Dictionary<string, Func<string, bool, Task>> Converters = new() {
+        ["Word from HTML"] = (path, wait) => Run(wait, () => Html("<p>Text</p>").SaveAsWord(path), () => Html("<p>Text</p>").SaveAsWordAsync(path)),
+        ["Word from Markdown"] = (path, wait) => Run(wait, () => MarkdownDocument.Parse("Text").SaveAsWord(path), () => MarkdownDocument.Parse("Text").SaveAsWordAsync(path)),
+        ["Word from RTF"] = (path, wait) => Run(wait, () => Rtf().SaveAsWord(path), () => Rtf().SaveAsWordAsync(path)),
+        ["Word from ODT"] = (path, wait) => Run(wait, () => Odt().SaveAsWord(path), () => Odt().SaveAsWordAsync(path)),
+        ["Excel from HTML"] = (path, wait) => Run(wait, () => Html(Sheet).SaveAsExcel(path), () => Html(Sheet).SaveAsExcelAsync(path)),
+        ["Excel from ODS"] = (path, wait) => Run(wait, () => Ods().SaveAsExcel(path), () => Ods().SaveAsExcelAsync(path)),
+        ["Excel from JSON"] = (path, _) => Run(false, () => JsonNode.Parse("[{\"a\":1}]").SaveAsExcel(path), null!),
+        ["PowerPoint from HTML"] = (path, wait) => Run(wait, () => Html(Slide).SaveAsPowerPoint(path), () => Html(Slide).SaveAsPowerPointAsync(path)),
+        ["PowerPoint from ODP"] = (path, wait) => Run(wait, () => Odp().SaveAsPowerPoint(path), () => Odp().SaveAsPowerPointAsync(path)),
+        ["PowerPoint from Markdown"] = (path, wait) => Run(wait, () => MarkdownDocument.Parse("# Title\n\n- Item").SaveAsPowerPoint(path),
+            () => MarkdownDocument.Parse("# Title\n\n- Item").SaveAsPowerPointAsync(path)),
+    };
+
+    private const string Sheet = "<section class='officeimo-sheet' data-officeimo-sheet='Data'><table><tr><th>A</th></tr><tr><td>1</td></tr></table></section>";
+    private const string Slide = "<section class='officeimo-slide' data-officeimo-slide='1'><h1>Title</h1></section>";
+
+    public static TheoryData<string, bool> Cases() {
+        var cases = new TheoryData<string, bool>();
+        foreach (string converter in Converters.Keys) {
+            cases.Add(converter, false);
+            if (converter != "Excel from JSON") cases.Add(converter, true); // Data conversions have no asynchronous save.
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task AConversionWritesTheFileTypeOfItsExtension(string converter, bool asynchronous) {
+        string family = converter[..converter.IndexOf(' ')];
+        string[] extensions = family switch { "Word" => WordExtensions, "Excel" => ExcelExtensions, _ => PowerPointExtensions };
+        string refused = family switch { "Word" => ".pdf", "Excel" => ".xlt", _ => ".ppa" };
+        string directory = Directory.CreateTempSubdirectory("officeimo-destination-").FullName;
+        try {
+            foreach (string extension in extensions) {
+                string native = Path.Combine(directory, "native" + extension), path = Path.Combine(directory, "converted" + extension);
+                SaveNative(family, native);
+                try {
+                    await Converters[converter](path, asynchronous);
+                } catch (OfficeConversionException) when (FileType(native) == "binary") {
+                    // The binary writers refuse content they can't hold. Nothing may be left under the name then.
+                    Assert.False(File.Exists(path));
+                    continue;
+                }
+                Assert.Equal((extension, FileType(native)), (extension, FileType(path)));
+            }
+
+            string target = Path.Combine(directory, "missing", "converted" + refused);
+            await Assert.ThrowsAsync<NotSupportedException>(() => Converters[converter](target, asynchronous));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(target)));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static async Task Run(bool asynchronous, Func<OfficeConversionReport> save, Func<Task<OfficeConversionReport>> saveAsync) =>
+        _ = asynchronous ? await saveAsync() : save();
+
+    private static HtmlConversionDocument Html(string body) => HtmlConversionDocument.Parse("<html><body>" + body + "</body></html>");
+    private static RtfDocument Rtf() => RtfDocument.Parse(@"{\rtf1 Text}").Document;
+    private static OdtDocument Odt() { var document = OdtDocument.Create(); document.AddParagraph("Text"); return document; }
+    private static OdsDocument Ods() { var document = OdsDocument.Create(); document.AddSheet("Data"); return document; }
+    private static OdpPresentation Odp() { var document = OdpPresentation.Create(); document.AddSlide(); return document; }
+
+    private static void SaveNative(string family, string path) {
+        switch (family) {
+            case "Word": using (WordDocument word = WordDocument.Create()) { word.AddParagraph("Text"); word.Save(path); } break;
+            case "Excel": using (ExcelDocument excel = ExcelDocument.Create()) { excel.AddSheet("Data"); excel.Save(path); } break;
+            default: using (PowerPointDocument deck = PowerPointDocument.Create()) { deck.AddSlide(); deck.Save(path); } break;
+        }
+    }
+
+    private static string FileType(string path) {
+        using FileStream file = File.OpenRead(path);
+        if (file.ReadByte() == 0xD0) return "binary";
+        file.Position = 0;
+        using var package = new ZipArchive(file, ZipArchiveMode.Read);
+        using var reader = new StreamReader(package.GetEntry("[Content_Types].xml")!.Open());
+        Match main = Regex.Match(reader.ReadToEnd(), "ContentType=\"([^\"]+\\.main(?:\\+xml)?)\"");
+        Assert.True(main.Success, "No main part in " + path);
+        return main.Groups[1].Value;
+    }
+}

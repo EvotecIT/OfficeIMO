@@ -121,11 +121,12 @@ public static partial class WordMarkdownConverterExtensions {
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this MarkdownDocument document, string path, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         options = (options ?? new MarkdownWordExportOptions()).CloneForConversion();
 
         var value = document.ToWord(options, out var report, cancellationToken);
         try {
-            byte[] bytes = value.ToBytes();
+            byte[] bytes = value.EncodeForPath(path);
             OfficeConversionFailures.Run(report, () => OfficeFileCommit.Write(path, output => OfficeStreamWriter.CopyBytes(output, bytes, cancellationToken), cancellationToken));
             return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
         } finally { if (options?.Template == null) value.Dispose(); }
@@ -133,13 +134,14 @@ public static partial class WordMarkdownConverterExtensions {
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this MarkdownDocument document, string path, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         options = (options ?? new MarkdownWordExportOptions()).CloneForConversion();
 
         var converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
         var value = converted.Value;
         var report = converted.Report;
         try {
-            byte[] bytes = value.ToBytes();
+            byte[] bytes = value.EncodeForPath(path);
             await OfficeConversionFailures.RunAsync(report, () => OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken)).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
         } finally { if (options?.Template == null) value.Dispose(); }

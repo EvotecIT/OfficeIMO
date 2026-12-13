@@ -1,0 +1,29 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Word.IWork",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Excel.IWork",
+    "OfficeIMO.Data.Conversions.Excel",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.PowerPoint.IWork",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Excel.Csv",
+    "OfficeIMO.Markup.Word",
+    "OfficeIMO.Markup.Excel",
+    "OfficeIMO.Markup.PowerPoint",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Tool"
+  ],
+  "description": "Conversions saved to a Word, Excel or PowerPoint path write the file type the extension names, including the binary, template, slide show and macro-enabled types. Several used to write DOCX, XLSX or PPTX bytes under names such as `.doc`, `.xlsb` or `.potx`. An extension the target can't write, such as `.pdf`, is now refused before the conversion starts."
+}
