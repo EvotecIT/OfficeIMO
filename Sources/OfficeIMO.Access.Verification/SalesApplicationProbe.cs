@@ -57,10 +57,7 @@ internal static class SalesApplicationProbe {
     private static void VerifyPrintCopy(string directory, string path, bool edited) {
         string name = Path.GetFileName(path);
         using var copy = AccessDocument.Load(path);
-        if (copy.Forms.Count != 0 || copy.Macros.Count != 0 || copy.DataMacros.Count != 0 ||
-            copy.VbaProject.Modules.Count != 0 || copy.Reports.Count != 4 || copy.Queries.Count != 2 ||
-            copy.Tables.Any(t => t.IsLinked) || AccessAudit.Inspect(copy).References.Any(r => r.Kind == "event-binding"))
-            throw new InvalidDataException($"Unexpected print fixture content in {name}.");
+        SalesDesignerProbe.ValidatePrintCatalog(copy);
         VerifyViews(copy, path, edited, Path.Combine(directory, name));
     }
 
@@ -129,6 +126,7 @@ internal static class SalesApplicationProbe {
             using var source = AccessDocument.Load(Path.Combine(originals, "print", file));
             using var copy = AccessDocument.Load(path);
             VerifyStreams(source, copy, path);
+            SalesDesignerProbe.CompareReports(source, copy);
             VerifyPrintCopy(originals, path, file.StartsWith("Edited", StringComparison.Ordinal));
         }
         foreach (string file in new[] { "Sales.mdb", "Sales.accdb" }) {

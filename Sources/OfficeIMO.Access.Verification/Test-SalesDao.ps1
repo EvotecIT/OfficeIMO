@@ -1,5 +1,5 @@
 ﻿# Synthetic DAO inputs for both relational files and existing Access application storage.
-function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop, [switch]$AlternateQueries) {
+function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop, [switch]$AlternateQueries, [switch]$ReportsOnly) {
     if ($Desktop) {
         $db = Open-AccessFixture $Engine $Path -Writable -Exclusive
     } else {
@@ -22,7 +22,9 @@ function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop, [switch]$Altern
         foreach ($values in '1,1,2,2.50','1,2,1,7','2,1,2,2.50','3,2,3,7') {
             $db.Execute("INSERT INTO OrderLines (OrderId,ProductId,Units,UnitPrice) VALUES ($values)")
         }
-        if ($Desktop -and !$AlternateQueries) {
+        if ($ReportsOnly) {
+            $queries = Get-SalesReportSql
+        } elseif ($Desktop -and !$AlternateQueries) {
             $queries = Get-SalesReportSql
             $queries.OrderSearch = 'PARAMETERS CustomerKey Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [CustomerKey] ORDER BY [Orders].[OrderId];'
             $queries.OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [OrderStatus];'
@@ -111,9 +113,7 @@ function Test-SalesQueryResults($db, $path) {
     } finally { $rows.Close() }
 }
 
-function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
-    $directory = (New-Item -ItemType Directory -Path (Join-Path $Folder 'desktop-base')).FullName
-    $compacted = (New-Item -ItemType Directory -Path (Join-Path $Copies 'desktop-base')).FullName
+function Get-SalesDesktopFixtures {
     $fixtures = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/CodeBehind'
     $manifest = Get-Content -LiteralPath (Join-Path $fixtures 'manifest.json') -Raw | ConvertFrom-Json
     foreach ($extension in 'mdb','accdb') {
@@ -125,6 +125,18 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
         if ($expected.Count -ne 1 -or $expected[0].sha256 -ne $fixtureHash -or $expected[0].profile -ne $profile) {
             throw "Unexpected desktop fixture $name."
         }
+        [pscustomobject]@{ Path = $fixture; Hash = $fixtureHash; Profile = $profile; Extension = $extension }
+    }
+}
+
+function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe, $Fixtures) {
+    $directory = (New-Item -ItemType Directory -Path (Join-Path $Folder 'desktop-base')).FullName
+    $compacted = (New-Item -ItemType Directory -Path (Join-Path $Copies 'desktop-base')).FullName
+    foreach ($item in $Fixtures) {
+        $profile = $item.Profile
+        $extension = $item.Extension
+        $fixture = $item.Path
+        $fixtureHash = $item.Hash
         $alternate = Join-Path $directory "Alternate.$extension"
         $replaced = Join-Path $directory "Replaced.$extension"
         $compactQueries = Join-Path $compacted "Replaced.$extension"

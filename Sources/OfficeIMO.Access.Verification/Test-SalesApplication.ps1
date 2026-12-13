@@ -1,6 +1,7 @@
 ﻿param(
     [Parameter(Mandatory)][string] $OutputDirectory,
     [Parameter(Mandatory)][string] $ArtifactsDirectory,
+    [switch] $BuildReferenceReports,
     [switch] $ExportNativeReports,
     [switch] $VerifyNativeDesigners
 )
@@ -10,6 +11,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesPrint.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesDao.ps1')
+. (Join-Path $PSScriptRoot 'New-SalesReportReference.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesDesigners.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
@@ -497,7 +499,13 @@ try {
     )
     $daoSales | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'dao-sales.json') -Encoding UTF8
     $files = 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb'
-    Test-DesktopSalesRoundTrip $engine $directory $copies $probe | ConvertTo-Json |
+    $referenceFolder = (New-Item -ItemType Directory -Path (Join-Path $root 'reference')).FullName
+    $fixtures = Get-SalesDesktopFixtures
+    $inputs = foreach ($item in $fixtures) {
+        New-SalesReportInputs $engine $referenceFolder $item.Path $item.Extension $item.Hash
+    }
+    $inputs | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $referenceFolder 'inputs.json') -Encoding UTF8
+    Test-DesktopSalesRoundTrip $engine $directory $copies $probe $fixtures | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $root 'desktop-base.json') -Encoding UTF8
     $results = Test-SalesFiles $engine $directory $files
     Test-SalesMacroStorage $engine $directory $copies $probe
@@ -536,12 +544,18 @@ try {
     $results
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
 
-if ($ExportNativeReports -or $VerifyNativeDesigners) {
+if ($BuildReferenceReports -or $ExportNativeReports -or $VerifyNativeDesigners) {
     if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Use an isolated desktop without another Access instance.' }
     if ($ExportNativeReports -and [Globalization.CultureInfo]::CurrentCulture.Name -ne 'pl-PL') { throw 'Sales PDF comparison requires pl-PL formatting.' }
     $application = New-Object -ComObject Access.Application
     try {
         $application.AutomationSecurity = 3
+        if ($BuildReferenceReports) {
+            $engine = New-Object -ComObject DAO.DBEngine.120
+            try {
+                New-SalesReferenceReports $application $engine $referenceFolder $inputs (Join-Path $directory 'print') $probe
+            } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
+        }
         if ($ExportNativeReports) {
             Export-SalesPrintFiles $application $directory (Join-Path $root 'native') $printFiles
         }

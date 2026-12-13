@@ -55,8 +55,14 @@ if (args.Length is 4 or 5 && args[0] == "--extend-desktop-sales") {
     return;
 }
 
-if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave" or "--verify-desktop-sales-copy") {
+if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave" or "--verify-desktop-sales-copy" or "--verify-reference-reports") {
     try {
+        if (args[0] == "--verify-reference-reports") {
+            using var expected = AccessDocument.Load(args[1]);
+            using var saved = AccessDocument.Load(args[2]);
+            OfficeIMO.Access.Verification.SalesDesignerProbe.CompareReports(expected, saved);
+            return;
+        }
         OfficeIMO.Access.Verification.SalesDesignerProbe.Compare(args[1], args[2],
             captionsChanged: args[0] == "--verify-sales-resave", desktopSource: args[0] == "--verify-desktop-sales-copy");
     } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException or KeyNotFoundException) {

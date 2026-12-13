@@ -58,6 +58,24 @@ internal static class SalesDesignerProbe {
         foreach (var host in before.Reports) Check(host, after.Reports[host.Name], captionsChanged);
     }
 
+    internal static void ValidatePrintCatalog(AccessDocument saved) {
+        if (saved.Reports.Count != 4 || saved.Tables.Count != 5 ||
+            saved.Forms.Count != 0 || saved.VbaProject.Modules.Count != 0 || saved.DataMacros.Count != 0 ||
+            saved.Macros.Count != 0 || saved.Queries.Count != 2 || saved.Tables.Any(t => t.IsLinked) ||
+            saved.ValidateDesignerEvents().Count != 0 ||
+            AccessAudit.Inspect(saved).References.Any(r => r.Kind == "event-binding"))
+            throw new InvalidDataException("Expected four event-free reports and two local queries in the same profile.");
+    }
+
+    internal static void CompareReports(AccessDocument expected, AccessDocument saved) {
+        ValidatePrintCatalog(expected);
+        ValidatePrintCatalog(saved);
+        if (expected.Profile != saved.Profile)
+            throw new InvalidDataException("The reference report profile differs from the Sales database.");
+        foreach (var report in expected.Reports)
+            Check(report, saved.Reports[report.Name], captionsChanged: false);
+    }
+
     internal static void CompareRelational(AccessDocument before, AccessDocument after) {
         if (before.Tables.Count != after.Tables.Count || before.Queries.Count != after.Queries.Count ||
             before.Relationships.Count != after.Relationships.Count)
