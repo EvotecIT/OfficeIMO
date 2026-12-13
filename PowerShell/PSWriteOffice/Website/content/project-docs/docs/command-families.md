@@ -47,10 +47,11 @@ Use this conceptual catalog to choose a family. Use the generated [command refer
 
 ## Evidence contract
 
-The machine-readable catalog lives at `PowerShell/PSWriteOffice/WebsiteArtifacts/documentation/command-catalog.json` in the OfficeIMO repository and is refreshed for each release. A Pester contract verifies:
+Pester tests generate the catalog from the current module and verify that:
 
 - command and alias totals match the module manifest;
 - family counts add up to the full exported command count;
 - every featured command is currently exported;
-- docs, examples, and API surfaces are enabled at the module version;
-- the family counts in these guides match a catalog generated from the current module.
+- the family counts in these guides match.
+
+The published catalog lives at `PowerShell/PSWriteOffice/WebsiteArtifacts/documentation/command-catalog.json` in the OfficeIMO repository. It is refreshed for each release, and its tests verify that the docs, examples and API surfaces are enabled at that release's module version.
