@@ -27,10 +27,11 @@ public sealed partial class EmailStoreSession {
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         var entries = new List<EmailStoreExportEntry>(discovery.RecoveredItems.Count);
+        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root, "officeimo-email-store-recovery.tsv", effective.FileConflict);
         foreach (EmailStoreItemReference reference in discovery.RecoveredItems) {
             cancellationToken.ThrowIfCancellationRequested();
             EmailStoreExportEntry entry = ExportItem(
-                reference, effective.Format, effective.Output.WriteManifest, conflict, effective.LossPolicy, writer, budget, paths, cancellationToken);
+                reference, effective.Format, keepsManifest, conflict, effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
             // The failed entry names the size limit; the report keeps the discovered items that were not attempted.

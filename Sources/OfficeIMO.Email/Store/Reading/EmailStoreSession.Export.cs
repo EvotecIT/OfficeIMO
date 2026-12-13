@@ -142,6 +142,8 @@ public sealed partial class EmailStoreSession {
         var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         bool truncated = false;
         int attempted = 0;
+        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root,
+            MailboxDirectoryStoreSessionBackend.ExportManifestName, effective.FileConflict);
         foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (attempted >= effective.Selection.MaxItems) {
@@ -149,7 +151,7 @@ public sealed partial class EmailStoreSession {
                 break;
             }
             attempted++;
-            EmailStoreExportEntry entry = ExportItem(reference, effective.Format, effective.Output.WriteManifest,
+            EmailStoreExportEntry entry = ExportItem(reference, effective.Format, keepsManifest,
                 OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict)), effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
@@ -381,6 +383,13 @@ public sealed partial class EmailStoreSession {
             _ => EmailDataLossRisk.Confirmed
         };
     }
+
+    /// <summary>
+    /// Whether the export can leave its manifest beside the messages. Asked before the first message is written, so one
+    /// whose state only the manifest can hold is treated as a loss when an existing manifest has to stay.
+    /// </summary>
+    private static bool CanWriteManifest(bool requested, string root, string name, OfficeFileConflictPolicy conflict) =>
+        requested && (conflict != OfficeFileConflictPolicy.Fail || !File.Exists(Path.Combine(root, name)));
 
     private static void WriteExportManifest(string path, string root,
         IEnumerable<EmailStoreExportEntry> entries, bool overwriteExisting) {
