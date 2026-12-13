@@ -46,8 +46,10 @@ public sealed class PrintConversionTests {
             await File.WriteAllBytesAsync(Path.Combine(directory, "logo.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
             await File.WriteAllTextAsync(notes, "# Heading\n\n![Logo](logo.png)\n");
             var printers = new RecordingPrinters();
+            var options = new OfficeConversionOptions { Markdown = new() };
+            options.Markdown.PdfOptions.ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true };
 
-            await printers.PrintAsync(PrintRequest.FromFile(notes).WithConversion(OfficeDocumentFormat.Markdown));
+            await printers.PrintAsync(PrintRequest.FromFile(notes).WithConversion(OfficeDocumentFormat.Markdown, options));
             using (FileStream stream = File.OpenRead(notes))
                 await printers.PrintAsync(PrintRequest.FromStream(stream).WithConversion(new OfficeConversionOptions { SourceExtension = ".md" }));
 
