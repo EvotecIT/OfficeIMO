@@ -11,7 +11,7 @@ Creates native semantic or positioned PDF-to-HTML export settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <PdfHtmlImageExportMode>] [-MaxEmbeddedImageSize <Int64>] [-NoMetadata] [-NoPageContainers] [-NoImagePlaceholders] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Fragment] [-DocumentTitleFallback <string>] [<CommonParameters>]
+New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <Int64>] [-NoMetadata] [-NoPageContainers] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-TitleFallback <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,37 +28,21 @@ Convert-OfficeDocument -Path ./Review.pdf -To Html -OutputPath ./Review.html -Op
 
 ### EXAMPLE 2
 ```powershell
-$options = New-OfficePdfHtmlOptions -Fragment -NoMetadata -NoPageContainers
+$options = New-OfficePdfHtmlOptions -Shell Fragment -NoMetadata -NoPageContainers
 Convert-OfficeDocument -Path ./Report.pdf -To Html -AsString -Options $options
 ```
 
 
 ## PARAMETERS
 
-### -DocumentTitleFallback
-Document title used when the source PDF has no title.
+### -DefaultStyles
+How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.
 
 ```yaml
-Type: String
+Type: OfficeHtmlStyleDelivery
 Parameter Sets: Default
 Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Fragment
-Return an HTML fragment without the complete document shell.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: Inline, None, Link, ExternalFile
 
 Required: False
 Position: named
@@ -68,13 +52,13 @@ Accept wildcard characters: False
 ```
 
 ### -ImageExportMode
-Use embedded images or placeholders for detected PDF images.
+Embed detected images (Auto, the default, or Embedded), show a Placeholder, or leave them out with None.
 
 ```yaml
-Type: PdfHtmlImageExportMode
+Type: OfficeImageExportMode
 Parameter Sets: Default
 Aliases: None
-Possible values: PlaceholderOnly, EmbeddedDataUri
+Possible values: Auto, Embedded, Files, Placeholder, None
 
 Required: False
 Position: named
@@ -115,27 +99,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxEmbeddedImageSize
+### -MaxEmbeddedImageBytes
 Maximum source image bytes embedded in the HTML; zero embeds no nonempty image.
 
 ```yaml
 Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoImagePlaceholders
-Exclude readable image projections.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -187,6 +155,86 @@ Type: PdfHtmlProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: Semantic, PositionedReview
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Shell
+A complete HTML document, the default, or a fragment to place in another page.
+
+```yaml
+Type: OfficeHtmlShell
+Parameter Sets: Default
+Aliases: None
+Possible values: Document, Fragment
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Style
+Layout style of the built-in stylesheet; Report is the default.
+
+```yaml
+Type: OfficeVisualThemeKind
+Parameter Sets: Default
+Aliases: None
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StylesheetHref
+Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Title
+Document title; it replaces the title stored in the PDF.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TitleFallback
+Document title used when the source PDF has no title.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

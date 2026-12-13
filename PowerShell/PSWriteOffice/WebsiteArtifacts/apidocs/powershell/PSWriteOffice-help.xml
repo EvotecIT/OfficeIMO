@@ -136807,6 +136807,24 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficeExcelHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DefaultStyles</maml:name>
+          <maml:description>
+            <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlStyleDelivery</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EmptyCellText</maml:name>
           <maml:description>
             <maml:para>Text used for empty cells in semantic table output.</maml:para>
@@ -136814,6 +136832,22 @@ and require an explicit save. The result reports the actual copied rows and colu
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Heading</maml:name>
+          <maml:description>
+            <maml:para>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHeadingMode</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -136831,29 +136865,81 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoDefaultStyles</maml:name>
-          <maml:description>
-            <maml:para>Do not include OfficeIMO default CSS styles.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Profile</maml:name>
           <maml:description>
             <maml:para>HTML conversion profile.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeExcelHtmlProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExcelHtmlExportProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">SemanticTables</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">VisualReview</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeExcelHtmlProfile</maml:name>
+            <maml:name>ExcelHtmlExportProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SheetHeadings</maml:name>
+          <maml:description>
+            <maml:para>Whether each worksheet starts with a heading that shows its name. Include is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHeadingMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Shell</maml:name>
+          <maml:description>
+            <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlShell</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Style</maml:name>
+          <maml:description>
+            <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StylesheetHref</maml:name>
+          <maml:description>
+            <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -136873,7 +136959,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Title</maml:name>
           <maml:description>
-            <maml:para>Chart title.</maml:para>
+            <maml:para>Title of the HTML document.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -136886,6 +136972,24 @@ and require an explicit save. The result reports the actual copied rows and colu
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DefaultStyles</maml:name>
+        <maml:description>
+          <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlStyleDelivery</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>EmptyCellText</maml:name>
         <maml:description>
           <maml:para>Text used for empty cells in semantic table output.</maml:para>
@@ -136893,6 +136997,22 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Heading</maml:name>
+        <maml:description>
+          <maml:para>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHeadingMode</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -136910,29 +137030,81 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoDefaultStyles</maml:name>
-        <maml:description>
-          <maml:para>Do not include OfficeIMO default CSS styles.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Profile</maml:name>
         <maml:description>
           <maml:para>HTML conversion profile.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeExcelHtmlProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ExcelHtmlExportProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">SemanticTables</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">VisualReview</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeExcelHtmlProfile</maml:name>
+          <maml:name>ExcelHtmlExportProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SheetHeadings</maml:name>
+        <maml:description>
+          <maml:para>Whether each worksheet starts with a heading that shows its name. Include is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHeadingMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Shell</maml:name>
+        <maml:description>
+          <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlShell</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Style</maml:name>
+        <maml:description>
+          <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StylesheetHref</maml:name>
+        <maml:description>
+          <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -136952,7 +137124,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Title</maml:name>
         <maml:description>
-          <maml:para>Chart title.</maml:para>
+          <maml:para>Title of the HTML document.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -136969,7 +137141,13 @@ and require an explicit save. The result reports the actual copied rows and colu
         </dev:type>
       </command:inputType>
     </command:inputTypes>
-    <command:returnValues />
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.Html.ExcelHtmlExportOptions</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
     <maml:alertSet>
       <maml:alert>
         <maml:para></maml:para>
@@ -141500,9 +141678,9 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RenderPreAsTable</maml:name>
+          <maml:name>PreformattedTextAsTable</maml:name>
           <maml:description>
-            <maml:para>Render preformatted blocks inside a single-cell table.</maml:para>
+            <maml:para>Place preformatted blocks in a single-cell table.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -141667,9 +141845,9 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>RenderPreAsTable</maml:name>
+        <maml:name>PreformattedTextAsTable</maml:name>
         <maml:description>
-          <maml:para>Render preformatted blocks inside a single-cell table.</maml:para>
+          <maml:para>Place preformatted blocks in a single-cell table.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -141769,7 +141947,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
     <command:examples>
       <command:example>
         <maml:title>Apply an explicit stylesheet while keeping document-linked stylesheets disabled.</maml:title>
-        <dev:code>$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -RenderPreAsTable
+        <dev:code>$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -PreformattedTextAsTable
             Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -149070,25 +149248,19 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficePdfHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>DocumentTitleFallback</maml:name>
+          <maml:name>DefaultStyles</maml:name>
           <maml:description>
-            <maml:para>Document title used when the source PDF has no title.</maml:para>
+            <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Fragment</maml:name>
-          <maml:description>
-            <maml:para>Return an HTML fragment without the complete document shell.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeHtmlStyleDelivery</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -149096,15 +149268,18 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ImageExportMode</maml:name>
           <maml:description>
-            <maml:para>Use embedded images or placeholders for detected PDF images.</maml:para>
+            <maml:para>Embed detected images (Auto, the default, or Embedded), show a Placeholder, or leave them out with None.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">PdfHtmlImageExportMode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">PlaceholderOnly</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">EmbeddedDataUri</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>PdfHtmlImageExportMode</maml:name>
+            <maml:name>OfficeImageExportMode</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -149134,25 +149309,13 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaxEmbeddedImageSize</maml:name>
+          <maml:name>MaxEmbeddedImageBytes</maml:name>
           <maml:description>
             <maml:para>Maximum source image bytes embedded in the HTML; zero embeds no nonempty image.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
             <maml:name>Int64</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoImagePlaceholders</maml:name>
-          <maml:description>
-            <maml:para>Exclude readable image projections.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -149197,29 +149360,95 @@ $notebook | Close-OfficeNotebook</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Shell</maml:name>
+          <maml:description>
+            <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlShell</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Style</maml:name>
+          <maml:description>
+            <maml:para>Layout style of the built-in stylesheet; Report is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StylesheetHref</maml:name>
+          <maml:description>
+            <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Title</maml:name>
+          <maml:description>
+            <maml:para>Document title; it replaces the title stored in the PDF.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TitleFallback</maml:name>
+          <maml:description>
+            <maml:para>Document title used when the source PDF has no title.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>DocumentTitleFallback</maml:name>
+        <maml:name>DefaultStyles</maml:name>
         <maml:description>
-          <maml:para>Document title used when the source PDF has no title.</maml:para>
+          <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>String</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Fragment</maml:name>
-        <maml:description>
-          <maml:para>Return an HTML fragment without the complete document shell.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeHtmlStyleDelivery</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -149227,15 +149456,18 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ImageExportMode</maml:name>
         <maml:description>
-          <maml:para>Use embedded images or placeholders for detected PDF images.</maml:para>
+          <maml:para>Embed detected images (Auto, the default, or Embedded), show a Placeholder, or leave them out with None.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">PdfHtmlImageExportMode</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">PlaceholderOnly</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">EmbeddedDataUri</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>PdfHtmlImageExportMode</maml:name>
+          <maml:name>OfficeImageExportMode</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -149265,25 +149497,13 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaxEmbeddedImageSize</maml:name>
+        <maml:name>MaxEmbeddedImageBytes</maml:name>
         <maml:description>
           <maml:para>Maximum source image bytes embedded in the HTML; zero embeds no nonempty image.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
           <maml:name>Int64</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoImagePlaceholders</maml:name>
-        <maml:description>
-          <maml:para>Exclude readable image projections.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -149328,6 +149548,78 @@ $notebook | Close-OfficeNotebook</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Shell</maml:name>
+        <maml:description>
+          <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlShell</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Style</maml:name>
+        <maml:description>
+          <maml:para>Layout style of the built-in stylesheet; Report is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StylesheetHref</maml:name>
+        <maml:description>
+          <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Title</maml:name>
+        <maml:description>
+          <maml:para>Document title; it replaces the title stored in the PDF.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TitleFallback</maml:name>
+        <maml:description>
+          <maml:para>Document title used when the source PDF has no title.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -149359,7 +149651,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:example>
       <command:example>
         <maml:title>Export a fragment without source metadata or page containers.</maml:title>
-        <dev:code>$options = New-OfficePdfHtmlOptions -Fragment -NoMetadata -NoPageContainers
+        <dev:code>$options = New-OfficePdfHtmlOptions -Shell Fragment -NoMetadata -NoPageContainers
             Convert-OfficeDocument -Path ./Report.pdf -To Html -AsString -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -155725,6 +156017,40 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficePowerPointHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DefaultStyles</maml:name>
+          <maml:description>
+            <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlStyleDelivery</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Heading</maml:name>
+          <maml:description>
+            <maml:para>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHeadingMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeHiddenShapes</maml:name>
           <maml:description>
             <maml:para>Include shapes marked hidden.</maml:para>
@@ -155749,33 +156075,9 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoDefaultStyles</maml:name>
-          <maml:description>
-            <maml:para>Omit the shared HTML stylesheet.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoExtractionProof</maml:name>
           <maml:description>
             <maml:para>Omit slide-aligned extraction proof.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoHeading</maml:name>
-          <maml:description>
-            <maml:para>Omit the visible document heading; the HTML title is retained.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -155821,18 +156123,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSlideHeadings</maml:name>
-          <maml:description>
-            <maml:para>Omit the heading before each slide.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoTables</maml:name>
           <maml:description>
             <maml:para>Omit table content.</maml:para>
@@ -155861,9 +156151,73 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Shell</maml:name>
+          <maml:description>
+            <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlShell</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SlideHeadings</maml:name>
+          <maml:description>
+            <maml:para>Whether each slide starts with a heading such as "Slide 1". Include is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHeadingMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Style</maml:name>
+          <maml:description>
+            <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StylesheetHref</maml:name>
+          <maml:description>
+            <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Theme</maml:name>
           <maml:description>
-            <maml:para>Optional shared HTML theme. Selecting one enables presentation styles unless NoDefaultStyles is set.</maml:para>
+            <maml:para>Optional theme whose colors and fonts the built-in styles use.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeThemeInput</command:parameterValue>
           <dev:type>
@@ -155887,6 +156241,40 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DefaultStyles</maml:name>
+        <maml:description>
+          <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlStyleDelivery</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Heading</maml:name>
+        <maml:description>
+          <maml:para>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHeadingMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeHiddenShapes</maml:name>
         <maml:description>
@@ -155912,33 +156300,9 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoDefaultStyles</maml:name>
-        <maml:description>
-          <maml:para>Omit the shared HTML stylesheet.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoExtractionProof</maml:name>
         <maml:description>
           <maml:para>Omit slide-aligned extraction proof.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoHeading</maml:name>
-        <maml:description>
-          <maml:para>Omit the visible document heading; the HTML title is retained.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -155984,18 +156348,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSlideHeadings</maml:name>
-        <maml:description>
-          <maml:para>Omit the heading before each slide.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoTables</maml:name>
         <maml:description>
           <maml:para>Omit table content.</maml:para>
@@ -156024,9 +156376,73 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Shell</maml:name>
+        <maml:description>
+          <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlShell</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SlideHeadings</maml:name>
+        <maml:description>
+          <maml:para>Whether each slide starts with a heading such as "Slide 1". Include is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHeadingMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Include</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Omit</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHeadingMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Style</maml:name>
+        <maml:description>
+          <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StylesheetHref</maml:name>
+        <maml:description>
+          <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Theme</maml:name>
         <maml:description>
-          <maml:para>Optional shared HTML theme. Selecting one enables presentation styles unless NoDefaultStyles is set.</maml:para>
+          <maml:para>Optional theme whose colors and fonts the built-in styles use.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeThemeInput</command:parameterValue>
         <dev:type>
@@ -158842,7 +159258,7 @@ All adds them.</maml:para>
       <command:verb>New</command:verb>
       <command:noun>OfficeRtfHtmlOptions</command:noun>
       <maml:description>
-        <maml:para>Creates native WordHtmlExportOptions settings for document operations.</maml:para>
+        <maml:para>Creates settings for converting RTF to HTML through the Word document model.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -158852,9 +159268,27 @@ All adds them.</maml:para>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficeRtfHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DefaultStyles</maml:name>
+          <maml:description>
+            <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlStyleDelivery</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Font</maml:name>
           <maml:description>
-            <maml:para>Font override; omission preserves the native default.</maml:para>
+            <maml:para>Font family applied to exported text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -158864,37 +159298,20 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeDefaultCss</maml:name>
+          <maml:name>ImageExportMode</maml:name>
           <maml:description>
-            <maml:para>IncludeDefaultCss override; omission preserves the native default.</maml:para>
+            <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeFontStyles</maml:name>
-          <maml:description>
-            <maml:para>IncludeFontStyles override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeListStyles</maml:name>
-          <maml:description>
-            <maml:para>IncludeListStyles override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeImageExportMode</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -158902,7 +159319,7 @@ All adds them.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeParagraphClasses</maml:name>
           <maml:description>
-            <maml:para>IncludeParagraphClasses override; omission preserves the native default.</maml:para>
+            <maml:para>Write paragraph styles as CSS classes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -158914,7 +159331,7 @@ All adds them.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeRunClasses</maml:name>
           <maml:description>
-            <maml:para>IncludeRunClasses override; omission preserves the native default.</maml:para>
+            <maml:para>Write character styles as CSS classes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -158924,9 +159341,21 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseImagePaths</maml:name>
+          <maml:name>NoFontStyles</maml:name>
           <maml:description>
-            <maml:para>UseImagePaths override; omission preserves the native default.</maml:para>
+            <maml:para>Leave out run font information.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoListStyles</maml:name>
+          <maml:description>
+            <maml:para>Leave out list style information.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -158939,9 +159368,27 @@ All adds them.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DefaultStyles</maml:name>
+        <maml:description>
+          <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlStyleDelivery</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Font</maml:name>
         <maml:description>
-          <maml:para>Font override; omission preserves the native default.</maml:para>
+          <maml:para>Font family applied to exported text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -158951,37 +159398,20 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeDefaultCss</maml:name>
+        <maml:name>ImageExportMode</maml:name>
         <maml:description>
-          <maml:para>IncludeDefaultCss override; omission preserves the native default.</maml:para>
+          <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeFontStyles</maml:name>
-        <maml:description>
-          <maml:para>IncludeFontStyles override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeListStyles</maml:name>
-        <maml:description>
-          <maml:para>IncludeListStyles override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeImageExportMode</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -158989,7 +159419,7 @@ All adds them.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeParagraphClasses</maml:name>
         <maml:description>
-          <maml:para>IncludeParagraphClasses override; omission preserves the native default.</maml:para>
+          <maml:para>Write paragraph styles as CSS classes.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -159001,7 +159431,7 @@ All adds them.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeRunClasses</maml:name>
         <maml:description>
-          <maml:para>IncludeRunClasses override; omission preserves the native default.</maml:para>
+          <maml:para>Write character styles as CSS classes.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -159011,9 +159441,21 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseImagePaths</maml:name>
+        <maml:name>NoFontStyles</maml:name>
         <maml:description>
-          <maml:para>UseImagePaths override; omission preserves the native default.</maml:para>
+          <maml:para>Leave out run font information.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoListStyles</maml:name>
+        <maml:description>
+          <maml:para>Leave out list style information.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -159044,8 +159486,9 @@ All adds them.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Create default settings.</maml:title>
-        <dev:code>$options = New-OfficeRtfHtmlOptions</dev:code>
+        <maml:title>Convert RTF to HTML with paragraph style classes and no built-in stylesheet.</maml:title>
+        <dev:code>$options = New-OfficeRtfHtmlOptions -IncludeParagraphClasses -DefaultStyles None
+            Convert-OfficeDocument -Path ./Letter.rtf -To Html -OutputPath ./Letter.html -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -162659,6 +163102,24 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficeWordHtmlOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DefaultStyles</maml:name>
+          <maml:description>
+            <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlStyleDelivery</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ExcludeFootnotes</maml:name>
           <maml:description>
             <maml:para>Omit footnotes from the exported HTML.</maml:para>
@@ -162683,37 +163144,32 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeDefaultCss</maml:name>
+          <maml:name>ImageDirectory</maml:name>
           <maml:description>
-            <maml:para>Include the native default stylesheet. Omission preserves the engine default.</maml:para>
+            <maml:para>Filesystem folder for images written as files; the default is a folder beside the saved HTML file.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeFontStyles</maml:name>
+          <maml:name>ImageExportMode</maml:name>
           <maml:description>
-            <maml:para>Include run font information as inline styles.</maml:para>
+            <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeListStyles</maml:name>
-          <maml:description>
-            <maml:para>Include list style information.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeImageExportMode</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -162721,7 +163177,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeParagraphClasses</maml:name>
           <maml:description>
-            <maml:para>Emit paragraph styles as CSS classes.</maml:para>
+            <maml:para>Write paragraph styles as CSS classes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -162733,7 +163189,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeRunClasses</maml:name>
           <maml:description>
-            <maml:para>Emit run character styles as CSS classes.</maml:para>
+            <maml:para>Write character styles as CSS classes.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -162743,9 +163199,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseImagePaths</maml:name>
+          <maml:name>NoFontStyles</maml:name>
           <maml:description>
-            <maml:para>Reference image file paths instead of embedding image data.</maml:para>
+            <maml:para>Leave out run font information.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -162754,9 +163210,87 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoListStyles</maml:name>
+          <maml:description>
+            <maml:para>Leave out list style information.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Shell</maml:name>
+          <maml:description>
+            <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeHtmlShell</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Style</maml:name>
+          <maml:description>
+            <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StylesheetHref</maml:name>
+          <maml:description>
+            <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DefaultStyles</maml:name>
+        <maml:description>
+          <maml:para>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyleDelivery</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Link</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExternalFile</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlStyleDelivery</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ExcludeFootnotes</maml:name>
         <maml:description>
@@ -162782,37 +163316,32 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeDefaultCss</maml:name>
+        <maml:name>ImageDirectory</maml:name>
         <maml:description>
-          <maml:para>Include the native default stylesheet. Omission preserves the engine default.</maml:para>
+          <maml:para>Filesystem folder for images written as files; the default is a folder beside the saved HTML file.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeFontStyles</maml:name>
+        <maml:name>ImageExportMode</maml:name>
         <maml:description>
-          <maml:para>Include run font information as inline styles.</maml:para>
+          <maml:para>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeListStyles</maml:name>
-        <maml:description>
-          <maml:para>Include list style information.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeImageExportMode</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -162820,7 +163349,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeParagraphClasses</maml:name>
         <maml:description>
-          <maml:para>Emit paragraph styles as CSS classes.</maml:para>
+          <maml:para>Write paragraph styles as CSS classes.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -162832,7 +163361,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeRunClasses</maml:name>
         <maml:description>
-          <maml:para>Emit run character styles as CSS classes.</maml:para>
+          <maml:para>Write character styles as CSS classes.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -162842,13 +163371,73 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseImagePaths</maml:name>
+        <maml:name>NoFontStyles</maml:name>
         <maml:description>
-          <maml:para>Reference image file paths instead of embedding image data.</maml:para>
+          <maml:para>Leave out run font information.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoListStyles</maml:name>
+        <maml:description>
+          <maml:para>Leave out list style information.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Shell</maml:name>
+        <maml:description>
+          <maml:para>A complete HTML document, the default, or a fragment to place in another page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlShell</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Document</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fragment</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeHtmlShell</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Style</maml:name>
+        <maml:description>
+          <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TechnicalDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">GitHubLike</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Compact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StylesheetHref</maml:name>
+        <maml:description>
+          <maml:para>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

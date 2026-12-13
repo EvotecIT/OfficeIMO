@@ -11,7 +11,7 @@ Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelHtmlOptions [-Profile <OfficeExcelHtmlProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-NoDefaultStyles] [<CommonParameters>]
+New-OfficeExcelHtmlOptions [-Profile <ExcelHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-Heading <OfficeHeadingMode>] [-SheetHeadings <OfficeHeadingMode>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,6 +36,22 @@ Renders the workbook as a visual review page in the Boardroom theme, capped at 5
 
 ## PARAMETERS
 
+### -DefaultStyles
+How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.
+
+```yaml
+Type: OfficeHtmlStyleDelivery
+Parameter Sets: Default
+Aliases: None
+Possible values: Inline, None, Link, ExternalFile
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -EmptyCellText
 Text used for empty cells in semantic table output.
 
@@ -44,6 +60,22 @@ Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Heading
+Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.
+
+```yaml
+Type: OfficeHeadingMode
+Parameter Sets: Default
+Aliases: None
+Possible values: Include, Omit
 
 Required: False
 Position: named
@@ -68,14 +100,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoDefaultStyles
-Do not include OfficeIMO default CSS styles.
+### -Profile
+HTML conversion profile.
 
 ```yaml
-Type: SwitchParameter
+Type: ExcelHtmlExportProfile
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: SemanticTables, VisualReview
 
 Required: False
 Position: named
@@ -84,14 +116,62 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Profile
-HTML conversion profile.
+### -SheetHeadings
+Whether each worksheet starts with a heading that shows its name. Include is the default.
 
 ```yaml
-Type: OfficeExcelHtmlProfile
+Type: OfficeHeadingMode
 Parameter Sets: Default
 Aliases: None
-Possible values: SemanticTables, VisualReview
+Possible values: Include, Omit
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Shell
+A complete HTML document, the default, or a fragment to place in another page.
+
+```yaml
+Type: OfficeHtmlShell
+Parameter Sets: Default
+Aliases: None
+Possible values: Document, Fragment
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Style
+Layout style of the built-in stylesheet; WordLike is the default.
+
+```yaml
+Type: OfficeVisualThemeKind
+Parameter Sets: Default
+Aliases: None
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StylesheetHref
+Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -117,7 +197,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-Chart title.
+Title of the HTML document.
 
 ```yaml
 Type: String
@@ -141,7 +221,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.Html.ExcelHtmlExportOptions`
 
 ## RELATED LINKS
 
