@@ -25,6 +25,7 @@
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions! options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport() -> OfficeIMO.Word.WordFieldUpdateReport!
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport(OfficeIMO.Word.WordFieldUpdateOptions! options) -> OfficeIMO.Word.WordFieldUpdateReport!
+*REMOVED*OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.set -> void
 *REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
@@ -51,6 +52,11 @@
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
 *REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
+*REMOVED*static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> void
@@ -152,9 +158,19 @@ OfficeIMO.Word.WordDocument.InspectReview(params OfficeIMO.Word.WordRevisionOper
 OfficeIMO.Word.WordDocument.PackageParts.get -> OfficeIMO.Word.WordPackageParts!
 OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
 OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
+OfficeIMO.Word.WordDocument.Save(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordDocument.Save(System.IO.Stream! stream, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordDocument.Save(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordDocument.SaveAsync(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordDocument.SaveAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordDocument.SaveCopy(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordDocument.SaveCopyAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Word.WordDocument.SetCommentAuthor(string! name, string! userId, string! providerId = "AD") -> void
+OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.WordFieldUpdateReport!
 OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordEditableRegion
 OfficeIMO.Word.WordEditableRegion.Editor.get -> string?
 OfficeIMO.Word.WordEditableRegion.EditorGroup.get -> string?
@@ -251,6 +267,8 @@ OfficeIMO.Word.WordLineNumbering.Restart.set -> void
 OfficeIMO.Word.WordLineNumbering.Start.get -> int
 OfficeIMO.Word.WordLineNumbering.Start.set -> void
 OfficeIMO.Word.WordLineNumberingFluent
+OfficeIMO.Word.WordLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Word.WordLoadOptions.OnReport.set -> void
 OfficeIMO.Word.WordLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
 OfficeIMO.Word.WordLoadOptions.PackageOptions.set -> void
 OfficeIMO.Word.WordMailMergeBatchItemResult.RecordCount.get -> int
@@ -292,6 +310,7 @@ OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
 OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
 OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
 OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
+OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
 OfficeIMO.Word.WordSection.LineNumbering.get -> OfficeIMO.Word.WordLineNumbering!
 OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
 OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
@@ -324,6 +343,15 @@ OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void
 OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextBox.TextWarp.set -> void
 OfficeIMO.Word.WordTextBoxScope.TextWarp(OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBoxScope!
+OfficeIMO.Word.WordTextSearchOptions
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.set -> void
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.set -> void
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.get -> bool
+OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.set -> void
+OfficeIMO.Word.WordTextSearchOptions.WordTextSearchOptions() -> void
+OfficeIMO.Word.WordTextSearchOptionsFluent
 OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.ArchDown = 2 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.ArchUp = 1 -> OfficeIMO.Word.WordTextWarp
@@ -337,6 +365,9 @@ OfficeIMO.Word.WordTextWarp.SlantDown = 9 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.SlantUp = 8 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Triangle = 10 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
+OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
+OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
 override OfficeIMO.Word.WordPackagePart.ToString() -> string!
 override OfficeIMO.Word.WordPackageRelationship.ToString() -> string!
 static OfficeIMO.Word.WordArtOptionsFluent.Bold(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
@@ -354,30 +385,27 @@ static OfficeIMO.Word.WordCaptionOptionsFluent.Position(this OfficeIMO.Word.Word
 static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.Word.WordLineNumberRestart value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLoadOptionsFluent.Configure(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
 static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
-OfficeIMO.Word.WordTextSearchOptions
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.get -> bool
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAddresses.set -> void
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.get -> bool
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkAnchors.set -> void
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.get -> bool
-OfficeIMO.Word.WordTextSearchOptions.IncludeHyperlinkTooltips.set -> void
-OfficeIMO.Word.WordTextSearchOptions.WordTextSearchOptions() -> void
-OfficeIMO.Word.WordTextSearchOptionsFluent
-static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Configure(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<OfficeIMO.Word.WordSaveOptions!>! configure) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.FileConflict(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.LossPolicy(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, long value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Progress(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordSectionFluent.LineNumbering(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSettingsFluent.AttachedTemplate(this OfficeIMO.Word.WordSettings! wordSettings, string? value) -> OfficeIMO.Word.WordSettings!
@@ -387,26 +415,8 @@ static OfficeIMO.Word.WordSettingsFluent.DoNotHyphenateCaps(this OfficeIMO.Word.
 static OfficeIMO.Word.WordSettingsFluent.HyphenationZone(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.LinkStyles(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
-static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Word.WordSaveOptions!
-OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
-static OfficeIMO.Word.WordSaveOptionsFluent.FileConflict(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.WordSaveOptions!
-static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Word.WordSaveOptions!
-static OfficeIMO.Word.WordSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, long value) -> OfficeIMO.Word.WordSaveOptions!
-OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
-OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
-OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
-static OfficeIMO.Word.WordSaveOptionsFluent.Progress(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordSaveOptions!
-static OfficeIMO.Word.WordSaveOptionsFluent.LossPolicy(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordSaveOptions!
-OfficeIMO.Word.WordDocument.Save(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Word.WordDocument.Save(System.IO.Stream! stream, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Word.WordDocument.Save(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Word.WordDocument.SaveAsync(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Word.WordDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Word.WordDocument.SaveAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Word.WordDocument.SaveCopy(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Word.WordDocument.SaveCopyAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
-*REMOVED*OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
-*REMOVED*static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocument!
-OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
-static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!

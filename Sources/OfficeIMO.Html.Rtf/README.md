@@ -19,7 +19,9 @@ HtmlConversionDocument html = HtmlConversionDocument.Parse(
 RtfDocument rtf = html.ToRtf();
 
 var options = new RtfHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail };
-string roundTrip = rtf.ToHtml(options, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+string roundTrip = rtf.ToHtml(options);
 ```
 
 For a page meant for print review, select the print profile and a style:

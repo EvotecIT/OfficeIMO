@@ -6,10 +6,10 @@ namespace OfficeIMO.Excel.Html;
 public static partial class ExcelHtmlConverterExtensions {
     /// <summary>Converts a workbook to HTML text.</summary>
     public static string ToHtml(this ExcelDocument workbook, ExcelHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        workbook.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => workbook.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts a workbook to HTML text and returns the completed conversion report.</summary>
-    public static string ToHtml(this ExcelDocument workbook, ExcelHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToHtml(this ExcelDocument workbook, ExcelHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(workbook);
         cancellationToken.ThrowIfCancellationRequested();
@@ -74,10 +74,10 @@ public static partial class ExcelHtmlConverterExtensions {
 
     /// <summary>Converts a worksheet to HTML text.</summary>
     public static string ToHtml(this ExcelSheet sheet, ExcelHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        sheet.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => sheet.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts a worksheet to HTML text and returns the completed conversion report.</summary>
-    public static string ToHtml(this ExcelSheet sheet, ExcelHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToHtml(this ExcelSheet sheet, ExcelHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         cancellationToken.ThrowIfCancellationRequested();

@@ -37,7 +37,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         };
         string jobPath = Path.Combine(files.Root, "notebook-job.json");
         batch.Save(jobPath);
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(OfficeBatchOptions.Load(jobPath));
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(OfficeBatchOptions.Load(jobPath));
         Assert.True(report.Succeeded, string.Join("; ", report.Items.Select(item => item.Summary)));
         using var pdf = PdfDocument.Load(Assert.Single(report.Items).OutputPath!);
         Assert.Contains("Public saved output", pdf.ExtractText());
@@ -57,7 +57,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         OfficeBatchOptions loaded = OfficeBatchOptions.Load(jobPath);
         Assert.Equal(options.InputPaths, loaded.InputPaths);
         Assert.Equal(options.OutputDirectory, loaded.OutputDirectory);
-        OfficeBatchReport result = await OfficeConverter.ConvertAsync(loaded with { ReportPath = reportPath });
+        OfficeBatchReport result = await OfficeConverter.ConvertBatchAsync(loaded with { ReportPath = reportPath });
         Assert.True(result.Succeeded);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(admitted)), result.JobSha256);
         OfficeBatchReport saved = OfficeBatchReport.Load(reportPath);
@@ -94,7 +94,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
             ReportPath = Path.Combine(files.Root, "run.json") };
         Assert.True((await OfficeConverter.PlanAsync(loaded)).CanRun);
         Assert.Equal(0, resolutions);
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(loaded);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(loaded);
         Assert.True(report.Succeeded, string.Join("; ", report.Items.Select(item => item.Summary)));
         Assert.Equal(1, resolutions);
         Assert.DoesNotContain(password, File.ReadAllText(loaded.ReportPath));
@@ -119,7 +119,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         options.Save(job);
         Assert.DoesNotContain(password, File.ReadAllText(job));
         var loaded = OfficeBatchOptions.Load(job) with { ResolveEnvironmentVariable = name => name == "PDF_TEST_PASSWORD" ? password : null };
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(loaded);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(loaded);
         Assert.True(report.Succeeded, string.Join("; ", report.Items.Select(item => item.Summary)));
         using var word = WordDocument.Load(Assert.Single(report.Items).OutputPath!);
         Assert.Contains("Separate PDF password reference", string.Join(" ", word.Paragraphs.Select(paragraph => paragraph.Text)));
@@ -135,11 +135,11 @@ public sealed class OfficeConverterBatchPersistenceTests {
         files.Settings().Save(job);
         OfficeBatchOptions loaded = OfficeBatchOptions.Load(job) with { ReportPath = report };
         File.WriteAllText(job, File.ReadAllText(job) + " ");
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(loaded));
+        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertBatchAsync(loaded));
         Assert.False(Directory.Exists(loaded.OutputDirectory));
         Assert.False(File.Exists(report));
         File.WriteAllText(report, "Keep this report");
-        await Assert.ThrowsAsync<IOException>(() => OfficeConverter.ConvertAsync(files.Settings() with { ReportPath = report }));
+        await Assert.ThrowsAsync<IOException>(() => OfficeConverter.ConvertBatchAsync(files.Settings() with { ReportPath = report }));
         Assert.Equal("Keep this report", File.ReadAllText(report));
         Assert.False(Directory.Exists(loaded.OutputDirectory));
     }
@@ -149,7 +149,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         using var files = new SavedFiles();
         string reportPath = Path.Combine(files.Root, "run.json");
         bool retain = true;
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(files.Settings() with { ReportPath = reportPath, RetainReport = () => retain },
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(files.Settings() with { ReportPath = reportPath, RetainReport = () => retain },
             new CallbackProgress(_ => retain = false));
         Assert.True(report.Succeeded);
         Assert.False(File.Exists(reportPath));

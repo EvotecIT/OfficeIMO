@@ -7,10 +7,10 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOpenDocumentConversionExtensions {
     /// <summary>Converts a presentation to an in-memory ODP presentation; the LossPolicy option rejects loss.</summary>
     public static OdpPresentation ToOpenDocument(this PowerPointDocument source, PowerPointOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToOpenDocument(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOpenDocument(options, out report, cancellationToken));
 
     /// <summary>Converts a presentation to an in-memory ODP presentation; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static OdpPresentation ToOpenDocument(this PowerPointDocument source, PowerPointOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static OdpPresentation ToOpenDocument(this PowerPointDocument source, PowerPointOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -70,10 +70,10 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
 
     /// <summary>Converts an ODP presentation to an in-memory presentation; the LossPolicy option rejects loss.</summary>
     public static PowerPointDocument ToPowerPoint(this OdpPresentation source, PowerPointOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToPowerPoint(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Converts an ODP presentation to an in-memory presentation; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static PowerPointDocument ToPowerPoint(this OdpPresentation source, PowerPointOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static PowerPointDocument ToPowerPoint(this OdpPresentation source, PowerPointOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();

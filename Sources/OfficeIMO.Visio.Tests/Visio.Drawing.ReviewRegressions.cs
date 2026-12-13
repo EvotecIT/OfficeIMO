@@ -55,9 +55,11 @@ public sealed class VisioDrawingReviewRegressionTests {
         shape.TextStyle = new VisioTextStyle { Size = 6, FontFamily = "Arial", LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
         var drawingOptions = new VisioDrawingOptions(); drawingOptions.Fonts.Add("Arial", widePdf ? narrow : wide);
         var pdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", widePdf ? wide : narrow));
+        OfficeConversionReport resultReport = null!;
         var result = document.ToPdf(new VisioPdfExportOptions {
-            Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = drawingOptions, PdfOptions = pdfOptions
-        }, out OfficeConversionReport resultReport);
+            Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = drawingOptions, PdfOptions = pdfOptions,
+            OnReport = r => resultReport = r
+        });
         string text = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
         Assert.Equal(!widePdf, text.Contains("AAAAAAAAAA"));
         Assert.Equal(widePdf, resultReport.Diagnostics.Any(d => d.Code == "VISIO_DRAWING_TEXT_CLIPPED" && d.LossKind == OfficeConversionLossKind.Omission));
@@ -77,7 +79,7 @@ public sealed class VisioDrawingReviewRegressionTests {
             Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = drawingOptions,
             PdfOptions = new PdfCreateOptions { TextShapingProvider = pdfProvider ? provider : null }
         };
-        Assert.ThrowsAny<OperationCanceledException>(() => document.ToPdf(options, out _, cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => document.ToPdf(options, cancellation.Token));
         Assert.Equal(cancellation.Token, provider.ObservedToken);
         Assert.False(provider.ReturnedAfterCancellation);
     }

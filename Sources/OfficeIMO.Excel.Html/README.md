@@ -39,15 +39,17 @@ choose its look with `Style`, use your own colors and fonts with `Theme`, or set
 `DocumentOutput.DefaultStyles` to `None`, `Link` or `ExternalFile`. `Heading` and
 `SheetHeadings` can leave out the page and worksheet headings.
 
-`ToExcel(options, out report)` returns the workbook with its `OfficeConversionReport` and throws `HtmlConversionException` when no semantic `section.officeimo-sheet` envelope exists; `SaveAsExcel` writes it and returns the report. Set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. Export callers use `ToHtml(options, out report)` or `SaveAsHtml` for the same report.
+`ToExcel(options)` returns the workbook, passes its `OfficeConversionReport` to `OnReport`, and throws `HtmlConversionException` when no semantic `section.officeimo-sheet` envelope exists; `SaveAsExcel` writes it and returns the report. Set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. On export, `ToHtml` passes the report to `OnReport` and `SaveAsHtml` returns it.
 
 Ordinary HTML tables are available explicitly through the shared generic projector:
 
 ```csharp
+OfficeConversionReport report = null!;
 using ExcelDocument workbook = HtmlConversionDocument.Parse(html)
     .ToExcel(new HtmlExcelExportOptions {
-        Mode = HtmlImportMode.Auto
-    }, out OfficeConversionReport report);
+        Mode = HtmlImportMode.Auto,
+        OnReport = r => report = r
+    });
 ```
 
 `Semantic` remains the default for strict round-trip compatibility. `Auto` selects a supported semantic envelope when present and otherwise maps ordinary tables to worksheets; `Generic` always uses the ordinary HTML path. `HtmlExcelExportOptions.Limits` bounds worksheets, tables, cells, images, chart dimensions, metadata, and geometry before native allocations. `MaxTableCells` remains as a forwarding compatibility property.

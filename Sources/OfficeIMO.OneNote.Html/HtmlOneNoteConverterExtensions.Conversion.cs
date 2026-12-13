@@ -6,10 +6,10 @@ namespace OfficeIMO.OneNote.Html;
 public static partial class HtmlOneNoteConverterExtensions {
     /// <summary>Converts prepared HTML into a OneNote section.</summary>
     public static OneNoteSection ToOneNoteSection(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToOneNoteSection(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToOneNoteSection(options, out report, cancellationToken));
 
     /// <summary>Converts prepared HTML into a OneNote section and returns the completed conversion report.</summary>
-    public static OneNoteSection ToOneNoteSection(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options, out OfficeConversionReport report,
+    internal static OneNoteSection ToOneNoteSection(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -30,10 +30,10 @@ public static partial class HtmlOneNoteConverterExtensions {
 
     /// <summary>Converts prepared HTML into a single-section OneNote notebook.</summary>
     public static OneNoteNotebook ToOneNoteNotebook(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToOneNoteNotebook(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToOneNoteNotebook(options, out report, cancellationToken));
 
     /// <summary>Converts prepared HTML into a single-section OneNote notebook and returns the completed conversion report.</summary>
-    public static OneNoteNotebook ToOneNoteNotebook(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options, out OfficeConversionReport report,
+    internal static OneNoteNotebook ToOneNoteNotebook(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();

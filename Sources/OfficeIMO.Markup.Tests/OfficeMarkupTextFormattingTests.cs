@@ -65,17 +65,20 @@ public class OfficeMarkupTextFormattingTests {
     public void NativeMarkupAdapters_ClassifyOmittedBlocksAsOmissions() {
         var excelSource = new OfficeMarkupDocument(OfficeMarkupProfile.Workbook);
         excelSource.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
-        var excel = excelSource.ToExcel(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        OfficeIMO.OfficeConversionReport conversionReport1 = null!;
+        var excel = excelSource.ToExcel(new() { OnReport = r => conversionReport1 = r });
         var excelReport = (OfficeMarkupConversionReport)conversionReport1;
 
         var powerPointSource = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         powerPointSource.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
-        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }, out OfficeIMO.OfficeConversionReport conversionReport2);
+        OfficeIMO.OfficeConversionReport conversionReport2 = null!;
+        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false, OnReport = r => conversionReport2 = r });
         var powerPointReport = (OfficeMarkupPowerPointConversionReport)conversionReport2;
 
         var wordSource = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
         wordSource.Blocks.Add(new OfficeMarkupExtensionBlock("custom", new Dictionary<string, string>(), "omitted"));
-        var word = wordSource.ToWord(new MarkupWordExportOptions { IncludeUnsupportedBlocksAsText = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
+        OfficeIMO.OfficeConversionReport conversionReport3 = null!;
+        var word = wordSource.ToWord(new MarkupWordExportOptions { IncludeUnsupportedBlocksAsText = false, OnReport = r => conversionReport3 = r });
         var wordReport = (OfficeMarkupConversionReport)conversionReport3;
 
         using (excel)
@@ -177,7 +180,8 @@ public class OfficeMarkupTextFormattingTests {
         section.Blocks.Add(CreateList());
         source.Blocks.Add(section);
 
-        using WordDocument word = source.ToWord(null, out OfficeIMO.OfficeConversionReport conversionReport5);
+        OfficeIMO.OfficeConversionReport conversionReport5 = null!;
+        using WordDocument word = source.ToWord(new() { OnReport = r => conversionReport5 = r });
         WordParagraphInfo[] paragraphs = word.Inspect().Sections
             .SelectMany(item => item.Elements).OfType<WordParagraphInfo>()
             .Where(item => item.Text.Contains("item", StringComparison.Ordinal))
@@ -329,7 +333,8 @@ public class OfficeMarkupTextFormattingTests {
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         source.Blocks.Add(slide);
 
-        using PowerPointDocument presentation = source.ToPowerPoint(null, out OfficeIMO.OfficeConversionReport conversionReport8);
+        OfficeIMO.OfficeConversionReport conversionReport8 = null!;
+        using PowerPointDocument presentation = source.ToPowerPoint(new() { OnReport = r => conversionReport8 = r });
         PowerPointTextBox output = Assert.Single(Assert.Single(presentation.Slides).Shapes.OfType<PowerPointTextBox>(),
             box => box.Text.Contains("mixed case", StringComparison.Ordinal));
         PowerPointTextRun run = Assert.Single(Assert.Single(output.Paragraphs).Runs);

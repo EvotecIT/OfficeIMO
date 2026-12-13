@@ -215,6 +215,7 @@ namespace OfficeIMO.Access {
             SaveToStream(stream, options, cancellationToken, asynchronous: true);
         /// <summary>Returns the complete database file as bytes, with the same checks as Save.</summary>
         public byte[] ToBytes(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
             var prepared = AccessSaveOptions.Prepare(options);
             using var output = new OfficeBoundedMemoryStream(prepared.MaxOutputBytes);
             Save(output, prepared, cancellationToken);

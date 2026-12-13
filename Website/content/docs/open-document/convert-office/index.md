@@ -53,7 +53,8 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 
 using (WordDocument word = WordDocument.Load("report.docx")) {
-    using OdtDocument odt = word.ToOpenDocument(null, out OfficeConversionReport report);
+    OfficeConversionReport report = null!;
+    using OdtDocument odt = word.ToOpenDocument(new() { OnReport = r => report = r });
     odt.Save("report.odt");
 
     foreach (OdfConversionMapping mapping in ((OdfConversionReport)report).Mappings) {
@@ -143,7 +144,8 @@ using (PowerPointDocument deck = PowerPointDocument.Load("deck.pptx")) {
 }
 
 using (OdpPresentation source = OdpPresentation.Load("slides.odp")) {
-    using PowerPointDocument converted = source.ToPowerPoint(null, out OfficeConversionReport report);
+    OfficeConversionReport report = null!;
+    using PowerPointDocument converted = source.ToPowerPoint(new() { OnReport = r => report = r });
     converted.Save("slides.pptx");
     report.ThrowIfLoss();   // fail the job if anything was approximated or dropped
 }

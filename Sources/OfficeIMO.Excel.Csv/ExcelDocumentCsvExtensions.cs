@@ -65,13 +65,21 @@ public static class ExcelDocumentCsvExtensions {
         CancellationToken cancellationToken = default) =>
         Task.Run(() => document.ImportCsv(stream, options, cancellationToken), cancellationToken);
 
-    /// <summary>Converts CSV into a new workbook owned by the caller.</summary>
+    /// <summary>
+    /// Converts CSV into a new workbook owned by the caller. <see cref="ExcelCsvOptions.OnReport"/> receives an
+    /// <see cref="ExcelCsvReport"/> with what the workbook doesn't keep.
+    /// </summary>
     public static ExcelDocument ToExcel(this CsvDocument csv, ExcelCsvOptions? options = null,
-        CancellationToken cancellationToken = default) => csv.ToExcel(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => {
+            ExcelDocument workbook = csv.ToExcel(options, out ExcelCsvReport imported, cancellationToken);
+            report = imported;
+            return workbook;
+        });
 
     /// <summary>Converts CSV into a new workbook and reports what the workbook does not keep.</summary>
     /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report describes loss.</exception>
-    public static ExcelDocument ToExcel(this CsvDocument csv, ExcelCsvOptions? options, out ExcelCsvReport report,
+    internal static ExcelDocument ToExcel(this CsvDocument csv, ExcelCsvOptions? options, out ExcelCsvReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(csv);
         cancellationToken.ThrowIfCancellationRequested();

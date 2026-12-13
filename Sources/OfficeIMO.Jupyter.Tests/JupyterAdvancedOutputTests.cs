@@ -18,7 +18,8 @@ public sealed class JupyterAdvancedOutputTests {
         }).ToArray();
         Assert.Equal(3, titles.Length);
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport htmlReport);
+        OfficeConversionReport htmlReport = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => htmlReport = r });
         Match[] previews = Regex.Matches(html, "src=\"data:image/svg\\+xml;base64,([^\"]+)\"").Cast<Match>().ToArray();
         Assert.Equal(titles.Length, previews.Length);
         for (int index = 0; index < titles.Length; index++) {
@@ -54,7 +55,8 @@ public sealed class JupyterAdvancedOutputTests {
             ["text/plain"] = JsonSerializer.SerializeToElement("The saved surface is available as a description.")
         }));
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => report = r });
 
         Assert.Contains("The saved surface is available as a description.", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/", html, StringComparison.Ordinal);
@@ -68,7 +70,7 @@ public sealed class JupyterAdvancedOutputTests {
         string inert = notebook.ToHtml();
         string interactive = notebook.ToHtml(new JupyterHtmlExportOptions {
             IncludeInteractiveWidgets = true
-        }, out _);
+        });
 
         Assert.DoesNotContain("<script", inert, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("data-officeimo-widget-id", inert, StringComparison.Ordinal);
@@ -83,10 +85,12 @@ public sealed class JupyterAdvancedOutputTests {
     public void ReportsExecutableCustomWidgetAndKeepsItsCodeOutOfOptInHtml() {
         using JupyterDocument notebook = LoadFixture("Widgets", "anywidget-counter.ipynb");
 
+        OfficeConversionReport report = null!;
         string html = notebook.ToHtml(new JupyterHtmlExportOptions {
             IncludeInteractiveWidgets = true,
-            ProjectionOptions = new OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions { IncludeCode = false }
-        }, out OfficeConversionReport report);
+            ProjectionOptions = new OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions { IncludeCode = false },
+            OnReport = r => report = r
+        });
 
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("addEventListener", html, StringComparison.Ordinal);
@@ -108,7 +112,8 @@ public sealed class JupyterAdvancedOutputTests {
         target["value"] = 0;
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(saved.ToJsonString()));
 
-        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveWidgets = true }, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveWidgets = true, OnReport = r => report = r });
 
         Assert.Contains("data-officeimo-widget-kind=\"play\"", html, StringComparison.Ordinal);
         Assert.Contains("<input type=\"range\"", html, StringComparison.Ordinal);

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using OfficeIMO.AsciiDoc;
@@ -19,10 +20,10 @@ public static class AsciiDocPdfConverterExtensions {
     /// <summary>Converts the AsciiDoc document to a PDF model.</summary>
     public static PdfDocument ToPdf(this AsciiDocDocument document, AsciiDocPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the AsciiDoc document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this AsciiDocDocument document, AsciiDocPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this AsciiDocDocument document, AsciiDocPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);

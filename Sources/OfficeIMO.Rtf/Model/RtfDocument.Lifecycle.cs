@@ -80,6 +80,7 @@ public sealed partial class RtfDocument : IDisposable {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = RtfSaveOptions.CreateEffective(options);
         return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("RTF"), cancellationToken), options);

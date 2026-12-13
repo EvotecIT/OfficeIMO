@@ -30,7 +30,7 @@ public sealed class OfficeConverterSourceFormatTests {
             Assert.Equal(OfficeDocumentFormat.Markdown, job.ConversionOptions.SourceFormat);
             var plan = await OfficeConverter.PlanAsync(job);
             Assert.Equal("markdown-docx", Assert.Single(plan.Items).RouteId);
-            var batch = await OfficeConverter.ConvertAsync(job);
+            var batch = await OfficeConverter.ConvertBatchAsync(job);
             Assert.Equal(1, batch.Summary.Completed);
             Assert.Equal(0, batch.Summary.Failed);
             using (var document = WordDocument.Load(Assert.Single(batch.Items).OutputPath!))

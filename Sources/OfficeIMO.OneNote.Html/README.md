@@ -18,7 +18,8 @@ using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Html;
 
 OneNoteSection section = OneNoteSectionReader.Read("Section.one");
-string html = section.ToHtml(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+string html = section.ToHtml(new() { OnReport = r => report = r });
 section.SaveAsHtml("Section.html");
 ```
 
@@ -42,7 +43,7 @@ section.SaveAsVisualHtml("Section-visual.html", options);
 
 Set `DocumentOutput.Shell = OfficeHtmlShell.Fragment` for embeddable page figures without a document shell; semantic export has the same setting in `OneNoteHtmlExportOptions.HtmlOptions`. Visual export reports page-mapping and image-fallback diagnostics in its `OfficeConversionReport`. With `IncludeAccessibleText` enabled, each page also contains an encoded assistive text projection for indexing and screen-reader context. The SVG remains the visual surface; use semantic HTML when ordinary DOM text selection and reflow are the primary requirement.
 
-Use `ToVisualHtml(options, out report)` to check image-codec fallbacks and page-mapping warnings. Unsupported source images remain visible as placeholders in the SVG instead of disappearing silently.
+Set `OnReport` on the options of `ToVisualHtml` to check image-codec fallbacks and page-mapping warnings. Unsupported source images remain visible as placeholders in the SVG instead of disappearing silently.
 
 ## Import ordinary HTML
 
@@ -53,8 +54,9 @@ using OfficeIMO.Html;
 using OfficeIMO.OneNote.Html;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
+OfficeConversionReport report = null!;
 OneNoteSection section = source.ToOneNoteSection(
-    new HtmlOneNoteExportOptions { SectionName = "Imported notes" }, out OfficeConversionReport report);
+    new HtmlOneNoteExportOptions { SectionName = "Imported notes", OnReport = r => report = r });
 ```
 
 Use `ToOneNoteNotebook()` to create a one-section notebook. Both throw when the conversion reports an error diagnostic; set `LossPolicy = OfficeLossPolicy.Fail` to reject any reported loss. `HtmlOneNoteExportOptions.Limits` applies the shared native import budgets before pages, elements, tables, or image bytes are allocated.

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -37,10 +38,11 @@ public static partial class WordImageExportExtensions {
 
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this WordDocument document, WordImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the selected page and returns its immutable fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this WordDocument document, WordImageExportOptions? options,
+    internal static OfficeImageExportResult ToImage(this WordDocument document, WordImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

@@ -51,30 +51,16 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>
-        /// Loads an OfficeIMO-native stencil catalog manifest.
-        /// </summary>
-        public static VisioStencilCatalog Load(string path) {
-            return VisioStencilCatalogManifest.Load(path);
-        }
-
-        /// <summary>
         /// Loads an OfficeIMO-native stencil catalog manifest with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options) {
+        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options = null) {
             return VisioStencilCatalogManifest.Load(path, options);
         }
 
         /// <summary>
-        /// Loads an OfficeIMO-native stencil catalog manifest.
-        /// </summary>
-        public static VisioStencilCatalog Load(Stream stream) {
-            return VisioStencilCatalogManifest.Load(stream);
-        }
-
-        /// <summary>
         /// Loads an OfficeIMO-native stencil catalog manifest with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options) {
+        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options = null) {
             return VisioStencilCatalogManifest.Load(stream, options);
         }
 

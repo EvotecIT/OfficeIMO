@@ -15,10 +15,12 @@ public sealed class MarkdownAsciiDocEscapingContractTests {
     public void TypedPlainParagraphsRemainLiteral(string literal) {
         MarkdownDocument source = MarkdownDocument.Create();
         source.Add(new ParagraphBlock(new InlineSequence().Text(literal)));
-        var result = source.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        OfficeIMO.OfficeConversionReport conversionReport1 = null!;
+        var result = source.ToAsciiDoc(new() { OnReport = r => conversionReport1 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport1;
         Assert.Single(result.Blocks.OfType<AsciiDocParagraph>());
-        var reopened = result.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
+        OfficeIMO.OfficeConversionReport conversionReport2 = null!;
+        var reopened = result.ToMarkdown(new() { OnReport = r => conversionReport2 = r });
         var reopenedReport = (AsciiDocToMarkdownReport)conversionReport2;
         ParagraphBlock paragraph = Assert.Single(reopened.Blocks.OfType<ParagraphBlock>());
         Assert.Equal(literal, string.Concat(paragraph.Inlines.Nodes.OfType<MarkdownTextRun>().Select(text => text.Text)));
@@ -32,9 +34,11 @@ public sealed class MarkdownAsciiDocEscapingContractTests {
     [InlineData("a`b`c")]
     public void IntrawordFormattingSurvivesNativeProjection(string markdown) {
         MarkdownDocument source = MarkdownDocument.Parse(markdown);
-        var result = source.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport3);
+        OfficeIMO.OfficeConversionReport conversionReport3 = null!;
+        var result = source.ToAsciiDoc(new() { OnReport = r => conversionReport3 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport3;
-        Assert.Equal(source.ToMarkdown(), result.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4).ToMarkdown());
+        OfficeIMO.OfficeConversionReport conversionReport4 = null!;
+        Assert.Equal(source.ToMarkdown(), result.ToMarkdown(new() { OnReport = r => conversionReport4 = r }).ToMarkdown());
         Assert.False(resultReport.HasLoss);
     }
 

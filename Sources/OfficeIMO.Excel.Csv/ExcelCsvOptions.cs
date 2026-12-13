@@ -65,5 +65,11 @@ public sealed class ExcelCsvOptions {
     /// </summary>
     public OfficeLossPolicy LossPolicy { get; set; }
 
+    /// <summary>
+    /// Gets or sets a callback that receives the report of <c>ToExcel</c> and <c>ToCsv</c>: once for each call, also when
+    /// nothing was lost, and before a refused loss throws. Saves and imports return their report instead.
+    /// </summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal static CsvReaderOptions CreateCsvReader() => new CsvReaderOptions { DetectDelimiter = true, InferSchema = true };
 }

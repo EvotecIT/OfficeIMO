@@ -63,7 +63,7 @@ public sealed partial class IWorkBoundaryTests {
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             IWorkSourceDocument.Load(package, (IWorkDocumentKind)99));
 
-        Assert.Equal("expectedKind", exception.ParamName);
+        Assert.Equal("ExpectedKind", exception.ParamName);
     }
 
     [Fact]

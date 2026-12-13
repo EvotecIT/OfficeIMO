@@ -1101,7 +1101,8 @@ Legacy enumeration spellings map to native values. An unsupported value omits
 its containing property and appears in the load report.
 
 ```csharp
-using var document = WordDocument.Load("source.xml", new WordLoadOptions(), out var report);
+OfficeConversionReport report = null!;
+using var document = WordDocument.Load("source.xml", new() { OnReport = r => report = r });
 report.ThrowIfLoss();
 document.SaveCopy("converted.docx");
 ```
@@ -1135,8 +1136,9 @@ if (assessment.IsSupported) {
 OfficeIMO.OfficeConverter.Convert("legacy-input.doc", "converted-output.docx");
 OfficeIMO.OfficeConverter.Convert("openxml-input.docx", "legacy-output.doc");
 
-using WordDocument imported = WordDocument.Load("legacy-input.doc", new WordLoadOptions { FailOnLoss = true },
-    out OfficeIMO.OfficeConversionReport importReport);
+OfficeIMO.OfficeConversionReport importReport = null!;
+using WordDocument imported = WordDocument.Load("legacy-input.doc",
+    new WordLoadOptions { FailOnLoss = true, OnReport = report => importReport = report });
 imported.Save("converted-output.docx");
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in importReport.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
@@ -1152,8 +1154,8 @@ stylesheet.
 
 Floating drawings, unsupported image effects and transforms, embedded objects,
 and other unprojected legacy content are diagnosed or blocked. File optimization
-workflows refuse to publish incomplete legacy projections. Use the
-`WordDocument.Load(..., out OfficeConversionReport report)` overload to review
+workflows refuse to publish incomplete legacy projections. Set
+`OnReport` on `WordLoadOptions` to review
 import diagnostics, and call `report.ThrowIfLoss()` before saving when any
 reported loss must block output. Normal saves block unsupported or preserve-only
 legacy content; set `LossPolicy = OfficeLossPolicy.Report` on `WordSaveOptions` only after reviewing

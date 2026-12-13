@@ -93,7 +93,7 @@ internal sealed class PrintInput {
                 Array.Resize(ref prefix, count);
                 return Identify(prefix, anywhere) switch {
                     InputKind.Pdf => load.Limits.MaxInputBytes,
-                    InputKind.Image => new PdfImageImportOptions().MaxEncodedImageBytes,
+                    InputKind.Image => new ImagePdfExportOptions().MaxEncodedImageBytes,
                     _ when Converter is not null => MaximumConversionBytes,
                     InputKind.Package => maximum,
                     _ => load.Limits.MaxInputBytes
@@ -107,7 +107,7 @@ internal sealed class PrintInput {
         }
         if (password is not null) throw new ArgumentException("PdfPassword applies only to PDF files and streams.");
         if (kind == InputKind.Image) {
-            content = await ContentAsync(content, Math.Min(maximum, new PdfImageImportOptions().MaxEncodedImageBytes), token).ConfigureAwait(false);
+            content = await ContentAsync(content, Math.Min(maximum, new ImagePdfExportOptions().MaxEncodedImageBytes), token).ConfigureAwait(false);
             return new Opened(ImagePage(content, limits.MaximumPixelsPerImage, token));
         }
         if (Converter is not null) {
@@ -175,7 +175,7 @@ internal sealed class PrintInput {
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, out var info) || info.Format is not (OfficeImageFormat.Jpeg or OfficeImageFormat.Png))
             throw new InvalidDataException("The PNG or JPEG image is damaged.");
         if ((long)info.Width * info.Height > maximumPixels) throw new InvalidDataException("The image exceeds the print pixel limit.");
-        return PdfDocument.CreateFromImages([new PdfImageDocumentSource(bytes)], new PdfImageImportOptions(), token);
+        return PdfDocument.CreateFromImages([new PdfImageDocumentSource(bytes)], new ImagePdfExportOptions(), token);
     }
 
     /// <summary>XPS and OpenXPS packages name their fixed representation in the package relationships.</summary>

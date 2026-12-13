@@ -26,7 +26,8 @@ public sealed class VisioDrawingProjectionTests {
             Assert.Equal(OfficeLength.Inches(0.001).ToPoints(), projected.Value[1].Width, 9);
             Assert.Equal(OfficeLength.Inches(0.002).ToPoints(), projected.Value[1].Height, 9);
             Assert.Empty(projected.Value[1].Elements);
-            PdfDocument conversion = candidate.ToPdf(DiagramOptions(), out OfficeConversionReport conversionReport);
+            OfficeConversionReport conversionReport = null!;
+            PdfDocument conversion = candidate.ToPdf(DiagramOptions(r => conversionReport = r));
             PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes()));
             Assert.Equal(3, pdf.Pages.Count);
             Assert.Equal((216D, 144D), pdf.Pages[0].GetPageSize());
@@ -80,7 +81,7 @@ public sealed class VisioDrawingProjectionTests {
         Assert.Throws<InvalidOperationException>(() => stencil.ToDrawings());
         Assert.Throws<InvalidOperationException>(() => stencil.ToPdf(DiagramOptions()).ToBytes());
         VisioDocument drawing = VisioDocument.Create(); drawing.AddPage("Page");
-        Assert.Throws<ArgumentOutOfRangeException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = (VisioPdfProjectionMode)100 }, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = (VisioPdfProjectionMode)100 }));
     }
 
     [Fact]
@@ -88,7 +89,9 @@ public sealed class VisioDrawingProjectionTests {
         VisioDocument document = VisioDocument.Create();
         document.AddPage("Page").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Label").SetShapeData("Owner", "Operations");
         var options = new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, SourceName = "source.vdx" };
-        using (document.ToPdf(options, out OfficeConversionReport resultReport)) {
+        OfficeConversionReport resultReport = null!;
+        options.OnReport = r => resultReport = r;
+        using (document.ToPdf(options)) {
             Assert.Contains(resultReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_METADATA" && diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Location!.StartsWith("page:1:Page:shape:"));
         }
         byte[] sentinel = { 1, 2, 3 }; using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
@@ -98,7 +101,7 @@ public sealed class VisioDrawingProjectionTests {
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Throws<ArgumentException>(() => document.ToPdf(new VisioPdfExportOptions {
             DrawingOptions = new VisioDrawingOptions { FailOnLoss = true }
-        }, out _));
+        }));
     }
 
     [Theory]
@@ -112,7 +115,9 @@ public sealed class VisioDrawingProjectionTests {
             options.DrawingOptions = new VisioDrawingOptions();
             byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
             foreach (string family in new[] { "Yandex Sans Text", "Monaco", "Arial" }) options.DrawingOptions.Fonts.Add(family, font);
-            PdfDocument conversion = candidate.ToPdf(options, out OfficeConversionReport conversionReport);
+            OfficeConversionReport conversionReport = null!;
+            options.OnReport = r => conversionReport = r;
+            PdfDocument conversion = candidate.ToPdf(options);
             PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes()));
             Assert.Equal(candidate.Pages.Count, pdf.Pages.Count);
             Assert.Contains(text, NormalizeText(pdf.ExtractText()), StringComparison.OrdinalIgnoreCase);
@@ -125,7 +130,8 @@ public sealed class VisioDrawingProjectionTests {
     public void AngularBitmapStaysAnImageInDiagramPdfAndRetainsDecodeDiagnostics() {
         var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx")).Value;
         byte[] before = document.ToLegacyXmlResult().Value;
-        var conversion = document.ToPdf(DiagramOptions(), out OfficeConversionReport conversionReport);
+        OfficeConversionReport conversionReport = null!;
+        var conversion = document.ToPdf(DiagramOptions(r => conversionReport = r));
         PdfExtractedImage image = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes())).Pages.SelectMany(page => page.GetImages()));
         Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out OfficeRasterImage? raster));
         Assert.Equal((113, 155), (raster!.Width, raster.Height));
@@ -162,7 +168,8 @@ public sealed class VisioDrawingProjectionTests {
         };
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToLegacyXmlResult().Value;
-            var result = document.ToPdf(DiagramOptions(), out OfficeConversionReport resultReport);
+            OfficeConversionReport resultReport = null!;
+            var result = document.ToPdf(DiagramOptions(r => resultReport = r));
             string text = NormalizeText(PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText());
             Assert.Contains("Fit me fully", text);
             Assert.Contains("Overflows the block", text);
@@ -172,7 +179,7 @@ public sealed class VisioDrawingProjectionTests {
         }
     }
 
-    private static VisioPdfExportOptions DiagramOptions() => new() { Mode = VisioPdfProjectionMode.DiagramPages };
+    private static VisioPdfExportOptions DiagramOptions(Action<OfficeConversionReport>? onReport = null) => new() { Mode = VisioPdfProjectionMode.DiagramPages, OnReport = onReport };
 
     private static string NormalizeText(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 

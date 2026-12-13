@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -11,10 +12,10 @@ public static class ProjectPdfConverterExtensions {
     /// <summary>Creates a PDF with one vector page per report page.</summary>
     public static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        view.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => view.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Creates a PDF and returns the conversion report.</summary>
-    public static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ProjectPdfExportOptions effective = ProjectPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();

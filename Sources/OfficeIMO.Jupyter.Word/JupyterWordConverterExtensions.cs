@@ -10,22 +10,25 @@ namespace OfficeIMO.Jupyter.Word;
 public static class JupyterWordConverterExtensions {
     /// <summary>Creates a detached Word document from saved notebook content.</summary>
     public static WordDocument ToWord(this JupyterDocument notebook, JupyterWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) => notebook.ToWord(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToWord(options, out report, cancellationToken));
 
     /// <summary>Creates an editable Word document and returns projection and Word conversion findings.</summary>
-    public static WordDocument ToWord(this JupyterDocument notebook, JupyterWordExportOptions? options,
+    internal static WordDocument ToWord(this JupyterDocument notebook, JupyterWordExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         options = JupyterWordExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
+        OfficeConversionReport sourceReport = null!, targetReport = null!;
         using var projection = notebook.ToMarkdown(new JupyterMarkdownExportOptions {
             IncludeCode = options.IncludeCode,
             IncludeOutputs = options.IncludeOutputs,
             IncludeExecutionCounts = options.IncludeExecutionCounts,
             Title = options.Title,
-            Author = options.Author
-        }, out OfficeConversionReport sourceReport, cancellationToken);
-        WordDocument word = projection.ToWord(null, out OfficeConversionReport targetReport, cancellationToken);
+            Author = options.Author,
+            OnReport = source => sourceReport = source
+        }, cancellationToken);
+        WordDocument word = projection.ToWord(new() { OnReport = target => targetReport = target }, cancellationToken);
         try {
             report = new OfficeConversionReport("Jupyter Notebook", "DOCX", itemsWritten: sourceReport.ItemsWritten,
                 elapsed: timer.Elapsed, diagnostics: sourceReport.Diagnostics.Concat(targetReport.Diagnostics));

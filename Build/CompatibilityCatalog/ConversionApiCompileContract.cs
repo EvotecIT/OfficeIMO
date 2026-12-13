@@ -121,7 +121,8 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionExtensions.ToExcel(ods);
         _ = OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToHtml(word);
         _ = OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToWord(html);
-        _ = OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.ToHtml(powerPoint, null, out OfficeConversionReport powerPointHtmlReport);
+        OfficeConversionReport powerPointHtmlReport = null!;
+        _ = OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.ToHtml(powerPoint, new() { OnReport = r => powerPointHtmlReport = r });
         _ = OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.ToPowerPoint(html);
         _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionExtensions.ToOpenDocument(powerPoint);
         _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionExtensions.ToPowerPoint(odp);
@@ -141,7 +142,8 @@ internal static class ConversionApiCompileContract {
         _ = ChmDocument.Load(stream).ToPdf();
         _ = chm.ToMarkdown();
         _ = chm.ToEpub();
-        string pdfHtml = OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.ToHtml(pdf, null, out OfficeConversionReport pdfHtmlReport);
+        OfficeConversionReport pdfHtmlReport = null!;
+        string pdfHtml = OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.ToHtml(pdf, new() { OnReport = r => pdfHtmlReport = r });
         OfficeConversionReport pdfHtmlOutput = OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.SaveAsHtml(pdf, stream, pdfOptions);
         _ = pdfHtmlReport.Diagnostics;
         _ = pdfHtmlOutput.Diagnostics;
@@ -151,7 +153,8 @@ internal static class ConversionApiCompileContract {
             "source", "html", "source.html", "text/html", 1, new string('0', 64)));
         galleryResult.Diagnostics.Add(new HtmlDiagnostic("Compatibility", "EstablishedApi", "Established gallery diagnostics API"));
         _ = OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToPdf(rtf);
-        using RtfDocument pdfRtf = OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToRtf(pdf, null, out OfficeConversionReport pdfRtfReport);
+        OfficeConversionReport pdfRtfReport = null!;
+        using RtfDocument pdfRtf = OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToRtf(pdf, new() { OnReport = r => pdfRtfReport = r });
         _ = OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConversionExtensions.ToPdf(odg);
         _ = OfficeIMO.OpenDocument.Odt.Pdf.OdtPdfConversionExtensions.ToPdf(odt);
         _ = OfficeIMO.OpenDocument.Odt.Pdf.OdtPdfConversionExtensions.ToOdt(pdf);
@@ -171,8 +174,9 @@ internal static class ConversionApiCompileContract {
         OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryPageSource = VisioDocument.LoadLegacyBinary(source);
         OfficeLegacyImportReport pageSourceImportReport = binaryPageSource.Report;
         string binarySvg = System.Text.Encoding.UTF8.GetString(binaryPageSource.Value.Pages[0].ToImage(new OfficeIMO.Visio.VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        OfficeConversionReport binaryPdfReport = null!;
         PdfDocument binaryPdf = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(binaryPageSource.Value,
-            new OfficeIMO.Visio.Pdf.VisioPdfExportOptions { Mode = OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.DiagramPages }, out OfficeConversionReport binaryPdfReport);
+            new OfficeIMO.Visio.Pdf.VisioPdfExportOptions { Mode = OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.DiagramPages, OnReport = r => binaryPdfReport = r });
         _ = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(visio);
         _ = OfficeIMO.Publisher.Pdf.PublisherPdfConversionExtensions.ToPdf(publisher);
         _ = WordGoogleDocsExtensions.ExportToGoogleDocsAsync(word, session);
@@ -189,7 +193,8 @@ internal static class ConversionApiCompileContract {
         _ = ConfluenceContentConverter.FromHtml(source);
         _ = ConfluenceContentConverter.ToMarkdown(confluencePage);
         _ = ConfluenceContentConverter.ToHtml(confluencePage);
-        using ExcelDocument csvExcel = ExcelDocumentCsvExtensions.ToExcel(csv, null, out ExcelCsvReport csvExcelReport);
+        ExcelCsvReport csvExcelReport = null!;
+        using ExcelDocument csvExcel = ExcelDocumentCsvExtensions.ToExcel(csv, new() { OnReport = r => csvExcelReport = (ExcelCsvReport)r });
         using CsvDocument excelCsv = ExcelSheetCsvExtensions.ToCsv(excel.Sheets[0]);
         var dataOptions = new OfficeIMO.Data.Conversions.DataConversionOptions { JsonLines = true };
         _ = OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsJson(OfficeIMO.Yaml.YamlDocument.Load(stream), stream, dataOptions);
@@ -219,9 +224,12 @@ internal static class ConversionApiCompileContract {
             if (destination1.CanSeek)
                 destination1.Position = 0;
         }
-        using WordDocument markupWord = OfficeIMO.Markup.Word.OfficeMarkupWordConverterExtensions.ToWord(officeMarkup, null, out OfficeConversionReport markupWordReport);
-        using ExcelDocument markupExcel = OfficeIMO.Markup.Excel.OfficeMarkupExcelConverterExtensions.ToExcel(officeMarkup, null, out OfficeConversionReport markupExcelReport);
-        using PowerPointDocument markupPowerPoint = OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.ToPowerPoint(officeMarkup, null, out OfficeConversionReport markupPowerPointReport);
+        OfficeConversionReport markupWordReport = null!;
+        using WordDocument markupWord = OfficeIMO.Markup.Word.OfficeMarkupWordConverterExtensions.ToWord(officeMarkup, new() { OnReport = r => markupWordReport = r });
+        OfficeConversionReport markupExcelReport = null!;
+        using ExcelDocument markupExcel = OfficeIMO.Markup.Excel.OfficeMarkupExcelConverterExtensions.ToExcel(officeMarkup, new() { OnReport = r => markupExcelReport = r });
+        OfficeConversionReport markupPowerPointReport = null!;
+        using PowerPointDocument markupPowerPoint = OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.ToPowerPoint(officeMarkup, new() { OnReport = r => markupPowerPointReport = r });
 
         // Every cataloged image source compiles against the same five-format owner
         // contract. Runtime tests enumerate PNG, SVG, JPEG, TIFF, and WebP.
@@ -237,7 +245,7 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Word.OpenDocument.WordOpenDocumentImageExportExtensions.ToImages(odt, new WordImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentImageExportExtensions.ToImages(ods, new ExcelImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentImageExportExtensions.ToImages(odp, new PowerPointImageExportOptions { Format = imageFormat });
-        _ = pdf.ToImages(new PdfImageExportOptions { Format = imageFormat }, out _);
+        _ = pdf.ToImages(new PdfImageExportOptions { Format = imageFormat });
         _ = rtf.ToImages(new PdfImageExportOptions { Format = imageFormat });
         _ = mhtml.ToImages(new PdfImageExportOptions { Format = imageFormat });
         _ = odg.ToImages(new OfficeImageExportOptions { Format = imageFormat });

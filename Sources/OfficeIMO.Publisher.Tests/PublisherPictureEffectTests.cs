@@ -21,7 +21,8 @@ public sealed class PublisherPictureEffectTests {
         OfficeConversionReport svgReport = document.ToSvgImage(PicturePageIndex(document, 362)).CreateReport();
         Assert.Contains(svgReport.Diagnostics,
             item => item.Code == "PUB_PICTURE_EFFECT_APPROXIMATED");
-        var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
+        OfficeConversionReport pdfReport = null!;
+        var pdf = document.ToPdf(new() { OnReport = r => pdfReport = r });
         Assert.All(document.ReadReport.Diagnostics, source => Assert.Contains(pdfReport.Diagnostics, item => item.Code == source.Code));
         Assert.True(pdfReport.HasLoss);
         Assert.Equal(document.Pages.Count, PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).Pages.Count);

@@ -8,10 +8,11 @@ namespace OfficeIMO.Chm;
 public static class ChmMarkdownConverterExtensions {
     /// <summary>Exports selected topics in book order as an editable Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToMarkdown(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Exports selected topics and returns topic, projection and Markdown findings.</summary>
-    public static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options,
+    internal static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ChmMarkdownExportOptions effective = ChmMarkdownExportOptions.CreateEffective(options);
         var (value, _, source) = Convert(document, effective, cancellationToken);

@@ -45,17 +45,29 @@ public enum PdfProjectionFormPolicy {
 /// Explicit, source-neutral policy for projecting an <see cref="OfficeDocumentModel"/> into PDF.
 /// Email attachment, EPUB resource/pagination, and diagram-page decisions all flow through these options.
 /// </summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF. The projection formats no culture-dependent values
+/// and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfProjectionOptions {
-    internal PdfProjectionOptions Snapshot() {
-        var copy = (PdfProjectionOptions)MemberwiseClone();
-        copy.PdfOptions = PdfOptions?.Clone();
-        copy.RasterDecodeOptions = RasterDecodeOptions?.Clone();
+public sealed class PdfProjectionOptions : OfficeOutputOptions {
+    /// <summary>Returns an independent copy of these settings.</summary>
+    public PdfProjectionOptions Clone() => (PdfProjectionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PdfProjectionOptions {
+            PdfOptions = PdfOptions?.Clone(),
+            PagePolicy = PagePolicy,
+            AssetPolicy = AssetPolicy,
+            RasterDecodeOptions = RasterDecodeOptions?.Clone(),
+            LinkPolicy = LinkPolicy,
+            FormPolicy = FormPolicy,
+            IncludeMetadata = IncludeMetadata
+        };
+        CopyOutputOptionsTo(copy);
         return copy;
     }
-
-    /// <summary>Rejects projection or writer loss before publishing output.</summary>
-    public bool FailOnLoss { get; set; }
 
     /// <summary>PDF generation options. The converter snapshots this value.</summary>
     public OfficeIMO.Pdf.PdfCreateOptions? PdfOptions { get; set; }
@@ -83,7 +95,24 @@ public sealed class PdfProjectionOptions {
     /// <summary>When true, source metadata is emitted as a compact facts table.</summary>
     public bool IncludeMetadata { get; set; } = true;
 
-    internal void Validate() {
+    internal static PdfProjectionOptions CreateEffective(PdfProjectionOptions? options) {
+        PdfProjectionOptions effective = options?.Clone() ?? new PdfProjectionOptions();
+        effective.Validate();
+        return effective;
+    }
+
+    internal PdfCreateOptions CreatePdfSnapshot() {
+        PdfCreateOptions snapshot = PdfOptions?.Clone() ?? new PdfCreateOptions();
+        snapshot.MaxGeneratedOutputBytes = MaxOutputBytes;
+        return snapshot;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Document content to PDF");
+        if (Progress != null) throw new ArgumentException("Document content to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        if (PdfOptions?.MaxGeneratedOutputBytes != null)
+            throw new ArgumentException("Set MaxOutputBytes on PdfProjectionOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
         if (PagePolicy < PdfProjectionPagePolicy.PreserveSourcePages || PagePolicy > PdfProjectionPagePolicy.ContinuousFlow) throw new ArgumentOutOfRangeException(nameof(PagePolicy));
         if (AssetPolicy < PdfProjectionAssetPolicy.EmbedSupportedImages || AssetPolicy > PdfProjectionAssetPolicy.Omit) throw new ArgumentOutOfRangeException(nameof(AssetPolicy));
         if (LinkPolicy < PdfProjectionLinkPolicy.PreserveUriLinks || LinkPolicy > PdfProjectionLinkPolicy.Omit) throw new ArgumentOutOfRangeException(nameof(LinkPolicy));

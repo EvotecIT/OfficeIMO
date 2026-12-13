@@ -17,6 +17,9 @@ public enum MarkdownCalloutTitleMode {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class MarkdownLoadOptions {
+    /// <summary>Receives the report of each <c>Parse</c>, <c>Load</c> or <c>LoadAsync</c> call that uses these options, once for each call.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>
     /// Retains the syntax tree, source spans and <see cref="MarkdownDocument.ParseInfo"/>. Default: true.
     /// The parse builds the semantic document and captures source information from the same text the
@@ -94,6 +97,7 @@ public sealed class MarkdownLoadOptions {
     public MarkdownLoadOptions Clone() {
         var clone = new MarkdownLoadOptions(seedBuiltInBlockParserExtensions: false, assignDefaultObjects: false) {
             CaptureSyntaxTree = CaptureSyntaxTree,
+            OnReport = OnReport,
             FrontMatter = FrontMatter,
             Callouts = Callouts,
             CalloutTitleMode = CalloutTitleMode,

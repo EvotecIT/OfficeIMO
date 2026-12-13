@@ -55,7 +55,8 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
                 AssertPicture(expectedLocal[local], originalSlide, Assert.IsType<PowerPointImage>(slide.Shapes[local + 2]));
         }
 
-        using var composed = reopened.ToPdf(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        using var composed = reopened.ToPdf(new() { OnReport = r => report = r });
         Assert.DoesNotContain(report.Diagnostics, item =>
             item.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
         using var savedPdf = PdfDocument.Load(composed.ToBytes());

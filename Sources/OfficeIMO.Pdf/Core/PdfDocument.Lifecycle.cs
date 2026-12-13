@@ -22,9 +22,13 @@ public sealed partial class PdfDocument {
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfSaveOptions effective = PdfSaveOptions.CreateEffective(options);
-        byte[] bytes = ToBytesCore(effective, collect: false, cancellationToken, out _, out _);
-        effective.EnsureWithinOutputLimit(bytes.Length);
-        return bytes;
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            byte[] bytes = ToBytesCore(effective, collect: effective.OnReport != null, cancellationToken, out PdfConversionReport? diagnostics, out int? pageCount);
+            effective.EnsureWithinOutputLimit(bytes.Length);
+            report = NativeReport(diagnostics, pageCount, timer);
+            return bytes;
+        });
     }
 
     // Only a save that reports, or that refuses loss, collects the diagnostics.

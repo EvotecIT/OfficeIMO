@@ -20,7 +20,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Loads a Word file and returns its source-projection findings.</summary>
-    public static WordDocument Load(string filePath, WordLoadOptions? options, out OfficeConversionReport report) {
+    internal static WordDocument Load(string filePath, WordLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         WordDocument value = Load(filePath, options);
         report = value.CreateLoadReport(filePath, timer.Elapsed);
@@ -28,7 +28,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Loads a Word stream and returns its source-projection findings.</summary>
-    public static WordDocument Load(Stream stream, WordLoadOptions? options, out OfficeConversionReport report) {
+    internal static WordDocument Load(Stream stream, WordLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         WordDocument value = Load(stream, options);
         report = value.CreateLoadReport("Word stream", timer.Elapsed);

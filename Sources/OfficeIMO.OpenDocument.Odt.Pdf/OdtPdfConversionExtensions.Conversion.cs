@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using PdfWord = OfficeIMO.Pdf.Word;
@@ -19,10 +20,10 @@ public static partial class OdtPdfConversionExtensions {
     /// <summary>Converts the OpenDocument text document to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdtDocument source, OdtPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OpenDocument text document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OdtDocument source, OdtPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OdtDocument source, OdtPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -102,11 +103,11 @@ public static partial class OdtPdfConversionExtensions {
     /// <summary>Reconstructs an Odt document from an opened PDF.</summary>
     public static OdtDocument ToOdt(this PdfCore.PdfDocument source, PdfOdtExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdt(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdt(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odt document from an opened PDF and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdtConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdtDocument ToOdt(this PdfCore.PdfDocument source, PdfOdtExportOptions? options,
+    internal static OdtDocument ToOdt(this PdfCore.PdfDocument source, PdfOdtExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
         PdfOdtConversionResult result = source.ConvertToOdtWithEvidence(effective, cancellationToken);
@@ -202,11 +203,11 @@ public static partial class OdtPdfConversionExtensions {
     /// <summary>Reconstructs an Odt document from a logical PDF model.</summary>
     public static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdt(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdt(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odt document from a logical PDF model and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdtConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options,
+    internal static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
         PdfOdtConversionResult result = source.ConvertToOdtWithEvidence(effective, cancellationToken);

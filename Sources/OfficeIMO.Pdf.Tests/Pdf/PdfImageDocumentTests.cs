@@ -17,7 +17,7 @@ public sealed class PdfImageDocumentTests {
             byte[] png = PdfPngTestImages.CreateRgbPng(24, 12);
             File.WriteAllBytes(input, png);
             using var destination = new MemoryStream();
-            var options = new PdfImageImportOptions { FailOnLoss = true };
+            var options = new ImagePdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
             OfficeConversionReport report;
             if (fileSources) {
                 string[] paths = { input };
@@ -42,7 +42,7 @@ public sealed class PdfImageDocumentTests {
     [InlineData(0D, -1D, "MaxPageDimension")]
     public void ImageImportRejectsInvalidPhysicalGeometryBeforeDecoding(double margin, double maximum, string parameter) {
         IEnumerable<PdfImageDocumentSource> images = new[] { new PdfImageDocumentSource(new byte[] { 1 }) };
-        var options = new PdfImageImportOptions {
+        var options = new ImagePdfExportOptions {
             Margin = OfficeIMO.OfficeLength.Points(margin), MaxPageDimension = OfficeIMO.OfficeLength.Points(maximum)
         };
         var failure = Assert.Throws<ArgumentOutOfRangeException>(() => images.ToPdf(options));
@@ -132,7 +132,7 @@ public sealed class PdfImageDocumentTests {
         byte[] image = PdfPngTestImages.CreateRgbPng(96, 48);
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "landscape.png")]).ToPdf(
-            new PdfImageImportOptions {
+            new ImagePdfExportOptions {
                 FixedPageSize = PdfPageSizes.A4,
                 AutoOrientPage = true,
                 Margin = OfficeIMO.OfficeLength.Points(24D),
@@ -154,7 +154,7 @@ public sealed class PdfImageDocumentTests {
         });
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "non-square-dpi.png")]).ToPdf(
-            new PdfImageImportOptions {
+            new ImagePdfExportOptions {
                 FixedPageSize = PdfPageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
@@ -172,7 +172,7 @@ public sealed class PdfImageDocumentTests {
         byte[] image = PdfPngTestImages.CreateRgbPng(96, 48);
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "large-margin.png")]).ToPdf(
-            new PdfImageImportOptions { Margin = OfficeIMO.OfficeLength.Points(margin) });
+            new ImagePdfExportOptions { Margin = OfficeIMO.OfficeLength.Points(margin) });
 
         PdfPageInfo page = Assert.Single(document.Inspect().Pages);
         Assert.Equal(72D + margin * 2D, page.Width, 2);
@@ -191,7 +191,7 @@ public sealed class PdfImageDocumentTests {
         });
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "phone-photo.jpg")]).ToPdf(
-            new PdfImageImportOptions {
+            new ImagePdfExportOptions {
                 FixedPageSize = PdfPageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
@@ -250,7 +250,7 @@ public sealed class PdfImageDocumentTests {
     public void ImageFileSourceAndImageDocumentRejectEncodedInputOverTheConfiguredBudget() {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pdf-image-limit-" + Guid.NewGuid().ToString("N") + ".png");
-        var options = new PdfImageImportOptions { MaxEncodedImageBytes = image.Length - 1L };
+        var options = new ImagePdfExportOptions { MaxEncodedImageBytes = image.Length - 1L };
 
         try {
             File.WriteAllBytes(path, image);
@@ -283,10 +283,10 @@ options));
             PdfImageDocumentSource source = PdfImageDocumentSource.FromFile(path, image.Length);
 
             Assert.Throws<InvalidDataException>(() => (new[] { source }).ToPdf(
-                new PdfImageImportOptions { MaxEncodedImageBytes = image.Length - 1L }));
+                new ImagePdfExportOptions { MaxEncodedImageBytes = image.Length - 1L }));
 
             PdfDocument document = (new[] { source }).ToPdf(
-                new PdfImageImportOptions { MaxEncodedImageBytes = image.Length });
+                new ImagePdfExportOptions { MaxEncodedImageBytes = image.Length });
             Assert.Single(document.Inspect().Pages);
         } finally {
             File.Delete(path);

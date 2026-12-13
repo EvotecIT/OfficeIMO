@@ -130,7 +130,12 @@ public sealed partial class ProjectDocument {
     /// <remarks>Uses the source format unless <see cref="ProjectSaveOptions.Format"/> selects another; new documents produce XML.</remarks>
     public byte[] ToBytes(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
-        return (byte[])Serialize(PrepareSave(options), cancellationToken).Bytes.Clone();
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            ProjectSerialization saved = Serialize(PrepareSave(options), cancellationToken);
+            report = SaveReport(saved, null, timer.Elapsed);
+            return (byte[])saved.Bytes.Clone();
+        });
     }
 
     /// <summary>Saves to the associated file or seekable stream.</summary>

@@ -202,6 +202,7 @@ public sealed partial class IWorkPagesDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = IWorkPagesSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(IWorkPagesPackageWriter.Write(this, options, cancellationToken), options);

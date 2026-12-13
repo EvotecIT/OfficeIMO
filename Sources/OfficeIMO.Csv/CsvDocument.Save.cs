@@ -108,6 +108,7 @@ public sealed partial class CsvDocument
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(CsvSaveOptions? options = null, CancellationToken cancellationToken = default)
     {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         using MemoryStream stream = SerializeToMemoryStream(ResolveSaveOptions(options), out _);
         return stream.ToArray();

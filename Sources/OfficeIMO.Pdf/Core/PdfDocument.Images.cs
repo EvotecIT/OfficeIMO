@@ -54,88 +54,24 @@ public sealed class PdfImageDocumentSource {
     internal long EncodedByteLength => _bytes.LongLength;
 }
 
-/// <summary>Options for creating one PDF page per source image.</summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfImageImportOptions {
-    /// <summary>Rejects fidelity loss before returning PDF or writing its destination.</summary>
-    public bool FailOnLoss { get; set; }
-    /// <summary>Maximum encoded bytes accepted from each image source. Defaults to 128 MiB.</summary>
-    public long MaxEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
-
-    /// <summary>
-    /// Optional fixed paper size. When omitted, each page uses the image physical dimensions derived from its DPI.
-    /// Images without usable dimensions fall back to <see cref="FallbackPageSize"/>.
-    /// </summary>
-    public PdfPageSize? FixedPageSize { get; set; }
-
-    /// <summary>Fallback paper size for an image whose physical dimensions cannot be determined.</summary>
-    public PdfPageSize FallbackPageSize { get; set; } = PdfPageSizes.A4;
-
-    /// <summary>Automatically rotates a fixed or fallback paper size to match the image orientation.</summary>
-    public bool AutoOrientPage { get; set; } = true;
-
-    /// <summary>Uniform physical page margin.</summary>
-    public OfficeLength Margin { get; set; }
-
-    /// <summary>How each image is fitted into the printable page rectangle.</summary>
-    public OfficeImageFit Fit { get; set; } = OfficeImageFit.Contain;
-
-    /// <summary>Maximum physical page width or height.</summary>
-    public OfficeLength MaxPageDimension { get; set; } = OfficeLength.Points(14_400D);
-
-    internal PdfImageImportOptions CloneAndValidate() {
-        PdfImageInput.ValidateMaximum(MaxEncodedImageBytes);
-        if (Margin.ToEmus() < 0) {
-            throw new ArgumentOutOfRangeException(nameof(Margin));
-        }
-#pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on net472.
-        if (!Enum.IsDefined(typeof(OfficeImageFit), Fit)) throw new ArgumentOutOfRangeException(nameof(Fit));
-#pragma warning restore CA2263
-        if (MaxPageDimension.ToEmus() <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxPageDimension));
-        }
-        ValidatePageSize(FallbackPageSize, nameof(FallbackPageSize), validatePrintableArea: false);
-        if (FixedPageSize.HasValue) ValidatePageSize(FixedPageSize.Value, nameof(FixedPageSize), validatePrintableArea: true);
-        return new PdfImageImportOptions {
-            FailOnLoss = FailOnLoss,
-            MaxEncodedImageBytes = MaxEncodedImageBytes,
-            FixedPageSize = FixedPageSize,
-            FallbackPageSize = FallbackPageSize,
-            AutoOrientPage = AutoOrientPage,
-            Margin = Margin,
-            Fit = Fit,
-            MaxPageDimension = MaxPageDimension
-        };
-    }
-
-    private void ValidatePageSize(PdfPageSize size, string name, bool validatePrintableArea) {
-        if (size.Width > MaxPageDimension || size.Height > MaxPageDimension) {
-            throw new ArgumentOutOfRangeException(name, $"Page dimensions cannot exceed {MaxPageDimension.ToPoints():N0} points.");
-        }
-        if (validatePrintableArea && (size.Width.ToPoints() <= Margin.ToPoints() * 2D || size.Height.ToPoints() <= Margin.ToPoints() * 2D)) {
-            throw new ArgumentException("Page margins leave no printable image area.", name);
-        }
-    }
-}
-
 public sealed partial class PdfDocument {
     /// <summary>Creates one PDF page per image file in caller order.</summary>
     internal static PdfDocument CreateFromImages(
         IEnumerable<string> imagePaths,
-        PdfImageImportOptions? options = null) {
+        ImagePdfExportOptions? options = null) {
         Guard.NotNull(imagePaths, nameof(imagePaths));
-        PdfImageImportOptions effective = (options ?? new PdfImageImportOptions()).CloneAndValidate();
+        ImagePdfExportOptions effective = ImagePdfExportOptions.CreateEffective(options);
         return CreateFromImagesCore(imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaxEncodedImageBytes)), effective, CancellationToken.None);
     }
 
     /// <summary>Creates one PDF page per image file in caller order with cooperative cancellation.</summary>
     internal static PdfDocument CreateFromImages(
         IEnumerable<string> imagePaths,
-        PdfImageImportOptions? options,
+        ImagePdfExportOptions? options,
         CancellationToken cancellationToken) {
         Guard.NotNull(imagePaths, nameof(imagePaths));
         cancellationToken.ThrowIfCancellationRequested();
-        PdfImageImportOptions effective = (options ?? new PdfImageImportOptions()).CloneAndValidate();
+        ImagePdfExportOptions effective = ImagePdfExportOptions.CreateEffective(options);
         return CreateFromImagesCore(
             imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaxEncodedImageBytes, cancellationToken)),
             effective,
@@ -145,26 +81,26 @@ public sealed partial class PdfDocument {
     /// <summary>Creates one PDF page per encoded image source in caller order.</summary>
     internal static PdfDocument CreateFromImages(
         IEnumerable<PdfImageDocumentSource> images,
-        PdfImageImportOptions? options = null) {
+        ImagePdfExportOptions? options = null) {
         return CreateFromImages(images, options, CancellationToken.None);
     }
 
     /// <summary>Creates one PDF page per encoded image source in caller order with cooperative cancellation.</summary>
     internal static PdfDocument CreateFromImages(
         IEnumerable<PdfImageDocumentSource> images,
-        PdfImageImportOptions? options,
+        ImagePdfExportOptions? options,
         CancellationToken cancellationToken) {
         Guard.NotNull(images, nameof(images));
         cancellationToken.ThrowIfCancellationRequested();
-        PdfImageImportOptions effective = (options ?? new PdfImageImportOptions()).CloneAndValidate();
+        ImagePdfExportOptions effective = ImagePdfExportOptions.CreateEffective(options);
         return CreateFromImagesCore(images, effective, cancellationToken);
     }
 
     private static PdfDocument CreateFromImagesCore(
         IEnumerable<PdfImageDocumentSource> images,
-        PdfImageImportOptions effective,
+        ImagePdfExportOptions effective,
         CancellationToken cancellationToken) {
-        var document = new PdfDocument(useThemeDefaults: false);
+        var document = new PdfDocument(new PdfCreateOptions { MaxGeneratedOutputBytes = effective.MaxOutputBytes }, useThemeDefaults: false);
         int sourceCount = 0;
         foreach (PdfImageDocumentSource source in images) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -204,7 +140,7 @@ public sealed partial class PdfDocument {
         byte[] sourceBytes,
         CancellationToken cancellationToken) => PrepareImageBytes(sourceBytes, cancellationToken);
 
-    private static PdfPageSize ResolveImagePageSize(OfficeImageInfo info, PdfImageImportOptions options) {
+    private static PdfPageSize ResolveImagePageSize(OfficeImageInfo info, ImagePdfExportOptions options) {
         double dpiX = ResolveImageDpi(info.DpiX);
         double dpiY = ResolveImageDpi(info.DpiY);
         bool isLandscape = info.Width > 0 && info.Height > 0 &&

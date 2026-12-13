@@ -22,7 +22,7 @@ public sealed class SavedConversionJobOutcomeTests {
             job = OfficeBatchOptions.Load(jobPath);
             job.ReportPath = reportPath;
             bool replaced = false;
-            var report = await OfficeConverter.ConvertAsync(job,
+            var report = await OfficeConverter.ConvertBatchAsync(job,
                 progress: new Observer(_ => {
                     if (replaced) return;
                     File.WriteAllText(reportPath, "External replacement must survive");

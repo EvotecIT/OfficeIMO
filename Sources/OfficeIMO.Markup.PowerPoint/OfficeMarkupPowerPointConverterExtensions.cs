@@ -7,10 +7,11 @@ namespace OfficeIMO.Markup.PowerPoint;
 public static class OfficeMarkupPowerPointConverterExtensions {
     /// <summary>Converts markup into a detached document owned by the caller.</summary>
     public static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToPowerPoint(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Converts markup and retains mapping and native validation evidence.</summary>
-    public static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options,
+    internal static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();

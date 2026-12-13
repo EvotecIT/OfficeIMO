@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -17,10 +18,10 @@ public static partial class OneNoteVisualPdfExtensions {
     /// <summary>Converts the OneNote section as page images to a PDF model.</summary>
     public static PdfDocument ToVisualPdf(this OneNoteSection section, OneNoteVisualPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        section.ToVisualPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => section.ToVisualPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OneNote section as page images and returns its completed conversion findings.</summary>
-    public static PdfDocument ToVisualPdf(this OneNoteSection section, OneNoteVisualPdfExportOptions? options,
+    internal static PdfDocument ToVisualPdf(this OneNoteSection section, OneNoteVisualPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteVisualPdfExportOptions effective = OneNoteVisualPdfExportOptions.CreateEffective(options);
@@ -111,10 +112,10 @@ public static partial class OneNoteVisualPdfExtensions {
     /// <summary>Converts the OneNote notebook as page images to a PDF model.</summary>
     public static PdfDocument ToVisualPdf(this OneNoteNotebook notebook, OneNoteVisualPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        notebook.ToVisualPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToVisualPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OneNote notebook as page images and returns its completed conversion findings.</summary>
-    public static PdfDocument ToVisualPdf(this OneNoteNotebook notebook, OneNoteVisualPdfExportOptions? options,
+    internal static PdfDocument ToVisualPdf(this OneNoteNotebook notebook, OneNoteVisualPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteVisualPdfExportOptions effective = OneNoteVisualPdfExportOptions.CreateEffective(options);

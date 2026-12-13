@@ -136,7 +136,9 @@ using FileStream input = File.OpenRead("upload.rtf");
 RtfReadResult read = await RtfDocument.LoadAsync(input, limits, cancellationToken: cancellationToken);
 
 var htmlOptions = new RtfHtmlExportOptions();
-string html = read.Document.ToHtml(htmlOptions, out OfficeConversionReport conversion);
+OfficeConversionReport conversion = null!;
+htmlOptions.OnReport = r => conversion = r;
+string html = read.Document.ToHtml(htmlOptions);
 
 var report = new RtfConversionReport();
 report.AddReadDiagnostics(read.Diagnostics, "upload.rtf");

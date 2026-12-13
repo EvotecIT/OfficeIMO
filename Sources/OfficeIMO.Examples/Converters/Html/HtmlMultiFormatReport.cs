@@ -30,18 +30,22 @@ internal static partial class Html {
         };
         var pdf = report.SaveAsPdf(stem + ".pdf", pdfOptions);
 
+        OfficeConversionReport wordReport = null!;
         using WordDocument word = report.ToWord(new HtmlWordExportOptions {
             DefaultPageSize = WordPageSize.A4,
-            SectionTagHandling = WordHtmlSectionTagHandling.Block
-        }, out OfficeConversionReport wordReport);
+            SectionTagHandling = WordHtmlSectionTagHandling.Block,
+            OnReport = r => wordReport = r
+        });
 
         word.PageSetup.Margins.Type = WordMargin.Narrow;
         word.Save(stem + ".docx");
 
+        OfficeConversionReport excelReport = null!;
         using ExcelDocument excel = report.ToExcel(new HtmlExcelExportOptions {
             Mode = HtmlImportMode.Generic,
-            ImportTypedCellValues = true
-        }, out OfficeConversionReport excelReport);
+            ImportTypedCellValues = true,
+            OnReport = r => excelReport = r
+        });
         foreach (ExcelSheet sheet in excel.Sheets) {
             sheet.AutoFitColumns();
             var (firstRow, firstColumn, lastRow, lastColumn) = ExcelA1.ParseRange(sheet.UsedRange.Address);
@@ -79,7 +83,8 @@ internal static partial class Html {
         }
         Previews("Saved PDF pages", "pdf", consume => {
             using var pdfDocument = PdfDocument.Load(stem + ".pdf");
-            var pages = pdfDocument.ToImages(null, out var imageReport);
+            OfficeConversionReport imageReport = null!;
+            var pages = pdfDocument.ToImages(new() { OnReport = r => imageReport = r });
             foreach (var diagnostic in imageReport.Diagnostics)
                 conversionNotes.Add("Saved PDF pages: " + diagnostic.Code + ": " + diagnostic.Message);
             foreach (var image in pages) {

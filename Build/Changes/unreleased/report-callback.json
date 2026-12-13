@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Conversions and loads that return only their result hand the loss report to `OnReport` on the options, so one `To…` and one `Load` method per source covers calls with and without a report. The callback runs once for each call, also when nothing was lost. Image to PDF and document model to PDF conversions take the same loss, file conflict and size settings as the other PDF exports.",
+  "breaking": [
+    "general/reports-through-on-report",
+    "general/one-load-per-source",
+    "pdf/image-to-pdf-options-name",
+    "pdf/pdf-projection-options-base",
+    "chartforgex/office-drawing-comes-from-the-visual"
+  ]
+}

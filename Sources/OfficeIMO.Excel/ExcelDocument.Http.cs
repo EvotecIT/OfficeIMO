@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>
@@ -7,7 +9,11 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Access, persistence, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static async Task<ExcelDocument> LoadAsync(Uri uri, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<ExcelDocument> LoadAsync(Uri uri, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(uri, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport("Excel download", elapsed), DiscardLoaded);
+
+        private static async Task<ExcelDocument> LoadCoreAsync(Uri uri, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             ExcelLoadOptions resolved = (options ?? new ExcelLoadOptions()).Snapshot();
             ValidateRemoteLoadLifecycle(resolved);
             resolved.XlsbImportOptions.CancellationToken = cancellationToken;

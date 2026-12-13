@@ -29,7 +29,7 @@ public sealed partial class EarlyBiffImportTests {
         bool hasOtherLoss = scenario == "ignored-nonworksheets";
         using var output = new MemoryStream();
         if (expectedLocations.Length != 0 || hasOtherLoss) {
-            Assert.Throws<NotSupportedException>(() => document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.Throws<OfficeConversionException>(() => document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
             Assert.Equal(0, output.Length);
         } else document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Fail, ValidatePackage = true });
         document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true });

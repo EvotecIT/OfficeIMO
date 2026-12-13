@@ -12,10 +12,10 @@ public static partial class WordMarkdownConverterExtensions {
 
     /// <summary>Converts Word to a Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this WordDocument document, WordMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToMarkdown(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts Word to Markdown and returns completed-stage findings.</summary>
-    public static MarkdownDocument ToMarkdown(this WordDocument document, WordMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+    internal static MarkdownDocument ToMarkdown(this WordDocument document, WordMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         return ConvertToMarkdown(document, WordMarkdownExportOptions.CreateEffective(options), out report, cancellationToken);
     }
@@ -80,10 +80,10 @@ public static partial class WordMarkdownConverterExtensions {
 
     /// <summary>Converts Markdown to a Word document.</summary>
     public static WordDocument ToWord(this MarkdownDocument document, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToWord(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));
 
     /// <summary>Converts Markdown to Word and returns completed-stage findings.</summary>
-    public static WordDocument ToWord(this MarkdownDocument document, MarkdownWordExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+    internal static WordDocument ToWord(this MarkdownDocument document, MarkdownWordExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         MarkdownWordRemoteImages.PrepareAsync(document, effective, cancellationToken).GetAwaiter().GetResult();

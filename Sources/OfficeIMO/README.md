@@ -44,7 +44,7 @@ The common `Theme` option supports Word to PDF, HTML and native Word formats; Wo
 ```csharp
 using OfficeIMO;
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("Reports", "*.docx"),
     outputDirectory: "Pdf",
     target: OfficeDocumentFormat.Pdf,

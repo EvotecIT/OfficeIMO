@@ -23,7 +23,9 @@ internal static partial class NativeAdapters {
                     PdfOptions = new PdfCreateOptions().RenderingProfile(profile),
                     PageRendering = imageOptions
                 };
-                using (PdfDocument pdf = document.ToVisualPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
+                OfficeConversionReport pdfReport = null!;
+                pdfOptions.OnReport = r => pdfReport = r;
+                using (PdfDocument pdf = document.ToVisualPdf(pdfOptions, token))
                     return Capture(pdf, pdfReport,
                         format => {
                             OneNotePageRenderingOptions formatOptions = imageOptions.Clone();
@@ -38,7 +40,9 @@ internal static partial class NativeAdapters {
                     Mode = VisioPdfProjectionMode.SemanticReport,
                     PdfOptions = new PdfCreateOptions().RenderingProfile(profile)
                 };
-                using (PdfDocument pdf = document.ToPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
+                OfficeConversionReport pdfReport = null!;
+                pdfOptions.OnReport = r => pdfReport = r;
+                using (PdfDocument pdf = document.ToPdf(pdfOptions, token))
                     return Capture(pdf, pdfReport,
                         format => document.ToImages(WithFormat(imageOptions, format)), token) with { PdfRoute = "native-semantic-projection" };
             }

@@ -33,7 +33,7 @@ public sealed class OfficeConverterNativeRouteTests {
             OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
             Assert.True(plan.CanRun);
             Assert.Equal(Path.Combine(output, "source" + extension), Assert.Single(plan.Items).OutputPath);
-            OfficeBatchReport report = await OfficeConverter.ConvertAsync([source], output, format, settings);
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(settings);
             Assert.True(report.Succeeded, string.Join("; ", report.Items.Select(item => item.Summary)));
             string artifact = Assert.Single(report.Items).OutputPath!;
             Assert.Equal(Path.Combine(output, "source" + extension), artifact);

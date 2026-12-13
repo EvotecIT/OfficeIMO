@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// The source file is not changed until <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/> is called, or disposal when
         /// <see cref="DocumentPersistenceMode.SaveOnDispose"/> is selected. XLS and XLSB projection remains available through
-        /// <see cref="Load(string, ExcelLoadOptions?)"/>.
+        /// <see cref="Load(string, ExcelLoadOptions?, CancellationToken)"/>.
         /// </remarks>
         internal static ExcelDocument OpenFileBacked(
             string filePath,

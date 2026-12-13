@@ -92,97 +92,51 @@ public sealed partial class IWorkSourceDocument {
     public IWorkPreviewAsset? PreferredRasterPreview => Previews.FirstOrDefault(preview =>
         preview.MediaType == "image/jpeg" || preview.MediaType == "image/png");
 
-    /// <summary>Opens an iWork file or directory bundle and detects its application kind.</summary>
-    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options = null) =>
-        OpenPath(path, expectedKind: null, options);
-
-    /// <summary>Opens an iWork file or directory bundle and verifies the expected application kind.</summary>
-    public static IWorkSourceDocument Load(string path, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options = null) {
-        ValidateDocumentKind(expectedKind, nameof(expectedKind));
-        return OpenPath(path, expectedKind, options);
-    }
-
-    /// <summary>Opens a ZIP-based iWork stream using the supplied application kind.</summary>
-    public static IWorkSourceDocument Load(Stream stream, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options = null) {
-        ValidateDocumentKind(expectedKind, nameof(expectedKind));
+    /// <summary>Opens an iWork file or directory bundle.</summary>
+    /// <param name="path">A Pages, Numbers or Keynote package.</param>
+    /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
+    /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
+    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
-        IWorkPackageData package = IWorkContainerReader.Read(stream, resolved);
-        return Create(package, hint: expectedKind, options: resolved, expectedKind: expectedKind);
+        IWorkPackageData package = IWorkContainerReader.Read(path, resolved, cancellationToken);
+        var document = Create(package, resolved.ExpectedKind ?? KindFromExtension(Path.GetExtension(path)), resolved, resolved.ExpectedKind, cancellationToken);
+        document.FilePath = package.SourceDirectoryPath == null ? Path.GetFullPath(path) : null;
+        return document;
     }
 
-    /// <summary>Opens a file or directory bundle with cancellation and verifies its application kind.</summary>
-    /// <remarks>The token also governs subsequent semantic projections and destination conversion from this source.</remarks>
-    public static IWorkSourceDocument Load(string path, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options, CancellationToken cancellationToken) {
-        ValidateDocumentKind(expectedKind, nameof(expectedKind));
-        return OpenPath(path, expectedKind, options, cancellationToken);
-    }
-
-    /// <summary>Opens a file or directory bundle with cancellation and detects its application kind.</summary>
-    /// <remarks>The token also governs subsequent semantic projections and destination conversion from this source.</remarks>
-    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options,
-        CancellationToken cancellationToken) => OpenPath(path, expectedKind: null,
-            options, cancellationToken);
-
-    /// <summary>Opens a caller-owned ZIP stream with cancellation and verifies its application kind.</summary>
-    /// <remarks>The stream remains open. The token also governs subsequent projections and destination conversion.</remarks>
-    public static IWorkSourceDocument Load(Stream stream, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options, CancellationToken cancellationToken) {
-        ValidateDocumentKind(expectedKind, nameof(expectedKind));
+    /// <summary>Opens a ZIP-based iWork package from a stream, which stays open.</summary>
+    /// <param name="stream">A readable Pages, Numbers or Keynote package.</param>
+    /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
+    /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
+    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(stream, resolved, cancellationToken);
-        return Create(package, expectedKind, resolved, expectedKind, cancellationToken);
+        return Create(package, resolved.ExpectedKind, resolved, resolved.ExpectedKind, cancellationToken);
     }
 
-    /// <summary>Opens a caller-owned ZIP stream with cancellation and detects its application kind.</summary>
-    /// <remarks>The stream remains open. The token also governs subsequent projections and destination conversion.</remarks>
-    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options,
-        CancellationToken cancellationToken) {
-        IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
-        IWorkPackageData package = IWorkContainerReader.Read(stream, resolved, cancellationToken);
-        return Create(package, hint: null, resolved, expectedKind: null, cancellationToken);
-    }
-
-    /// <summary>Opens a ZIP-based iWork stream and detects its application kind.</summary>
-    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options = null) {
-        IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
-        IWorkPackageData package = IWorkContainerReader.Read(stream, resolved);
-        return Create(package, hint: null, resolved, expectedKind: null);
-    }
-
-    /// <summary>Opens iWork package bytes and detects the application kind.</summary>
-    public static IWorkSourceDocument Load(byte[] data, IWorkLoadOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(data);
-        using var stream = new MemoryStream(data, writable: false);
-        return Load(stream, options);
-    }
-
-    /// <summary>Opens iWork package bytes and verifies the expected application kind.</summary>
-    public static IWorkSourceDocument Load(byte[] data, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(data);
-        using var stream = new MemoryStream(data, writable: false);
-        return Load(stream, expectedKind, options);
-    }
-
-    /// <summary>Opens package bytes with cancellation and detects the application kind.</summary>
-    /// <remarks>The token also governs subsequent projections and destination conversion.</remarks>
-    public static IWorkSourceDocument Load(byte[] data, IWorkLoadOptions? options,
-        CancellationToken cancellationToken) {
+    /// <summary>Opens the bytes of a ZIP-based iWork package.</summary>
+    /// <param name="data">A Pages, Numbers or Keynote package.</param>
+    /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
+    /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
+    public static IWorkSourceDocument Load(byte[] data, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         using var stream = new MemoryStream(data, writable: false);
         return Load(stream, options, cancellationToken);
     }
 
-    /// <summary>Opens package bytes with cancellation and verifies the application kind.</summary>
-    /// <remarks>The token also governs subsequent projections and destination conversion.</remarks>
-    public static IWorkSourceDocument Load(byte[] data, IWorkDocumentKind expectedKind,
-        IWorkLoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(data);
-        using var stream = new MemoryStream(data, writable: false);
-        return Load(stream, expectedKind, options, cancellationToken);
+    internal static IWorkSourceDocument Load(string path, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Load(path, Expect(expectedKind, options), cancellationToken);
+
+    internal static IWorkSourceDocument Load(Stream stream, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Load(stream, Expect(expectedKind, options), cancellationToken);
+
+    internal static IWorkSourceDocument Load(byte[] data, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Load(data, Expect(expectedKind, options), cancellationToken);
+
+    private static IWorkLoadOptions Expect(IWorkDocumentKind kind, IWorkLoadOptions? options) {
+        IWorkLoadOptions expecting = options?.Clone() ?? new IWorkLoadOptions();
+        expecting.ExpectedKind = kind;
+        return expecting;
     }
 
     internal IWorkLegacyXmlSource? LegacyXml { get; }
@@ -222,16 +176,6 @@ public sealed partial class IWorkSourceDocument {
             cells.FormulaCells, sourceReferenceIssues, sourceDeclarationIssues, cells.SourceCellIssues, cells.CellFidelityIssues);
     }
 
-    private static IWorkSourceDocument OpenPath(string path, IWorkDocumentKind? expectedKind,
-        IWorkLoadOptions? options, CancellationToken cancellationToken = default) {
-        IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
-        IWorkPackageData package = IWorkContainerReader.Read(path, resolved, cancellationToken);
-        IWorkDocumentKind? extensionKind = KindFromExtension(Path.GetExtension(path));
-        var document = Create(package, expectedKind ?? extensionKind, resolved, expectedKind, cancellationToken);
-        document.FilePath = package.SourceDirectoryPath == null ? Path.GetFullPath(path) : null;
-        return document;
-    }
-
     private static IWorkSourceDocument Create(IWorkPackageData package, IWorkDocumentKind? hint,
         IWorkLoadOptions options, IWorkDocumentKind? expectedKind,
         CancellationToken cancellationToken = default) {
@@ -259,15 +203,6 @@ public sealed partial class IWorkSourceDocument {
             throw new InvalidDataException($"The package is {detected}, not the expected {expectedKind.Value} source.");
         }
         return new IWorkSourceDocument(detected, package, records, options, cancellationToken);
-    }
-
-    private static void ValidateDocumentKind(IWorkDocumentKind kind, string parameterName) {
-        if (kind is not (IWorkDocumentKind.Pages
-                or IWorkDocumentKind.Numbers
-                or IWorkDocumentKind.Keynote)) {
-            throw new ArgumentOutOfRangeException(parameterName,
-                "The document kind is not a defined iWork application.");
-        }
     }
 
     private static IWorkDocumentKind DetectKind(IReadOnlyList<IWorkArchiveRecord> records,

@@ -143,7 +143,9 @@ namespace OfficeIMO.Examples.PowerPoint {
             var htmlOptions = new PowerPointHtmlExportOptions {
                 ExportProfile = PowerPointHtmlExportProfile.VisualReview
             };
-            string htmlResult = presentation.ToHtml(htmlOptions, out OfficeConversionReport htmlResultReport);
+            OfficeConversionReport htmlResultReport = null!;
+            htmlOptions.OnReport = r => htmlResultReport = r;
+            string htmlResult = presentation.ToHtml(htmlOptions);
             File.WriteAllText(htmlPath, htmlResult, Encoding.UTF8);
 
             PowerPointVisualProofReport visualProof = presentation.InspectVisuals()

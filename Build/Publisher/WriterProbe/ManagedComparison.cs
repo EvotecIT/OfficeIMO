@@ -17,7 +17,8 @@ internal static class ManagedComparison {
         PublisherDocument publication = PublisherDocument.Load(source);
         source.Position = 0;
         string sourceHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(source)).ToLowerInvariant();
-        using var converted = publication.ToPdf(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        using var converted = publication.ToPdf(new() { OnReport = r => report = r });
         byte[] pdf = converted.ToBytes();
         if (pdf.Length < 5 || Encoding.ASCII.GetString(pdf, 0, 5) != "%PDF-")
             throw new InvalidDataException("Managed PDF output has no PDF header.");

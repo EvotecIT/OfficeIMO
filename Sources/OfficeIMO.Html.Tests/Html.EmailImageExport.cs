@@ -347,7 +347,8 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument { Subject = "Quarterly update" };
         email.Body.Text = "Hello from the PDF lane.";
 
-        using (OfficeIMO.Pdf.PdfDocument model = email.ToPdf(null, out OfficeConversionReport modelReport)) {
+        OfficeConversionReport modelReport = null!;
+        using (OfficeIMO.Pdf.PdfDocument model = email.ToPdf(new() { OnReport = r => modelReport = r })) {
             Assert.Equal("Email", modelReport.Source);
             Assert.Contains("Quarterly update", OfficeIMO.Pdf.PdfDocument.Load(model.ToBytes()).ExtractText());
         }

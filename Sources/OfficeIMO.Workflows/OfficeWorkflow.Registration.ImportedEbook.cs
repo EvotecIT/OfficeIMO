@@ -101,7 +101,9 @@ public static partial class OfficeWorkflow {
                         HtmlConversionDocument markup = CreateMarkdownProjection(book, options, diagnostics, cancellationToken);
                         var markdownOptions = new HtmlMarkdownExportOptions();
                         markdownOptions.PassThroughTags.Add("a");
-                        using MarkdownDocument markdown = markup.ToMarkdown(markdownOptions, out OfficeConversionReport converted, cancellationToken);
+                        OfficeConversionReport converted = null!;
+                        markdownOptions.OnReport = r => converted = r;
+                        using MarkdownDocument markdown = markup.ToMarkdown(markdownOptions, cancellationToken);
                         var metadata = EpubImportedPublication.MetadataFields(book)
                             .GroupBy(item => item.Name, StringComparer.Ordinal)
                             .ToDictionary(group => group.Key, group => group.Count() == 1

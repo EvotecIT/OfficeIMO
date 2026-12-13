@@ -6,9 +6,10 @@ namespace OfficeIMO.Word.Html;
 
 public static partial class WordHtmlConverterExtensions {
     /// <summary>Converts Word to HTML text.</summary>
-    public static string ToHtml(this WordDocument document, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) => document.ToHtml(options, out _, cancellationToken);
+    public static string ToHtml(this WordDocument document, WordHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToHtml(options, out report, cancellationToken));
     /// <summary>Converts Word to HTML text and returns completed-stage findings.</summary>
-    public static string ToHtml(this WordDocument document, WordHtmlExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+    internal static string ToHtml(this WordDocument document, WordHtmlExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         WordHtmlExportOptions effective = WordHtmlExportOptions.CreateEffective(options);
         using var assets = new OfficeConversionAssets(cancellationToken);
@@ -36,9 +37,10 @@ public static partial class WordHtmlConverterExtensions {
     }
 
     /// <summary>Converts prepared HTML into a Word document.</summary>
-    public static WordDocument ToWord(this HtmlConversionDocument document, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) => document.ToWord(options, out _, cancellationToken);
+    public static WordDocument ToWord(this HtmlConversionDocument document, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));
     /// <summary>Converts prepared HTML into Word and returns completed-stage findings.</summary>
-    public static WordDocument ToWord(this HtmlConversionDocument document, HtmlWordExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+    internal static WordDocument ToWord(this HtmlConversionDocument document, HtmlWordExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         var result = document.ConvertToWordWithEvidence(options, cancellationToken);
         report = HtmlConversionEvidence.CreateReport("Html", "Word", result.Report.NativeDiagnostics, timer.Elapsed);

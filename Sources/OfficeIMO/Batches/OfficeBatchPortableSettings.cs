@@ -112,7 +112,7 @@ internal sealed class OfficeBatchPortableSettings {
         if (pdf.FontFamily != null) pdf.FontFamily = null;
         pdf.TextFallbacks = defaults.PdfOptions.TextFallbacks;
         if (!Same(pdf, defaults.PdfOptions, OfficeBatchPdfSettingsJsonContext.Default.PdfOptions) ||
-            options.DateTimeFields != defaults.DateTimeFields || options.Culture != null || options.Progress != null)
+            options.DateTimeFields != defaults.DateTimeFields || options.Culture != null || options.Progress != null || options.OnReport != null)
             throw new NotSupportedException("Saved Word PDF settings support renderer properties and resource policies. Low-level PDF configuration and live field updates remain execution-only.");
         return options.Clone();
     }
@@ -123,7 +123,7 @@ internal sealed class OfficeBatchPortableSettings {
         MarkdownPdfExportOptions layout = options.MarkdownOptions.Clone();
         PdfDocumentMetadata metadata = layout.PdfOptions.Metadata;
         layout.PdfOptions.Metadata = new PdfDocumentMetadata { Subject = metadata.Subject, Keywords = metadata.Keywords };
-        if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null ||
+        if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null || options.OnReport != null ||
             options.FileConflict != OfficeFileConflictPolicy.Replace || options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes ||
             !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
             throw new NotSupportedException("Saved notebook PDF jobs retain content and title settings. Advanced PDF layout settings remain execution-only.");
@@ -134,7 +134,7 @@ internal sealed class OfficeBatchPortableSettings {
 
     /// <summary>Output limits, conflict handling, culture and progress belong to the run, so a saved notebook job can't carry them.</summary>
     internal static void RequireDefaultOutput(OfficeOutputOptions options) {
-        if (options.Culture != null || options.Progress != null || options.FileConflict != OfficeFileConflictPolicy.Replace ||
+        if (options.Culture != null || options.Progress != null || options.OnReport != null || options.FileConflict != OfficeFileConflictPolicy.Replace ||
             options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes)
             throw new NotSupportedException("Saved notebook jobs retain content and title settings. File conflict, output limit, culture and progress settings remain execution-only.");
     }

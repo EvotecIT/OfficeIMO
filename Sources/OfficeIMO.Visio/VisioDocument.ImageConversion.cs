@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -9,10 +10,11 @@ public static partial class VisioImageExportExtensions {
     /// <see cref="OfficeImageExportOptions.PageSelector"/> selects by number or name.
     /// </summary>
     public static OfficeImageExportResult ToImage(this VisioDocument document, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the selected page and returns its fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this VisioDocument document, VisioImageExportOptions? options,
+    internal static OfficeImageExportResult ToImage(this VisioDocument document, VisioImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

@@ -7,14 +7,15 @@ namespace OfficeIMO.Markup.Word;
 public static class OfficeMarkupWordConverterExtensions {
     /// <summary>Converts markup into a detached document owned by the caller.</summary>
     public static WordDocument ToWord(this OfficeMarkupDocument document, MarkupWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToWord(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));
 
     /// <summary>Converts markup and retains mapping and native validation evidence.</summary>
-    public static WordDocument ToWord(this OfficeMarkupDocument document, MarkupWordExportOptions? options,
+    internal static WordDocument ToWord(this OfficeMarkupDocument document, MarkupWordExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        MarkupWordExportOptions resolved = options ?? new MarkupWordExportOptions();
+        MarkupWordExportOptions resolved = MarkupWordExportOptions.CreateEffective(options);
         IReadOnlyList<OfficeMarkupDiagnostic> diagnostics = CollectDiagnostics(document, resolved);
         WordDocument value = new OfficeMarkupWordExporter().Convert(document, resolved);
         var result = new OfficeMarkupConversionResult<WordDocument>(value, diagnostics);
@@ -22,7 +23,7 @@ public static class OfficeMarkupWordConverterExtensions {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             if (!result.Succeeded) throw new OfficeConversionException("Markup conversion failed validation.", report);
-            if (resolved.FailOnLoss) report.ThrowIfLoss();
+            if (resolved.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return result.Value;
         } catch { result.Value.Dispose(); throw; }
     }

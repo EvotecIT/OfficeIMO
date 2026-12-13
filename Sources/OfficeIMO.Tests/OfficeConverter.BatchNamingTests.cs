@@ -21,7 +21,7 @@ public sealed class OfficeConverterBatchNamingTests {
         Assert.True(plan.CanRun);
         Assert.Equal(expected, Assert.Single(plan.Items).OutputPath);
         Assert.False(Directory.Exists(files.Output));
-        OfficeBatchReport result = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport result = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.True(result.Succeeded, Describe(result));
         OfficeBatchItemReport item = Assert.Single(result.Items);
         Assert.Equal(expected, item.OutputPath);
@@ -41,7 +41,7 @@ public sealed class OfficeConverterBatchNamingTests {
         var settings = new OfficeBatchOptions { InputDirectory = files.Input, OutputDirectory = files.Output };
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
         Assert.True(plan.CanRun); Assert.Equal(0, plan.Collisions);
-        OfficeBatchReport report = await OfficeConverter.ConvertDirectoryAsync(files.Input, files.Output, OfficeDocumentFormat.Pdf);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(OfficeBatchOptions.ForDirectory(files.Input, files.Output, OfficeDocumentFormat.Pdf));
         Assert.True(report.Succeeded, Describe(report)); Assert.Equal(2, report.Summary.Completed);
         foreach (string region in new[] { "North", "South" }) {
             string expected = Path.Combine(files.Output, region, "Sales.pdf");
@@ -65,7 +65,7 @@ public sealed class OfficeConverterBatchNamingTests {
         Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficeFileConflictPolicy.Fail, plan.CanRun);
         Assert.All(plan.Items, item => Assert.Equal(Path.Combine(files.Output, "Sales.pdf"), item.OutputPath));
         Assert.False(Directory.Exists(files.Output));
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.Equal(policy == OfficeFileConflictPolicy.Fail ? 1 : 2, report.Summary.Completed);
         Assert.Equal(policy == OfficeFileConflictPolicy.Fail ? 1 : 0, report.Summary.Failed);
         Assert.Equal(policy != OfficeFileConflictPolicy.Fail, report.Succeeded);
@@ -92,7 +92,7 @@ public sealed class OfficeConverterBatchNamingTests {
         OfficeBatchOptions settings = files.Settings(source) with { FileConflict = policy };
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
         Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficeFileConflictPolicy.Fail, plan.CanRun);
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.Equal(policy != OfficeFileConflictPolicy.Fail, report.Succeeded);
         if (policy != OfficeFileConflictPolicy.Replace) Assert.Equal(original, File.ReadAllBytes(expected));
         if (policy != OfficeFileConflictPolicy.Fail) {
@@ -107,7 +107,7 @@ public sealed class OfficeConverterBatchNamingTests {
         using var files = new NamingFiles();
         string first = files.Write("North/Sales.txt", "North concurrent content");
         string second = files.Write("South/Sales.txt", "South concurrent content");
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(files.Settings(first, second) with {
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(files.Settings(first, second) with {
             MaxParallelism = 2, FileConflict = OfficeFileConflictPolicy.Rename
         });
         Assert.True(report.Succeeded, Describe(report)); Assert.Equal(2, report.Summary.Completed);
@@ -131,14 +131,14 @@ public sealed class OfficeConverterBatchNamingTests {
         };
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
         Assert.False(plan.CanRun); Assert.Equal(1, plan.Collisions); Assert.Equal(1, plan.Failed);
-        OfficeBatchReport initial = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport initial = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.False(initial.Succeeded); Assert.Equal(1, initial.Summary.Completed); Assert.Equal(1, initial.Summary.Failed);
         Assert.Equal(0, initial.Summary.Reused);
         string winner = Assert.Single(initial.Items, item => item.Status == OfficeBatchItemStatus.Completed).InputPath;
         string receipt = Assert.Single(Directory.GetFiles(settings.ResumeFrom + ".state/items", "*.json", SearchOption.AllDirectories));
         byte[] receiptBytes = File.ReadAllBytes(receipt), outputBytes = File.ReadAllBytes(Path.Combine(files.Output, "Sales.pdf"));
         // Put the actual receipt owner first for a deterministic reuse assertion. The collision still fails.
-        OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(settings with { InputPaths = [winner, winner == first ? second : first], MaxParallelism = 1 });
+        OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(settings with { InputPaths = [winner, winner == first ? second : first], MaxParallelism = 1 });
         Assert.False(resumed.Succeeded); Assert.Equal(1, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused); Assert.Equal(1, resumed.Summary.Failed);
         Assert.Equal(receiptBytes, File.ReadAllBytes(receipt)); Assert.Equal(outputBytes, File.ReadAllBytes(Path.Combine(files.Output, "Sales.pdf")));
         Assert.Single(Directory.GetFiles(settings.ResumeFrom + ".state/items", "*.json", SearchOption.AllDirectories));
@@ -191,7 +191,7 @@ public sealed class OfficeConverterBatchNamingTests {
         byte[] plan = JsonSerializer.SerializeToUtf8Bytes(new { Schema = "officeimo.conversion.batch.v2", ConfigurationSha256 = oldHash });
         File.WriteAllBytes(settings.ResumeFrom!, plan);
         string legacyOutput = Path.Combine(files.Output, "Sales.txt.pdf"); File.WriteAllText(legacyOutput, "Retain legacy artifact");
-        InvalidDataException rejected = await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(settings));
+        InvalidDataException rejected = await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertBatchAsync(settings));
         Assert.Contains("new job destination and checkpoint", rejected.Message);
         Assert.Equal(plan, File.ReadAllBytes(settings.ResumeFrom!)); Assert.Equal("Retain legacy artifact", File.ReadAllText(legacyOutput));
         Assert.False(File.Exists(Path.Combine(files.Output, "Sales.pdf")));

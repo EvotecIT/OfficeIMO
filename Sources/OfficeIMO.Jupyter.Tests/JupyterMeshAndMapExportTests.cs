@@ -51,8 +51,8 @@ public sealed class JupyterMeshAndMapExportTests {
              "layout":{"geo":{"fitbounds":"locations","showland":false,"showcoastlines":false}}}
             """);
 
-        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true },
-            out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true, OnReport = r => report = r });
         Match metadata = Regex.Match(html, "<template data-officeimo-chart-marks>([^<]+)</template>");
         Assert.True(metadata.Success);
         using var marks = JsonDocument.Parse(metadata.Groups[1].Value);
@@ -70,7 +70,8 @@ public sealed class JupyterMeshAndMapExportTests {
             {"data":[{"type":"mesh3d","x":[0,1,0],"y":[0,0,1],"z":[0,1,1],"i":[0],"j":[1],"k":[3]}]}
             """);
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => report = r });
 
         Assert.Contains("Stored chart description", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/svg+xml", html, StringComparison.Ordinal);

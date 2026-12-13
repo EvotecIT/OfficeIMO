@@ -7,10 +7,10 @@ namespace OfficeIMO.OneNote.Markdown;
 public static partial class OneNoteMarkdownConverterExtensions {
     /// <summary>Converts a section to a Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this OneNoteSection section, OneNoteMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        section.ToMarkdown(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => section.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts a section to a Markdown document and returns the completed conversion report.</summary>
-    public static MarkdownDocument ToMarkdown(this OneNoteSection section, OneNoteMarkdownExportOptions? options, out OfficeConversionReport report,
+    internal static MarkdownDocument ToMarkdown(this OneNoteSection section, OneNoteMarkdownExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
@@ -72,10 +72,10 @@ public static partial class OneNoteMarkdownConverterExtensions {
 
     /// <summary>Converts a notebook to a Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        notebook.ToMarkdown(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts a notebook to a Markdown document and returns the completed conversion report.</summary>
-    public static MarkdownDocument ToMarkdown(this OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options, out OfficeConversionReport report,
+    internal static MarkdownDocument ToMarkdown(this OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();

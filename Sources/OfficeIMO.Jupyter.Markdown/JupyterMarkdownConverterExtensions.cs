@@ -8,19 +8,21 @@ namespace OfficeIMO.Jupyter.Markdown;
 public static class JupyterMarkdownConverterExtensions {
     /// <summary>Projects prose, code and stored output according to the selected presentation options.</summary>
     public static MarkdownDocument ToMarkdown(this JupyterDocument notebook, JupyterMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => notebook.ToMarkdown(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Projects the notebook and reports fidelity findings at the source cell or output.</summary>
-    public static MarkdownDocument ToMarkdown(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
+    internal static MarkdownDocument ToMarkdown(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Project(notebook, options, preserveSource: false, out report, cancellationToken);
 
     /// <summary>Returns Markdown text, optionally preserving the exact source within Markdown cells.</summary>
     public static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => notebook.ToMarkdownText(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToMarkdownText(options, out report, cancellationToken));
 
     /// <summary>Writes Markdown text, optionally preserving the exact source within Markdown cells.</summary>
-    public static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
+    internal static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
         using MarkdownDocument projected = Project(notebook, effective, preserveSource: effective.PreserveMarkdownSource,

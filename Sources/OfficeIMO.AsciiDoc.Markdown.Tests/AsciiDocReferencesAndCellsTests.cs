@@ -4,7 +4,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [Fact]
     public void AdjacentFootnotesAndQuotedProseReachMarkdownWithoutLoss() {
         const string source = "doublefootnote:[Don't forget *this*.] and link:guide.pdf[Don't miss it].";
-        var conversion = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        OfficeIMO.OfficeConversionReport conversionReport1 = null!;
+        var conversion = AsciiDocDocument.Parse(source).Document.ToMarkdown(new() { OnReport = r => conversionReport1 = r });
         var conversionReport = (AsciiDocToMarkdownReport)conversionReport1;
 
         Assert.Single(conversion.Blocks.OfType<FootnoteDefinitionBlock>());
@@ -24,7 +25,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         block.Table.Cells[0].Value = "Edited";
         Assert.Contains("Edited", block.Content);
         Assert.Contains("Edited", document.ToAsciiDoc());
-        string markdown = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2).ToMarkdown();
+        OfficeIMO.OfficeConversionReport conversionReport2 = null!;
+        string markdown = document.ToMarkdown(new() { OnReport = r => conversionReport2 = r }).ToMarkdown();
         Assert.Contains("Edited", markdown);
         Assert.DoesNotContain("Old", markdown);
     }
@@ -36,7 +38,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         var note = cell.Inlines!.Items.OfType<AsciiDocFootnoteInline>().Single();
         note.AttributeList = "*Edited note*";
         Assert.Contains("Edited note", document.ToAsciiDoc());
-        var converted = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport3);
+        OfficeIMO.OfficeConversionReport conversionReport3 = null!;
+        var converted = document.ToMarkdown(new() { OnReport = r => conversionReport3 = r });
         var convertedReport = (AsciiDocToMarkdownReport)conversionReport3;
         Assert.Single(converted.Blocks.OfType<FootnoteDefinitionBlock>());
         Assert.Contains("**Edited note**", converted.ToMarkdown());
@@ -60,7 +63,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
     [InlineData("<4> Four\n<5> Five\n", "4. Four", "5. Five")]
     [InlineData("<4> Four\n<8> Eight\n", "(4) Four", "(8) Eight")]
     public void CalloutExplanationsKeepTheirNumbers(string source, string first, string second) {
-        var converted = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport6);
+        OfficeIMO.OfficeConversionReport conversionReport6 = null!;
+        var converted = AsciiDocDocument.Parse(source).Document.ToMarkdown(new() { OnReport = r => conversionReport6 = r });
         var convertedReport = (AsciiDocToMarkdownReport)conversionReport6;
         string markdown = converted.ToMarkdown();
         Assert.Contains(first, markdown);
@@ -76,7 +80,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         Assert.Single(table.Cells[0].Body!.BlocksOfType<AsciiDocListBlock>());
         Assert.Equal(2, table.Cells[1].Body!.BlocksOfType<AsciiDocParagraph>().Count());
         Assert.Null(table.Cells[2].Body);
-        Assert.Contains(document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport7).Blocks.OfType<TableBlock>().Single().ChildBlocks, block => block is UnorderedListBlock);
+        OfficeIMO.OfficeConversionReport conversionReport7 = null!;
+        Assert.Contains(document.ToMarkdown(new() { OnReport = r => conversionReport7 = r }).Blocks.OfType<TableBlock>().Single().ChildBlocks, block => block is UnorderedListBlock);
     }
 
     [Fact]
@@ -84,7 +89,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         const string source = ":host: example.org\n\nhttps://{host}/guide[*Read* the guide]\n";
         AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
         Assert.Equal(source, document.ToAsciiDoc());
-        var conversion = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport8);
+        OfficeIMO.OfficeConversionReport conversionReport8 = null!;
+        var conversion = document.ToMarkdown(new() { OnReport = r => conversionReport8 = r });
         var conversionReport = (AsciiDocToMarkdownReport)conversionReport8;
         Assert.Contains("[**Read** the guide](https://example.org/guide)", conversion.ToMarkdown());
         Assert.DoesNotContain(conversionReport.Diagnostics, diagnostic => diagnostic.Code == "ADOCMD102");
@@ -97,7 +103,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         var note = document.BlocksOfType<AsciiDocParagraph>().First().Inlines.Items.OfType<AsciiDocFootnoteInline>().First();
         note.AttributeList = "Version {version} with *new emphasis*.";
         Assert.Contains("with *new emphasis*", document.ToAsciiDoc());
-        var conversion = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport9);
+        OfficeIMO.OfficeConversionReport conversionReport9 = null!;
+        var conversion = document.ToMarkdown(new() { OnReport = r => conversionReport9 = r });
         var conversionReport = (AsciiDocToMarkdownReport)conversionReport9;
         Assert.Equal(2, conversion.Blocks.OfType<FootnoteDefinitionBlock>().Count());
         string markdown = conversion.ToMarkdown();
@@ -116,7 +123,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         Assert.Equal("12", catalog.Targets["ref"].Label);
         Assert.Contains(catalog.Diagnostics, diagnostic => diagnostic.Code == "ADOCREF001");
         Assert.Contains(catalog.Diagnostics, diagnostic => diagnostic.Code == "ADOCREF003");
-        MarkdownDocument converted = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport10);
+        OfficeIMO.OfficeConversionReport conversionReport10 = null!;
+        MarkdownDocument converted = document.ToMarkdown(new() { OnReport = r => conversionReport10 = r });
         string markdown = converted.ToMarkdown();
         Assert.Contains("(#ref)", markdown);
         Assert.Contains(converted.Blocks.OfType<ParagraphBlock>().First().Inlines.Nodes.OfType<LinkInline>(), link => link.Text == "[12]");
@@ -131,7 +139,8 @@ public sealed class AsciiDocReferencesAndCellsTests {
         Assert.Equal(2, cell.Body!.BlocksOfType<AsciiDocParagraph>().Count());
         cell.Body.BlocksOfType<AsciiDocParagraph>().Last().Text = "Changed paragraph.";
         Assert.Contains("Changed paragraph.", document.ToAsciiDoc());
-        TableBlock table = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport11).Blocks.OfType<TableBlock>().Single();
+        OfficeIMO.OfficeConversionReport conversionReport11 = null!;
+        TableBlock table = document.ToMarkdown(new() { OnReport = r => conversionReport11 = r }).Blocks.OfType<TableBlock>().Single();
         Assert.Contains(table.ChildBlocks, block => block is UnorderedListBlock);
         Assert.Contains(table.ChildBlocks.OfType<ParagraphBlock>(), paragraph => ((IMarkdownBlock)paragraph).RenderMarkdown().Contains("Changed paragraph."));
         Assert.Contains("First item", ((IMarkdownBlock)table).RenderMarkdown());

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -6,10 +7,11 @@ namespace OfficeIMO.OneNote;
 public static partial class OneNoteImageExportExtensions {
     /// <summary>Renders the page in the format set by <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options = null,
-        CancellationToken cancellationToken = default) => page.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => page.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the page and returns its immutable fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options,
+    internal static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

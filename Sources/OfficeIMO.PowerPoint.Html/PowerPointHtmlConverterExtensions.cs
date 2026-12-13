@@ -12,10 +12,10 @@ public static partial class PowerPointHtmlConverterExtensions {
     /// <summary>Converts a presentation to HTML text.</summary>
     public static string ToHtml(this PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        presentation.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => presentation.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts a presentation to HTML text and returns completed-stage findings, including visual snapshot diagnostics.</summary>
-    public static string ToHtml(this PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions? options,
+    internal static string ToHtml(this PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = System.Diagnostics.Stopwatch.StartNew();
         PowerPointHtmlExportOptions effective = PowerPointHtmlExportOptions.CreateEffective(options);

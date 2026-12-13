@@ -7,10 +7,10 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOpenDocumentConversionExtensions {
     /// <summary>Converts a workbook to an in-memory ODS spreadsheet; the LossPolicy option rejects loss.</summary>
     public static OdsDocument ToOpenDocument(this ExcelDocument source, ExcelOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToOpenDocument(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOpenDocument(options, out report, cancellationToken));
 
     /// <summary>Converts a workbook to an in-memory ODS spreadsheet; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static OdsDocument ToOpenDocument(this ExcelDocument source, ExcelOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static OdsDocument ToOpenDocument(this ExcelDocument source, ExcelOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -70,10 +70,10 @@ public static partial class ExcelOpenDocumentConversionExtensions {
 
     /// <summary>Converts an ODS spreadsheet to an in-memory workbook; the LossPolicy option rejects loss.</summary>
     public static ExcelDocument ToExcel(this OdsDocument source, ExcelOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToExcel(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToExcel(options, out report, cancellationToken));
 
     /// <summary>Converts an ODS spreadsheet to an in-memory workbook; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static ExcelDocument ToExcel(this OdsDocument source, ExcelOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static ExcelDocument ToExcel(this OdsDocument source, ExcelOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();

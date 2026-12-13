@@ -7,10 +7,11 @@ namespace OfficeIMO.Pdf.PowerPoint;
 public static partial class PdfPowerPointConverterExtensions {
     /// <summary>Reconstructs a PowerPoint document from the source PDF.</summary>
     public static PptCore.PowerPointDocument ToPowerPoint(this PdfDocument document, PdfPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToPowerPoint(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Reconstructs a PowerPoint document and returns its fidelity report.</summary>
-    public static PptCore.PowerPointDocument ToPowerPoint(this PdfDocument document, PdfPowerPointExportOptions? options,
+    internal static PptCore.PowerPointDocument ToPowerPoint(this PdfDocument document, PdfPowerPointExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Convert(document, PdfPowerPointExportOptions.CreateEffective(options), out report, cancellationToken);
 

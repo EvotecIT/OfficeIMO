@@ -11,7 +11,8 @@ public sealed class JupyterCartesianChartExportTests {
         using var notebook = JupyterDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "AdvancedOutputs",
             "Charts", "plotly-interactive.ipynb"));
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => report = r });
 
         XDocument[] figures = Regex.Matches(html, "src=\"data:image/svg\\+xml;base64,([^\"]+)\"").Cast<Match>()
             .Select(match => XDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(match.Groups[1].Value))))

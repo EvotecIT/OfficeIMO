@@ -51,7 +51,8 @@ RtfDocument rtf = RtfDocument.Create();
 rtf.AddParagraph().AddText("Service agreement").Bold();
 rtf.AddParagraph("Effective from January 1.");
 
-using WordDocument word = rtf.ToWord(new RtfWordExportOptions(), out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using WordDocument word = rtf.ToWord(new RtfWordExportOptions { OnReport = r => report = r });
 word.Save("agreement.docx");
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
@@ -150,9 +151,11 @@ rtf.AddParagraph("Hello from RTF");
 
 rtf.SaveAsHtml("hello.html", new RtfHtmlExportOptions { Style = OfficeVisualThemeKind.Report });
 
+OfficeConversionReport report = null!;
 string fragment = rtf.ToHtml(new RtfHtmlExportOptions {
-    DocumentOutput = { Shell = OfficeHtmlShell.Fragment }
-}, out OfficeConversionReport report);
+    DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
+    OnReport = r => report = r
+});
 Console.WriteLine(fragment);
 ```
 

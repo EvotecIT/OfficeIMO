@@ -14,10 +14,11 @@ public static partial class AccessReportExtensions {
     /// <summary>Converts report pages to one self-contained HTML document that keeps each page's size and layout.</summary>
     /// <remarks>Each page is an inline SVG. Text uses the Arial font of the viewer's computer. Printing each page at its own size needs a browser that supports named CSS pages.</remarks>
     public static string ToHtml(this IEnumerable<AccessReportPage> pages, AccessHtmlExportOptions? options = null,
-        CancellationToken cancellationToken = default) => pages.ToHtml(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => pages.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts report pages to HTML and returns the conversion report.</summary>
-    public static string ToHtml(this IEnumerable<AccessReportPage> pages, AccessHtmlExportOptions? options,
+    internal static string ToHtml(this IEnumerable<AccessReportPage> pages, AccessHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         ComposeHtml(pages, Effective(options), out report, cancellationToken);
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -10,10 +11,10 @@ public static class VisioPdfConverterExtensions {
     /// <summary>Converts a Visio document to a PDF model.</summary>
     public static PdfDocument ToPdf(this VisioDocument document, VisioPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts a Visio document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this VisioDocument document, VisioPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this VisioDocument document, VisioPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         VisioPdfExportOptions effective = VisioPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();

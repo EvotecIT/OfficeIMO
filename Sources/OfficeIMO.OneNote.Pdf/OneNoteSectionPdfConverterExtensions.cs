@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -18,10 +19,10 @@ public static class OneNoteSectionPdfConverterExtensions {
     /// <summary>Converts the OneNote section to a PDF model.</summary>
     public static PdfDocument ToPdf(this OneNoteSection section, OneNotePdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        section.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => section.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OneNote section and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OneNoteSection section, OneNotePdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OneNoteSection section, OneNotePdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OneNotePdfExportOptions effective = OneNotePdfExportOptions.CreateEffective(options);
