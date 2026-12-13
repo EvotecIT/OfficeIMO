@@ -204,7 +204,7 @@ public sealed class ProjectReportExtensionsTests {
     public void HtmlTextHonoursTheOutputLimitAndWritesStopWhenCancelled() {
         using var project = Create(1);
         var view = project.CreateView();
-        Assert.Throws<InvalidDataException>(() => view.ToHtml(new ProjectHtmlExportOptions { MaxOutputBytes = 1 }));
+        Assert.Throws<OfficeConversionException>(() => view.ToHtml(new ProjectHtmlExportOptions { MaxOutputBytes = 1 }));
         using var cancel = new CancellationTokenSource();
         using var stream = new CancellingStream(cancel);
         Assert.ThrowsAny<OperationCanceledException>(() => view.SaveAsHtml(stream, cancellationToken: cancel.Token));

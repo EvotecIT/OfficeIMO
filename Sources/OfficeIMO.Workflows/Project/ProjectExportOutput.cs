@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
-using System.Text;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Workflows;
@@ -24,14 +22,10 @@ internal sealed class ProjectExportOutput<T> {
     internal T Create(out OfficeConversionReport report, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (_options.LossPolicy == OfficeLossPolicy.Fail) Report().ThrowIfLoss();
-        T value = _build(_diagnostics, token);
-        try {
-            report = Report();
-            if (_options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
-            // Text is complete here; documents have a size only once they are encoded.
-            if (value is string text) CheckSize(Encoding.UTF8.GetByteCount(text));
-            return value;
-        } catch { (value as IDisposable)?.Dispose(); throw; }
+        T value = OfficeConversionOutput.Complete(_build(_diagnostics, token), Report(), _options, out report);
+        // Text is complete here; documents have a size only once they are encoded.
+        if (value is string text) OfficeConversionOutput.CompleteText(text, report, _options, null, out _);
+        return value;
     }
 
     internal Task<OfficeConversionResult<T>> CreateAsync(CancellationToken token) => Task.Run(() => {
@@ -40,35 +34,27 @@ internal sealed class ProjectExportOutput<T> {
     }, token);
 
     internal OfficeConversionReport Save(string path, CancellationToken token) {
-        string fullPath = FullPath(path);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, "options", fullPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         byte[] bytes = Encode(token);
-        OfficeConversionFailures.Run(Report(fullPath), () => OfficeFileCommit.Write(fullPath,
-            stream => OfficeStreamWriter.CopyBytes(stream, bytes, token), token, conflict));
-        return Report(fullPath);
+        return OfficeConversionOutput.Save(Report(), path, bytes, _options, token);
     }
 
     internal OfficeConversionReport Save(Stream stream, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(stream);
         byte[] bytes = Encode(token);
-        OfficeConversionFailures.Run(Report(), () => OfficeStreamWriter.WriteAllBytesWithCancellation(stream, bytes, token));
-        return Report();
+        return OfficeConversionOutput.Save(Report(), stream, bytes, _options, token);
     }
 
     internal async Task<OfficeConversionReport> SaveAsync(string path, CancellationToken token) {
-        string fullPath = FullPath(path);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, "options", fullPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         byte[] bytes = await Task.Run(() => Encode(token), token).ConfigureAwait(false);
-        await OfficeConversionFailures.RunAsync(Report(fullPath),
-            () => OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, conflict, token)).ConfigureAwait(false);
-        return Report(fullPath);
+        return await OfficeConversionOutput.SaveAsync(Report(), path, bytes, _options, token).ConfigureAwait(false);
     }
 
     internal async Task<OfficeConversionReport> SaveAsync(Stream stream, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(stream);
         byte[] bytes = await Task.Run(() => Encode(token), token).ConfigureAwait(false);
-        await OfficeConversionFailures.RunAsync(Report(), () => OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, token)).ConfigureAwait(false);
-        return Report();
+        return await OfficeConversionOutput.SaveAsync(Report(), stream, bytes, _options, token).ConfigureAwait(false);
     }
 
     private byte[] Encode(CancellationToken token) {
@@ -77,21 +63,9 @@ internal sealed class ProjectExportOutput<T> {
         try { bytes = _encode(value); }
         finally { (value as IDisposable)?.Dispose(); }
         token.ThrowIfCancellationRequested();
-        CheckSize(bytes.LongLength);
         return bytes;
     }
 
-    private void CheckSize(long length) {
-        if (length > _options.MaxOutputBytes)
-            throw new InvalidDataException("The " + _target + " output is " + length.ToString(CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + _options.MaxOutputBytes.ToString(CultureInfo.InvariantCulture) + ") allows.");
-    }
-
-    private static string FullPath(string path) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return Path.GetFullPath(path);
-    }
-
-    private OfficeConversionReport Report(string? path = null) =>
-        new OfficeConversionReport("Project", _target, path, _items, _timer.Elapsed, _diagnostics);
+    private OfficeConversionReport Report() =>
+        new OfficeConversionReport("Project", _target, null, _items, _timer.Elapsed, _diagnostics);
 }

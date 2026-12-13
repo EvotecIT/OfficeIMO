@@ -2,6 +2,13 @@ namespace OfficeIMO.Project.Tests;
 
 public class ModelContracts {
     [Fact]
+    public void UnitsPrintAsAPercentageForEveryValue() {
+        Assert.Equal("50%", ProjectUnits.Percent(50).ToString());
+        Assert.Equal("12.35%", ProjectUnits.Fraction(0.12345m).ToString());
+        Assert.EndsWith("00%", ProjectUnits.Fraction(decimal.MaxValue).ToString());
+    }
+
+    [Fact]
     public void DeepCloneRequiresExplicitLimitsAndKeepsTheWholeHierarchy() {
         using var document = ProjectDocument.Create();
         var task = document.Tasks.Add("Root");
