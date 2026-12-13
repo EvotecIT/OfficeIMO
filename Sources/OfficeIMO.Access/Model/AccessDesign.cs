@@ -167,7 +167,7 @@ namespace OfficeIMO.Access {
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
                 ValidateBindingName(reference);
                 var type = fields.OutputType(column);
-                if (!expression.AcceptsField(reference, type))
+                if (!expression.AcceptsField(reference, type, SupportsReportKey(column)))
                     throw new NotSupportedException($"Unsupported use of {type} field '{reference}'. Check the field type required by the function or operator.");
             }
         }

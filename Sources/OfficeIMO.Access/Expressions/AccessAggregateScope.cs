@@ -60,6 +60,7 @@ namespace OfficeIMO.Access {
         internal sealed class Group {
             private readonly string[] _fields;
             private AccessAggregateScope _current;
+            private readonly HashSet<string> _ordered = new(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<string, AccessExpression.EvaluateNode> _calculations = new(StringComparer.OrdinalIgnoreCase);
 
             internal Group(IEnumerable<AccessExpression> expressions, CancellationToken cancellation) {
@@ -70,6 +71,7 @@ namespace OfficeIMO.Access {
                     if (expression == null || ++count > 754)
                         throw new ArgumentException("Supply at most 754 non-null expressions.", nameof(expressions));
                     fields.UnionWith(expression.AggregateFields);
+                    _ordered.UnionWith(expression.OrderedFields);
                     foreach (var item in expression.Calculations) _calculations[item.Key] = item.Value;
                     if (fields.Count > 255 || _calculations.Count > 255)
                         throw new ArgumentException("Supply at most 255 fields and 255 calculated arguments.", nameof(expressions));
@@ -80,6 +82,7 @@ namespace OfficeIMO.Access {
 
             private AccessAggregateScope Start() {
                 var scope = new AccessAggregateScope(_fields, Array.Empty<IReadOnlyDictionary<string, object?>>());
+                foreach (var field in scope._summaries) field.Value.TrackText = _ordered.Contains(field.Key);
                 foreach (string key in _calculations.Keys) scope._calculations.Add(key, new Summary());
                 return scope;
             }
@@ -113,12 +116,14 @@ namespace OfficeIMO.Access {
                 return calculated && endpoint is float single ? (double)single : endpoint;
             }
             if (summary.Count == 0) return null;
+            if (summary.TextCount == summary.Count && function is "MIN" or "MAX")
+                return function == "MIN" ? summary.TextMinimum : summary.TextMaximum;
             if (summary.DateCount == summary.Count) return function switch {
                 "MIN" => summary.Earliest,
                 "MAX" => summary.Latest,
                 _ => throw new NotSupportedException("Date/Time fields support Count, Min and Max.")
             };
-            if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum, Avg, variance and standard deviation, and numeric or Date/Time values for Min and Max.");
+            if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum, Avg, variance and standard deviation, and numeric, Date/Time or supported General Legacy Short Text values for Min and Max.");
             if ((summary.DoubleCount != 0 && summary.DoubleCount != summary.Count) ||
                 (summary.SingleCount != 0 && summary.SingleCount != summary.Count))
                 throw new NotSupportedException("Supply consistent Single or Double values for a floating-point aggregate.");
@@ -197,6 +202,10 @@ namespace OfficeIMO.Access {
             }
 
             private static readonly object Unsupported = new();
+            internal bool TrackText = true;
+            internal int TextCount;
+            internal string? TextMinimum, TextMaximum;
+            private byte[]? _minimumKey, _maximumKey;
             private bool _hasRow;
             private object? _first;
             private object? _last;
@@ -246,6 +255,18 @@ namespace OfficeIMO.Access {
                 value = AccessExpression.NumericOperand(value);
                 if (value is not (int or byte or short or decimal)) {
                     Numeric = false;
+                    if (TrackText && value is string textValue && AccessNativeWriter.SupportsReportText(textValue)) {
+                        var key = AccessNativeWriter.ReportTextKey(textValue);
+                        TextCount++;
+                        if (_minimumKey == null || AccessNativeWriter.CompareBytes(key, _minimumKey) < 0) {
+                            _minimumKey = key;
+                            TextMinimum = textValue;
+                        }
+                        if (_maximumKey == null || AccessNativeWriter.CompareBytes(key, _maximumKey) > 0) {
+                            _maximumKey = key;
+                            TextMaximum = textValue;
+                        }
+                    }
                     if (value is DateTime date && date.Kind == DateTimeKind.Unspecified) {
                         DateCount++;
                         if (DateCount == 1 || AccessExpression.CompareDates(date, Earliest) < 0) Earliest = date;

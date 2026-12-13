@@ -165,7 +165,7 @@ namespace OfficeIMO.Access.Tests {
             using var loaded = AccessDocument.Load(buffer);
             var report = loaded.Reports["History"];
             foreach (var invalid in new[] { "=Sum([RecordedAt])", "=Avg([RecordedAt])", "=Count([RecordedAt]+1)",
-                "=Min([ItemName])", "=Count([ItemName])+Sum([itemname])" })
+                "=Sum([ItemName])", "=Count([ItemName])+Sum([itemname])" })
                 Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("FirstTime", AccessExpression.Parse(invalid)));
 
             var plan = report.PrepareReport();
@@ -972,7 +972,14 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Missing]")));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Item]+1")));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=Len(([Batch]))")));
-            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", AccessExpression.Parse("=Min([Item])")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", AccessExpression.Parse("=Avg([Item])")));
+            using (app.BeginUpdate()) {
+                report.SetTextBoxExpression("Total", AccessExpression.Parse("=Min([Item])"));
+                var row = Row(3, 5);
+                row["Item"] = "Example";
+                var draft = report.PrepareReport().Evaluate("Items", new[] { row }, Culture, Clock).ToArray();
+                Assert.Equal("Example", draft[2].Values["Total"]);
+            }
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", doubled));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Doubled", total));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Number", doubled));
@@ -1181,6 +1188,8 @@ namespace OfficeIMO.Access.Tests {
                 .OrderBy(columns["Product"])
                 .TextBox("Heading", columns["Region"], 0, 0, 1800, 360, AccessSection.GroupHeader)
                 .TextBox("LabelText", columns["Product"], 0, 0, 1800, 360)
+                .CalculatedTextBox("Lowest", AccessExpression.Parse("=Min([Product])"), 1800, 0, 900, 360, AccessSection.GroupFooter)
+                .CalculatedTextBox("Highest", AccessExpression.Parse("=Max([Product])"), 2700, 0, 900, 360, AccessSection.GroupFooter)
                 .CalculatedTextBox("Total", AccessExpression.Parse("=Count(*)"), 0, 0, 1800, 360, AccessSection.GroupFooter));
             using var buffer = new MemoryStream();
             app.Save(buffer);
@@ -1195,6 +1204,9 @@ namespace OfficeIMO.Access.Tests {
             var headers = sections.Where(s => s.Section == AccessSection.GroupHeader).ToArray();
             Assert.Equal(new object?[] { null, "_", "1", "i ", "J" }, headers.Select(h => h.GroupKey));
             Assert.Equal("i ", headers[3].Values["Heading"]);
+            var footer = sections.Where(s => s.Section == AccessSection.GroupFooter).ElementAt(3);
+            Assert.Equal("A A", footer.Values["Lowest"]);
+            Assert.Equal("AA", footer.Values["Highest"]);
             Assert.Equal(new object?[] { 1, 1, 1, 5, 1 },
                 sections.Where(s => s.Section == AccessSection.GroupFooter).Select(s => s.Values["Total"]));
             Assert.Throws<ArgumentException>(() => Evaluate(Row("1", "A"), Row("_", "B")));

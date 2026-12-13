@@ -430,6 +430,22 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void TextExtremaKeepFirstTiesAndRejectUnqualifiedOrderingOnly() {
+            object? Evaluate(string function, params string?[] values) {
+                var rows = values.Select(value => new AccessRowValues { ["X"] = value });
+                var scope = new AccessAggregateScope(new[] { "X" }, rows);
+                var context = new AccessExpressionContext(CultureInfo.InvariantCulture, DateTime.MinValue, scope: scope);
+                return AccessExpression.Parse($"={function}([X])").Evaluate(context);
+            }
+            Assert.Equal("i ", Evaluate("Min", null, "i ", "I", "J"));
+            Assert.Equal("i ", Evaluate("Max", "i ", "I", "_", null));
+            Assert.Null(Evaluate("Max", null, null));
+            Assert.Throws<NotSupportedException>(() => Evaluate("Min", "A", "Ł"));
+            Assert.Equal(2, Evaluate("Count", "A", "Ł"));
+            Assert.Equal("Ł", Evaluate("Last", "A", "Ł"));
+        }
+
+        [Fact]
         public void OverflowInStatisticalMomentsDoesNotInvalidateOtherSummaries() {
             foreach (object value in new object[] { 1e200d, 100000000m }) {
                 var row = new AccessRowValues { ["X"] = value };

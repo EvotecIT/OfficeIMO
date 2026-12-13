@@ -65,7 +65,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
             4 => new DateTime(2025, 1, 1),
             _ => null
         };
-        rows[i]["ItemName"] = i % 2 == 0 ? "Paper" : null;
+        rows[i]["ItemName"] = i switch { 0 => "i ", 1 => "I", 4 => "_", 5 => "1", _ => null };
         rows[i]["InStock"] = i % 2 == 0;
         rows[i]["Reading"] = i switch { 0 => 1.1f, 1 => 2.4f, 4 => 3.8f, _ => (float?)null };
         rows[i]["Distance"] = i switch { 0 => 1.1d, 1 => -0.75d, 4 => 2048.0625d, 5 => 0d, _ => (double?)null };
@@ -137,7 +137,8 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Avg(DatePart(\"y\",[CompletedAt]))",
         "=Sum(Weekday([RecordedAt],2))",
         "=First(Weekday([RecordedAt]))",
-        "=Sum(DateDiff(\"d\",[RecordedAt],[CompletedAt])*[Units])"
+        "=Sum(DateDiff(\"d\",[RecordedAt],[CompletedAt])*[Units])",
+        "=Min([ItemName])", "=Max([ItemName])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

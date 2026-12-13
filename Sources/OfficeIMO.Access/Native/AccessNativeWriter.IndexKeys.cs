@@ -49,9 +49,21 @@ namespace OfficeIMO.Access {
         }
         private static int TextKeyEnd(string text) { int end = text.Length; while (end != 0 && text[end - 1] == ' ') end--; return end; }
         private static int TextWeightLength(char c) {
+            int length = TextWeightLengthOrZero(c);
+            if (length != 0) return length;
+            throw new NotSupportedException("Native text keys currently qualify ASCII letters, digits, underscore and spaces. Other indexed text and catalog names require additional collation qualification.");
+        }
+
+        private static int TextWeightLengthOrZero(char c) {
             if (c == '_') return 2;
             if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == ' ') return 1;
-            throw new NotSupportedException("Native text keys currently qualify ASCII letters, digits, underscore and spaces. Other indexed text and catalog names require additional collation qualification.");
+            return 0;
+        }
+
+        internal static bool SupportsReportText(string value) {
+            if (value.Length > 255) return false;
+            foreach (char c in value) if (TextWeightLengthOrZero(c) == 0) return false;
+            return true;
         }
 
         // A report key is ordinary field data. Never interpret a leading control

@@ -15,14 +15,16 @@ namespace OfficeIMO.Access {
         private readonly HashSet<string> _nonTextFields;
         internal bool HasAggregate { get; }
 
-        internal bool AcceptsField(string name, AccessDataType type) =>
+        internal IEnumerable<string> OrderedFields => _orderedFields;
+
+        internal bool AcceptsField(string name, AccessDataType type, bool supportsOrdering) =>
             (type == AccessDataType.DateTime || !_dateFields.Contains(name)) &&
             (type == AccessDataType.ShortText || !_textFields.Contains(name)) && type switch {
             AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber
                 or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
             AccessDataType.ShortText => !_nonTextFields.Contains(name)
-                && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
+                && !_numericFields.Contains(name) && (supportsOrdering || !_orderedFields.Contains(name)),
             _ => false
         };
         internal IReadOnlyDictionary<string, EvaluateNode> Calculations { get; }
