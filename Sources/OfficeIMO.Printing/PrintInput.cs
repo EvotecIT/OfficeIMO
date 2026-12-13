@@ -116,12 +116,14 @@ internal sealed class PrintInput {
     /// <param name="header">First bytes of the document.</param>
     /// <param name="anywhere">Accepts a PDF header after other bytes, as some producers write; a text document that only mentions one must be converted instead.</param>
     private static InputKind Identify(byte[] header, bool anywhere) {
+        // Image metadata and package entries can mention a PDF header, so their own signatures decide first.
+        if (StartsWith(header, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) || StartsWith(header, 0xFF, 0xD8, 0xFF)) return InputKind.Image;
+        if (StartsWith(header, 0x50, 0x4B, 0x03, 0x04)) return InputKind.Package;
         int window = Math.Min(header.Length, HeaderBytes) - 5;
         for (int index = 0; index <= window; index++)
             if (header[index] == '%' && header[index + 1] == 'P' && header[index + 2] == 'D' && header[index + 3] == 'F' && header[index + 4] == '-'
                 && (anywhere || IsLeadingPadding(header, index))) return InputKind.Pdf;
-        if (StartsWith(header, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) || StartsWith(header, 0xFF, 0xD8, 0xFF)) return InputKind.Image;
-        return StartsWith(header, 0x50, 0x4B, 0x03, 0x04) ? InputKind.Package : InputKind.Other;
+        return InputKind.Other;
     }
 
     private const int HeaderBytes = 1024;

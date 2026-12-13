@@ -21,6 +21,16 @@ public sealed class PrintInputTests {
     }
 
     [Fact]
+    public async Task AnImageWhoseMetadataMentionsAPdfHeaderPrintsAsAnImage() {
+        byte[] jpeg = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(80, 40, OfficeColor.Blue), OfficeImageExportFormat.Jpeg);
+        byte[] comment = System.Text.Encoding.ASCII.GetBytes("Exported from %PDF-1.7");
+        byte[] segment = [0xFF, 0xFE, 0, (byte)(comment.Length + 2), .. comment];
+        using var source = new MemoryStream([.. jpeg.Take(2), .. segment, .. jpeg.Skip(2)]);
+        var prepared = await new QueueService().PrepareAsync(PrintRequest.FromStream(source, "queue"));
+        Assert.Single(prepared.Job.Plan.Sheets);
+    }
+
+    [Fact]
     public async Task InputLimitsAndCancellationApplyBeforeSubmission() {
         var service = new QueueService();
         using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(40, 20, OfficeColor.Blue)));
