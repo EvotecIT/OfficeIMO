@@ -81,6 +81,10 @@ if ($Check) {
 }
 
 if (-not $SkipRun) { & (Join-Path $PSScriptRoot 'Test-DocsCodeExamples.ps1') -WorkRoot $WorkRoot }
+# The module in this checkout renders the pictures, and it loads its own build output.
+dotnet build (Join-Path $repoRoot 'PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj') -c Debug -f net10.0 --nologo -v quiet
+if ($LASTEXITCODE -ne 0) { throw "The PSWriteOffice build failed with exit code $LASTEXITCODE." }
+$env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = 'Debug'
 Import-Module (Join-Path $repoRoot 'PowerShell/PSWriteOffice/PSWriteOffice.psd1') -Force
 New-Item -ItemType Directory -Path $pictureRoot -Force | Out-Null
 
