@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NewChartsWriteSharedDefaultsAndRetainExplicitTextOverrides() {
             using ExcelDocument document = ExcelDocument.Create();
-            ExcelChart chart = document.AddSheet("Data").AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "East", "West" }, new[] { new ExcelChartSeries("Sales", new[] { 30D, 42D }) }), new ExcelChartOptions { Row = 1, Column = 1, Title = "Sales by region" });
+            ExcelChart chart = document.AddSheet("Data").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 30D, 42D }) }), new ExcelChartOptions { Row = 1, Column = 1, Title = "Sales by region" });
             using (var stream = new MemoryStream(document.ToBytes()))
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false)) {
                 C.ChartSpace space = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             } else if (content == "dataWithChart") {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.WriteData(new[] { 30D, 42D }, ("Sales", static _ => _));
-                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "East", "West" }, new[] { new ExcelChartSeries("Sales", new[] { 30D, 42D }) }), new ExcelChartOptions { Row = 5, Column = 3 });
+                sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 30D, 42D }) }), new ExcelChartOptions { Row = 5, Column = 3 });
             } else {
                 document.AddSheet("Data").Cell(1, 1).Value("Europe");
             }

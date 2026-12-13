@@ -525,9 +525,9 @@ public static partial class ExcelHtmlConverterExtensions {
 
             if (hasSnapshot && options.IncludeObjectMetadata) {
                 body.Append("<div class=\"officeimo-feature-meta\">Series: ")
-                    .Append(snapshot.Data.Series.Count.ToString(CultureInfo.InvariantCulture))
+                    .Append(snapshot.SourceData.Series.Count.ToString(CultureInfo.InvariantCulture))
                     .Append("; Categories: ")
-                    .Append(snapshot.Data.Categories.Count.ToString(CultureInfo.InvariantCulture))
+                    .Append(snapshot.SourceData.Categories.Count.ToString(CultureInfo.InvariantCulture))
                     .Append("; Cell: ")
                     .Append(snapshot.RowIndex.ToString(CultureInfo.InvariantCulture))
                     .Append(", ")
@@ -605,7 +605,7 @@ public static partial class ExcelHtmlConverterExtensions {
     }
 
     private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot) {
-        ExcelChartData data = snapshot.Data;
+        ExcelChartData data = snapshot.SourceData;
         OfficeChartType defaultChartType = snapshot.ChartType;
         body.Append("<table class=\"officeimo-chart-data\"");
         if (defaultChartType == OfficeChartType.Pie || defaultChartType == OfficeChartType.Doughnut)

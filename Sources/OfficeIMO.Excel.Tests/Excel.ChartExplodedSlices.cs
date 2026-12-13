@@ -37,7 +37,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         chart.ApplyStylePreset();
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.All(snapshot.Data.Series, series =>
-            Assert.Equal(new[] { "234567", "89ABCD" }, series.PointColorArgb));
+            Assert.Equal(new[] { "234567", "89ABCD" }, series.PointColors!.Select(color => color?.ToRgbHex())));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class ExcelChartExplodedSlicesTests {
             Assert.Equal(new[] { 25, 0 }, snapshot.Data.Series.Single().PointExplosions);
             Assert.Equal(new[] { "156082", "E97132" }, snapshot.Style!.Palette.Take(2)
                 .Select(color => color.ToRgbHex()));
-            Assert.Null(snapshot.Data.Series.Single().PointColorArgb);
+            Assert.Null(snapshot.Data.Series.Single().PointColors);
             Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
             MethodInfo pdfProjection = typeof(ExcelPdfConverterExtensions).GetMethod(
                 "CreateOfficeChartSnapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -78,8 +78,8 @@ public sealed class ExcelChartExplodedSlicesTests {
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(new[] { 25, 0 }, snapshot.Data.Series.Single().PointExplosions);
         Assert.NotEmpty(chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
-        chart.UpdateData(new ExcelChartData(new[] { "A", "B" }, new[] {
-            new ExcelChartSeries("Status", new[] { 8d, 2d })
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Status", new[] { 8d, 2d })
         }));
         C.PieChartSeries native = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts
             .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
@@ -176,7 +176,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
         ExcelChart chart = OnlyChart(document);
 
-        Assert.True(chart.TryGetData(out ExcelChartData data));
+        Assert.True(chart.TryGetData(out OfficeChartData data));
         Assert.Equal(new[] { 7d, 30d, 500d }, data.Series.Single().Values);
         OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.NotEmpty(image.Bytes);
@@ -260,8 +260,8 @@ public sealed class ExcelChartExplodedSlicesTests {
         ExcelChart chart = document.AddSheet("Results").AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 0, 25 })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        chart.UpdateData(new ExcelChartData(new[] { "A" }, new[] {
-            new ExcelChartSeries("Status", new[] { 8d })
+        chart.UpdateData(new OfficeChartData(new[] { "A" }, new[] {
+            new OfficeSeries("Status", new[] { 8d })
         }));
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Null(snapshot.Data.Series.Single().PointExplosions);

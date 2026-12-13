@@ -38,7 +38,7 @@ job.Save("monthly.officeimojob.json");
 var saved = OfficeBatchOptions.Load("monthly.officeimojob.json");
 var plan = await OfficeConverter.PlanAsync(saved);
 if (plan.CanRun) {
-    var result = await OfficeConverter.ConvertAsync(saved);
+    var result = await OfficeConverter.ConvertBatchAsync(saved);
     Console.WriteLine($"Completed {result.Summary.Completed}; failed {result.Summary.Failed}; skipped {result.Summary.Skipped}");
     if (result.Summary.FailureSummary is { } failure) Console.WriteLine($"Incomplete: {failure}"); // completed files remain
     else if (result.Summary.Cancelled) Console.WriteLine("Cancelled before every input finished.");
@@ -88,7 +88,7 @@ must exist, and reports stay outside source, output and checkpoint trees.
 string jobPath = Path.GetFullPath("monthly.officeimojob.json");
 var saved = OfficeBatchOptions.Load(jobPath);
 Directory.CreateDirectory("runs");
-var recorded = await OfficeConverter.ConvertAsync(saved with {
+var recorded = await OfficeConverter.ConvertBatchAsync(saved with {
     ReportPath = Path.GetFullPath("runs/first.json")
 });
 Console.WriteLine(recorded.Summary.Completed);
@@ -133,13 +133,13 @@ var options = new OfficeConversionOptions {
 };
 OfficeConversionReport single = await OfficeConverter.ConvertAsync(
     "report.txt", "report.pdf", options, cancellationToken);
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(new OfficeBatchOptions {
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
     InputDirectory = "Documents", OutputDirectory = "PDF", MaxParallelism = 2,
     ConversionOptions = options
 }, cancellationToken: cancellationToken);
 
-var html = await OfficeConverter.ConvertAsync(
-    new[] { "report.pdf", "appendix.pdf" }, "HTML", OfficeDocumentFormat.Html,
+var html = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(new[] { "report.pdf", "appendix.pdf" }, "HTML", OfficeDocumentFormat.Html),
     cancellationToken: cancellationToken);
 ```
 
@@ -396,7 +396,7 @@ var imported = await BookManuscriptImporter.ImportFileAsync("manuscript.md",
 BookProject project = BookProject.FromImport(imported);
 imported.Report.ThrowIfLoss();
 project.RenameChapter(0, "Opening chapter");
-project.SetStylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
+project.Stylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
 await File.WriteAllBytesAsync("book.oibook", project.ToProjectBytes());
 BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("book.oibook"));
 await File.WriteAllBytesAsync("book.epub", reopened.Export().Bytes);
@@ -473,7 +473,7 @@ byte limits and checkpoint recovery as other conversions.
 
 ```csharp
 OfficeWorkflow.RegisterConversions();
-OfficeBatchReport published = await OfficeConverter.ConvertAsync(new OfficeBatchOptions {
+OfficeBatchReport published = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
     InputDirectory = "BookProjects", OutputDirectory = "PublishedBooks", TargetExtension = ".epub",
     Extensions = [".oibook"], Recursive = true,
     MaximumInputBytes = BookProject.MaximumProjectBytes, MaximumOutputBytes = 128L * 1024 * 1024,

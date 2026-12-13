@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics;
@@ -13,19 +14,22 @@ public static class MhtmlImageConversionExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this MhtmlDocument document,
         PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "MHTML", () =>
+            CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken));
 
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this MhtmlDocument document, OfficeImageExportConsumer consumer,
         PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "MHTML", consumer, each =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this MhtmlDocument document,
         PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "MHTML", () =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
     public static OfficeConversionReport SaveAsImages(this MhtmlDocument document, string folderPath,

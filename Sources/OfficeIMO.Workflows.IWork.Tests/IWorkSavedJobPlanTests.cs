@@ -44,7 +44,7 @@ public sealed class IWorkSavedJobPlanTests {
             Assert.False(Directory.Exists(output)); Assert.False(Directory.Exists(state));
             job.ResumeFrom = null;
             job.ConversionOptions.RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true } };
-            OfficeBatchSummary result = (await OfficeConverter.ConvertAsync(job)).Summary;
+            OfficeBatchSummary result = (await OfficeConverter.ConvertBatchAsync(job)).Summary;
             Assert.Equal(1, result.Completed); Assert.Equal(0, result.Failed); Assert.Null(result.FailureSummary);
             Assert.True(File.Exists(Path.Combine(output, "source." + target)));
         } finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }

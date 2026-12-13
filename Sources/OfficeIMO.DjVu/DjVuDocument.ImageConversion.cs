@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -9,17 +10,17 @@ public static class DjVuDocumentImageConversionExtensions {
     /// <summary>Renders the pages chosen by <see cref="OfficeImageExportOptions.PageSelector"/> in <see cref="OfficeImageExportOptions.Format"/>, in selector order, retaining source and encoding diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this DjVuDocument document,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(options, "DjVu", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
     public static void ToImages(this DjVuDocument document, OfficeImageExportConsumer consumer,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(options, "DjVu", consumer, each => CreateOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this DjVuDocument document,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "DjVu", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     public static OfficeConversionReport SaveAsImages(this DjVuDocument document, string folderPath,

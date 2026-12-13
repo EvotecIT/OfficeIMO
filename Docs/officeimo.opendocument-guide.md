@@ -27,7 +27,7 @@ Use the same numbering controls on a top-level list or on a list returned by `Od
 
 ```csharp
 var steps = document.AddList(true);
-steps.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
+steps.Numbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
 steps.AddItem("First").StartValue = 4;
 document.AddParagraph("Between");
 var next = document.AddList(true);
@@ -36,7 +36,7 @@ next.AddItem("Second");
 next.AddItem("Restart").StartValue = 9;
 ```
 
-The labels are `(IV)`, `(V)` and `(IX)`. Numbering supports decimal, upper- and lowercase letters and Roman numerals. A tab, a space or no separator follows the suffix. `ContinueFrom` shares the preceding style and references its XML identifier. `SetNumbering` assigns a private style to the edited list. To compare the printed labels in ODT and DOCX, set `OFFICEIMO_TEST_SOFFICE` to the executable path and run `WordOdtListLevelTests` on .NET 10 with `pdftotext` on PATH.
+The labels are `(IV)`, `(V)` and `(IX)`. Numbering supports decimal, upper- and lowercase letters and Roman numerals. A tab, a space or no separator follows the suffix. `ContinueFrom` shares the preceding style and references its XML identifier. `Numbering` assigns a private style to the edited list. To compare the printed labels in ODT and DOCX, set `OFFICEIMO_TEST_SOFFICE` to the executable path and run `WordOdtListLevelTests` on .NET 10 with `pdftotext` on PATH.
 
 Add a native ODT field in paragraph order with the value currently shown in the document:
 

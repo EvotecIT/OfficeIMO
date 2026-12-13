@@ -16,10 +16,11 @@ public static partial class ExcelDataConversions {
     // ------------------------------------------------------------------ worksheets and workbooks to data
 
     /// <summary>Returns the worksheet's rows as a JSON array.</summary>
-    public static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options = null) => ToJson(sheet, options, out _);
+    public static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(sheet, options, out report));
 
     /// <summary>Returns the worksheet's rows as a JSON array, with the conversion report.</summary>
-    public static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static JsonNode? ToJson(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToJson(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report);
 
     /// <summary>Writes the worksheet's rows as JSON, or JSON Lines when the path ends in <c>.jsonl</c>.</summary>
@@ -32,7 +33,8 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the worksheet's rows as XML.</summary>
     public static XDocument ToXml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as XML.</summary>
     public static OfficeConversionReport SaveAsXml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
@@ -42,10 +44,11 @@ public static partial class ExcelDataConversions {
     /// Returns the workbook as JSON: an array of rows for one sheet (or <see cref="DataConversionOptions.Sheet"/>), or an
     /// object of arrays keyed by sheet name.
     /// </summary>
-    public static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options = null) => ToJson(document, options, out _);
+    public static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report));
 
     /// <summary>Returns the workbook as JSON, with the conversion report.</summary>
-    public static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static JsonNode? ToJson(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToJson(Open(document, options), 1, DataFormat.Csv, options, out report).Rename(ref report);
 
     /// <summary>Writes the workbook as JSON, or JSON Lines when the path ends in <c>.jsonl</c>.</summary>
@@ -62,7 +65,8 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the worksheet's rows as a YAML sequence of mappings.</summary>
     public static YamlDocument ToYaml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as YAML.</summary>
     public static OfficeConversionReport SaveAsYaml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
@@ -70,17 +74,19 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the workbook as YAML: a sequence of rows for one sheet, or a mapping of sequences keyed by sheet name.</summary>
     public static YamlDocument ToYaml(this ExcelDocument document, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the workbook as YAML.</summary>
     public static OfficeConversionReport SaveAsYaml(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
         Excel(DataConversionPublishing.SaveAs(Open(document, options), 1, DataFormat.Csv, DataFormat.Yaml, path, options));
 
     /// <summary>Returns the worksheet's rows as a TOML document: an array of tables under <see cref="DataConversionOptions.RootName"/>.</summary>
-    public static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options = null) => ToToml(sheet, options, out _);
+    public static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(sheet, options, out report));
 
     /// <summary>Returns the worksheet's rows as a TOML document, with the conversion report.</summary>
-    public static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) {
+    internal static TomlDocument ToToml(this ExcelSheet sheet, DataConversionOptions? options, out OfficeConversionReport report) {
         TomlDocument document = DataConversionPublishing.ToToml(Open(sheet), 1, DataFormat.Csv, options, out report);
         report = Excel(report);
         return document;
@@ -98,10 +104,11 @@ public static partial class ExcelDataConversions {
     /// Returns the workbook as TOML: an array of tables under <see cref="DataConversionOptions.RootName"/> for one sheet,
     /// or one array of tables per sheet, keyed by sheet name.
     /// </summary>
-    public static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options = null) => ToToml(document, options, out _);
+    public static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report));
 
     /// <summary>Returns the workbook as TOML, with the conversion report.</summary>
-    public static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) {
+    internal static TomlDocument ToToml(this ExcelDocument document, DataConversionOptions? options, out OfficeConversionReport report) {
         TomlDocument toml = DataConversionPublishing.ToToml(Open(document, options), 1, DataFormat.Csv, options, out report);
         report = Excel(report);
         return toml;
@@ -118,10 +125,11 @@ public static partial class ExcelDataConversions {
     // ------------------------------------------------------------------ data to workbooks
 
     /// <summary>Returns the rows of a JSON value as a workbook: one sheet, or one per member when every root member is an array.</summary>
-    public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options = null) => ToExcel(node, options, out _);
+    public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(node, options, out report));
 
     /// <summary>Returns the rows of a JSON value as a workbook, with the conversion report.</summary>
-    public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options), out report);
 
     /// <summary>Writes the rows of a JSON value to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
@@ -133,10 +141,11 @@ public static partial class ExcelDataConversions {
         Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options);
 
     /// <summary>Returns the rows of a YAML document as a workbook. Each document of a stream is a row.</summary>
-    public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options = null) => ToExcel(document, options, out _);
+    public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
 
     /// <summary>Returns the rows of a YAML document as a workbook, with the conversion report.</summary>
-    public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options), out report);
 
     /// <summary>Writes the rows of a YAML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
@@ -148,10 +157,11 @@ public static partial class ExcelDataConversions {
         Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options);
 
     /// <summary>Returns the rows of an XML document as a workbook.</summary>
-    public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options = null) => ToExcel(document, options, out _);
+    public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
 
     /// <summary>Returns the rows of an XML document as a workbook, with the conversion report.</summary>
-    public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options), out report);
 
     /// <summary>Writes the rows of an XML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
@@ -163,10 +173,11 @@ public static partial class ExcelDataConversions {
         Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options);
 
     /// <summary>Returns the rows of a TOML document as a workbook, such as the tables of an <c>[[array]]</c> chosen with <see cref="DataConversionOptions.Select"/>.</summary>
-    public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options = null) => ToExcel(document, options, out _);
+    public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToExcel(document, options, out report));
 
     /// <summary>Returns the rows of a TOML document as a workbook, with the conversion report.</summary>
-    public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options), out report);
 
     /// <summary>Writes the rows of a TOML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
@@ -262,7 +273,7 @@ public static partial class ExcelDataConversions {
         return ExcelDocument.Load(buffer);
     }
 
-    private static JsonNode? Rename(this JsonNode? node, ref OfficeConversionReport report) {
+    private static T Rename<T>(this T node, ref OfficeConversionReport report) {
         report = Excel(report);
         return node;
     }

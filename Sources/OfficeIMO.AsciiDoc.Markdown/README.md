@@ -9,7 +9,8 @@ using OfficeIMO.AsciiDoc;
 using OfficeIMO.AsciiDoc.Markdown;
 
 AsciiDocDocument source = AsciiDocDocument.Parse(asciiDoc).Document;
-MarkdownDocument converted = source.ToMarkdown(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+MarkdownDocument converted = source.ToMarkdown(new() { OnReport = r => report = r });
 
 string markdown = converted.ToMarkdown();
 bool hasLoss = report.HasLoss;
@@ -18,7 +19,8 @@ bool hasLoss = report.HasLoss;
 Reverse conversion generates canonical AsciiDoc, selects longer delimited-block fences when content contains the normal fence, and reparses it through the lossless native engine:
 
 ```csharp
-AsciiDocDocument generated = markdownDocument.ToAsciiDoc(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+AsciiDocDocument generated = markdownDocument.ToAsciiDoc(new() { OnReport = r => report = r });
 string asciiDoc = ((MarkdownToAsciiDocReport)report).GeneratedSource;
 ```
 
@@ -45,10 +47,10 @@ For a single block, supply the catalog of its containing document so definitions
 ```csharp
 AsciiDocReferenceCatalog references = AsciiDocReferenceCatalog.Create(source);
 AsciiDocBlockContext context = source.GetBlockContexts().First();
+OfficeConversionReport chunkReport = null!;
 MarkdownDocument chunk = context.Block.ToMarkdown(
     context.Attributes,
-    new AsciiDocMarkdownExportOptions { References = references },
-    out OfficeConversionReport report);
+    new AsciiDocMarkdownExportOptions { References = references, OnReport = r => chunkReport = r });
 ```
 
 Create a new catalog after editing titles, anchors, attributes, footnotes, or document order. Conversion emits only the footnote definitions used by the selected block. Callout lists retain their numbers visibly when Markdown cannot express the numbering directly; inspect `Report.Diagnostics` for those presentation approximations and other lossy mappings.

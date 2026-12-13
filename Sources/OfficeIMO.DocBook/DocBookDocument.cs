@@ -374,8 +374,10 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Returns DocBook XML, preserving the exact unchanged source by default.</summary>
-    public string ToDocBook(DocBookSaveOptions? options = null) {
-        options = DocBookSaveOptions.Snapshot(options);
+    public string ToDocBook(DocBookSaveOptions? options = null) =>
+        OfficeReportDelivery.Complete(options, "DocBook", () => WriteText(DocBookSaveOptions.Snapshot(options)));
+
+    private string WriteText(DocBookSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {
             if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
             if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
@@ -445,6 +447,7 @@ public sealed partial class DocBookDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = DocBookSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(Encode(options), options);

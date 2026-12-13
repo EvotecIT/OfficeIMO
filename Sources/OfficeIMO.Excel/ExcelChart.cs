@@ -150,10 +150,17 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Tries to read the chart data from the chart's source range.
         /// </summary>
-        public bool TryGetData(out ExcelChartData data) => TryGetData(out data, out _);
+        public bool TryGetData(out OfficeChartData data) {
+            if (TryReadData(out ExcelChartData source, out _)) {
+                data = source.ToShared(ChartType);
+                return true;
+            }
+            data = null!;
+            return false;
+        }
 
         /// <summary>Reads the chart data and reports why a strict projection rejected the chart while reading it.</summary>
-        private bool TryGetData(out ExcelChartData data, out string? unsupportedReason) {
+        private bool TryReadData(out ExcelChartData data, out string? unsupportedReason) {
             unsupportedReason = null;
             try {
                 ExcelPartRef chartPart = ChartPartRef();
@@ -229,7 +236,7 @@ namespace OfficeIMO.Excel {
             out string? unsupportedReason) {
             unsupportedReason = null;
             using var scope = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Enter(fidelity);
-            if (!TryGetData(out ExcelChartData data, out unsupportedReason)) {
+            if (!TryReadData(out ExcelChartData data, out unsupportedReason)) {
                 snapshot = null!;
                 return false;
             }
@@ -285,7 +292,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="pivotTableName">Pivot table name to assign as the chart's pivot source.</param>
         /// <param name="formatId">Pivot chart format id.</param>
-        public ExcelChart SetPivotSource(string pivotTableName, uint formatId = 0U) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetPivotSource(string pivotTableName, uint formatId = 0U) {
             if (string.IsNullOrWhiteSpace(pivotTableName)) {
                 throw new ArgumentNullException(nameof(pivotTableName));
             }
@@ -313,8 +321,16 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Updates the chart data (series and categories).
         /// </summary>
-        public ExcelChart UpdateData(ExcelChartData data, ExcelChartDataRange? dataRange = null, bool writeToSheet = true) {
+        /// <param name="data">The new values. A series without its own chart type keeps the type it has in the chart.</param>
+        /// <param name="dataRange">The cells the chart refers to, or null for the chart's current cells. It needs a sheet, start cell and size.</param>
+        /// <param name="writeToSheet">Whether the values are also written to those cells.</param>
+        public ExcelChart UpdateData(OfficeChartData data, ExcelChartDataRange? dataRange = null, bool writeToSheet = true) {
             ArgumentNullException.ThrowIfNull(data);
+            dataRange?.RequireCells(nameof(dataRange));
+            return UpdateData(DataContextSheet(null).ToExcelChartData(data, ChartType, keepChartType: true), dataRange, writeToSheet);
+        }
+
+        private ExcelChart UpdateData(ExcelChartData data, ExcelChartDataRange? dataRange, bool writeToSheet) {
 
             ExcelPartRef chartPart = ChartPartRef();
             ExcelChartDataRange? resolved = dataRange ?? _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
@@ -334,15 +350,6 @@ namespace OfficeIMO.Excel {
             _dataRange = resolved;
             Save();
             return this;
-        }
-
-        /// <summary>
-        /// Updates the chart data using selectors.
-        /// </summary>
-        public ExcelChart UpdateData<T>(IEnumerable<T> items, Func<T, string> categorySelector,
-            params ExcelChartSeriesDefinition<T>[] seriesDefinitions) {
-            var data = ExcelChartData.From(items, categorySelector, seriesDefinitions);
-            return UpdateData(data);
         }
 
         /// <summary>
@@ -506,6 +513,25 @@ namespace OfficeIMO.Excel {
         private OfficeXmlNode GetFromMarker() {
             OfficeXmlNode marker = FrameNode.Ancestor(Xdr, "oneCellAnchor").Child(Xdr, "from");
             return marker.Exists ? marker : FrameNode.Ancestor(Xdr, "twoCellAnchor").Child(Xdr, "from");
+        }
+
+        /// <summary>Moves the chart so its top-left corner is at a cell, keeping its size.</summary>
+        /// <param name="cell">A1 reference of the cell, for example <c>G2</c>.</param>
+        /// <param name="offsetX">Horizontal offset from the cell edge.</param>
+        /// <param name="offsetY">Vertical offset from the cell edge.</param>
+        /// <returns>The same chart.</returns>
+        /// <exception cref="InvalidOperationException">The chart fills a chart sheet.</exception>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetAt(string cell, OfficeLength offsetX = default, OfficeLength offsetY = default) {
+            (int row, int column) = ExcelDrawingAnchorGeometry.ParseTargetCell(cell);
+            if (_chartSheet != null) throw new InvalidOperationException("The chart fills a chart sheet, which has no cells. Move it to a worksheet first.");
+            return Locking.ExecuteWrite(_document.EnsureLock(), () => {
+                OfficeXmlNode marker = GetFromMarker();
+                OfficeXmlNode anchor = marker.Exists ? marker.Parent : FrameNode.Ancestor(Xdr, "absoluteAnchor");
+                ExcelDrawingAnchorGeometry.MoveTo(anchor, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef, row, column, offsetX, offsetY);
+                SaveDrawing();
+                return this;
+            });
         }
 
         private int GetAnchorRow() => ParseOneBasedMarker(GetFromMarker().ChildText(Xdr, "row"), 1048576);

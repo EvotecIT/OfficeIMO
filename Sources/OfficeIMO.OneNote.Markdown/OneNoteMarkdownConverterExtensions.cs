@@ -27,18 +27,22 @@ public static partial class OneNoteMarkdownConverterExtensions {
 
     internal static string ConvertToMarkdownText(OneNoteSection section, OneNoteMarkdownExportOptions? options) {
         ArgumentNullException.ThrowIfNull(section);
-        OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-        string text = OneNoteMarkdownProjection.Project(section, operation);
-        return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
-            OneNoteMarkdownDiagnosticCollector.Collect(section, operation, resolvedAssets)), operation, null, out _);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
+            string text = OneNoteMarkdownProjection.Project(section, operation);
+            return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
+                OneNoteMarkdownDiagnosticCollector.Collect(section, operation, resolvedAssets)), operation, null, out report);
+        });
     }
 
     internal static string ConvertToMarkdownText(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options) {
         ArgumentNullException.ThrowIfNull(notebook);
-        OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-        string text = OneNoteMarkdownProjection.Project(notebook, operation);
-        return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
-            OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets)), operation, null, out _);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
+            string text = OneNoteMarkdownProjection.Project(notebook, operation);
+            return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
+                OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets)), operation, null, out report);
+        });
     }
 
     // Note text such as "Name: Bob" is a paragraph, not a definition term; reading consecutive

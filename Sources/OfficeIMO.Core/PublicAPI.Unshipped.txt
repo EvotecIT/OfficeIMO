@@ -457,6 +457,8 @@ OfficeIMO.OfficeOutputOptions.LossPolicy.set -> void
 OfficeIMO.OfficeOutputOptions.MaxOutputBytes.get -> long
 OfficeIMO.OfficeOutputOptions.MaxOutputBytes.set -> void
 OfficeIMO.OfficeOutputOptions.OfficeOutputOptions() -> void
+OfficeIMO.OfficeOutputOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.OfficeOutputOptions.OnReport.set -> void
 OfficeIMO.OfficeOutputOptions.Progress.get -> System.IProgress<OfficeIMO.OfficeProgress!>?
 OfficeIMO.OfficeOutputOptions.Progress.set -> void
 OfficeIMO.OfficeOutputOptions.RejectCulture(string! format) -> void
@@ -475,6 +477,7 @@ OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Completed = 2 -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Rendering = 0 -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Saving = 1 -> OfficeIMO.OfficeProgressStage
+OfficeIMO.OfficeSeries.WithRenderKind(OfficeIMO.OfficeChartType? renderKind, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.OfficeSeries!
 OfficeIMO.OfficeUnsupportedContentMode
 OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
 OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
@@ -539,6 +542,8 @@ override OfficeIMO.Drawing.OfficeImageExportOptions.CloneCore() -> OfficeIMO.Off
 override OfficeIMO.Drawing.OfficeImageExportOptions.ValidateCore() -> void
 override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
 override OfficeIMO.OfficeLimitExceededException.Message.get -> string!
+static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.RenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.Quality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!

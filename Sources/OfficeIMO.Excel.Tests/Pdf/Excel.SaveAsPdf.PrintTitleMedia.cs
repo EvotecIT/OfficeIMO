@@ -22,7 +22,7 @@ public partial class Excel {
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
-        sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "One", "Two" }, new[] { new ExcelChartSeries("Values", new double[] { 1, 2 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 3, Column = anchorColumn, Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Title = "RetainedChart" });
+        sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "One", "Two" }, new[] { new OfficeSeries("Values", new double[] { 1, 2 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 3, Column = anchorColumn, Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Title = "RetainedChart" });
         sheet.PageSetup.PrintArea = "A1:F4";
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 3);
         sheet.AddManualColumnPageBreak(2);

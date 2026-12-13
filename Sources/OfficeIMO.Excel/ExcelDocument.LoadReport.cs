@@ -16,7 +16,7 @@ public partial class ExcelDocument {
     /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
-    public static ExcelDocument Load(string path, ExcelLoadOptions? options, out OfficeConversionReport report) {
+    internal static ExcelDocument Load(string path, ExcelLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         ExcelDocument value = Load(path, options);
         report = value.CreateLoadReport(path, timer.Elapsed);
@@ -29,7 +29,7 @@ public partial class ExcelDocument {
     /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
-    public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, out OfficeConversionReport report) {
+    internal static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         ExcelDocument value = Load(stream, options);
         report = value.CreateLoadReport("Excel stream", timer.Elapsed);

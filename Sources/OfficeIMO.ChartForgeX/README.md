@@ -103,7 +103,7 @@ foreach (var diagnostic in visual.Report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
 
-Insertion overloads with `out OfficeVisualConversionResult` expose the conversion when inserting an artifact directly. Use that result to inspect diagnostics. `Report.ThrowIfLoss()` rejects reported approximations and omissions.
+When you insert an artifact directly, set `OnReport` on the options to receive its fidelity report. `Report.ThrowIfLoss()` rejects reported approximations and omissions.
 
 The default `RasterizeWhenNeeded` policy preserves appearance with vector output when supported and PNG fallback when SVG import is incomplete. Fallback remains a reported approximation, with loss of vector editability. Choose `PreserveVector` to keep the imported vector scene and report unsupported features, or `RequireVector` to reject incomplete vector conversion. Word, Excel, and PowerPoint use the selected placement payload; PDF uses the converted `OfficeDrawing` scene.
 

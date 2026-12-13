@@ -15,6 +15,7 @@ dotnet add package OfficeIMO.Markdown
 
 <!-- powerforge:code source="Build/DocumentationExamples/Markdown/Program.cs" region="QuickStart" -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 var document = MarkdownDocument.Create()

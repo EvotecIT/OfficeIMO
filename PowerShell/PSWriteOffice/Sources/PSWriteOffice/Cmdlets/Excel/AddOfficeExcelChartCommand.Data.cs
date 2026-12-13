@@ -68,10 +68,8 @@ public sealed partial class AddOfficeExcelChartCommand {
     /// <summary>Adds a chart whose series reference non-adjacent worksheet columns, reusing the values already read as its cache.</summary>
     internal static ExcelChart AddRangeSeriesChart(ExcelSheet sheet, OfficeChartType kind, ChartPlan plan, ExcelChartOptions options, bool includeCachedData) {
         options.IncludeCachedData = includeCachedData;
-        options.CachedData = includeCachedData
-            ? new ExcelChartData(plan.Data.Categories, plan.Data.Series.Select(series => new ExcelChartSeries(series.Name, series.Values)))
-            : null;
-        return sheet.AddChart(kind, plan.SeriesRanges!, options);
+        options.CachedData = includeCachedData ? plan.Data : null;
+        return sheet.AddChart(kind, ExcelChartDataRange.From(plan.SeriesRanges!), options);
     }
 
     /// <summary>Normalizes pipeline input through the shared table owner and reserves unused worksheet rows.</summary>

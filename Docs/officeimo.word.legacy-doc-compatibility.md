@@ -70,15 +70,15 @@ byte[] doc = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc 
 
 For an independent copy that does not change the current document association, use `SaveCopy`. For a writable stream, pass `new WordSaveOptions { Format = WordFileFormat.Docx }` or `new WordSaveOptions { Format = WordFileFormat.Doc }` to `Save(stream, options)`.
 
-To review import findings before editing or saving, use the `Load` overload that returns a conversion report:
+To review import findings before editing or saving, set `OnReport` on the load options:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 
+OfficeConversionReport report = null!;
 using WordDocument imported = WordDocument.Load("input.doc",
-    new WordLoadOptions { ReportUnsupportedContent = true },
-    out OfficeConversionReport report);
+    new WordLoadOptions { ReportUnsupportedContent = true, OnReport = r => report = r });
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
@@ -181,14 +181,14 @@ This is practical feature parity, not a claim that arbitrary DOCX packages can b
 
 ## Detailed import assessment
 
-Normal application code can read the conversion report returned by `Load`:
+Normal application code can read the conversion report through `OnReport`:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Load("input.doc", null,
-    out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using WordDocument document = WordDocument.Load("input.doc", new() { OnReport = r => report = r });
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 report.ThrowIfLoss();

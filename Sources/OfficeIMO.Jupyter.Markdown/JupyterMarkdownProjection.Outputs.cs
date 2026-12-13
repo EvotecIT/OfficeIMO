@@ -141,6 +141,7 @@ internal sealed partial class JupyterMarkdownProjection {
         settings.ResourceUrlPolicy = resourcePolicy;
         try {
             HtmlConversionDocument html = HtmlConversionDocument.Parse(value, settings, _cancellationToken);
+            OfficeConversionReport report = null!;
             using MarkdownDocument converted = html.ToMarkdown(new HtmlMarkdownExportOptions {
                 RemoveScriptsAndStyles = true,
                 UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,
@@ -148,8 +149,9 @@ internal sealed partial class JupyterMarkdownProjection {
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
                 ResourceUrlPolicy = resourcePolicy,
                 MaxInputCharacters = MaxHtmlOutputCharacters,
-                MaxTableExpandedColumns = 256
-            }, out OfficeConversionReport report, _cancellationToken);
+                MaxTableExpandedColumns = 256,
+                OnReport = r => report = r
+            }, _cancellationToken);
             if (!converted.HasDescendantOfType<TableBlock>()) return false;
             foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
                 _diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, diagnostic.Severity, diagnostic.Message,

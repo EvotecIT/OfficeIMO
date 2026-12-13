@@ -126,6 +126,7 @@ public sealed partial class YamlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         using var stream = new MemoryStream();
         Save(stream, options, cancellationToken);
         return stream.ToArray();
@@ -143,9 +144,10 @@ public sealed partial class YamlDocument {
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
-        YamlSaveOptions? effective = options is null ? null : YamlSaveOptions.Snapshot(options);
-        string text = effective?.Reformat == true ? JoinSegments(CollectSegments(effective)) : PreservedText();
-        return effective is null ? text : OfficeOutputBytes.Check(text, null, effective);
+        if (options is null) return PreservedText();
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "YAML", () =>
+            OfficeOutputBytes.Check(effective.Reformat ? JoinSegments(CollectSegments(effective)) : PreservedText(), null, effective));
     }
 
     private string PreservedText() {

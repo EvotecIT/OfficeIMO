@@ -57,9 +57,11 @@ public sealed class VisioBackgroundCompositionTests {
         foreground.AddLayer("Print").Print = false;
         string svg = foreground.ToSvgText(new VisioImageExportOptions { LayerMode = mode });
         Assert.Contains(included, svg); Assert.DoesNotContain(excluded, svg);
+        OfficeConversionReport resultReport = null!;
         var result = document.ToPdf(new VisioPdfExportOptions {
-            Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new VisioDrawingOptions { LayerMode = mode }
-        }, out OfficeConversionReport resultReport);
+            Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new VisioDrawingOptions { LayerMode = mode },
+            OnReport = r => resultReport = r
+        });
         string text = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Pages[1].ExtractText();
         Assert.Contains(included, text); Assert.DoesNotContain(excluded, text);
     }

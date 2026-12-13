@@ -175,7 +175,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (!ShouldProcess(batch.OutputDirectory, "Convert document batch")) return;
         batch.ReportPath = reportPath;
         batch.ResolveEnvironmentVariable = Environment.GetEnvironmentVariable;
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(batch, new ItemProgress(this), CancelToken);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(batch, new ItemProgress(this), CancelToken);
         WriteProgress(new ProgressRecord(1, "Convert documents", "Finished") { RecordType = ProgressRecordType.Completed });
         OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, report.Summary, report, SummaryVariable,
             batch.AllowEmpty, itemResults: true);

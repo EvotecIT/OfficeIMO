@@ -10,7 +10,8 @@ public sealed class JupyterRichChartExportTests {
     public void ExportsProducerChartGalleryToHtmlAndPdfWithStaticFidelityReports() {
         using JupyterDocument notebook = JupyterDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rich-charts.ipynb"));
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport htmlReport);
+        OfficeConversionReport htmlReport = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => htmlReport = r });
         using var destination = new MemoryStream();
         OfficeConversionReport pdfReport = notebook.SaveAsPdf(destination);
         byte[] pdfBytes = destination.ToArray();
@@ -74,7 +75,8 @@ public sealed class JupyterRichChartExportTests {
             ["text/plain"] = JsonSerializer.SerializeToElement("Stored chart description")
         }));
 
-        string html = notebook.ToHtml(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new() { OnReport = r => report = r });
 
         Assert.Contains("Stored chart description", html, StringComparison.Ordinal);
         Assert.DoesNotContain("https://example.invalid", html, StringComparison.Ordinal);

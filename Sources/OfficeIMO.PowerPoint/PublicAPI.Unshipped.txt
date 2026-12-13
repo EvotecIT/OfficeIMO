@@ -169,7 +169,12 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointLoadOptions.OpenSettings.set -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, OfficeIMO.OfficeChartOptions? options, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.PowerPoint.PowerPointChart!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.PowerPoint.PowerPointChart!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, OfficeIMO.OfficeChartOptions? options, params string![]! series) -> OfficeIMO.PowerPoint.PowerPointChart!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, params string![]! series) -> OfficeIMO.PowerPoint.PowerPointChart!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.ToImage(OfficeIMO.PowerPoint.PowerPointImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTableColumn<T>.WithWidth(OfficeIMO.OfficeLength width) -> OfficeIMO.PowerPoint.PowerPointTableColumn<T>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions.HideRetainedSourceSlides.get -> bool
@@ -194,6 +199,12 @@
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.SchemaVersion.get -> int
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToJson(bool indented = true) -> string!
 *REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToMarkdown() -> string!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! path, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FailOnLoss(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
@@ -359,9 +370,9 @@ OfficeIMO.PowerPoint.PowerPointActionKind.Slide = 1 -> OfficeIMO.PowerPoint.Powe
 OfficeIMO.PowerPoint.PowerPointAutoShape.AdjustmentValues.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
 OfficeIMO.PowerPoint.PowerPointAutoShape.CustomGeometry.get -> OfficeIMO.Drawing.OfficeShape?
 OfficeIMO.PowerPoint.PowerPointAutoShape.SetAdjustmentValue(string! name, long? value) -> void
-OfficeIMO.PowerPoint.PowerPointAutoShape.SetCustomGeometry(OfficeIMO.Drawing.OfficeShape! geometry) -> void
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.ClickAction(OfficeIMO.PowerPoint.PowerPointAction? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.ClickAction(System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.CustomGeometry(OfficeIMO.Drawing.OfficeShape! geometry) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.CustomGeometry(System.Action<OfficeIMO.Drawing.OfficeShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Fill(OfficeIMO.PowerPoint.PowerPointFill? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
 OfficeIMO.PowerPoint.PowerPointAutoShapeScope.HoverAction(OfficeIMO.PowerPoint.PowerPointAction? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
@@ -416,12 +427,12 @@ OfficeIMO.PowerPoint.PowerPointDocument.SaveAsync(System.IO.Stream! stream, Offi
 OfficeIMO.PowerPoint.PowerPointDocument.SaveAsync(string! path, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.PowerPoint.PowerPointDocument.SaveCopy(string! path, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.PowerPoint.PowerPointDocument.SaveCopyAsync(string! path, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.PowerPoint.PowerPointDocument.SetModifyPassword(string? password) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.ToBytes(OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.PowerPoint.PowerPointDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.VerifyModifyPassword(string! password) -> bool
 OfficeIMO.PowerPoint.PowerPointDocumentScope.HandoutHeaderFooter(OfficeIMO.PowerPoint.PowerPointHeaderFooter! value) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.HandoutHeaderFooter(System.Action<OfficeIMO.PowerPoint.PowerPointHeaderFooter!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ModifyPassword(string? password) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.NotesHeaderFooter(OfficeIMO.PowerPoint.PowerPointHeaderFooter! value) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.NotesHeaderFooter(System.Action<OfficeIMO.PowerPoint.PowerPointHeaderFooter!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
@@ -499,10 +510,11 @@ OfficeIMO.PowerPoint.PowerPointImageScope.ClickAction(System.Action<OfficeIMO.Po
 OfficeIMO.PowerPoint.PowerPointImageScope.Fill(OfficeIMO.PowerPoint.PowerPointFill? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.HoverAction(OfficeIMO.PowerPoint.PowerPointAction? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
 OfficeIMO.PowerPoint.PowerPointImageScope.HoverAction(System.Action<OfficeIMO.PowerPoint.PowerPointAction!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.PowerPoint.PowerPointLoadOptions.OnReport.set -> void
 OfficeIMO.PowerPoint.PowerPointLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
 OfficeIMO.PowerPoint.PowerPointLoadOptions.PackageOptions.set -> void
 OfficeIMO.PowerPoint.PowerPointOleObject.PreviewImage.get -> byte[]?
-OfficeIMO.PowerPoint.PowerPointOleObject.SetPreviewImage(byte[]! image, OfficeIMO.Drawing.OfficeImageFormat format) -> void
 OfficeIMO.PowerPoint.PowerPointPackagePart
 OfficeIMO.PowerPoint.PowerPointPackagePart.AddExternalRelationship(System.Uri! target, string! relationshipType) -> string!
 OfficeIMO.PowerPoint.PowerPointPackagePart.AddRelationship(OfficeIMO.PowerPoint.PowerPointPackagePart! target, string! relationshipType) -> string!
@@ -596,8 +608,10 @@ OfficeIMO.PowerPoint.PowerPointShape.Fill.get -> OfficeIMO.PowerPoint.PowerPoint
 OfficeIMO.PowerPoint.PowerPointShape.Fill.set -> void
 OfficeIMO.PowerPoint.PowerPointShape.HoverAction.get -> OfficeIMO.PowerPoint.PowerPointAction?
 OfficeIMO.PowerPoint.PowerPointShape.HoverAction.set -> void
+OfficeIMO.PowerPoint.PowerPointSlide.AddBullets(System.Collections.Generic.IEnumerable<string!>! bullets) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 OfficeIMO.PowerPoint.PowerPointSlide.AddEmphasisAnimation(OfficeIMO.PowerPoint.PowerPointShape! shape, OfficeIMO.PowerPoint.PowerPointEmphasisEffect effect, OfficeIMO.PowerPoint.PowerPointTimelineOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTimelineAction!
 OfficeIMO.PowerPoint.PowerPointSlide.AddExitAnimation(OfficeIMO.PowerPoint.PowerPointShape! shape, OfficeIMO.PowerPoint.PowerPointExitEffect effect, OfficeIMO.PowerPoint.PowerPointTimelineOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTimelineAction!
+OfficeIMO.PowerPoint.PowerPointSlide.AddSubtitle(string! text) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 OfficeIMO.PowerPoint.PowerPointSlide.HeaderFooter.get -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 OfficeIMO.PowerPoint.PowerPointSlide.HeaderFooter.set -> void
 OfficeIMO.PowerPoint.PowerPointSlideImageContent
@@ -614,8 +628,11 @@ OfficeIMO.PowerPoint.PowerPointSlideImageContent.SmartArt = 8 -> OfficeIMO.Power
 OfficeIMO.PowerPoint.PowerPointSlideImageContent.Tables = 32 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
 OfficeIMO.PowerPoint.PowerPointSlideImageContent.TextBoxes = 16 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
 OfficeIMO.PowerPoint.PowerPointSlideImageContent.Visible = OfficeIMO.PowerPoint.PowerPointSlideImageContent.Background | OfficeIMO.PowerPoint.PowerPointSlideImageContent.Shapes -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideScope.Bullets(System.Collections.Generic.IEnumerable<string!>! bullets, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Bullets(params string![]! bullets) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.HeaderFooter(OfficeIMO.PowerPoint.PowerPointHeaderFooter! value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.HeaderFooter(System.Action<OfficeIMO.PowerPoint.PowerPointHeaderFooter!>! configure) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Subtitle(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSolidFill
 OfficeIMO.PowerPoint.PowerPointSolidFill.Color.get -> OfficeIMO.OfficeColor
 OfficeIMO.PowerPoint.PowerPointSolidFill.PowerPointSolidFill(OfficeIMO.OfficeColor color) -> void
@@ -673,6 +690,7 @@ static OfficeIMO.PowerPoint.PowerPointAction.RunMacro(string! name) -> OfficeIMO
 static OfficeIMO.PowerPoint.PowerPointAction.RunProgram(string! path) -> OfficeIMO.PowerPoint.PowerPointAction!
 static OfficeIMO.PowerPoint.PowerPointActionFluent.StopPreviousSound(this OfficeIMO.PowerPoint.PowerPointAction! powerPointAction, bool? value = true) -> OfficeIMO.PowerPoint.PowerPointAction!
 static OfficeIMO.PowerPoint.PowerPointActionFluent.Tooltip(this OfficeIMO.PowerPoint.PowerPointAction! powerPointAction, string? value) -> OfficeIMO.PowerPoint.PowerPointAction!
+static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.CustomGeometry(this OfficeIMO.PowerPoint.PowerPointAutoShape! powerPointAutoShape, OfficeIMO.Drawing.OfficeShape! geometry) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
 static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.CustomGeometry(this OfficeIMO.PowerPoint.PowerPointAutoShape! powerPointAutoShape, System.Action<OfficeIMO.Drawing.OfficeShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
 static OfficeIMO.PowerPoint.PowerPointCompositionOptionsFluent.Brief(this OfficeIMO.PowerPoint.PowerPointCompositionOptions! powerPointCompositionOptions, System.Action<OfficeIMO.PowerPoint.PowerPointDesignBrief!>! configure) -> OfficeIMO.PowerPoint.PowerPointCompositionOptions!
 static OfficeIMO.PowerPoint.PowerPointCreateOptionsFluent.HideTemplateSlides(this OfficeIMO.PowerPoint.PowerPointCreateOptions! powerPointCreateOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointCreateOptions!
@@ -689,8 +707,11 @@ static OfficeIMO.PowerPoint.PowerPointDesignBriefFluent.PreferredVisualStyles(th
 static OfficeIMO.PowerPoint.PowerPointDesignBriefFluent.Recipe(this OfficeIMO.PowerPoint.PowerPointDesignBrief! powerPointDesignBrief, OfficeIMO.PowerPoint.PowerPointDesignRecipe! recipe) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 static OfficeIMO.PowerPoint.PowerPointDesignBriefFluent.TypographyStyle(this OfficeIMO.PowerPoint.PowerPointDesignBrief! powerPointDesignBrief, OfficeIMO.PowerPoint.PowerPointTypographyStyle typographyStyle) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 static OfficeIMO.PowerPoint.PowerPointDesignBriefFluent.Variety(this OfficeIMO.PowerPoint.PowerPointDesignBrief! powerPointDesignBrief, OfficeIMO.PowerPoint.PowerPointDesignVariety variety) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
+static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.HandoutHeaderFooter(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.PowerPoint.PowerPointHeaderFooter! value) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.HandoutHeaderFooter(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.Action<OfficeIMO.PowerPoint.PowerPointHeaderFooter!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.PowerPointDocumentFluent.ModifyPassword(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, string? password) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.NotesHeaderFooter(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.PowerPoint.PowerPointHeaderFooter! value) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.NotesHeaderFooter(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.Action<OfficeIMO.PowerPoint.PowerPointHeaderFooter!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
@@ -703,6 +724,7 @@ static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowDate(this OfficeIMO
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowFooter(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowHeader(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 static OfficeIMO.PowerPoint.PowerPointHeaderFooterFluent.ShowSlideNumber(this OfficeIMO.PowerPoint.PowerPointHeaderFooter! powerPointHeaderFooter, bool value = true) -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Configure(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Action<OfficeIMO.PowerPoint.PowerPointImageExportOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Content(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.PowerPoint.PowerPointSlideImageContent value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
@@ -719,9 +741,12 @@ static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxRasterPixels(t
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.Configure(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.PowerPoint.PowerPointLoadOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.PackageOptions(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
+static OfficeIMO.PowerPoint.PowerPointOleObjectFluent.PreviewImage(this OfficeIMO.PowerPoint.PowerPointOleObject! powerPointOleObject, byte[]! image, OfficeIMO.Drawing.OfficeImageFormat format) -> OfficeIMO.PowerPoint.PowerPointOleObject!
 static OfficeIMO.PowerPoint.PowerPointPictureFill.FromFile(string! path) -> OfficeIMO.PowerPoint.PowerPointPictureFill!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Configure(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.Action<OfficeIMO.PowerPoint.PowerPointSaveOptions!>! configure) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
 static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
 static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
 static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!

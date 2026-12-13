@@ -44,11 +44,11 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                         unsupportedRadialGeometry++;
                         continue;
                     }
-                    if (snapshot.Data.Categories.Count != range.CategoryCount
-                        || snapshot.Data.Series.Count != range.SeriesCount
-                        || type == OdsChartType.Line && snapshot.Data.Series.Any(series =>
+                    if (snapshot.SourceData.Categories.Count != range.CategoryCount
+                        || snapshot.SourceData.Series.Count != range.SeriesCount
+                        || type == OdsChartType.Line && snapshot.SourceData.Series.Any(series =>
                             series.PointStyles?.Any(style => style != null) == true)
-                        || snapshot.Data.Series.Any(series =>
+                        || snapshot.SourceData.Series.Any(series =>
                             series.ChartType.HasValue && series.ChartType.Value != chart.ChartType
                             || series.AxisGroup != OfficeChartAxisGroup.Primary
                             || series.PointExplosions?.Any(offset => offset != 0) == true)
@@ -58,12 +58,12 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
                         || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000
                         || snapshot.Title?.Length > 32767
-                        || !HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.Data)) continue;
+                        || !HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData)) continue;
                     var series = new OdsChartSeries[range.SeriesCount];
                     bool valid = true;
                     for (int index = 0; index < series.Length; index++) {
-                        if (snapshot.Data.Series[index].Values.Count != range.CategoryCount ||
-                            snapshot.Data.Series[index].Values.Any(number => double.IsNaN(number) || double.IsInfinity(number))) {
+                        if (snapshot.SourceData.Series[index].Values.Count != range.CategoryCount ||
+                            snapshot.SourceData.Series[index].Values.Any(number => double.IsNaN(number) || double.IsInfinity(number))) {
                             valid = false;
                             break;
                         }
@@ -73,7 +73,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                             range.SeriesNameCellA1(index), dataSourceSheet.Name);
                         if (values.Length == 0 || label.Length == 0) { valid = false; break; }
                         series[index] = new OdsChartSeries(values, label)
-                            .WithPointStyles(snapshot.Data.Series[index].PointStyles);
+                            .WithPointStyles(snapshot.SourceData.Series[index].PointStyles);
                     }
                     if (!valid) continue;
                     string categories = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(

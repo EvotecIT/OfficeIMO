@@ -5,13 +5,17 @@ using System.Diagnostics;
 namespace OfficeIMO.Publisher;
 
 public sealed partial class PublisherDocument {
-    /// <summary>Prepares caller-owned native PUB bytes under the selected loss policy.</summary>
+    /// <summary>Prepares caller-owned native PUB bytes under the selected loss policy. <see cref="OfficeOutputOptions.OnReport"/> receives a <see cref="PublisherSaveReport"/>.</summary>
+    /// <remarks>Supports exact source copying and the documented source-edit profiles. Source-free publications and unsupported edits always refuse native saving. Unassessed output requires <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Report"/>. Preparing bytes leaves the original source baseline intact.</remarks>
     public byte[] ToBytes(PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        ToBytes(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            byte[] bytes = ToBytes(options, out PublisherSaveReport saved, cancellationToken);
+            report = saved;
+            return bytes;
+        });
 
     /// <summary>Prepares caller-owned native PUB bytes and returns the save report.</summary>
-    /// <remarks>Supports exact source copying and the documented source-edit profiles. Source-free publications and unsupported edits always refuse native saving. Unassessed output requires <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Report"/>. Preparing bytes leaves the original source baseline intact.</remarks>
-    public byte[] ToBytes(PublisherSaveOptions? options, out PublisherSaveReport report, CancellationToken cancellationToken = default) {
+    internal byte[] ToBytes(PublisherSaveOptions? options, out PublisherSaveReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         byte[] bytes = PrepareSave(PublisherSaveOptions.Snapshot(options), timer, cancellationToken, out var prepared);
         report = new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed, itemsWritten: 1);

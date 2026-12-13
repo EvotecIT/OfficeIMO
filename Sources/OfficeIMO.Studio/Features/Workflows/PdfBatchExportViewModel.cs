@@ -98,9 +98,9 @@ public sealed partial class PdfBatchExportViewModel : ObservableObject, IDisposa
                     RetryFailed = request.RetryFailed, ReportPath = reportPath, PublicationGuard = _guard,
                     RetainReport = () => _jobs!.RunStore!.CanRetainReport
                 };
-                recorded = await OfficeConverter.ConvertAsync(request, progress, cancellation.Token).ConfigureAwait(true);
+                recorded = await OfficeConverter.ConvertBatchAsync(request, progress, cancellation.Token).ConfigureAwait(true);
                 result = recorded.Summary;
-            } else result = (await OfficeConverter.ConvertAsync(request with { PublicationGuard = _guard },
+            } else result = (await OfficeConverter.ConvertBatchAsync(request with { PublicationGuard = _guard },
                 progress, cancellation.Token).ConfigureAwait(true)).Summary;
             _hasRun = true;
             OnPropertyChanged(nameof(RunLabel));

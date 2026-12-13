@@ -19,7 +19,8 @@ internal sealed class BiffWorkload : MigrationWorkload {
 
     public override void Execute(string operation) {
         using var source = new MemoryStream(Input, writable: false);
-        _document = ExcelDocument.Load(source, null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        _document = ExcelDocument.Load(source, new ExcelLoadOptions { OnReport = r => report = r });
         _report = report;
         if (operation == "LoadInspect") _inspection = _document.Inspect();
         else if (operation == "ConvertSave") {
@@ -69,7 +70,8 @@ internal sealed class BiffWorkload : MigrationWorkload {
                 }
             }
             using var source = new MemoryStream(Output, writable: false);
-            using ExcelDocument reopened = ExcelDocument.Load(source, null, out OfficeConversionReport reopenedReport);
+            OfficeConversionReport reopenedReport = null!;
+            using ExcelDocument reopened = ExcelDocument.Load(source, new ExcelLoadOptions { OnReport = r => reopenedReport = r });
             Require(reopened.SourceFormat == ExcelFileFormat.Xlsx && reopenedReport.Diagnostics.Count == 0 && !reopenedReport.HasLoss, "saved reopen contract");
             ValidateInspection(reopened.Inspect());
         }

@@ -36,12 +36,15 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("policy.pdf");
-string semantic = pdf.ToHtml(null, out OfficeConversionReport semanticReport);
+OfficeConversionReport semanticReport = null!;
+string semantic = pdf.ToHtml(new() { OnReport = r => semanticReport = r });
+OfficeConversionReport reviewReport = null!;
 string review = pdf.ToHtml(new PdfHtmlExportOptions {
     Profile = PdfHtmlProfile.PositionedReview,
     IncludeLinkAnnotations = true,
-    IncludeFormWidgets = true
-}, out OfficeConversionReport reviewReport);
+    IncludeFormWidgets = true,
+    OnReport = r => reviewReport = r
+});
 
 File.WriteAllText("policy-review.html", review);
 foreach (OfficeDiagnostic diagnostic in reviewReport.Diagnostics) {

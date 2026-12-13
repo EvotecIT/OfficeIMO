@@ -7,10 +7,10 @@ namespace OfficeIMO.Word.Rtf;
 public static partial class WordRtfConverterExtensions {
     /// <summary>Converts a Word document to the semantic RTF model.</summary>
     public static RtfDocument ToRtf(this WordDocument document, WordRtfExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToRtf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Converts a Word document to the semantic RTF model and returns the completed conversion report.</summary>
-    public static RtfDocument ToRtf(this WordDocument document, WordRtfExportOptions? options, out OfficeConversionReport report,
+    internal static RtfDocument ToRtf(this WordDocument document, WordRtfExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -71,10 +71,10 @@ public static partial class WordRtfConverterExtensions {
 
     /// <summary>Converts a semantic RTF document to a Word document.</summary>
     public static WordDocument ToWord(this RtfDocument document, RtfWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToWord(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));
 
     /// <summary>Converts a semantic RTF document to a Word document and returns the completed conversion report.</summary>
-    public static WordDocument ToWord(this RtfDocument document, RtfWordExportOptions? options, out OfficeConversionReport report,
+    internal static WordDocument ToWord(this RtfDocument document, RtfWordExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -137,10 +137,10 @@ public static partial class WordRtfConverterExtensions {
 
     /// <summary>Converts a parsed RTF read result, including its read diagnostics, to a Word document.</summary>
     public static WordDocument ToWord(this RtfReadResult readResult, RtfWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        readResult.ToWord(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => readResult.ToWord(options, out report, cancellationToken));
 
     /// <summary>Converts a parsed RTF read result, including its read diagnostics, to a Word document and returns the completed conversion report.</summary>
-    public static WordDocument ToWord(this RtfReadResult readResult, RtfWordExportOptions? options, out OfficeConversionReport report,
+    internal static WordDocument ToWord(this RtfReadResult readResult, RtfWordExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(readResult);
         cancellationToken.ThrowIfCancellationRequested();

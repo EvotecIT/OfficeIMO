@@ -407,7 +407,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Saves a live presentation, optionally to a new path.",
-      "outputType": "System.IO.FileInfo (with -PassThru)",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -451,6 +453,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }

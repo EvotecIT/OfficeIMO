@@ -107,7 +107,8 @@ using OfficeIMO.OneNote.Html;
 
 using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
-string html = section.ToHtml(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+string html = section.ToHtml(new() { OnReport = r => report = r });
 File.WriteAllText("Planning.html", html);
 
 section.SaveAsHtml("Planning-visual.html", new OneNoteHtmlExportOptions {

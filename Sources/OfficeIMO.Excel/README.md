@@ -17,6 +17,7 @@ Add [OfficeIMO.Excel.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sour
 
 <!-- powerforge:code source="Build/DocumentationExamples/Excel/Program.cs" region="QuickStart" -->
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
@@ -31,8 +32,8 @@ using var book = ExcelDocument.Create("Orders.xlsx", new ExcelCreateOptions { Th
 ExcelSheet sheet = book.AddSheet("Orders");
 
 ExcelTable table = sheet.AddTable(orders, new OfficeTableOptions { Name = "Orders" });
-sheet.AddChart(OfficeChartType.Column, orders, nameof(Order.Customer),
-    new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 7 }, nameof(Order.Total));
+sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)),
+    new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 7 });
 
 book.Save();
 
@@ -44,7 +45,7 @@ record Order(string Customer, string Region, decimal Total, double Margin);
 
 ## What it does
 
-- **Compose in one block** with `ExcelDocument.Create(path, b => b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Table(orders, row: 3)))`. Each keyword wraps an `Add...` method, `Cell` or `Range` and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
+- **Compose in one block** with `ExcelDocument.Create(path, b => b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Table(orders, row: 3).FreezeRows(3)))`. Each keyword wraps an `Add...` method, `Cell` or `Range` and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
 - **Write cells, ranges and formulas** with number formats, fonts, fills, borders, conditional formats, data validation, freeze panes and AutoFit. Rows and columns are 1-based, as in Excel.
 - **Calculate formulas** with a built-in engine, including typed errors, lookups, reference-valued `INDEX` and `XLOOKUP`, and named scalar and array expressions, and keep the cached results Excel shows.
 - **Tables, pivot tables, slicers, sparklines and charts** as native, editable Excel objects.

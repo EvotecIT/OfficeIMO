@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
@@ -8,10 +9,10 @@ public static partial class PowerPointPdfConverterExtensions {
     /// <summary>Converts the source document to a PDF model.</summary>
     public static PdfDocument ToPdf(this PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        presentation.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => presentation.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the source document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);

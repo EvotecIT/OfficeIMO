@@ -9,10 +9,11 @@ namespace OfficeIMO;
 public static partial class OfficeOcrConversionExtensions {
     /// <summary>Renders a PDF as HTML.</summary>
     public static string ToHtml(this PdfOcrMergeResult source, PdfHtmlExportOptions? options = null,
-        CancellationToken cancellationToken = default) => source.ToHtml(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Renders a PDF as HTML and returns its completed fidelity findings.</summary>
-    public static string ToHtml(this PdfOcrMergeResult source, PdfHtmlExportOptions? options,
+    internal static string ToHtml(this PdfOcrMergeResult source, PdfHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();

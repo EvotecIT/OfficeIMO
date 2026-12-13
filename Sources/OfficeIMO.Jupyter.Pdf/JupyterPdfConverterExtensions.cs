@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -18,10 +19,10 @@ public static class JupyterPdfConverterExtensions {
     /// <summary>Converts the Jupyter notebook to a PDF model.</summary>
     public static PdfDocument ToPdf(this JupyterDocument notebook, JupyterPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        notebook.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the Jupyter notebook and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this JupyterDocument notebook, JupyterPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this JupyterDocument notebook, JupyterPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         JupyterPdfExportOptions effective = JupyterPdfExportOptions.CreateEffective(options);

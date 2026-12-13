@@ -118,6 +118,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Save settings, or null for the defaults.</param>
         /// <param name="cancellationToken">Cancels the encoding.</param>
         public byte[] ToBytes(ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
             using var stream = new MemoryStream();
             Save(stream, options, cancellationToken);
             return stream.ToArray();

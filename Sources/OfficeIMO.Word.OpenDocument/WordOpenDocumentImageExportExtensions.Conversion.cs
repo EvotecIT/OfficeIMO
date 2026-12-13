@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -15,28 +16,31 @@ public static partial class WordOpenDocumentImageExportExtensions {
     /// </summary>
     public static OfficeImageExportResult ToImage(this OdtDocument document,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        WordImageExportOptions snapshot = imageOptions?.Clone() ?? new WordImageExportOptions();
-        WordOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
-        return new OfficeImageExportOperation<WordImageExportOptions>(snapshot, snapshot.Format, snapshot.FileConflict,
-            (format, effective) => Export(document, format, effective, conversion, CancellationToken.None),
-            (format, effective, token) => Export(document, format, effective, conversion, token)).Export(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.Image(imageOptions, "ODT", () => {
+            ArgumentNullException.ThrowIfNull(document);
+            WordImageExportOptions snapshot = imageOptions?.Clone() ?? new WordImageExportOptions();
+            WordOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
+            return new OfficeImageExportOperation<WordImageExportOptions>(snapshot, snapshot.Format, snapshot.FileConflict,
+                (format, effective) => Export(document, format, effective, conversion, CancellationToken.None),
+                (format, effective, token) => Export(document, format, effective, conversion, token)).Export(cancellationToken);
+        });
 
     /// <summary>Renders selected source surfaces using the encoding in the image options.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdtDocument document,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateImageOperation(document, imageOptions?.Clone() ?? new WordImageExportOptions(), conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "ODT", () =>
+            CreateImageOperation(document, imageOptions?.Clone() ?? new WordImageExportOptions(), conversionOptions).Export(cancellationToken));
 
     /// <summary>Renders selected source surfaces asynchronously under one shared operation deadline and budget.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdtDocument document,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        var resolved = imageOptions?.Clone() ?? new WordImageExportOptions();
-        return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "ODT", () => {
+            var resolved = imageOptions?.Clone() ?? new WordImageExportOptions();
+            return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
     public static OfficeConversionReport SaveAsImages(this OdtDocument document, string folderPath,

@@ -367,7 +367,7 @@ Image-file pages and image stamps accept at most 128 MiB of encoded data per ima
 
 ```csharp
 using var images = new[] { "scan-1.png", "scan-2.png" }.ToPdf(
-    new PdfImageImportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
+    new ImagePdfExportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 
 using var imageStream = System.IO.File.OpenRead("stamp.png");
 var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
@@ -375,7 +375,7 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
     new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
 
-`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `PdfImageImportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
+`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `ImagePdfExportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
 
 ```csharp
 PdfDocument.Create(document => document

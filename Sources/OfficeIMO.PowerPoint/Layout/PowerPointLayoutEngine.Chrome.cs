@@ -160,11 +160,11 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The shared content-slide header: accent mark, eyebrow, title, subtitle.</summary>
         internal static HeaderGeometry RenderHeader(PowerPointLayoutContext context, PowerPointLayoutWriter writer,
-            PowerPointLayoutSlide slide, bool decorate = true) {
+            PowerPointLayoutSlide slide, bool decorate = true, bool subtitle = true) {
             PowerPointLayoutGrid grid = context.Grid;
             if ((!context.Document.OwnsLayoutTheme || slide.TemplateLayout != null) &&
                 TemplateTitle(context, writer.Slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType)) is PowerPointLayoutPlaceholderInfo templateTitle) {
-                return RenderTemplateHeader(context, writer, slide, templateTitle);
+                return RenderTemplateHeader(context, writer, slide, templateTitle, subtitle);
             }
 
             HeaderGeometry header = MeasureHeader(context, slide);
@@ -182,8 +182,7 @@ namespace OfficeIMO.PowerPoint {
                     : grid.W(10);
                 PowerPointLayoutParagraph paragraph = context.Paragraph(slide.Title!, PowerPointTextRole.Title, size: header.TitleSize);
                 if (!string.IsNullOrEmpty(slide.ContinuedSuffix) && !header.SuffixOnEyebrow) {
-                    PowerPointTextStyleSpec subtitle = context.Style(PowerPointTextRole.Subtitle);
-                    paragraph.Runs.Add(new PowerPointLayoutRun(slide.ContinuedSuffix!, subtitle, bold: false) { Tracking = 0D });
+                    paragraph.Runs.Add(new PowerPointLayoutRun(slide.ContinuedSuffix!, context.Style(PowerPointTextRole.Subtitle), bold: false) { Tracking = 0D });
                 }
 
                 double height = header.TitleLines * header.TitleSize * title.LineHeight + 8D;
@@ -191,14 +190,21 @@ namespace OfficeIMO.PowerPoint {
                     placeholder: "<p:ph type=\"title\"/>");
             }
 
-            if (!string.IsNullOrWhiteSpace(slide.Subtitle)) {
-                PowerPointTextStyleSpec subtitle = context.Style(PowerPointTextRole.Subtitle);
-                double width = PowerPointTextMeasure.BalancedWidth(slide.Subtitle!, subtitle.Size, grid.W(9), context.Theme.BodyFont);
-                writer.Text("Subtitle", new PowerPointLayoutRect(grid.X(1), header.SubtitleY, width,
-                    header.SubtitleLines * subtitle.Size * subtitle.LineHeight + 6D), context.Paragraph(slide.Subtitle!, PowerPointTextRole.Subtitle));
+            if (subtitle && !string.IsNullOrWhiteSpace(slide.Subtitle)) {
+                writer.Text("Subtitle", SubtitleFrame(context, slide, header), context.Paragraph(slide.Subtitle!, PowerPointTextRole.Subtitle));
             }
 
             return header;
+        }
+
+        /// <summary>The subtitle's frame under a measured title, on the template's title column when the layout has one.</summary>
+        internal static PowerPointLayoutRect SubtitleFrame(PowerPointLayoutContext context, PowerPointLayoutSlide slide, HeaderGeometry header) {
+            if (TemplateTitleBounds(context, slide) is PowerPointLayoutBox title) {
+                return new PowerPointLayoutRect(title.Left.ToPoints(), header.SubtitleY, title.Width.ToPoints(), header.Bottom - header.SubtitleY);
+            }
+            PowerPointTextStyleSpec style = context.Style(PowerPointTextRole.Subtitle);
+            double width = PowerPointTextMeasure.BalancedWidth(slide.Subtitle!, style.Size, context.Grid.W(9), context.Theme.BodyFont);
+            return new PowerPointLayoutRect(context.Grid.X(1), header.SubtitleY, width, header.SubtitleLines * style.Size * style.LineHeight + 6D);
         }
 
         /// <summary>
@@ -206,7 +212,7 @@ namespace OfficeIMO.PowerPoint {
         ///     colour; the eyebrow sits above it when there is room; content starts below the template title.
         /// </summary>
         private static HeaderGeometry RenderTemplateHeader(PowerPointLayoutContext context, PowerPointLayoutWriter writer,
-            PowerPointLayoutSlide slide, PowerPointLayoutPlaceholderInfo placeholder) {
+            PowerPointLayoutSlide slide, PowerPointLayoutPlaceholderInfo placeholder, bool subtitle) {
             PowerPointLayoutBox titleBox = placeholder.Bounds!.Value;
             HeaderGeometry header = MeasureTemplateHeader(context, slide, titleBox);
             var title = new PowerPointLayoutRect(titleBox.Left.ToPoints(), titleBox.Top.ToPoints(), titleBox.Width.ToPoints(), titleBox.Height.ToPoints());
@@ -247,7 +253,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach (OfficeXmlNode properties in textBody.Descendants(Ns.DrawingML, "pPr")) properties.Remove();
             }
 
-            if (!string.IsNullOrWhiteSpace(slide.Subtitle)) {
+            if (subtitle && !string.IsNullOrWhiteSpace(slide.Subtitle)) {
                 writer.Text("Subtitle", new PowerPointLayoutRect(title.X, header.SubtitleY, title.Width, header.Bottom - header.SubtitleY),
                     context.Paragraph(slide.Subtitle!, PowerPointTextRole.Subtitle));
             }

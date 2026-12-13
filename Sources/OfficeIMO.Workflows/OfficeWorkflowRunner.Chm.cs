@@ -19,9 +19,11 @@ public sealed partial class OfficeWorkflowRunner {
                 case "chm-pdf": {
                     var rendering = settings.Html?.Clone() ?? new OfficeIMO.Html.Pdf.HtmlPdfExportOptions();
                     if (!emitHtmlTaggedStructure) rendering.PdfOptions.TaggedStructureMode(OfficeIMO.Pdf.PdfTaggedStructureMode.None);
+                    OfficeConversionReport report = null!;
                     using OfficeIMO.Pdf.PdfDocument pdf = source.ToPdf(new ChmPdfExportOptions {
-                        ConversionOptions = conversion, HtmlPdfOptions = rendering, MaxOutputBytes = conversion.MaxOutputBytes
-                    }, out OfficeConversionReport report, token);
+                        ConversionOptions = conversion, HtmlPdfOptions = rendering, MaxOutputBytes = conversion.MaxOutputBytes,
+                        OnReport = r => report = r
+                    }, token);
                     return SerializeChmConversion(report, () => {
                         byte[] bytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token);
                         if (bytes.LongLength > conversion.MaxOutputBytes)

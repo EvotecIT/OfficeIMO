@@ -6,10 +6,10 @@ namespace OfficeIMO.Excel.Html;
 public static partial class HtmlExcelConverterExtensions {
     /// <summary>Converts prepared HTML into a native workbook.</summary>
     public static ExcelDocument ToExcel(this HtmlConversionDocument document, HtmlExcelExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToExcel(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToExcel(options, out report, cancellationToken));
 
     /// <summary>Converts prepared HTML into a native workbook and returns the completed conversion report.</summary>
-    public static ExcelDocument ToExcel(this HtmlConversionDocument document, HtmlExcelExportOptions? options, out OfficeConversionReport report,
+    internal static ExcelDocument ToExcel(this HtmlConversionDocument document, HtmlExcelExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();

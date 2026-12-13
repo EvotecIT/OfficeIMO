@@ -7,9 +7,9 @@ namespace OfficeIMO.Markdown.Html;
 public static partial class HtmlMarkdownConverterExtensions {
     /// <summary>Converts prepared HTML to a Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this HtmlConversionDocument document, HtmlMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToMarkdown(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
     /// <summary>Converts prepared HTML to Markdown with completed-stage findings.</summary>
-    public static MarkdownDocument ToMarkdown(this HtmlConversionDocument document, HtmlMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+    internal static MarkdownDocument ToMarkdown(this HtmlConversionDocument document, HtmlMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         HtmlMarkdownExportOptions effective = HtmlMarkdownExportOptions.CreateEffective(options);
         var result = ConvertToMarkdownWithEvidence(document, effective, cancellationToken);

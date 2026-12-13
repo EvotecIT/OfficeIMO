@@ -121,9 +121,9 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Images");
         var image = sheet.AddImage("A1:B2", bytes);
-        image.SetTwoCellEndingMarker(3, 4, OfficeLength.Emus(1), OfficeLength.Emus(2));
-        Assert.Throws<ArgumentOutOfRangeException>(() => image.SetTwoCellEndingMarker(5, 6, OfficeLength.Emus(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => image.SetTwoCellEndingMarker(5, 6, toOffsetY: OfficeLength.Emus(-1)));
+        image.TwoCellEndingMarker(3, 4, OfficeLength.Emus(1), OfficeLength.Emus(2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => image.TwoCellEndingMarker(5, 6, OfficeLength.Emus(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => image.TwoCellEndingMarker(5, 6, toOffsetY: OfficeLength.Emus(-1)));
         Assert.Equal(3, image.ToRowIndex);
         Assert.Equal(4, image.ToColumnIndex);
         Assert.Equal(OfficeLength.Emus(1), image.ToOffsetX);

@@ -61,7 +61,7 @@ New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
 
 ## Chart explicit series and style it
 
-Use `ExcelChartData` when the values do not come from a list of objects. The returned `ExcelChart` has fluent methods for the legend, axis titles, number formats, and data labels. Combination charts (series on primary and secondary axes), trendlines, data-label templates, and scatter charts are shown in `Sources/OfficeIMO.Examples/Excel/ChartsExcel.cs` in the repository.
+Use `OfficeChartData` when the values do not come from a list of objects. The returned `ExcelChart` has fluent methods for the legend, axis titles, number formats, and data labels. Combination charts (series on primary and secondary axes), trendlines, data-label templates, and scatter charts are shown in `Sources/OfficeIMO.Examples/Excel/ChartsExcel.cs` in the repository.
 
 ### C#
 
@@ -73,11 +73,11 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Quarterly.xlsx");
 ExcelSheet sheet = book.AddSheet("Summary");
 
-var data = new ExcelChartData(
+var data = new OfficeChartData(
     new[] { "Q1", "Q2", "Q3", "Q4" },
     new[] {
-        new ExcelChartSeries("Sales", new[] { 10d, 20d, 25d, 30d }),
-        new ExcelChartSeries("Target", new[] { 12d, 22d, 24d, 32d })
+        new OfficeSeries("Sales", new[] { 10d, 20d, 25d, 30d }),
+        new OfficeSeries("Target", new[] { 12d, 22d, 24d, 32d })
     });
 
 ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions {

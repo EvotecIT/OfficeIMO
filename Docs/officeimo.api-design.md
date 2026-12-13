@@ -123,9 +123,9 @@ There is one authoring model per format: the object model. The `AsFluent()` APIs
 
 ```csharp
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
-doc.AddChart(OfficeChartType.Line, trend, t => t.Week,
-    OfficeSeries.From(trend, t => t.Complete, "Complete"));
-doc.AddChart(OfficeChartType.Column, trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
+    OfficeSeries.From(trend, t => t.Complete, "Complete")));
+doc.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
@@ -154,18 +154,16 @@ Two forms, the same in every format, always called on the source document:
 
 - Converting into a format is a conversion from the source: `MarkdownDocument.Parse(text).ToWord()`, `HtmlDocument.Parse(html).ToWord()`. There are no static `From…` factories, because adapters would need C# 14 static extension members to add them.
 - There is one method per form and target. The throwing and `…Result` pairs merge, for conversions (`SaveAsPdf` / `SaveAsPdfResult`) and for other operations that come in pairs today, such as the PDF editing operations.
-- `To{Target}` has an overload with `out OfficeConversionReport report` for callers who want the loss report. Async forms (`To{Target}Async`) return `OfficeConversionResult<T>`, which carries the value and the report, because async methods cannot have `out` parameters.
+- `To{Target}` and `Load` return the plain value. `OnReport` on the options receives the loss report: once for each call, also when nothing was lost, and before a refused loss throws. Options hold no result, so one instance can serve several calls. No public method has an `out OfficeConversionReport` parameter. `Save` and `SaveAs{Format}` return the report, so they don't call `OnReport`. Set it on the options passed to the call; an options group nested in them reports through the outer call. `Load` has one overload per source type, `Load(source, options = null, cancellationToken = default)`; the token is an argument, as on every other method, because options are reused between calls and a token belongs to one. Async forms (`To{Target}Async`) return `OfficeConversionResult<T>`, which carries the value and the report.
 - `ToHtml()` returns a string. HTML is the one target whose model users rarely want; `HtmlDocument.Parse` gives the model when needed.
 - `OfficeConverter` is the universal entry point for file-to-file and batch work. It absorbs `OfficeWorkflow.Convert`, the `OfficeDocumentPdfConverter` façades and the `*ToPdfBytes` helpers. Studio and the CLI save jobs as the same `OfficeBatchOptions`.
 
 ```csharp
 OfficeConversionReport report = OfficeConverter.Convert("In.docx", "Out.pdf");
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
 ```
 
 ### Packages
@@ -444,6 +442,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
 ### C\#
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;
@@ -461,7 +460,7 @@ book.Save();
 using var doc = WordDocument.Create("Status.docx");
 doc.AddHeading("Northwind migration", level: 1);
 doc.AddTable(milestones);
-doc.AddChart(OfficeChartType.Line, trend, nameof(Trend.Week), nameof(Trend.Complete));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)));
 doc.Save();
 OfficeConversionReport pdf = doc.SaveAsPdf("Status.pdf");
 ```

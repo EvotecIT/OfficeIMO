@@ -9,8 +9,8 @@ public sealed class JupyterInteractiveChartExportTests {
         using var notebook = JupyterDocument.Load(Path.Combine(AppContext.BaseDirectory,
             "Fixtures", "AdvancedOutputs", "Charts", "plotly-interactive.ipynb"));
 
-        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true },
-            out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true, OnReport = r => report = r });
 
         Assert.Equal(5, Regex.Matches(html, "<figure data-officeimo-chart>").Count);
         Assert.Equal(5, Regex.Matches(html, "<image width=\"[^\"]+\" height=\"[^\"]+\" href=\"data:image/svg\\+xml;base64,").Count);
@@ -74,7 +74,9 @@ public sealed class JupyterInteractiveChartExportTests {
         }));
         var options = new JupyterHtmlExportOptions { IncludeInteractiveCharts = true };
 
-        string fallback = notebook.ToHtml(options, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        options.OnReport = r => report = r;
+        string fallback = notebook.ToHtml(options);
         Assert.Contains("Saved map description", fallback, StringComparison.Ordinal);
         Assert.DoesNotContain("example.invalid", fallback, StringComparison.Ordinal);
         Assert.DoesNotContain("<script>", fallback, StringComparison.Ordinal);

@@ -124,10 +124,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("keep", sheet.Cell(2, 3).GetValue<string>());
         }
 
-        private static ExcelChartData CreateModernChartData(int count) {
+        private static OfficeChartData CreateModernChartData(int count) {
             string[] categories = Enumerable.Range(1, count).Select(index => "Item " + index).ToArray();
             double[] values = Enumerable.Range(1, count).Select(index => (double)index).ToArray();
-            return new ExcelChartData(categories, new[] { new ExcelChartSeries("Value", values) });
+            return new OfficeChartData(categories, new[] { new OfficeSeries("Value", values) });
         }
     }
 }

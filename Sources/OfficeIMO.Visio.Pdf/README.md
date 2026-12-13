@@ -19,8 +19,8 @@ byte[] bytes = pdf.ToBytes();
 ```
 
 `ToPdf`, `ToPdfAsync`, `SaveAsPdf` and `SaveAsPdfAsync` follow the shared
-conversion contract: saving returns `OfficeConversionReport`, `ToPdf(options,
-out report)` returns the model with its report, and `ToPdfAsync` returns both
+conversion contract: saving returns `OfficeConversionReport`, `ToPdf` returns the
+model and passes its report to `OnReport`, and `ToPdfAsync` returns both
 as `OfficeConversionResult<PdfDocument>`. The async forms run the CPU-bound
 conversion on the thread pool and write the output asynchronously.
 

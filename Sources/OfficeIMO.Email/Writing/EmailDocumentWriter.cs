@@ -46,9 +46,12 @@ public sealed class EmailDocumentWriter {
 
     /// <summary>Writes an artifact to memory.</summary>
     public byte[] ToBytes(EmailDocument document, EmailFileFormat format = EmailFileFormat.Eml) {
-        byte[] data = ToBytes(document, format, out EmailWriteResult result);
-        result.ThrowIfFailed("The email artifact could not be serialized");
-        return data;
+        return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
+            byte[] data = ToBytes(document, format, out EmailWriteResult result);
+            result.ThrowIfFailed("The email artifact could not be serialized");
+            report = result;
+            return data;
+        });
     }
 
     /// <summary>Asynchronously writes an artifact to a file.</summary>
@@ -100,7 +103,7 @@ public sealed class EmailDocumentWriter {
     /// Writes an artifact to memory and returns the same preservation, lifetime, diagnostic, and loss evidence used
     /// by file and stream writes. Attachment sources are fully consumed within this call and are not retained.
     /// </summary>
-    public byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailWriteResult result) {
+    internal byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailWriteResult result) {
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) {
             result = preparation.CreateBlockedResult();

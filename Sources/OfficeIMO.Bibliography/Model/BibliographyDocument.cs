@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Bibliography;
@@ -72,7 +73,10 @@ public sealed partial class BibliographyDocument {
         BibliographyWriter.Write(this, options, cancellationToken);
 
     /// <summary>Writes or converts the document to bytes.</summary>
-    public byte[] ToBytes(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) => Write(options, cancellationToken).Bytes;
+    public byte[] ToBytes(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        return Write(options, cancellationToken).Bytes;
+    }
 
     /// <summary>Writes text in preserve mode using the source format.</summary>
     public override string ToString() => Write().Content;

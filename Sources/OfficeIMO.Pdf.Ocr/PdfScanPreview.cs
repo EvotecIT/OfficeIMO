@@ -32,7 +32,7 @@ public sealed class PdfScanPreview {
     public byte[] GetPreparedPng() => (byte[])_processed.Clone();
     /// <summary>Creates a single-page raster PDF of the reviewed appearance. Interactive content and native text are not copied.</summary>
     public PdfDocument CreateImagePdf(CancellationToken cancellationToken = default) => PdfDocument.CreateFromImages(
-        new[] { new PdfImageDocumentSource(_processed) }, new PdfImageImportOptions {
+        new[] { new PdfImageDocumentSource(_processed) }, new ImagePdfExportOptions {
             FixedPageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(Width),OfficeIMO.OfficeLength.Points(Height)),
             Margin = OfficeLength.Zero,
             Fit = OfficeImageFit.Stretch

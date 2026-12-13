@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Pdf;
@@ -10,10 +11,11 @@ namespace OfficeIMO;
 public static partial class OfficeOcrConversionExtensions {
     /// <summary>Reconstructs PowerPoint content from accepted OCR words and detected tables.</summary>
     public static PowerPointDocument ToPowerPoint(this PdfOcrMergeResult source, PdfPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) => source.ToPowerPoint(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Reconstructs PowerPoint content with its completed fidelity report.</summary>
-    public static PowerPointDocument ToPowerPoint(this PdfOcrMergeResult source, PdfPowerPointExportOptions? options,
+    internal static PowerPointDocument ToPowerPoint(this PdfOcrMergeResult source, PdfPowerPointExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();

@@ -18,7 +18,7 @@ public sealed class ExcelImageLifecycleTests {
             ExcelImage first = sheet.AddImage("A1", Png, shared);
             ExcelImage second = sheet.AddImage("D1", Png, new ExcelImageOptions { Deduplicate = true, Name = "Second" });
             ExcelImage linked = sheet.AddImage("G1:H4", OtherPng, new ExcelImageOptions { Name = "Linked" })
-                .SetHyperlink(new Uri("https://example.com/report"));
+                .Hyperlink(new Uri("https://example.com/report"));
 
             first.Remove();
             linked.Remove();
@@ -67,7 +67,7 @@ public sealed class ExcelImageLifecycleTests {
             });
             picture.SetCropRatio(0.1, 0.2, 0.05, 0);
             picture.TransparencyPercent = 25;
-            picture.SetHyperlink(link, "Open source");
+            picture.Hyperlink(link, "Open source");
 
             Assert.Same(picture, picture.ReplaceImage(replacement));
             Assert.Equal(Png, keeper.ToBytes());

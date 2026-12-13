@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -13,15 +14,17 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdpPresentation document,
         PowerPointImageExportOptions? imageOptions = null, PowerPointOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateImageOperation(document, imageOptions?.Clone() ?? new PowerPointImageExportOptions(), conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "ODP", () =>
+            CreateImageOperation(document, imageOptions?.Clone() ?? new PowerPointImageExportOptions(), conversionOptions).Export(cancellationToken));
 
     /// <summary>Renders selected source surfaces asynchronously under one shared operation deadline and budget.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdpPresentation document,
         PowerPointImageExportOptions? imageOptions = null, PowerPointOpenDocumentConversionOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        var resolved = imageOptions?.Clone() ?? new PowerPointImageExportOptions();
-        return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "ODP", () => {
+            var resolved = imageOptions?.Clone() ?? new PowerPointImageExportOptions();
+            return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
     public static OfficeConversionReport SaveAsImages(this OdpPresentation document, string folderPath,

@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests
                 conditional.Range("B2:AB2002").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
 
                 ExcelSheet charts = document.AddSheet("Charts");
-                charts.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "A" }, new[] { new ExcelChartSeries("Sales", new[] { 1d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2003, Column = 29 });
+                charts.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2003, Column = 29 });
 
                 GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
 

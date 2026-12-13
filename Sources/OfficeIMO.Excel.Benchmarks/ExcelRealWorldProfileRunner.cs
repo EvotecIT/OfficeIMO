@@ -170,11 +170,11 @@ internal static class ExcelRealWorldProfileRunner {
             })
             .ToArray();
 
-        var chartData = new ExcelChartData(
+        var chartData = new OfficeChartData(
             summaries.Select(static item => item.Region),
             new[] {
-                new ExcelChartSeries("Amount", summaries.Select(static item => item.Amount)),
-                new ExcelChartSeries("Units", summaries.Select(static item => (double)item.Units))
+                new OfficeSeries("Amount", summaries.Select(static item => item.Amount)),
+                new OfficeSeries("Units", summaries.Select(static item => (double)item.Units))
             });
 
         sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 10, Width = OfficeLength.Pixels(720), Height = OfficeLength.Pixels(360), Title = "Regional Sales" });

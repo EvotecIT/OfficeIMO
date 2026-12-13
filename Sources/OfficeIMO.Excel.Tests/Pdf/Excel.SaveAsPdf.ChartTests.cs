@@ -347,10 +347,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Low", "Zero", "High" },
                 new[] {
-                    new ExcelChartSeries("Profit", new[] { -10D, 0D, 10D }, OfficeChartType.Line)
+                    new OfficeSeries("Profit", new[] { -10D, 0D, 10D }).WithRenderKind(OfficeChartType.Line)
                 });
 
             sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Profit Trend" });
@@ -466,11 +466,11 @@ public partial class Excel {
         };
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 12D, 18D, 24D }, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new ExcelChartSeries("Trend", new[] { 10D, 16D, 22D }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 12D, 18D, 24D }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
+                    new OfficeSeries("Trend", new[] { 10D, 16D, 22D }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
                 });
 
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Sales vs Trend" });
@@ -603,10 +603,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new ExcelChartSeries("Delta", new[] { -6D, 0D, 9D }, OfficeChartType.Area)
+                    new OfficeSeries("Delta", new[] { -6D, 0D, 9D }).WithRenderKind(OfficeChartType.Area)
                 });
 
             sheet.AddChart(OfficeChartType.Area, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Delta Area" });
@@ -641,11 +641,11 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "1", "2", "4", "8", "16" },
                 new[] {
-                    new ExcelChartSeries("Latency", new[] { 9D, 7D, 5.5D, 4.2D, 3.8D }, OfficeChartType.Scatter),
-                    new ExcelChartSeries("Throughput", new[] { 2D, 3.5D, 6D, 7.5D, 9D }, OfficeChartType.Scatter)
+                    new OfficeSeries("Latency", new[] { 9D, 7D, 5.5D, 4.2D, 3.8D }).WithRenderKind(OfficeChartType.Scatter),
+                    new OfficeSeries("Throughput", new[] { 2D, 3.5D, 6D, 7.5D, 9D }).WithRenderKind(OfficeChartType.Scatter)
                 });
 
             sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Scale Scatter" });
@@ -684,11 +684,11 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Quality", "Speed", "Cost", "Coverage", "Risk" },
                 new[] {
-                    new ExcelChartSeries("Current", new[] { 7D, 6D, 5D, 8D, 4D }, OfficeChartType.Radar),
-                    new ExcelChartSeries("Target", new[] { 9D, 8D, 7D, 9D, 6D }, OfficeChartType.Radar)
+                    new OfficeSeries("Current", new[] { 7D, 6D, 5D, 8D, 4D }).WithRenderKind(OfficeChartType.Radar),
+                    new OfficeSeries("Target", new[] { 9D, 8D, 7D, 9D, 6D }).WithRenderKind(OfficeChartType.Radar)
                 });
 
             sheet.AddChart(OfficeChartType.Radar, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Capability Radar" });
@@ -723,8 +723,8 @@ public partial class Excel {
 
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Preserves_Negative_Radar_Chart_Values() {
-        var series = new List<ExcelChartSeries> {
-            new ExcelChartSeries("Delta", new[] { -10D, -2D, 0D, 10D }, OfficeChartType.Radar)
+        var series = new List<OfficeSeries> {
+            new OfficeSeries("Delta", new[] { -10D, -2D, 0D, 10D }).WithRenderKind(OfficeChartType.Radar)
         };
 
         MethodInfo rangeMethod = typeof(OfficeChartDrawingRenderer).GetMethod("GetRadarValueRange", BindingFlags.NonPublic | BindingFlags.Static)!;

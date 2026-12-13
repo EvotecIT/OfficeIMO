@@ -17,7 +17,7 @@ search_terms:
   - "Convert-OfficeDocument"
   - "Get-OfficeDocumentCapability"
   - "OfficeConverter.Convert"
-  - "OfficeConverter.ConvertAsync"
+  - "OfficeConverter.ConvertBatchAsync"
   - "OfficeIMO.OfficeConversionCapabilityCatalog"
 ---
 
@@ -28,7 +28,7 @@ search_terms:
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
 | Convert one file | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.Convert`](/api/officeimo/officeimo-officeconverter/#method-convert-io-stream-officeimo-officedocumentformat-io-stream-officeimo-officedocumentformat-officeimo-officeconversionoptions) |
-| Convert a folder | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.ConvertAsync`](/api/officeimo/officeimo-officeconverter/#method-convertasync-officeimo-officebatchoptions) |
+| Convert a folder | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`OfficeConverter.ConvertBatchAsync`](/api/officeimo/officeimo-officeconverter/) |
 | Check which routes exist | [`Get-OfficeDocumentCapability`](/api/powershell/get-officedocumentcapability/) | [`OfficeConversionCapabilityCatalog`](/api/core/officeimo-officeconversioncapabilitycatalog/) |
 
 ## Example

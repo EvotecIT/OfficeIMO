@@ -42,9 +42,8 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: true)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var path = inputPath;
-        WriteObject(Kind.HasValue
-            ? IWorkSourceDocument.Load(path, Kind.Value, Options)
-            : IWorkSourceDocument.Load(path, Options));
+        IWorkLoadOptions options = Options?.Clone() ?? new IWorkLoadOptions();
+        options.ExpectedKind = Kind ?? options.ExpectedKind;
+        WriteObject(IWorkSourceDocument.Load(inputPath, options));
     }
 }

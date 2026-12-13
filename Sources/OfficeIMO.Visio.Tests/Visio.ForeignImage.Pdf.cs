@@ -20,9 +20,11 @@ public partial class VisioForeignImageRenderingTests {
             };
             OfficeDocumentModel model = candidate.ToOfficeDocumentModel("independent.vdx", options);
             byte[] expected = Assert.Single(model.Assets).PayloadBytes!;
+            OfficeConversionReport resultReport = null!;
             PdfDocument result = candidate.ToPdf(new VisioPdfExportOptions {
-                Mode = VisioPdfProjectionMode.SemanticReport, SourceName = "independent.vdx", VisioOptions = options
-            }, out OfficeConversionReport resultReport);
+                Mode = VisioPdfProjectionMode.SemanticReport, SourceName = "independent.vdx", VisioOptions = options,
+                OnReport = r => resultReport = r
+            });
             byte[] pdf = result.ToBytes();
             PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(pdf));
             PdfExtractedImage embedded = Assert.Single(read.Pages.SelectMany(page => page.GetImages()));
@@ -65,9 +67,11 @@ public partial class VisioForeignImageRenderingTests {
             PreviewImageOptions = options.PreviewImageOptions
         });
         var readerDiagnostic = Assert.Single(reader.Diagnostics, item => item.Code == diagnostic.Code);
+        OfficeConversionReport conversionReport = null!;
         PdfDocument conversion = document.ToPdf(new VisioPdfExportOptions {
-            Mode = VisioPdfProjectionMode.SemanticReport, SourceName = "opaque.vdx", VisioOptions = options
-        }, out OfficeConversionReport conversionReport);
+            Mode = VisioPdfProjectionMode.SemanticReport, SourceName = "opaque.vdx", VisioOptions = options,
+            OnReport = r => conversionReport = r
+        });
         conversion.ToBytes();
 
         Assert.Equal("opaque.vdx", diagnostic.Location!.Path);
@@ -94,7 +98,8 @@ public partial class VisioForeignImageRenderingTests {
         Assert.True(OfficeImageReader.TryIdentify(Assert.Single(model.Assets).PayloadBytes!, ".png", out OfficeImageInfo info));
         Assert.True((long)info.Width * info.Height <= 4096);
         Assert.Contains(model.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced && item.Attributes["lossKind"] == "Approximation");
-        var result = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, VisioOptions = options }, out OfficeConversionReport resultReport);
+        OfficeConversionReport resultReport = null!;
+        var result = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, VisioOptions = options, OnReport = r => resultReport = r });
         result.ToBytes();
         Assert.Contains(resultReport.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced && item.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Equal(1D, pngOptions.Scale);
@@ -158,7 +163,8 @@ public partial class VisioForeignImageRenderingTests {
         Assert.Equal(renderText, fontDiagnostics.Any(item => item.Message.Contains("OfficeIMO Missing Shape Font")));
         Assert.Equal(renderLabels, fontDiagnostics.Any(item => item.Message.Contains("OfficeIMO Missing Label Font")));
         if (!svg && !renderText && !renderLabels) {
-            var result = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, VisioOptions = options }, out OfficeConversionReport resultReport);
+            OfficeConversionReport resultReport = null!;
+            var result = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, VisioOptions = options, OnReport = r => resultReport = r });
             resultReport.ThrowIfLoss();
             result.ToBytes();
             Assert.False(resultReport.HasLoss);

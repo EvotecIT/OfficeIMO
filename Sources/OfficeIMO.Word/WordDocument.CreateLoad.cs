@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required first parameter keeps the overloads unambiguous.
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
@@ -194,16 +195,20 @@ namespace OfficeIMO.Word {
             return word;
         }
 
-        /// <summary>
-        /// Load WordDocument from filePath
-        /// </summary>
-        /// <param name="filePath"></param>
+        /// <summary>Loads a Word document from a file.</summary>
+        /// <param name="filePath">Path to a DOCX, DOCM, DOTX, DOTM, DOC, DOT or Word XML file.</param>
         /// <param name="options">Access, persistence, style, and low-level package options.</param>
-        /// <returns></returns>
-        /// <exception cref="FileNotFoundException"></exception>
-        public static WordDocument Load(string filePath, WordLoadOptions? options = null) {
+        /// <param name="cancellationToken">Cancels the load.</param>
+        /// <returns>The loaded document, associated with the file.</returns>
+        /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+        public static WordDocument Load(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(filePath, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static WordDocument LoadCore(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (options?.Password is string password)
-                return AssociateEncryptedDocument(LoadEncrypted(filePath, password, options), filePath, password, options: options);
+                return AssociateEncryptedDocument(LoadEncrypted(filePath, password, options, cancellationToken), filePath, password, options: options);
             ArgumentNullException.ThrowIfNull(filePath);
             if (!File.Exists(filePath)) {
                 throw new FileNotFoundException($"File '{filePath}' doesn't exist.", filePath);
@@ -216,13 +221,13 @@ namespace OfficeIMO.Word {
 
             // Read the source file into memory with a shared read handle to avoid test collisions.
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
-                byte[] sourceBytes = ReadSourceBytes(fileStream, resolved);
-                if (TryLoadWordXml(sourceBytes, filePath, resolved) is { } xmlDocument) return xmlDocument;
+                byte[] sourceBytes = ReadSourceBytes(fileStream, resolved, cancellationToken);
+                if (TryLoadWordXml(sourceBytes, filePath, resolved, cancellationToken) is { } xmlDocument) return xmlDocument;
                 ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
 
                 if (WordDocumentLoadRouting.IsLegacyDoc(sourceBytes, filePath)) {
                     if (!resolved.AllowLegacyProjection) throw new NotSupportedException("This load profile accepts Open XML documents only; binary DOC projection is disabled.");
-                    return WithSourcePackageInspection(LoadLegacyDocFromNormalFlow(sourceBytes, filePath, saveOnDispose, readOnly, resolved.CreateLegacyDocOptions()), sourceBytes, resolved);
+                    return WithSourcePackageInspection(LoadLegacyDocFromNormalFlow(sourceBytes, filePath, saveOnDispose, readOnly, resolved.CreateLegacyDocOptions(), cancellationToken), sourceBytes, resolved);
                 }
 
                 return WithSourcePackageInspection(LoadOwned(sourceBytes, resolved, filePath, originalStream: null), sourceBytes, resolved);
@@ -235,8 +240,10 @@ namespace OfficeIMO.Word {
         /// <param name="filePath">Path to the encrypted document.</param>
         /// <param name="password">Password used to decrypt the document package.</param>
         /// <param name="options">Access and load options for the decrypted package.</param>
+        /// <param name="cancellationToken">Cancels reading.</param>
         /// <returns>Loaded <see cref="WordDocument"/> instance.</returns>
-        internal static WordDocument LoadEncrypted(string filePath, string password, WordLoadOptions? options = null) {
+        internal static WordDocument LoadEncrypted(string filePath, string password, WordLoadOptions? options = null,
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentNullException.ThrowIfNull(password);
             WordLoadOptions resolved = options ?? new WordLoadOptions();
@@ -249,12 +256,14 @@ namespace OfficeIMO.Word {
 
             byte[] encryptedBytes;
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
-                encryptedBytes = ReadSourceBytes(fileStream, resolved);
+                encryptedBytes = ReadSourceBytes(fileStream, resolved, cancellationToken);
             }
             ValidateSourcePackage(encryptedBytes, resolved.PackageSecurity);
+            cancellationToken.ThrowIfCancellationRequested();
             byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password);
             using var decryptedSource = new MemoryStream(packageBytes, writable: false);
-            return WithSourcePackageInspection(LoadFromStream(decryptedSource, resolved, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
+            return WithSourcePackageInspection(LoadFromStream(decryptedSource, resolved, captureSourcePackageSecurity: false,
+                cancellationToken: cancellationToken), encryptedBytes, resolved, "encrypted-source-container");
         }
 
         /// <summary>
@@ -294,11 +303,15 @@ namespace OfficeIMO.Word {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="WordDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
-        public static async Task<WordDocument> LoadAsync(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<WordDocument> LoadAsync(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(filePath, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static async Task<WordDocument> LoadCoreAsync(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) {
                 return await Task.Run(() => {
                     cancellationToken.ThrowIfCancellationRequested();
-                    WordDocument loaded = AssociateEncryptedDocument(LoadEncrypted(filePath, password, options), filePath, password, options: options);
+                    WordDocument loaded = AssociateEncryptedDocument(LoadEncrypted(filePath, password, options, cancellationToken), filePath, password, options: options);
                     if (cancellationToken.IsCancellationRequested) { loaded.Dispose(); cancellationToken.ThrowIfCancellationRequested(); }
                     return loaded;
                 }, cancellationToken).ConfigureAwait(false);
@@ -337,13 +350,17 @@ namespace OfficeIMO.Word {
         /// <param name="options">Access, persistence, style, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The loaded document. The caller retains ownership of <paramref name="stream"/>.</returns>
-        /// <remarks>Stream lifetime follows <see cref="Load(Stream, WordLoadOptions?)"/>. The async
+        /// <remarks>Stream lifetime follows <see cref="Load(Stream, WordLoadOptions?, CancellationToken)"/>. The async
         /// in-place path applies to standard <see cref="MemoryStream"/> and <see cref="FileStream"/> sources.
         /// Custom streams are buffered.</remarks>
-        public static async Task<WordDocument> LoadAsync(
+        public static Task<WordDocument> LoadAsync(
             Stream stream,
             WordLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport("Word stream", elapsed), DiscardLoaded);
+
+        private static async Task<WordDocument> LoadCoreAsync(Stream stream, WordLoadOptions? options, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -366,7 +383,7 @@ namespace OfficeIMO.Word {
             using var bufferedStream = new MemoryStream(sourceBytes, 0, sourceBytes.Length, writable: true, publiclyVisible: true);
             WordDocument document = resolved.Password == null
                 ? LoadFromStream(bufferedStream, resolved, captureSourcePackageSecurity: true, detectXml: false, cancellationToken: cancellationToken, sourceBytes: sourceBytes)
-                : Load(bufferedStream, resolved);
+                : LoadCore(bufferedStream, resolved, cancellationToken);
             if (document.SourceFormat == WordFileFormat.Docx) {
                 document.OriginalStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, resolved.AccessMode)!;
             }
@@ -375,10 +392,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Load WordDocument from stream
+        /// Loads a Word document from a stream.
         /// </summary>
         /// <param name="stream">Readable source. Editable writable seekable package sources become the associated destination; Word XML sources remain detached. The caller keeps ownership and disposes it.</param>
         /// <param name="options">Access, persistence, style, and low-level package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>The loaded document.</returns>
         /// <remarks>
         /// <para>An editable load reads the stream into memory, and the stream can be disposed or changed afterwards.
@@ -390,11 +408,16 @@ namespace OfficeIMO.Word {
         /// streams, encrypted packages, binary DOC and Word XML are buffered and detached from their source.
         /// Compatibility data may require retaining an original package snapshot.</para>
         /// </remarks>
-        public static WordDocument Load(Stream stream, WordLoadOptions? options = null) =>
-            Load(stream, options, CancellationToken.None);
+        public static WordDocument Load(Stream stream, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport("Word stream", elapsed), DiscardLoaded);
 
-        /// <summary>Preserves the Reader cancellation scope through synchronous package admission.</summary>
-        internal static WordDocument Load(Stream stream, WordLoadOptions? options, CancellationToken cancellationToken) =>
+        private static void DiscardLoaded(WordDocument document) {
+            document._persistenceMode = DocumentPersistenceMode.Explicit;
+            document.Dispose();
+        }
+
+        private static WordDocument LoadCore(Stream stream, WordLoadOptions? options, CancellationToken cancellationToken) =>
             options?.Password is string password
                 ? AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options)
                 : LoadFromStream(stream, options, captureSourcePackageSecurity: true, cancellationToken: cancellationToken, allowInPlace: true);
@@ -463,7 +486,7 @@ namespace OfficeIMO.Word {
             }
             sourceBytes ??= ReadSourceBytes(stream, resolved, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (detectXml && TryLoadWordXml(sourceBytes, null, resolved) is { } xmlDocument)
+            if (detectXml && TryLoadWordXml(sourceBytes, null, resolved, cancellationToken) is { } xmlDocument)
                 return xmlDocument.RememberXmlStream(stream);
             ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
 

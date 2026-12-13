@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 #pragma warning disable RS0026 // The required path or stream selects the SaveAsImage destination.
 using System.Text;
 using OfficeIMO.Drawing;
@@ -10,9 +11,8 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Token used to cancel rendering.</param>
         /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
-        public OfficeImageExportResult ToImage(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-            return OfficeChartImageExporter.ToImage(CreateImageSource(), options, cancellationToken);
-        }
+        public OfficeImageExportResult ToImage(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeImageReportDelivery.Image(options, "Excel", () => OfficeChartImageExporter.ToImage(CreateImageSource(), options, cancellationToken));
 
         /// <summary>Renders this chart and writes the image to a file.</summary>
         /// <param name="path">Destination file path.</param>
@@ -42,7 +42,8 @@ namespace OfficeIMO.Excel {
         /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
         /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
         public Task<OfficeImageExportResult> ToImageAsync(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-            RunDetached(options, snapshot => ToImage(snapshot, cancellationToken), cancellationToken);
+            OfficeImageReportDelivery.ImageAsync(options, "Excel", () =>
+                RunDetached(options, snapshot => ToImage(snapshot, cancellationToken), cancellationToken));
 
         /// <summary>Renders this chart on a worker thread and writes the image to a file.</summary>
         /// <param name="path">Destination file path.</param>

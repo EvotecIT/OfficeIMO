@@ -34,7 +34,8 @@ public sealed class AsciiDocEditedContentContractTests {
     [InlineData("--")]
     public void CompoundContainerPreservesAllParagraphsAndLists(string delimiter) {
         string source = delimiter + "\nFirst paragraph.\n\nSecond paragraph.\n\n* List item\n" + delimiter + "\n";
-        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport2);
+        OfficeIMO.OfficeConversionReport conversionReport2 = null!;
+        var result = AsciiDocDocument.Parse(source).Document.ToMarkdown(new() { OnReport = r => conversionReport2 = r });
         var resultReport = (AsciiDocToMarkdownReport)conversionReport2;
         Assert.Equal(2, result.Blocks.OfType<ParagraphBlock>().Count());
         Assert.Single(result.Blocks.OfType<UnorderedListBlock>());
@@ -59,7 +60,8 @@ public sealed class AsciiDocEditedContentContractTests {
         AsciiDocDocument document = AsciiDocDocument.Parse(":value: before\n\n====\n{value}\n\n:value: inside\n\n{value}\n====\n\n{value}\n").Document;
         AsciiDocDelimitedBlock container = document.BlocksOfType<AsciiDocDelimitedBlock>().Single();
         container.Body!.BlocksOfType<AsciiDocParagraph>().Last().Text = "Edited {value}";
-        var paragraphs = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport4).Blocks.OfType<ParagraphBlock>()
+        OfficeIMO.OfficeConversionReport conversionReport4 = null!;
+        var paragraphs = document.ToMarkdown(new() { OnReport = r => conversionReport4 = r }).Blocks.OfType<ParagraphBlock>()
             .Select(block => { using var blockDocument = MarkdownDocument.Create(); blockDocument.Add(block); return blockDocument.ToMarkdown().Trim(); }).ToArray();
         Assert.Equal(new[] { "before", "Edited inside", "inside" }, paragraphs);
     }
@@ -67,7 +69,8 @@ public sealed class AsciiDocEditedContentContractTests {
     [Fact]
     public void CompoundFallbackDiagnosticsUseOriginalSourceLines() {
         AsciiDocDocument document = AsciiDocDocument.Parse("= Title\n\n====\ncustom:value[]\n====\n").Document;
-        document.ToMarkdown(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        document.ToMarkdown(new() { OnReport = r => report = r });
         AsciiDocMarkdownConversionDiagnostic inline = Assert.Single(((AsciiDocToMarkdownReport)report).NativeDiagnostics,
             diagnostic => diagnostic.Code == "ADOCMD102");
         Assert.Equal(4, inline.SourceSpan.Start.Line);

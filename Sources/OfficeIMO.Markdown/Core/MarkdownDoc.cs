@@ -497,8 +497,15 @@ public partial class MarkdownDocument : MarkdownObject {
     public MarkdownDocument NumberedList<T>(System.Collections.Generic.IEnumerable<T> items, int start = 1) { AddOrderedList(items, start); return this; }
 
     /// <summary>Returns rendered parts for advanced embedding (Head, Body, Css, Scripts).</summary>
-    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) =>
-        HtmlRenderer.RenderParts(this, MarkdownHtmlExportOptions.CreateEffective(options));
+    /// <remarks>The loss policy, size limit and report callback apply to the parts as they do to the text of a complete conversion.</remarks>
+    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) {
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            MarkdownHtmlParts parts = CollectFindings(effective, () => HtmlRenderer.RenderParts(this, effective), out OfficeConversionReport findings);
+            OfficeConversionOutput.CompleteText(parts.Head + parts.Body + parts.Css + parts.Scripts, findings, effective, null, out report);
+            return parts;
+        });
+    }
 
     internal (IReadOnlyList<IMarkdownBlock> Blocks, MarkdownHeadingCatalog HeadingCatalog) GetBlocksAndHeadingSlugs(
         MarkdownHeadingIdentifierStyle headingIdentifierStyle = MarkdownHeadingIdentifierStyle.OfficeIMO,

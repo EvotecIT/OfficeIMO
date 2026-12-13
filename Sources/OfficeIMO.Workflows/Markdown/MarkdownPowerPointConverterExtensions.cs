@@ -11,10 +11,11 @@ namespace OfficeIMO.Workflows;
 public static class MarkdownPowerPointConverterExtensions {
     /// <summary>Converts an outline to a detached native presentation.</summary>
     public static PowerPointDocument ToPowerPoint(this MarkdownDocument document, MarkdownPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToPowerPoint(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Converts an outline and returns its complete projection and native renderer findings.</summary>
-    public static PowerPointDocument ToPowerPoint(this MarkdownDocument document, MarkdownPowerPointExportOptions? options,
+    internal static PowerPointDocument ToPowerPoint(this MarkdownDocument document, MarkdownPowerPointExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         OfficeConversionResult<PowerPointDocument> converted = document.ToPowerPointAsync(options, cancellationToken).GetAwaiter().GetResult();
         report = converted.Report;

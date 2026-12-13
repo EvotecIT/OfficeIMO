@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
@@ -8,7 +9,8 @@ public sealed partial class DjVuPage {
     /// <summary>Encodes the page raster in <see cref="OfficeImageExportOptions.Format"/> through shared image limits and diagnostics.
     /// SVG embeds the raster; it does not trace vectors.</summary>
     public OfficeImageExportResult ToImage(DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ToImageCore((options ?? new DjVuImageExportOptions()).CreateEffectiveImageExportOptions<DjVuImageExportOptions>(), cancellationToken);
+        OfficeImageReportDelivery.Image(options, "DjVu", () =>
+            ToImageCore((options ?? new DjVuImageExportOptions()).CreateEffectiveImageExportOptions<DjVuImageExportOptions>(), cancellationToken));
 
     internal OfficeImageExportResult ToImageCore(DjVuImageExportOptions settings, CancellationToken cancellationToken) {
         // Page coordinates are native pixels at the page's declared DPI, so Scale 1 still means 96 DPI.

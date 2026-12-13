@@ -36,7 +36,8 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
 
 PdfDocument pdf = PdfDocument.Load("briefing.pdf");
-using var presentation = pdf.ToPowerPoint(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using var presentation = pdf.ToPowerPoint(new() { OnReport = r => report = r });
 
 File.WriteAllBytes("briefing.pptx", presentation.ToBytes());
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {

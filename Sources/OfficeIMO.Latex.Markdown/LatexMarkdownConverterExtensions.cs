@@ -6,10 +6,11 @@ namespace OfficeIMO.Latex.Markdown;
 public static class LatexMarkdownConverterExtensions {
     /// <summary>Converts into a detached Markdown model.</summary>
     public static MarkdownDocument ToMarkdown(this LatexDocument document, LatexMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToMarkdown(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts and retains native diagnostic locations and canonical source evidence.</summary>
-    public static MarkdownDocument ToMarkdown(this LatexDocument document, LatexMarkdownExportOptions? options,
+    internal static MarkdownDocument ToMarkdown(this LatexDocument document, LatexMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
@@ -69,10 +70,11 @@ public static class LatexMarkdownConverterExtensions {
 
     /// <summary>Converts into a detached Latex model.</summary>
     public static LatexDocument ToLatex(this MarkdownDocument document, MarkdownLatexExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToLatex(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToLatex(options, out report, cancellationToken));
 
     /// <summary>Converts and retains native diagnostic locations and canonical source evidence.</summary>
-    public static LatexDocument ToLatex(this MarkdownDocument document, MarkdownLatexExportOptions? options,
+    internal static LatexDocument ToLatex(this MarkdownDocument document, MarkdownLatexExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);

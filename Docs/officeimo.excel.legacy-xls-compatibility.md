@@ -177,8 +177,8 @@ corpus guide records the remaining Windows producer checks.
 using OfficeIMO;
 using OfficeIMO.Excel;
 
-using ExcelDocument document = ExcelDocument.Load("input.xls", null,
-    out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using ExcelDocument document = ExcelDocument.Load("input.xls", new() { OnReport = r => report = r });
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 report.ThrowIfLoss();

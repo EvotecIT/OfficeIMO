@@ -185,7 +185,7 @@ public sealed class PdfAssemblyOptions {
     public double MaximumArchiveCompressionRatio { get; set; } = 500D;
 
     /// <summary>Image-to-page settings.</summary>
-    public PdfImageImportOptions ImageOptions { get; set; } = new();
+    public ImagePdfExportOptions ImageOptions { get; set; } = new();
 
     internal PdfAssemblyOptions CloneAndValidate() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSourceCount, 1);
@@ -206,14 +206,7 @@ public sealed class PdfAssemblyOptions {
             MaximumArchiveEntryBytes = MaximumArchiveEntryBytes,
             MaximumArchiveBytes = MaximumArchiveBytes,
             MaximumArchiveCompressionRatio = MaximumArchiveCompressionRatio,
-            ImageOptions = new PdfImageImportOptions {
-                FixedPageSize = ImageOptions.FixedPageSize,
-                FallbackPageSize = ImageOptions.FallbackPageSize,
-                AutoOrientPage = ImageOptions.AutoOrientPage,
-                Margin = ImageOptions.Margin,
-                Fit = ImageOptions.Fit,
-                MaxPageDimension = ImageOptions.MaxPageDimension
-            }
+            ImageOptions = ImageOptions.Clone()
         };
     }
 }

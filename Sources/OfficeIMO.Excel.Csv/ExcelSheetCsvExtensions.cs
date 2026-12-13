@@ -68,11 +68,12 @@ public static class ExcelSheetCsvExtensions {
 
     /// <summary>Reads the worksheet's values (or <see cref="ExcelCsvOptions.Range"/>) into a CSV document.</summary>
     public static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options = null,
-        CancellationToken cancellationToken = default) => sheet.ToCsv(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => sheet.ToCsv(options, out report, cancellationToken));
 
     /// <summary>Reads the worksheet's values into a CSV document and reports what CSV does not keep.</summary>
     /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
-    public static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options, out OfficeConversionReport report,
+    internal static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);

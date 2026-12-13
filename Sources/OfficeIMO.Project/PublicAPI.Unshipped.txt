@@ -192,7 +192,7 @@
 *REMOVED*static OfficeIMO.Project.ProjectWorkEquation.WorkCost(OfficeIMO.Project.ProjectWork totalWork, OfficeIMO.Project.ProjectWork overtimeWork, decimal standardHourlyRate, decimal overtimeHourlyRate, decimal costPerUse = 0) -> decimal
 OfficeIMO.Project.ProjectAssignment.MaterialRateScale.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectAssignment.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectAssignment!
 OfficeIMO.Project.ProjectAssignmentEstimate.EstimatedWork.get -> OfficeIMO.Project.ProjectWork?
 OfficeIMO.Project.ProjectAssignmentEstimate.StoredWork.get -> OfficeIMO.Project.ProjectWork?
 OfficeIMO.Project.ProjectBaseline.EarnedValue.get -> decimal?
@@ -250,6 +250,7 @@ OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? op
 OfficeIMO.Project.ProjectDocument.Compare(OfficeIMO.Project.ProjectDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
 OfficeIMO.Project.ProjectDocument.CreateView(OfficeIMO.Project.ProjectViewOptions? options = null, OfficeIMO.Project.ProjectScheduleResult? schedule = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
 OfficeIMO.Project.ProjectDocument.ExportTables(int maxRows = 100000, int maxCells = 2000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDataExportResult!
+OfficeIMO.Project.ProjectDocument.FilePath.get -> string?
 OfficeIMO.Project.ProjectDocument.GetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition) -> string?
 OfficeIMO.Project.ProjectDocument.Inspect(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectInspection!
 OfficeIMO.Project.ProjectDocument.LookupTables.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectLookupTable!>!
@@ -257,6 +258,12 @@ OfficeIMO.Project.ProjectDocument.Merge(OfficeIMO.Project.ProjectDocument! ances
 OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds(bool overwriteExplicit = true) -> void
 OfficeIMO.Project.ProjectDocument.PreviewScenario(System.Action<OfficeIMO.Project.ProjectDocument!>! edit, OfficeIMO.Project.ProjectScheduleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScenarioResult!
 OfficeIMO.Project.ProjectDocument.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Project.ProjectDocument.Save(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Project.ProjectDocument.Save(System.IO.Stream! stream, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Project.ProjectDocument.Save(string! path, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Project.ProjectDocument.SaveAsync(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Project.ProjectDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Project.ProjectDocument.SaveAsync(string! path, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, OfficeIMO.Project.ProjectLookupValue! value) -> void
 OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void
 OfficeIMO.Project.ProjectDocument.ToBytes(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
@@ -409,7 +416,7 @@ OfficeIMO.Project.ProjectRateUnit.Year = 7 -> OfficeIMO.Project.ProjectRateUnit
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
 OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectResource.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectResource!
 OfficeIMO.Project.ProjectResourceRate.OvertimeRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectResourceRate.StandardRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectResourceTotals.ActualWork.get -> OfficeIMO.Project.ProjectWork?
@@ -479,7 +486,7 @@ OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.Formula = 2 -> OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.None = 0 -> OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.Rollup = 1 -> OfficeIMO.Project.ProjectSummaryCalculation
-OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectTask.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectTask!
 OfficeIMO.Project.ProjectTask.Subproject.get -> OfficeIMO.Project.ProjectSubprojectReference?
 OfficeIMO.Project.ProjectTaskImpact
 OfficeIMO.Project.ProjectTaskImpact.After.get -> OfficeIMO.Project.ProjectTaskSchedule?
@@ -612,6 +619,7 @@ static OfficeIMO.Project.ProjectNativeInfo.Read(System.IO.Stream! stream, Office
 static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!
 static OfficeIMO.Project.ProjectResourceRateFluent.OvertimeRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
 static OfficeIMO.Project.ProjectResourceRateFluent.StandardRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
+static OfficeIMO.Project.ProjectSaveOptionsFluent.Configure(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Action<OfficeIMO.Project.ProjectSaveOptions!>! configure) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.LossPolicy(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Project.ProjectSaveOptions!
@@ -626,10 +634,3 @@ static OfficeIMO.Project.ProjectTimephasedValueFluent.Unit(this OfficeIMO.Projec
 static OfficeIMO.Project.ProjectViewOptionsFluent.Margin(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
 static OfficeIMO.Project.ProjectViewOptionsFluent.PageHeight(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
 static OfficeIMO.Project.ProjectViewOptionsFluent.PageWidth(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
-OfficeIMO.Project.ProjectDocument.Save(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Project.ProjectDocument.Save(System.IO.Stream! stream, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Project.ProjectDocument.Save(string! path, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Project.ProjectDocument.SaveAsync(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Project.ProjectDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Project.ProjectDocument.SaveAsync(string! path, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Project.ProjectDocument.FilePath.get -> string?

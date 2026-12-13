@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Excel;
 
 /// <summary>Controls the title, size, worksheet anchor or chart sheet, and native range source of an editable Excel chart.</summary>
@@ -14,8 +16,8 @@ public sealed class ExcelChartOptions : OfficeChartOptions {
     /// <summary>Gets or sets whether a named range or table source stores a snapshot cache. Formulas remain linked either way.</summary>
     public bool IncludeCachedData { get; set; } = true;
 
-    /// <summary>Gets or sets an explicit cache for a typed native range descriptor. Null preserves a formula-only descriptor.</summary>
-    public ExcelChartData? CachedData { get; set; }
+    /// <summary>Gets or sets an explicit cache for a range descriptor or series ranges. Null preserves a formula-only descriptor.</summary>
+    public OfficeChartData? CachedData { get; set; }
 
     /// <summary>
     /// Gets or sets the name of a new chart sheet for the chart. When set, the chart fills a new chart sheet appended to the

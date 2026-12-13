@@ -133,6 +133,7 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
         writer.Completed(result, Messages.Count);
         return bytes;

@@ -8,7 +8,8 @@ using OfficeIMO.Word.OpenDocument;
 using OfficeIMO.OpenDocument;
 
 using WordDocument word = WordDocument.Load("input.docx");
-using OdtDocument odt = word.ToOpenDocument(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using OdtDocument odt = word.ToOpenDocument(new() { OnReport = r => report = r });
 odt.Save("output.odt");
 
 // The report is an OdfConversionReport with per-feature mappings.

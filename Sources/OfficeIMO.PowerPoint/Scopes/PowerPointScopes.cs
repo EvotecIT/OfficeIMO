@@ -13,8 +13,8 @@ public sealed partial class PowerPointDocument {
     /// <example>
     /// <code>
     /// using PowerPointDocument deck = PowerPointDocument.Create("Regions.pptx", p => p
-    ///     .Slide(s => s.Title("Weekly service status").Notes(n => n.Text("Lead with West.")))
-    ///     .Slide(s => s.Title("Open items").TextBox("", configure: t => t.Bullet("North leads").Bullet("West is recovering"))));
+    ///     .Slide(s => s.Title("Weekly service status").Subtitle("Three regions").Notes(n => n.Text("Lead with West.")))
+    ///     .Slide(s => s.Title("Open items").Bullets("North leads", "West is recovering")));
     /// deck.Save();
     /// </code>
     /// </example>
@@ -49,6 +49,14 @@ public sealed partial class PowerPointDocumentScope {
 }
 
 public sealed partial class PowerPointSlideScope {
+    /// <summary>Adds a bulleted list, placed in the slide's content area below the title.</summary>
+    /// <param name="bullets">Text of each bullet.</param>
+    /// <returns>The same scope.</returns>
+    public PowerPointSlideScope Bullets(params string[] bullets) {
+        Model.AddBullets(bullets);
+        return this;
+    }
+
     /// <summary>Adds a table composed row by row, placed in the slide's content area.</summary>
     /// <param name="compose">Sets the columns, header and rows.</param>
     /// <returns>The same scope.</returns>

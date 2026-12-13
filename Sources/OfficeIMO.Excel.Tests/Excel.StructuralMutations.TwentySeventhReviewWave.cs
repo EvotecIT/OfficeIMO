@@ -110,21 +110,21 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
             foreach (double value in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity }) {
-                var invalid = new ExcelChartData(
+                var invalid = new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { value }) });
+                    new[] { new OfficeSeries("Value", new[] { value }) });
                 Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, invalid));
             }
             Assert.Empty(sheet.ModernCharts);
             Assert.Single(document.Sheets);
 
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ExcelChartDataRange originalRange = chart.DataRange!;
-            Assert.Throws<ArgumentException>(() => chart.UpdateData(new ExcelChartData(
+            Assert.Throws<ArgumentException>(() => chart.UpdateData(new OfficeChartData(
                 new[] { "A" },
-                new[] { new ExcelChartSeries("Value", new[] { double.NaN }) })));
+                new[] { new OfficeSeries("Value", new[] { double.NaN }) })));
 
             Assert.Equal(originalRange.StartRow, chart.DataRange!.StartRow);
             Assert.Equal(1d, document[originalRange.SheetName]

@@ -41,9 +41,6 @@ public sealed class NewOfficeExcelSaveOptionsCommand : PSCmdlet {
     /// <summary>Validate the saved package against the Open XML schema.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter ValidateOpenXml { get; set; }
-    /// <summary>Use the standard package finalization path.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter NoFastPackageWriter { get; set; }
     /// <summary>Evaluate supported formulas and write their cached results.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter EvaluateFormulas { get; set; }
@@ -64,6 +61,6 @@ public sealed class NewOfficeExcelSaveOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() => WriteObject(ExcelDocumentService.CreateSaveOptions(
         Preflight.IsPresent, RepairDefinedNames.IsPresent, ValidateOpenXml.IsPresent,
-        NoFastPackageWriter.IsPresent, EvaluateFormulas.IsPresent, ClearCachedFormulaResults.IsPresent,
+        EvaluateFormulas.IsPresent, ClearCachedFormulaResults.IsPresent,
         MarkFormulasDirty.IsPresent, FullCalculationOnOpen.IsPresent, Strict.IsPresent) ?? new ExcelSaveOptions());
 }

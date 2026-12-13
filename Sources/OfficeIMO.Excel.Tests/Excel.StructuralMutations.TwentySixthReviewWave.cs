@@ -160,9 +160,9 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RemovePreservesSharedChartExRelationship() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Dashboard");
-            ExcelModernChart chart = createdSheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = createdSheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }),
+                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }),
                 new ExcelChartOptions { Title = "Shared" });
             ExcelChartDataRange dataRange = chart.DataRange!;
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {

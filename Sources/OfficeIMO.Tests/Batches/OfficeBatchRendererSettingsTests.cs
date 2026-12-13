@@ -31,7 +31,7 @@ public sealed class OfficeBatchRendererSettingsTests {
             Assert.Equal("Page {PAGE}", actual.PageNumberFormat);
             Assert.False(actual.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
             Assert.False(actual.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
-            var report = await OfficeConverter.ConvertAsync(restored);
+            var report = await OfficeConverter.ConvertBatchAsync(restored);
             Assert.Equal(1, report.Summary.Completed);
             string pdfPath = Assert.Single(report.Items).OutputPath!;
             using var pdf = PdfDocument.Load(pdfPath);

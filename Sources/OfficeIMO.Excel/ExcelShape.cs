@@ -236,7 +236,7 @@ namespace OfficeIMO.Excel {
         /// <param name="width">The new width; zero only for a line.</param>
         /// <param name="height">The new height; zero only for a line.</param>
         /// <returns>The same shape.</returns>
-        public ExcelShape SetSize(OfficeLength width, OfficeLength height) {
+        public ExcelShape Size(OfficeLength width, OfficeLength height) {
             if (width < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
             if (width == OfficeLength.Zero && height == OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "A shape needs a size.");

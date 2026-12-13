@@ -527,7 +527,7 @@ baseline entirely.
 
 For authored chapters or a book project, reuse the same CSS through
 `EpubTypography.CreateStylesheet(EpubTypographyProfile.Technical)` with
-`AddStylesheet` or `BookProject.SetStylesheet`. These profiles are starting points,
+`AddStylesheet` or `BookProject.Stylesheet`. These profiles are starting points,
 not guaranteed pagination or reader compatibility. Long table cells can overflow
 with the minimal `Basic` profile; use a richer profile or publisher CSS for those
 documents. Font embedding, vertical writing, and native reader behavior require

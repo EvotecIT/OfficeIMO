@@ -283,9 +283,9 @@ links. Use `AddImage` to create an image and receive its `ExcelImage`.
 Image dimensions and anchor offsets use `OfficeLength`: `image.Width`, `image.Height`,
 `image.OffsetX` and `image.OffsetY` retain whole EMUs. Two-cell ending offsets use
 `ToOffsetX` and `ToOffsetY`. For example, replace `widthPixels: 96` with
-`new ExcelImageOptions { Width = OfficeLength.Pixels(96) }`. `SetSize`, `MoveTo`, `SetTwoCellEndingMarker` and
+`new ExcelImageOptions { Width = OfficeLength.Pixels(96) }`. `Size`, `MoveTo`, `TwoCellEndingMarker` and
 `TryGetAbsoluteAnchorBounds` use the same length contract. Cell and ending-marker
-offsets on existing XML remain inspectable when signed; `SetTwoCellEndingMarker`
+offsets on existing XML remain inspectable when signed; `TwoCellEndingMarker`
 requires non-negative ending offsets; the absolute-position `AddImage(x, y, ...)` overload requires non-negative
 authored positions. HTML round trips preserve signed positions and offsets read
 from existing native drawings. Omitted byte-image
@@ -380,7 +380,7 @@ ExcelConnector link = sheet.AddConnector(start, end, new ExcelConnectorOptions {
 });
 ExcelGroupShape flow = sheet.GroupDrawings(new ExcelDrawingObject[] { start, end, link }, "Flow");
 flow.MoveTo(12, 2);
-flow.SetSize(OfficeLength.Points(300), OfficeLength.Points(120));
+flow.Size(OfficeLength.Points(300), OfficeLength.Points(120));
 IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
 ```
 
@@ -542,7 +542,7 @@ Automatic date and duration formatting uses the current named-style definition, 
 
 Header lookups and text searches share their cache state across wrappers for the same worksheet, including when `SheetCachingEnabled` is false. Header names follow the current number format and date-reading options; custom value converters run for each requested header read.
 
-`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.ValidatePackage` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `FastPackageWriter = false` when the standard packaging path is preferred.
+`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.ValidatePackage` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. The fast writers are chosen automatically and favor write throughput over ZIP size.
 
 OfficeIMO.Excel is optimized for fast tabular reads and writes, but it is not
 only a streaming data pipe. The same first-party model authors and edits styles,
@@ -1407,20 +1407,22 @@ print margins and header/footer image sizes. For example:
 Use the shared chart contract for typed rows, selectors or `nameof` columns.
 `OfficeChartOptions` controls the title and physical size. Use `ExcelChartOptions`
 when the chart also needs a worksheet row and column; these anchors are one-based.
-`AddChart` also takes an A1 range or table name, or `ExcelChartSeriesRange` series when each
-series has its own ranges, as scatter and bubble charts usually do. Set
+`AddChart` also takes an A1 range or table name, or `ExcelChartDataRange.From` with one
+`ExcelChartSeriesRange` per series when each series has its own ranges, as scatter and bubble
+charts usually do. Set
 `ExcelChartOptions.PivotTableName` to make the chart the pivot chart of a pivot table on the sheet.
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
 var trend = new[] { new RevenueTrend("First", 12.5m), new RevenueTrend("Next", 19.75m) };
-ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, trend,
-    nameof(RevenueTrend.Week), new ExcelChartOptions {
+ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(trend,
+    nameof(RevenueTrend.Week), nameof(RevenueTrend.Revenue)), new ExcelChartOptions {
         Title = "Weekly revenue", Row = 2, Column = 5,
         Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
-    }, nameof(RevenueTrend.Revenue));
+    });
 
 record RevenueTrend(string Week, decimal Revenue);
 ```
@@ -1500,15 +1502,15 @@ Pass an `ExcelModernChartType` instead for the funnel, waterfall, box-and-whiske
 Excel 2016, which earlier versions don't show. These calls return an `ExcelModernChart`:
 
 ```csharp
-var modernData = new ExcelChartData(
+var modernData = new OfficeChartData(
     new[] { "Qualified", "Proposal", "Won" },
-    new[] { new ExcelChartSeries("Deals", new[] { 42d, 18d, 7d }) });
+    new[] { new OfficeSeries("Deals", new[] { 42d, 18d, 7d }) });
 
 var modernChart = sheet.AddChart(ExcelModernChartType.Funnel, modernData,
     new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
 
 modernChart.Title("Current pipeline")
-    .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
+    .Placement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
 ```
 
 `ExcelModernChart` can inspect imported ChartEx objects and change their name, title, supported layout, and one-cell placement without replacing unrelated markup. `UpdateData` is available only when the ChartEx formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business data is never claimed as writable chart storage. Other imported charts remain formatting-preserving but data replacement is rejected. Use `ExcelFormatCapabilityReport.Current.ToMarkdown()` when a workflow must choose between XLSX, XLS, and XLSB targets.
@@ -1621,7 +1623,7 @@ Console.WriteLine($"{pivot.Name}: {string.Join(", ", pivot.RowFields)}");
 var chart = sheet.ChartFromTable("SalesTable")
     .VarianceColumns("Revenue by region")
     .At(row: 12, column: 1);
-chart.SetPivotSource("SalesPivot");
+chart.PivotSource("SalesPivot");
 
 document.Save();
 ```
@@ -2734,7 +2736,7 @@ chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `ToImage(options, out report)` also supplies fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
 
 ## Content provenance
 

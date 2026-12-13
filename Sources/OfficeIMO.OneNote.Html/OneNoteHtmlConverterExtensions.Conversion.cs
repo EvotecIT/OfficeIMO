@@ -6,10 +6,10 @@ namespace OfficeIMO.OneNote.Html;
 public static partial class OneNoteHtmlConverterExtensions {
     /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages.</summary>
     public static string ToHtml(this OneNoteSection section, OneNoteHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        section.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => section.ToHtml(options, out report, cancellationToken));
 
-    /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages and returns the completed conversion report.</summary>
-    public static string ToHtml(this OneNoteSection section, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
+    /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages, and returns the completed conversion report.</summary>
+    internal static string ToHtml(this OneNoteSection section, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
@@ -74,10 +74,10 @@ public static partial class OneNoteHtmlConverterExtensions {
 
     /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages.</summary>
     public static string ToHtml(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        notebook.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToHtml(options, out report, cancellationToken));
 
-    /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages and returns the completed conversion report.</summary>
-    public static string ToHtml(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
+    /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages, and returns the completed conversion report.</summary>
+    internal static string ToHtml(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();

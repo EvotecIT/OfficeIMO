@@ -112,8 +112,8 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(7 + index, 4).Value(100 * (index + 1));
         }
         sheet.RowHidden(3, true);
-        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
-            new ExcelChartSeriesRange("S1", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("S2", "A2:A5", "D7:D10") },
+        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("S1", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("S2", "A2:A5", "D7:D10") }),
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
@@ -143,10 +143,10 @@ public sealed class ExcelChartPlotSemanticsTests {
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
-        ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
+        OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal("Plan", series.Name);
         Assert.Equal(new[] { 100D, 110D, 130D }, series.Values);
-        Assert.Equal("FF0000", series.SeriesColorArgb?.Substring(series.SeriesColorArgb.Length - 6));
+        Assert.Equal("FF0000", series.Color?.ToRgbHex());
     }
 
     [Fact]
@@ -159,8 +159,8 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(7 + index, 4).Value(10 * (index + 7));
         }
         sheet.ColumnHidden(1, true);
-        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
-            new ExcelChartSeriesRange("S1", "A2:A4", "D7:D9") }, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("S1", "A2:A4", "D7:D9") }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -181,8 +181,8 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(6 + index, 3).Value(100 * (index + 1));
         }
         sheet.ColumnHidden(2, true);
-        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
-            new ExcelChartSeriesRange("S1", "A2:A4", "B2:B4"), new ExcelChartSeriesRange("S2", "A2:A4", "C6:C8") },
+        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
+            new ExcelChartSeriesRange("S1", "A2:A4", "B2:B4"), new ExcelChartSeriesRange("S2", "A2:A4", "C6:C8") }),
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
         // Office files can give each series its own category cells; point the second series at X, Y and Z.
         using ExcelDocument edited = EditChart(document, chartSpace => {

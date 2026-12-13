@@ -50,7 +50,8 @@ static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient clie
         RtfReadResult read = RtfDocument.Load(bytes, RtfLoadOptions.UntrustedDefaults);
         string html = read.Document.ToHtml(new RtfHtmlExportOptions());
         string markdown = read.Document.ToMarkdown().ToMarkdown();
-        using (OfficeIMO.Word.WordDocument word = read.ToWord(new RtfWordExportOptions { SourcePath = sourceUrl }, out OfficeConversionReport wordReport)) {
+        OfficeConversionReport wordReport = null!;
+        using (OfficeIMO.Word.WordDocument word = read.ToWord(new RtfWordExportOptions { SourcePath = sourceUrl, OnReport = r => wordReport = r })) {
             Require(!string.IsNullOrWhiteSpace(html), id + " produced empty safe HTML");
             Require(!string.IsNullOrWhiteSpace(markdown), id + " produced empty Markdown");
             Require(!wordReport.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error), id + " failed the Word bridge");
@@ -97,9 +98,8 @@ static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient clie
         Require(document.Validate().IsValid, id + " failed OfficeIMO validation");
         using var savedStream = new MemoryStream();
         OdfSaveReport saved = document.Save(savedStream);
-        var savedBytesResult = saved;
-        savedBytesResult.ThrowIfLoss();
-        byte[] savedBytes = savedBytesResult.Value;
+        saved.ThrowIfLoss();
+        byte[] savedBytes = savedStream.ToArray();
         using var reopenedStream = new MemoryStream(savedBytes, writable: false);
         OdfDocument reopened = OdfDocument.Load(reopenedStream, loadOptions);
         Require(reopened.Validate().IsValid, id + " failed OfficeIMO save/reopen validation");

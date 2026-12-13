@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -9,17 +10,17 @@ public static class XpsDocumentImageConversionExtensions {
     /// <summary>Renders selected source pages in caller order, retaining source and encoding diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this XpsDocument document,
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(options, "XPS", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
     public static void ToImages(this XpsDocument document, OfficeImageExportConsumer consumer,
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(options, "XPS", consumer, each => CreateOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this XpsDocument document,
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "XPS", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     public static OfficeConversionReport SaveAsImages(this XpsDocument document, string folderPath,

@@ -48,6 +48,7 @@ public static partial class WordHtmlConverterExtensions {
             resolved,
             cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        DeliverAddedHtmlReport(resolved);
         return elements;
     }
 }

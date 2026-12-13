@@ -8,7 +8,8 @@ using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
 
 using ExcelDocument workbook = ExcelDocument.Load("report.xlsx");
-using OdsDocument converted = workbook.ToOpenDocument(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using OdsDocument converted = workbook.ToOpenDocument(new() { OnReport = r => report = r });
 converted.Save("report.ods");
 
 foreach (var mapping in ((OdfConversionReport)report).Mappings) {

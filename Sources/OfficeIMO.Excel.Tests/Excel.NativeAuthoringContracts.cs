@@ -64,9 +64,9 @@ public sealed class ExcelNativeAuthoringContracts {
         using var workbook = ExcelDocument.Create();
         ExcelSheet source = workbook.AddSheet("Source Data");
         ExcelSheet target = workbook.AddSheet("Summary");
-        var data = new ExcelChartData(new[] { "Jan", "Feb" }, new[] {
-            new ExcelChartSeries("Revenue", new[] { 10d, 20d }, OfficeChartType.Column),
-            new ExcelChartSeries("Margin", new[] { 2d, 3d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+        var data = new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
+            new OfficeSeries("Revenue", new[] { 10d, 20d }).WithRenderKind(OfficeChartType.Column),
+            new OfficeSeries("Margin", new[] { 2d, 3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
         });
         ExcelChartDataRange range = source.WriteChartData(data, 2, 3, orientation: ExcelChartDataOrientation.Horizontal);
         target.AddChart(OfficeChartType.Column, range, new ExcelChartOptions { CachedData = data, Row = 3, Column = 2 });
@@ -114,14 +114,14 @@ public sealed class ExcelNativeAuthoringContracts {
     public void NativeSeriesRetainsScatterCoordinatesAndExplicitSeriesRangeApis() {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Data");
-        var scatter = new ExcelChartData(Array.Empty<string>(), new[] {
-            new ExcelChartSeries("Points", new[] { 20d, 40d }, new[] { 1d, 3d }, OfficeChartType.Scatter)
+        var scatter = new OfficeChartData(new[] { "1", "3" }, new[] {
+            new OfficeSeries("Points", new[] { 20d, 40d }, new[] { 1d, 3d }).WithRenderKind(OfficeChartType.Scatter)
         });
         sheet.AddChart(OfficeChartType.Scatter, scatter);
         sheet.SetValues(new[] { (1, 1, (object)1d), (2, 1, (object)3d),
             (1, 2, (object)20d), (2, 2, (object)40d), (1, 3, (object)4d), (2, 3, (object)8d) });
-        sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("XY", "A1:A2", "B1:B2") }, new ExcelChartOptions { Row = 20 });
-        sheet.AddChart(OfficeChartType.Bubble, new[] { new ExcelChartSeriesRange("Sized", "A1:A2", "B1:B2", "C1:C2") }, new ExcelChartOptions { Row = 40 });
+        sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("XY", "A1:A2", "B1:B2") }), new ExcelChartOptions { Row = 20 });
+        sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Sized", "A1:A2", "B1:B2", "C1:C2") }), new ExcelChartOptions { Row = 40 });
         using var output = Save(workbook);
         using var package = SpreadsheetDocument.Open(output, false);
         ChartPart[] parts = ChartSheet(package).DrawingsPart!.ChartParts.ToArray();
@@ -209,8 +209,8 @@ public sealed class ExcelNativeAuthoringContracts {
         Assert.Empty(sheet.GetTables());
     }
 
-    private static ExcelChartData SampleData() => new(new[] { "Jan", "Feb" },
-        new[] { new ExcelChartSeries("Revenue", new[] { 10d, 20d }) });
+    private static OfficeChartData SampleData() => new(new[] { "Jan", "Feb" },
+        new[] { new OfficeSeries("Revenue", new[] { 10d, 20d }) });
 
     private static DataTable SampleTable() {
         var data = new DataTable("Sales");

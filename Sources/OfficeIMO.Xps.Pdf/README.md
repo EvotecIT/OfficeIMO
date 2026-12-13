@@ -17,7 +17,7 @@ XpsDocument document = XpsDocument.Load("report.xps");
 OfficeConversionReport report = document.SaveAsPdf("report.pdf");
 ```
 
-`ToPdf(options, out report)` returns the PDF model, `ToPdfAsync` returns it with
+`ToPdf(options)` returns the PDF model, `ToPdfAsync` returns it with
 the report, and `SaveAsPdf`/`SaveAsPdfAsync` write a path or a caller-owned
 stream, which stays open. `XpsPdfExportOptions` carries the PDF output settings
 and `LossPolicy`:

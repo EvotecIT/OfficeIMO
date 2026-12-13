@@ -7,10 +7,11 @@ namespace OfficeIMO.Rtf.Pdf;
 public static partial class RtfPdfConverterExtensions {
     /// <summary>Reconstructs editable RTF from the supported PDF semantics.</summary>
     public static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToRtf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Reconstructs RTF and retains completed semantic reconstruction diagnostics.</summary>
-    public static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options,
+    internal static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
@@ -72,10 +73,11 @@ public static partial class RtfPdfConverterExtensions {
 
     /// <summary>Reconstructs editable RTF from the supported PDF semantics.</summary>
     public static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToRtf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Reconstructs RTF and retains completed semantic reconstruction diagnostics.</summary>
-    public static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options,
+    internal static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);

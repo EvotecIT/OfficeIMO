@@ -36,14 +36,14 @@ internal static partial class ExcelLibraryComparisonRunner {
             ExcelBenchmarkScenarioFactory.InsertOfficeImoObjects(sheet, rows);
             ExcelBenchmarkScenarioFactory.AddOfficeImoTable(sheet, rows.Count);
             var options = new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 10, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Amount by region" };
-            var data = source == TableChartSource.Ranges ? null : new ExcelChartData(rows.Select(static row => row.Region),
-                [new ExcelChartSeries("Amount", rows.Select(static row => row.Amount))]);
+            var data = source == TableChartSource.Ranges ? null : new OfficeChartData(rows.Select(static row => row.Region),
+                [new OfficeSeries("Amount", rows.Select(static row => row.Amount))]);
             if (source == TableChartSource.ChartDataCopy) {
                 sheet.AddChart(OfficeChartType.ColumnClustered, data!, options);
             } else {
                 options.CachedData = data;
                 string last = (rows.Count + 1).ToString(CultureInfo.InvariantCulture);
-                sheet.AddChart(OfficeChartType.ColumnClustered, [new ExcelChartSeriesRange("Amount", "B2:B" + last, "E2:E" + last)], options);
+                sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Amount", "B2:B" + last, "E2:E" + last) }), options);
             }
 
             document.Save(stream);

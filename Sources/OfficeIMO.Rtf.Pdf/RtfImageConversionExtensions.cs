@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -10,19 +11,22 @@ public static class RtfImageConversionExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this RtfDocument document,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "RTF", () =>
+            CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken));
 
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this RtfDocument document, OfficeImageExportConsumer consumer,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "RTF", consumer, each =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this RtfDocument document,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "RTF", () =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
     public static OfficeConversionReport SaveAsImages(this RtfDocument document, string folderPath,

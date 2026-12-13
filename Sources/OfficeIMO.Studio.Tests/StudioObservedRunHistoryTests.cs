@@ -37,7 +37,7 @@ public sealed class StudioObservedRunHistoryTests {
             }, batch: true);
             owningRecord.OwnRunReportPath(reportPath);
             var guard = new PausedPdfPublicationGuard();
-            Task<OfficeBatchReport> execution = OfficeConverter.ConvertAsync(OfficeBatchOptions.Load(jobPath) with {
+            Task<OfficeBatchReport> execution = OfficeConverter.ConvertBatchAsync(OfficeBatchOptions.Load(jobPath) with {
                 ReportPath = reportPath, PublicationGuard = guard
             }, progress: null, cancellationToken: cancellation.Token);
             StudioApplicationServices? observingServices = null;

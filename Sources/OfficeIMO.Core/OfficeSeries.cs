@@ -84,7 +84,7 @@ public sealed partial class OfficeSeries {
     /// <param name="name">Display name for the series.</param>
     /// <param name="xValues">Numeric X-axis values.</param>
     /// <param name="yValues">Numeric Y-axis values.</param>
-    /// <param name="bubbleSizes">Non-negative bubble sizes aligned with the X/Y values.</param>
+    /// <param name="bubbleSizes">Bubble sizes aligned with the X/Y values. Office hides a negative bubble unless the chart shows them, and rendered charts leave it out.</param>
     /// <param name="color">Optional source-defined series color.</param>
     /// <param name="pointColors">Optional source-defined colors aligned with individual bubbles.</param>
     /// <param name="showInLegend">Whether this series should appear in rendered legends.</param>
@@ -151,9 +151,9 @@ public sealed partial class OfficeSeries {
             }
             for (int index = 0; index < BubbleSizes.Count; index++) {
                 double size = BubbleSizes[index];
-                if (double.IsNaN(size) || double.IsInfinity(size) || size < 0D) {
+                if (double.IsNaN(size) || double.IsInfinity(size)) {
                     throw new ArgumentOutOfRangeException(nameof(bubbleSizes),
-                        "Bubble sizes must contain only finite, non-negative values.");
+                        "Bubble sizes must contain only finite values.");
                 }
             }
         }
@@ -278,11 +278,21 @@ public sealed partial class OfficeSeries {
     private static bool IsLineMarkerKind(OfficeChartType kind) =>
         kind is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100;
 
+    /// <summary>Returns a copy drawn with its own chart type, on the primary or secondary value axis, for combination charts.</summary>
+    /// <param name="renderKind">The chart type of this series, or null to use the chart's type.</param>
+    /// <param name="axisGroup">The value axis the series is plotted on.</param>
+    public OfficeSeries WithRenderKind(OfficeChartType? renderKind, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) =>
+        CopyWithPresentation(PointStyles, PointExplosions, ShowInLegend, renderKind, axisGroup);
+
     private OfficeSeries CopyWithPresentation(IReadOnlyList<OfficeChartPointStyle?>? styles,
-        IReadOnlyList<int>? explosions, bool showInLegend) {
+        IReadOnlyList<int>? explosions, bool showInLegend) =>
+        CopyWithPresentation(styles, explosions, showInLegend, RenderKind, AxisGroup);
+
+    private OfficeSeries CopyWithPresentation(IReadOnlyList<OfficeChartPointStyle?>? styles,
+        IReadOnlyList<int>? explosions, bool showInLegend, OfficeChartType? renderKind, OfficeChartAxisGroup axisGroup) {
         return new OfficeSeries(Name, Values, XValues, BubbleSizes, Color, PointColors,
             ShowMarkers, showInLegend, ConnectLine, MarkerSize, MarkerShape, MarkerOutlineColor,
-            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, RenderKind, AxisGroup, ShowMarkerOutline) {
+            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, renderKind, axisGroup, ShowMarkerOutline) {
             _markerVisibilitySpecified = this._markerVisibilitySpecified,
             SeriesStyle = SeriesStyle,
             PointStyles = styles,

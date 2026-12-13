@@ -66,6 +66,41 @@ namespace OfficeIMO.Excel {
             Orientation = orientation;
         }
 
+        private ExcelChartDataRange(string? rangeOrTable, IReadOnlyList<ExcelChartSeriesRange>? seriesRanges) {
+            SheetName = string.Empty;
+            RangeOrTable = rangeOrTable;
+            SeriesRanges = seriesRanges;
+        }
+
+        /// <summary>Refers to an A1 range or a native table on the worksheet that receives the chart.</summary>
+        /// <param name="rangeOrTable">An A1 reference such as "A1:C13", or a table name. The first column holds the categories.</param>
+        public static ExcelChartDataRange From(string rangeOrTable) {
+            if (string.IsNullOrWhiteSpace(rangeOrTable)) throw new ArgumentNullException(nameof(rangeOrTable));
+            return new ExcelChartDataRange(rangeOrTable, null);
+        }
+
+        /// <summary>Gives every series its own worksheet ranges, which need not be adjacent.</summary>
+        /// <param name="series">The ranges of each series. Ranges without a sheet name refer to the worksheet that receives the chart.</param>
+        public static ExcelChartDataRange From(IEnumerable<ExcelChartSeriesRange> series) {
+            ArgumentNullException.ThrowIfNull(series);
+            return new ExcelChartDataRange(null, series.ToArray());
+        }
+
+        /// <summary>Converts an A1 reference or table name, so it can be passed where a chart takes its cells.</summary>
+        /// <param name="rangeOrTable">An A1 reference or a table name.</param>
+        public static implicit operator ExcelChartDataRange(string rangeOrTable) => From(rangeOrTable);
+
+        /// <summary>Gets the A1 reference or table name the chart's worksheet resolves, or null. The cell properties are empty when it is set.</summary>
+        public string? RangeOrTable { get; }
+
+        /// <summary>Gets the ranges of each series when they are given separately, or null. The cell properties are empty when it is set.</summary>
+        public IReadOnlyList<ExcelChartSeriesRange>? SeriesRanges { get; }
+
+        internal void RequireCells(string parameterName) {
+            if (RangeOrTable != null || SeriesRanges != null)
+                throw new ArgumentException("Give the sheet, start cell and size of the range.", parameterName);
+        }
+
         /// <summary>
         /// Gets the worksheet name that owns the data range.
         /// </summary>
@@ -145,6 +180,7 @@ namespace OfficeIMO.Excel {
         /// Returns a new range with updated category and series counts.
         /// </summary>
         public ExcelChartDataRange WithSize(int categoryCount, int seriesCount) {
+            if (StartRow == 0) throw new InvalidOperationException("Only a range with a sheet, start cell and size can be resized.");
             return new ExcelChartDataRange(SheetName, StartRow, StartColumn, categoryCount, seriesCount, HasHeaderRow, Orientation);
         }
 

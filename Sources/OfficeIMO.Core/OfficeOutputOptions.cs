@@ -38,6 +38,14 @@ public abstract class OfficeOutputOptions {
     /// <summary>Optional observer for rendering and saving progress.</summary>
     public IProgress<OfficeProgress>? Progress { get; set; }
 
+    /// <summary>
+    /// Receives the report of a call that does not return it: <c>Save</c>, <c>SaveAs…</c> and async conversions return the report
+    /// and don't use this callback, while calls that return only their value, such as <c>ToWord</c>, <c>ToImage</c>, <c>ToBytes</c>
+    /// and <c>Load</c>, pass it here. It runs once for each such call, also when nothing was lost, and before a refused conversion
+    /// throws. An exception thrown by the callback reaches the caller.
+    /// </summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum total encoded bytes one call may produce. Defaults to <see cref="DefaultMaxOutputBytes"/>.</summary>
     public long MaxOutputBytes { get; set; } = DefaultMaxOutputBytes;
 
@@ -60,12 +68,17 @@ public abstract class OfficeOutputOptions {
     protected abstract OfficeOutputOptions CloneCore();
 
     /// <summary>Copies the shared settings to <paramref name="target"/>. Derived <see cref="CloneCore"/> implementations call this.</summary>
+    /// <remarks>
+    /// Options of another type are a settings group inside this one, whose findings end up in the report of the whole operation,
+    /// so their <see cref="OnReport"/> is cleared instead.
+    /// </remarks>
     protected void CopyOutputOptionsTo(OfficeOutputOptions target) {
         if (target == null) throw new ArgumentNullException(nameof(target));
         target.LossPolicy = LossPolicy;
         target.FileConflict = FileConflict;
         target.Culture = Culture;
         target.Progress = Progress;
+        target.OnReport = target.GetType() == GetType() ? OnReport : null;
         target.MaxOutputBytes = MaxOutputBytes;
     }
 

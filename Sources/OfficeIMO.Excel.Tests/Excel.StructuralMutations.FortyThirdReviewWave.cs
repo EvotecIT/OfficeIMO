@@ -11,9 +11,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_ModernChart_UpdateDataAllocatesAwayFromSharedChartPartRange() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            ExcelModernChart authored = created.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart authored = created.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
             ExcelChartDataRange sharedRange = authored.DataRange!;
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Dashboard", worksheet => {
                 DrawingsPart drawingsPart = worksheet.WorksheetPart!.DrawingsPart!;
@@ -38,9 +38,9 @@ namespace OfficeIMO.Tests {
             ExcelModernChart chart = sheet.ModernCharts.First();
             Assert.Equal(sharedRange.DataRangeA1, chart.DataRange!.DataRangeA1);
 
-            chart.UpdateData(new ExcelChartData(
+            chart.UpdateData(new OfficeChartData(
                 new[] { "A", "B" },
-                new[] { new ExcelChartSeries("Updated", new[] { 9d, 10d }) }));
+                new[] { new OfficeSeries("Updated", new[] { 9d, 10d }) }));
 
             Assert.NotEqual(sharedRange.DataRangeA1, chart.DataRange!.DataRangeA1);
             ExcelSheet dataSheet = document[sharedRange.SheetName];
@@ -59,9 +59,9 @@ namespace OfficeIMO.Tests {
                 worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rIdMissing" }));
             ExcelSheet sheet = document.GetSheet("Dashboard");
 
-            Assert.ThrowsAny<Exception>(() => sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            Assert.ThrowsAny<Exception>(() => sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) })));
+                    new[] { new OfficeSeries("Value", new[] { 1d }) })));
 
             Assert.Single(document.Sheets);
             Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);

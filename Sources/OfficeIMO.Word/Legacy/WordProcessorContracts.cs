@@ -3,7 +3,7 @@ using OfficeIMO.Word;
 
 namespace OfficeIMO.Word.Legacy;
 
-/// <summary>Legacy word-processing families recognized by the managed importer.</summary>
+/// <summary>The formats that <see cref="WordProcessorImporter"/> reads: WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 public enum WordProcessorFormat {
     /// <summary>Corel/Novell WordPerfect documents.</summary>
     WordPerfect,
@@ -233,7 +233,7 @@ public sealed class WordProcessorContent {
     public IReadOnlyList<WordProcessorSectionContent> Sections { get; }
 }
 
-/// <summary>Describes one bounded legacy-word source profile match.</summary>
+/// <summary>The result of checking whether a file is a WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write or Word for DOS document. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 public sealed class WordProcessorDetection {
     internal WordProcessorDetection(WordProcessorFormat format, string profileId, int confidence, string reason) {
         Format = format;
@@ -252,7 +252,7 @@ public sealed class WordProcessorDetection {
     public string Reason { get; }
 }
 
-/// <summary>Options for safe read-only legacy-word import.</summary>
+/// <summary>Options for reading WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class WordProcessorImportOptions {
     /// <summary>Gets or sets hard resource limits.</summary>
@@ -265,7 +265,7 @@ public sealed class WordProcessorImportOptions {
     public bool RequireStructured { get; set; }
 }
 
-/// <summary>Owns an imported editable Word model and its source-loss report.</summary>
+/// <summary>An editable Word document imported from a WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write or Word for DOS file, with its source-loss report. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 public sealed class WordProcessorImportResult : IDisposable {
     internal WordProcessorImportResult(WordDocument document, WordProcessorDetection detection, LegacyImportReport report, string plainText, IReadOnlyDictionary<string, string> metadata, WordProcessorContent content) {
         Value = document;

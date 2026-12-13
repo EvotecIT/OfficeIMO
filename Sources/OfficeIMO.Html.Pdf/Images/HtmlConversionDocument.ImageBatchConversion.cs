@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -8,17 +9,19 @@ namespace OfficeIMO.Html.Pdf;
 public static partial class HtmlImageExportExtensions {
     /// <summary>Renders a batch using the encoding and selection in the options.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
-        return CreateHtmlConversionDocumentImageBatchOperation(document, resolved).Export(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.Images(options, "HTML", () => {
+            HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
+            return CreateHtmlConversionDocumentImageBatchOperation(document, resolved).Export(cancellationToken);
+        });
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
-        return CreateHtmlConversionDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(options, "HTML", () => {
+            HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
+            return CreateHtmlConversionDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>
     public static OfficeConversionReport SaveAsImages(this HtmlConversionDocument document, string folderPath,

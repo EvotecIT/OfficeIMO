@@ -54,7 +54,7 @@ public sealed class BookWorkbenchTests {
     public async Task OpeningAProjectWithStylesDoesNotCreateDraftEdits() {
         using var storage = new StudioStorageAccess();
         var project = BookProject.Create("Styled book");
-        project.SetStylesheet("p{color:navy}");
+        project.Stylesheet("p{color:navy}");
         var file = new TestStorageFile("content://books/styled-project", project.ToProjectBytes(), "book.oibook");
         await storage.RegisterAsync(file.Item, default);
         using var book = new BookWorkbenchViewModel(() => new Dialogs(), storage, null, () => Task.FromResult(UnsavedChangesDecision.Cancel));

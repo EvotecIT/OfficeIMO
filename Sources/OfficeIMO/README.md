@@ -44,7 +44,7 @@ The common `Theme` option supports Word to PDF, HTML and native Word formats; Wo
 ```csharp
 using OfficeIMO;
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("Reports", "*.docx"),
     outputDirectory: "Pdf",
     target: OfficeDocumentFormat.Pdf,
@@ -61,6 +61,7 @@ With `ResumeFrom`, a rerun reuses verified outputs from the checkpoint and conve
 ## Create documents and save them as PDF
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
@@ -72,7 +73,7 @@ Sale[] sales = [new("North", 182_400m), new("South", 141_900m), new("West", 97_3
 using (var report = WordDocument.Create("Sales.docx")) {
     report.AddHeading("Quarterly sales", level: 1);
     report.AddTable(sales);
-    report.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), nameof(Sale.Revenue));
+    report.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
     report.Save();
     report.SaveAsPdf("Sales.pdf");
 }

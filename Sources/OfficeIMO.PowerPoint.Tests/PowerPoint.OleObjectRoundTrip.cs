@@ -21,7 +21,7 @@ public class PowerPointOleObjectRoundTripTests {
             PowerPointOleObject ole = presentation.AddSlide().AddOleObject(new MemoryStream(first), "Package");
             Assert.Null(ole.PreviewImage);
             byte[] preview = (byte[])red.Clone();
-            ole.SetPreviewImage(preview, OfficeImageFormat.Png);
+            ole.PreviewImage(preview, OfficeImageFormat.Png);
             // The presentation keeps its own copy of the picture.
             preview[preview.Length - 1] ^= 0xFF;
             Assert.Empty(presentation.ValidateWithSchema());
@@ -38,7 +38,7 @@ public class PowerPointOleObjectRoundTripTests {
 
             ole.ProgId = "Excel.Sheet.12";
             ole.UpdateData(new MemoryStream(second));
-            ole.SetPreviewImage(blue, OfficeImageFormat.Png);
+            ole.PreviewImage(blue, OfficeImageFormat.Png);
             reopened.Save();
         }
 

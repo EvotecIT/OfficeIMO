@@ -11,7 +11,7 @@ public sealed class OfficeConverterBatchTests {
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
         Assert.True(plan.CanRun);
         Assert.False(Directory.Exists(settings.OutputDirectory));
-        OfficeBatchReport first = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.True(first.Succeeded, string.Join("; ", first.Items.Select(item => item.Summary)));
         Assert.Equal(1, first.Summary.Completed);
         Assert.Equal(0, first.Summary.Reused);
@@ -24,7 +24,7 @@ public sealed class OfficeConverterBatchTests {
         Assert.Equal(output, Assert.IsType<OfficeConversionReport>(Assert.Single(saved.Items).Report).OutputPath);
         using (var pdf = PdfDocument.Load(output)) Assert.Contains("Durable conversion text", pdf.ExtractText());
         byte[] original = File.ReadAllBytes(output);
-        OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.True(resumed.Succeeded);
         Assert.Equal(1, resumed.Summary.Reused);
         Assert.Equal(original, File.ReadAllBytes(output));
@@ -35,20 +35,20 @@ public sealed class OfficeConverterBatchTests {
         using var files = new BatchFiles();
         string source = files.Write("source.txt", "Original input");
         OfficeBatchOptions settings = files.Settings(source);
-        OfficeBatchReport first = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.True(first.Succeeded);
         string output = Assert.Single(first.Items).OutputPath!;
         string receipt = Assert.Single(Directory.GetFiles(settings.ResumeFrom + ".state/items", "*.json", SearchOption.AllDirectories));
         byte[] originalReceipt = File.ReadAllBytes(receipt), originalOutput = File.ReadAllBytes(output);
         File.WriteAllText(source, "Changed input");
-        OfficeBatchReport changed = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport changed = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.False(changed.Succeeded);
         Assert.Equal(1, changed.Summary.Failed);
         Assert.Equal(originalReceipt, File.ReadAllBytes(receipt));
         Assert.Equal(originalOutput, File.ReadAllBytes(output));
         File.WriteAllText(source, "Original input");
         File.WriteAllText(output, "Changed output");
-        OfficeBatchReport damaged = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport damaged = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.False(damaged.Succeeded);
         Assert.Equal(originalReceipt, File.ReadAllBytes(receipt));
         Assert.Equal("Changed output", File.ReadAllText(output));
@@ -61,11 +61,11 @@ public sealed class OfficeConverterBatchTests {
         OfficeBatchOptions settings = files.Settings(source);
         string output = Path.Combine(settings.OutputDirectory, "source.pdf");
         var guard = new DenyFinalPublication(output);
-        OfficeBatchReport denied = await OfficeConverter.ConvertAsync(settings with { PublicationGuard = guard });
+        OfficeBatchReport denied = await OfficeConverter.ConvertBatchAsync(settings with { PublicationGuard = guard });
         Assert.False(denied.Succeeded);
         Assert.False(File.Exists(output));
         Assert.NotEmpty(Directory.GetFiles(settings.OutputDirectory, ".*.conversion.pdf"));
-        OfficeBatchReport recovered = await OfficeConverter.ConvertAsync(settings);
+        OfficeBatchReport recovered = await OfficeConverter.ConvertBatchAsync(settings);
         Assert.True(recovered.Succeeded, string.Join("; ", recovered.Items.Select(item => item.Summary)));
         Assert.Equal(1, recovered.Summary.Reused);
         Assert.True(File.Exists(output));
@@ -78,8 +78,8 @@ public sealed class OfficeConverterBatchTests {
         string valid = files.Write("source.txt", "Valid text");
         string ignored = files.Write("ignored.unknown", "Unselected");
         string invalid = files.Write("invalid.docx", "Not an Office package");
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync([valid, ignored, invalid], Path.Combine(files.Root, "output"),
-            OfficeDocumentFormat.Pdf, new OfficeBatchOptions { MaxParallelism = 2 });
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(
+            OfficeBatchOptions.ForFiles([valid, ignored, invalid], Path.Combine(files.Root, "output"), OfficeDocumentFormat.Pdf) with { MaxParallelism = 2 });
         Assert.False(report.Succeeded);
         Assert.Equal(2, report.Summary.Selected);
         Assert.Equal(1, report.Summary.Completed);

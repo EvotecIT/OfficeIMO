@@ -1,4 +1,5 @@
 #region QuickStart
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
@@ -13,7 +14,7 @@ using (var report = WordDocument.Create("Sales.docx")) {
     report.AddHeading("Quarterly sales", level: 1);
     report.AddParagraph("Revenue by region for the third quarter.");
     report.AddTable(sales);
-    report.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), nameof(Sale.Revenue));
+    report.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
     report.Save();
     report.SaveAsPdf("Sales.pdf");
 }
@@ -21,8 +22,8 @@ using (var report = WordDocument.Create("Sales.docx")) {
 using (var book = ExcelDocument.Create("Sales.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern })) {
     ExcelSheet sheet = book.AddSheet("Sales");
     sheet.AddTable(sales, new OfficeTableOptions { Name = "Sales" });
-    sheet.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region),
-        new ExcelChartOptions { Title = "Revenue by region", Row = 2, Column = 6 }, nameof(Sale.Revenue));
+    sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)),
+        new ExcelChartOptions { Title = "Revenue by region", Row = 2, Column = 6 });
     book.Save();
     book.SaveAsPdf("Sales-workbook.pdf");
 }
@@ -31,10 +32,10 @@ using (var deck = PowerPointDocument.Create("Sales.pptx")) {
     deck.AddSlide().AddTitle("Quarterly sales");
     PowerPointSlide chartSlide = deck.AddSlide();
     chartSlide.AddTitle("Revenue by region");
-    chartSlide.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), new PowerPointChartOptions {
+    chartSlide.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)), new PowerPointChartOptions {
         Left = OfficeLength.Centimeters(2.3), Top = OfficeLength.Centimeters(5.5),
         Width = OfficeLength.Centimeters(29), Height = OfficeLength.Centimeters(12)
-    }, nameof(Sale.Revenue));
+    });
     deck.Save();
     deck.SaveAsPdf("Sales-deck.pdf");
 }

@@ -120,6 +120,10 @@ namespace OfficeIMO.OpenXml.Internal {
                     throw new ArgumentOutOfRangeException(nameof(data),
                         "Chart data must contain only finite numeric values.");
                 }
+                if (series.BubbleSizes?.Any(value => value < 0D) == true) {
+                    throw new ArgumentOutOfRangeException(nameof(data),
+                        "Bubble sizes must not be negative in Word and PowerPoint charts.");
+                }
             }
         }
 

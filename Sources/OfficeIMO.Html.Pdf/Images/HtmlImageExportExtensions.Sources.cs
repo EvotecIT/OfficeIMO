@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text;
 using OfficeIMO.Html;
 using OfficeIMO.Drawing;
@@ -7,10 +8,11 @@ namespace OfficeIMO.Html.Pdf;
 public static partial class HtmlImageExportExtensions {
     /// <summary>Renders the selected page as decoded SVG text.</summary>
     public static string ToSvg(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToSvg(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToSvg(options, out report, cancellationToken));
 
     /// <summary>Renders SVG text and retains the selected page's fidelity report.</summary>
-    public static string ToSvg(this HtmlConversionDocument document, HtmlRenderOptions? options,
+    internal static string ToSvg(this HtmlConversionDocument document, HtmlRenderOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
         resolved.Format = OfficeImageExportFormat.Svg;

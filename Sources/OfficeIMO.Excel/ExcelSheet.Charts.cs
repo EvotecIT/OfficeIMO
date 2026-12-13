@@ -35,9 +35,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Writes chart data into the worksheet and returns the corresponding data range.
         /// </summary>
-        public ExcelChartDataRange WriteChartData(ExcelChartData data, int startRow = 1, int startColumn = 1, string? categoryHeader = null,
+        public ExcelChartDataRange WriteChartData(OfficeChartData data, int startRow = 1, int startColumn = 1, string? categoryHeader = null,
             bool includeHeaderRow = true, bool numericCategories = false, ExcelChartDataOrientation orientation = ExcelChartDataOrientation.Vertical) {
             ArgumentNullException.ThrowIfNull(data);
+            return WriteChartData(ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true), startRow, startColumn, categoryHeader,
+                includeHeaderRow, numericCategories, orientation);
+        }
+
+        internal ExcelChartDataRange WriteChartData(ExcelChartData data, int startRow = 1, int startColumn = 1, string? categoryHeader = null,
+            bool includeHeaderRow = true, bool numericCategories = false, ExcelChartDataOrientation orientation = ExcelChartDataOrientation.Vertical) {
             if (startRow <= 0 || startColumn <= 0) throw new ArgumentOutOfRangeException(nameof(startRow));
 
             IReadOnlyList<string> categories = data.Categories;

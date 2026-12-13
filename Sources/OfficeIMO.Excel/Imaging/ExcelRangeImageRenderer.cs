@@ -488,7 +488,7 @@ namespace OfficeIMO.Excel {
                     sheetName + "!" + snapshot.Name));
             }
 
-            foreach (ExcelChartSeries series in snapshot.Data.Series.Where(series =>
+            foreach (ExcelChartSeries series in snapshot.SourceData.Series.Where(series =>
                 series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType)) {
                 if (TryMapCompatibleComboSeriesRenderKind(
                         snapshot.ChartType,
@@ -507,7 +507,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            foreach (ExcelChartSeries series in snapshot.Data.Series.Where(series => series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType)) {
+            foreach (ExcelChartSeries series in snapshot.SourceData.Series.Where(series => series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType)) {
                 if (!TryMapSeriesRenderKind(series.ChartType!.Value, out _, out string? seriesApproximation) || seriesApproximation == null) continue;
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeImageExportDiagnosticSeverity.Warning,
@@ -517,8 +517,8 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeChartData data = new OfficeChartData(
-                snapshot.Data.Categories,
-                snapshot.Data.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
+                snapshot.SourceData.Categories,
+                snapshot.SourceData.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
                     ? CreateBubbleChartSeries(series)
                     : new OfficeSeries(
                     series.Name,

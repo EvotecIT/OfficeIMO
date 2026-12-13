@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using OfficeIMO.Html.Pdf;
@@ -10,10 +11,10 @@ public static partial class MhtmlPdfConverterExtensions {
     /// <summary>Converts the MHTML archive to a PDF model.</summary>
     public static PdfDocument ToPdf(this MhtmlDocument document, HtmlPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the MHTML archive and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this MhtmlDocument document, HtmlPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this MhtmlDocument document, HtmlPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlPdfExportOptions effective = HtmlPdfExportOptions.CreateEffective(options);

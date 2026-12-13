@@ -69,7 +69,7 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
             Mode = Mode,
             SourceName = SourceName,
             VisioOptions = VisioOptions.Clone(),
-            ProjectionOptions = ProjectionOptions.Snapshot(),
+            ProjectionOptions = ProjectionOptions.Clone(),
             DrawingOptions = DrawingOptions.Clone(),
             PdfOptions = PdfOptions.Clone()
         };
@@ -91,7 +91,7 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
             throw new ArgumentException("Set MaxOutputBytes on VisioPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
         if (ProjectionOptions.PdfOptions != null)
             throw new ArgumentException("Set PDF writer settings on VisioPdfExportOptions.PdfOptions instead of ProjectionOptions.PdfOptions.", nameof(ProjectionOptions));
-        if (DrawingOptions.FailOnLoss || ProjectionOptions.FailOnLoss)
+        if (DrawingOptions.FailOnLoss || ProjectionOptions.LossPolicy == OfficeLossPolicy.Fail)
             throw new ArgumentException("Set LossPolicy on VisioPdfExportOptions instead of FailOnLoss on the nested drawing or projection options.", nameof(LossPolicy));
     }
 

@@ -10,7 +10,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
     public sealed record Revenue(string Period, double Amount);
     private static readonly Revenue[] Rows = { new("Q1", 12D), new("Q2", 17D) };
     private static PowerPointChart Chart(PowerPointSlide slide, OfficeChartOptions? options = null) =>
-        slide.AddChart(OfficeChartType.Column, Rows, nameof(Revenue.Period), options, nameof(Revenue.Amount));
+        slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Revenue.Period), nameof(Revenue.Amount)), options);
 
     [Fact]
     public void TypedTableRejectsCaptionBecauseSlidesHaveNoVisibleTableCaption() {

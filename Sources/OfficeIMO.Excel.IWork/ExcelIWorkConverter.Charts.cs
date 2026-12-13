@@ -34,9 +34,9 @@ public static partial class ExcelIWorkConverter {
                 if (chart.Title == null) target.ClearTitle();
                 if (chart.HasLegend) target.Legend(OfficeChartLegendPosition.Bottom, overlay: false);
                 else target.HideLegend();
-                target.SetCategoryAxisTickLabelPosition(chart.ShowCategoryLabels
+                target.CategoryAxisTickLabelPosition(chart.ShowCategoryLabels
                     ? OfficeChartAxisTickLabelPosition.Low : OfficeChartAxisTickLabelPosition.None);
-                if (!chart.ShowValueLabels) target.SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
+                if (!chart.ShowValueLabels) target.ValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
             }
         }
     }

@@ -64,7 +64,7 @@ UIDs remain stable across edits and task moves; display IDs follow document orde
 
 Use `MoveTo`, collection removal with an explicit `ProjectRemovalMode`, and `Clone` to maintain relationship integrity. `Clone(loadOptions: ...)` accepts explicit input limits for unusually large or deep projects. Objects from another document or removed objects cannot be attached through public setters. `BeginUpdate()` batches revision changes; finish the scope before saving. The document is mutable and is not intended for concurrent mutation.
 
-In MPP12 and MPP14, tasks, resources and assignments share the same note API. Set `Notes` to text, separate paragraphs with `\n`, or assign `null` to clear a readable note. Use `ReadRichNotes()` to obtain a detached RTF document, edit its text runs and call `SetRichNotes(notes)` to copy the replacement back. Dispose the detached document when done. A plain-text change within one formatted run can retain its style. Check `AssessSave` for ambiguous edits, linked content and formatting loss on text export.
+In MPP12 and MPP14, tasks, resources and assignments share the same note API. Set `Notes` to text, separate paragraphs with `\n`, or assign `null` to clear a readable note. Use `ReadRichNotes()` to obtain a detached RTF document, edit its text runs and call `RichNotes(notes)` to copy the replacement back. Dispose the detached document when done. A plain-text change within one formatted run can retain its style. Check `AssessSave` for ambiguous edits, linked content and formatting loss on text export.
 
 ## Streams and lifecycle
 

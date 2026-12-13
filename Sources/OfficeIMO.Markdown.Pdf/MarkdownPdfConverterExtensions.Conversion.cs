@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -9,10 +10,10 @@ public static partial class MarkdownPdfConverterExtensions {
     /// <summary>Converts the source document to a PDF model.</summary>
     public static PdfDocument ToPdf(this MarkdownDocument document, MarkdownPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the source document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this MarkdownDocument document, MarkdownPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this MarkdownDocument document, MarkdownPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         MarkdownPdfExportOptions effective = MarkdownPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();

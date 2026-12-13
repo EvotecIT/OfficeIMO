@@ -301,10 +301,10 @@ namespace OfficeIMO.Tests {
                         Assert.True(sheet.TryGetCellText(2, 1, out _));
                     }
                     if (source == "ranges") {
-                        sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
+                        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
                             new ExcelChartSeriesRange("Score", "A2:A6", "B2:B6"),
                             new ExcelChartSeriesRange("Count", "A2:A6", "C2:C6")
-                        }, new ExcelChartOptions { Row = 2, Column = 6 });
+                        }), new ExcelChartOptions { Row = 2, Column = 6 });
                     } else {
                         sheet.AddChart(OfficeChartType.ColumnClustered, source == "table" ? "Scores" : "A1:C6", new ExcelChartOptions { Row = 2, Column = 6 });
                     }

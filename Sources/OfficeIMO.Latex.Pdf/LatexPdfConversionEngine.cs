@@ -11,7 +11,9 @@ internal static class LatexPdfConversionEngine {
         ArgumentNullException.ThrowIfNull(document);
         document = document.GetCurrentView(cancellationToken);
 
-        var projection = document.ToMarkdown(effective.ProjectionOptions, out OfficeConversionReport projectionReport, cancellationToken);
+        OfficeConversionReport projectionReport = null!;
+        effective.ProjectionOptions.OnReport = report => projectionReport = report;
+        var projection = document.ToMarkdown(effective.ProjectionOptions, cancellationToken);
         PdfCore.PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection, effective.MarkdownOptions, cancellationToken);
         return result
             .WithSourceConversionReport(projectionReport)

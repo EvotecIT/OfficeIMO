@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -9,10 +10,10 @@ public static partial class XpsPdfExtensions {
     /// <summary>Converts the XPS document to a PDF model.</summary>
     public static PdfDocument ToPdf(this XpsDocument document, XpsPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the XPS document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this XpsDocument document, XpsPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this XpsDocument document, XpsPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);

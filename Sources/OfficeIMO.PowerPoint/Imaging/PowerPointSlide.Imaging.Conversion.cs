@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint;
@@ -6,10 +7,11 @@ namespace OfficeIMO.PowerPoint;
 public partial class PowerPointSlide {
     /// <summary>Renders the slide using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public OfficeImageExportResult ToImage(PowerPointImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) => ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the slide and returns its immutable fidelity report.</summary>
-    public OfficeImageExportResult ToImage(PowerPointImageExportOptions? options,
+    internal OfficeImageExportResult ToImage(PowerPointImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -19,12 +21,13 @@ public partial class PowerPointSlide {
     }
 
     /// <summary>Renders the slide with cancellation and returns the encoded image and its diagnostics.</summary>
-    public async Task<OfficeImageExportResult> ToImageAsync(PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeImageExportResult result = await CreateImageExportOperation(options)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
-    }
+    public Task<OfficeImageExportResult> ToImageAsync(PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "PowerPoint", async () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeImageExportResult result = await CreateImageExportOperation(options)
+                .ExportAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        });
 
     /// <summary>Writes the slide to a file and returns its fidelity report.</summary>
     public OfficeConversionReport SaveAsImage(string path, PowerPointImageExportOptions? options = null,

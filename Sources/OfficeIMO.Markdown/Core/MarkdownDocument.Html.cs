@@ -7,14 +7,14 @@ public partial class MarkdownDocument {
     /// <summary>Converts Markdown to HTML text using the requested fragment or document options.</summary>
     public string ToHtml(MarkdownHtmlExportOptions? options = null) {
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
-        // Without a report to return, diagnostics are collected only when a loss has to fail the conversion.
-        return effective.LossPolicy == OfficeLossPolicy.Fail
-            ? RenderHtml(effective, out _)
+        // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
+        return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
+            ? OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => RenderHtml(effective, out report))
             : OfficeOutputBytes.Check(HtmlRenderer.Render(this, effective), null, effective);
     }
 
     /// <summary>Converts Markdown to HTML text and returns its fidelity report.</summary>
-    public string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
+    internal string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
         RenderHtml(MarkdownHtmlExportOptions.CreateEffective(options), out report);
 
     /// <summary>Asynchronously converts Markdown to HTML text with its fidelity report.</summary>
@@ -49,14 +49,19 @@ public partial class MarkdownDocument {
     }
 
     private string RenderHtml(MarkdownHtmlExportOptions operation, out OfficeConversionReport report) {
+        string html = CollectFindings(operation, () => HtmlRenderer.Render(this, operation), out OfficeConversionReport findings);
+        return OfficeConversionOutput.CompleteText(html, findings, operation, null, out report);
+    }
+
+    private T CollectFindings<T>(MarkdownHtmlExportOptions operation, Func<T> render, out OfficeConversionReport findings) {
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<OfficeDiagnostic>();
         Action<OfficeDiagnostic>? caller = operation.DiagnosticSink;
         operation.DiagnosticSink = diagnostic => { diagnostics.Add(diagnostic); caller?.Invoke(diagnostic); };
-        string html = HtmlRenderer.Render(this, operation);
-        var findings = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
+        T html = render();
+        findings = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
             elapsed: timer.Elapsed, diagnostics: diagnostics);
-        return OfficeConversionOutput.CompleteText(html, findings, operation, null, out report);
+        return html;
     }
 
     /// <summary>Writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>

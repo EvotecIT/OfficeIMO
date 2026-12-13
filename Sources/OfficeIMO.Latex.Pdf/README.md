@@ -14,7 +14,7 @@ OfficeConversionReport report = document.SaveAsPdf("article.pdf");
 report.ThrowIfLoss(); // optional strict conversion gate
 ```
 
-The report combines native parser, bounded-profile projection, PDF layout/resource/font diagnostics. `ToPdf(options, out report)` returns the PDF model with its `OfficeConversionReport`, `ToPdfAsync` returns both as `OfficeConversionResult<PdfDocument>`, and `SaveAsPdf`/`SaveAsPdfAsync` write a path or caller-owned stream and return the report. Set `LossPolicy = OfficeLossPolicy.Fail` on the options to make reported loss an `OfficeConversionException` before anything is written. TeX macros and package behavior are not executed; unsupported or simplified constructs are preserved visibly when configured and remain explicit warnings.
+The report combines native parser, bounded-profile projection, PDF layout/resource/font diagnostics. `ToPdf(options)` returns the PDF model and passes its `OfficeConversionReport` to `OnReport`, `ToPdfAsync` returns both as `OfficeConversionResult<PdfDocument>`, and `SaveAsPdf`/`SaveAsPdfAsync` write a path or caller-owned stream and return the report. Set `LossPolicy = OfficeLossPolicy.Fail` on the options to make reported loss an `OfficeConversionException` before anything is written. TeX macros and package behavior are not executed; unsupported or simplified constructs are preserved visibly when configured and remain explicit warnings.
 
 The zero-options resource policy is inherited from `MarkdownPdfExportOptions`: system fonts and bounded in-source resources are allowed, while arbitrary local and remote reads require explicit trust configuration.
 

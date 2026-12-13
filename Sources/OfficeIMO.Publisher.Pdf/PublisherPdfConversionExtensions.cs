@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using OfficeIMO.Drawing;
@@ -11,10 +12,10 @@ public static class PublisherPdfConversionExtensions {
     /// <summary>Converts a Publisher document to a PDF model.</summary>
     public static PdfDocument ToPdf(this PublisherDocument document, PublisherPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts a Publisher document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this PublisherDocument document, PublisherPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this PublisherDocument document, PublisherPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PublisherPdfExportOptions effective = PublisherPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();

@@ -3,7 +3,7 @@ using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
-/// <summary>Legacy spreadsheet families recognized by the managed importer.</summary>
+/// <summary>The formats that <see cref="SpreadsheetImporter"/> reads: Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 public enum SpreadsheetFormat {
     /// <summary>Selected Lotus 1-2-3 WK/123 profiles.</summary>
     Lotus123,
@@ -19,7 +19,7 @@ public enum SpreadsheetFormat {
     Dif
 }
 
-/// <summary>Describes one bounded legacy-spreadsheet source profile match.</summary>
+/// <summary>The result of checking whether a file is a Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK or DIF spreadsheet. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 public sealed class SpreadsheetDetection {
     internal SpreadsheetDetection(SpreadsheetFormat format, string profileId, int confidence, string reason) {
         Format = format;
@@ -37,7 +37,7 @@ public sealed class SpreadsheetDetection {
     public string Reason { get; }
 }
 
-/// <summary>Options for safe read-only legacy-spreadsheet import.</summary>
+/// <summary>Options for reading Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class SpreadsheetImportOptions {
     /// <summary>Gets or sets hard resource limits.</summary>
@@ -116,7 +116,7 @@ public sealed class SpreadsheetNameContent {
     public int LastColumn { get; }
 }
 
-/// <summary>Owns an imported editable workbook and its source-loss report.</summary>
+/// <summary>An editable workbook imported from a Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK or DIF file, with its source-loss report. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 public sealed class SpreadsheetImportResult : IDisposable {
     internal SpreadsheetImportResult(ExcelDocument document, SpreadsheetDetection detection, LegacyImportReport report,
         IReadOnlyDictionary<string, string> metadata, IReadOnlyList<SpreadsheetChartMetadata> charts,

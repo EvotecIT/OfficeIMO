@@ -24,7 +24,10 @@ internal static class JupyterPdfConversionEngine {
             pdfOptions.PdfOptions.TextFallbacks |= PdfTextFallbackFeatures.MultilingualFonts;
         }
 
-        using MarkdownDocument projection = notebook.ToMarkdown(effective.CreateProjectionOptions(), out OfficeConversionReport projectionReport, cancellationToken);
+        OfficeConversionReport projectionReport = null!;
+        JupyterMarkdownExportOptions projectionOptions = effective.CreateProjectionOptions();
+        projectionOptions.OnReport = report => projectionReport = report;
+        using MarkdownDocument projection = notebook.ToMarkdown(projectionOptions, cancellationToken);
         PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection, pdfOptions, cancellationToken);
         return result.WithSourceConversionReport(projectionReport);
     }

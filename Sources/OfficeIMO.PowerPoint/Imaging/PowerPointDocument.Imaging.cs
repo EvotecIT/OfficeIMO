@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 #pragma warning disable RS0026 // The required consumer selects the streaming ToImages overload.
 using OfficeIMO.Drawing;
 
@@ -10,10 +11,11 @@ namespace OfficeIMO.PowerPoint {
         public void ToImages(
             OfficeImageExportConsumer consumer,
             PowerPointImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(consumer);
-            ThrowIfDisposed();
-            CreateImageExportBatchOperation(options).ExportEach(consumer, cancellationToken);
-        }
+            CancellationToken cancellationToken = default) =>
+            OfficeImageReportDelivery.Images(options, "PowerPoint", consumer, each => {
+                ArgumentNullException.ThrowIfNull(consumer);
+                ThrowIfDisposed();
+                CreateImageExportBatchOperation(options).ExportEach(each, cancellationToken);
+            });
     }
 }

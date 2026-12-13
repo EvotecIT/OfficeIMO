@@ -36,6 +36,35 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
+        ///     Adds a subtitle below the title, or in the layout's own subtitle placeholder when a template has one.
+        ///     Automatically placed tables, charts and bullets move down to make room.
+        /// </summary>
+        /// <param name="text">Subtitle text.</param>
+        /// <returns>The subtitle's text box.</returns>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointTextBox AddSubtitle(string text) {
+            ArgumentNullException.ThrowIfNull(text);
+            if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("The subtitle needs text.", nameof(text));
+            return AddAuthoringSubtitle(text);
+        }
+
+        /// <summary>
+        ///     Adds a text box with a bulleted list, placed in the slide's content area below the title.
+        /// </summary>
+        /// <param name="bullets">Text of each bullet.</param>
+        /// <returns>The text box with the list.</returns>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointTextBox AddBullets(IEnumerable<string> bullets) {
+            ArgumentNullException.ThrowIfNull(bullets);
+            string[] items = bullets.ToArray();
+            if (items.Length == 0) throw new ArgumentException("Add at least one bullet.", nameof(bullets));
+            PowerPointTextBox textBox = AddTextBox(string.Empty, GetAuthoringContentBounds(automatic: true));
+            textBox.SetBullets(items);
+            AttachAuthoringContent(textBox);
+            return textBox;
+        }
+
+        /// <summary>
         ///     Adds a textbox with the specified text.
         /// </summary>
         [PowerForge.Fluent.FluentScope]

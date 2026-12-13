@@ -268,7 +268,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(280, snapshot.Width.ToPixels());
         Assert.Equal(180, snapshot.Height.ToPixels());
         Assert.Equal(new[] { "North", "South", "West" }, snapshot.Data.Categories);
-        ExcelChartSeries importedSeries = Assert.Single(snapshot.Data.Series);
+        OfficeSeries importedSeries = Assert.Single(snapshot.Data.Series);
         Assert.Equal("Amount", importedSeries.Name);
         Assert.Equal(new[] { 123.45D, 98.2D, 140D }, importedSeries.Values);
 
@@ -421,7 +421,7 @@ public partial class HtmlOfficeAdapters {
         ExcelSheet sheet = workbook.AddSheet("SameCellAnchor");
         sheet.Cell(1, 1).Value("Seed");
         sheet.AddImage("B2:B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { ContentType = "image/png", Name = "Same-cell image", Description = "Same-cell anchor" })
-            .SetTwoCellEndingMarker(2, 2, OfficeIMO.OfficeLength.Pixels(3), OfficeIMO.OfficeLength.Pixels(4));
+            .TwoCellEndingMarker(2, 2, OfficeIMO.OfficeLength.Pixels(3), OfficeIMO.OfficeLength.Pixels(4));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
@@ -802,9 +802,9 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsScatterChartXValuesInSemanticChartData() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Scatter");
-        var data = new ExcelChartData(
+        var data = new OfficeChartData(
             new[] { "1.5", "2.5" },
-            new[] { new ExcelChartSeries("Points", new[] { 10D, 20D }, new[] { 1.5D, 2.5D }, OfficeChartType.Scatter) });
+            new[] { new OfficeSeries("Points", new[] { 10D, 20D }, new[] { 1.5D, 2.5D }).WithRenderKind(OfficeChartType.Scatter) });
         sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Scatter" });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -818,7 +818,7 @@ public partial class HtmlOfficeAdapters {
         using ExcelDocument imported = result.Value;
         ExcelChart chart = Assert.Single(imported.Sheets.Single(sheet => sheet.Name == "Scatter").Charts);
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-        ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
+        OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal(new[] { 1.5D, 2.5D }, series.XValues);
         Assert.Equal(new[] { 10D, 20D }, series.Values);
     }
@@ -827,11 +827,11 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsVariableLengthScatterSeriesInSemanticChartData() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Scatter");
-        var data = new ExcelChartData(
+        var data = new OfficeChartData(
             new[] { "1", "2", "3" },
             new[] {
-                new ExcelChartSeries("Forecast", new[] { 10D, 20D, 30D }, new[] { 1D, 2D, 3D }, OfficeChartType.Scatter),
-                new ExcelChartSeries("Outliers", new[] { 40D, 50D }, new[] { 4D, 5D }, OfficeChartType.Scatter)
+                new OfficeSeries("Forecast", new[] { 10D, 20D, 30D }, new[] { 1D, 2D, 3D }).WithRenderKind(OfficeChartType.Scatter),
+                new OfficeSeries("Outliers", new[] { 40D, 50D }, new[] { 4D, 5D }).WithRenderKind(OfficeChartType.Scatter)
             });
         sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Scatter" });
 
@@ -855,9 +855,9 @@ public partial class HtmlOfficeAdapters {
     public void ExcelChart_ScatterSnapshotPrefersLiveRangesOverCachedValues() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("ScatterLive");
-        var data = new ExcelChartData(
+        var data = new OfficeChartData(
             new[] { "1", "2" },
-            new[] { new ExcelChartSeries("Points", new[] { 10D, 20D }, new[] { 1D, 2D }, OfficeChartType.Scatter) });
+            new[] { new OfficeSeries("Points", new[] { 10D, 20D }, new[] { 1D, 2D }).WithRenderKind(OfficeChartType.Scatter) });
         ExcelChart chart = sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Scatter" });
         ExcelChartDataRange range = chart.DataRange!;
         ExcelSheet dataSheet = workbook[range.SheetName];
@@ -868,7 +868,7 @@ public partial class HtmlOfficeAdapters {
         dataSheet.Cell(range.SeriesStartRow + 1, range.SeriesStartColumn).Value(40D);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-        ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
+        OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal(new[] { 3D, 4D }, series.XValues);
         Assert.Equal(new[] { 30D, 40D }, series.Values);
     }
@@ -877,11 +877,11 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsComboChartSeriesTypesInSemanticChartData() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Combo");
-        var data = new ExcelChartData(
+        var data = new OfficeChartData(
             new[] { "Q1", "Q2" },
             new[] {
-                new ExcelChartSeries("Sales", new[] { 10D, 20D }, OfficeChartType.ColumnClustered),
-                new ExcelChartSeries("Trend", new[] { 12D, 22D }, OfficeChartType.Line)
+                new OfficeSeries("Sales", new[] { 10D, 20D }).WithRenderKind(OfficeChartType.ColumnClustered),
+                new OfficeSeries("Trend", new[] { 12D, 22D }).WithRenderKind(OfficeChartType.Line)
             });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Combo" });
 
@@ -898,16 +898,16 @@ public partial class HtmlOfficeAdapters {
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Collection(
             snapshot.Data.Series,
-            series => Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType),
-            series => Assert.Equal(OfficeChartType.Line, series.ChartType));
+            series => Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? snapshot.ChartType),
+            series => Assert.Equal(OfficeChartType.Line, series.RenderKind));
     }
 
     [Fact]
     public void ExcelHtml_OmitsMixedRadialChartBeforeCreatingNativeArtifact() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Mixed");
-        sheet.AddChart(OfficeChartType.Pie, new ExcelChartData(new[] { "A", "B" }, new[] {
-            new ExcelChartSeries("Slice", new[] { 2D, 3D }, OfficeChartType.Pie)
+        sheet.AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Slice", new[] { 2D, 3D }).WithRenderKind(OfficeChartType.Pie)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Mixed chart" });
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables
@@ -928,8 +928,8 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_OmitsRadialSeriesUnderNonRadialChartBeforeCreatingNativeArtifact() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Mixed");
-        sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "A", "B" }, new[] {
-            new ExcelChartSeries("Slice", new[] { 2D, 3D }, OfficeChartType.Line)
+        sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Slice", new[] { 2D, 3D }).WithRenderKind(OfficeChartType.Line)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Mixed chart" });
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables

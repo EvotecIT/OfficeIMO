@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeDrawing {
@@ -10,30 +12,36 @@ public sealed partial class OfficeDrawing {
     /// </remarks>
     public OfficeRasterImage ToRasterImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
-        return OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
-            token.ThrowIfCancellationRequested();
-            var drawing = Clone().ApplyImageExportOptions(effective);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
-            const string source = "Drawing";
-            // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
-            var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, source);
-            if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
-            var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-                Scale = plan.Limit.Scale, Background = effective.BackgroundColor,
-                ImageCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source),
-                MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
-                TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
-                DiagnosticSource = source, CancellationToken = token
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            OfficeConversionReport completed = null!;
+            OfficeRasterImage raster = OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
+                token.ThrowIfCancellationRequested();
+                var drawing = Clone().ApplyImageExportOptions(effective);
+                var diagnostics = new List<OfficeImageExportDiagnostic>();
+                const string source = "Drawing";
+                // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
+                var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, source);
+                if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
+                var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+                    Scale = plan.Limit.Scale, Background = effective.BackgroundColor,
+                    ImageCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source),
+                    MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
+                    TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
+                    DiagnosticSource = source, CancellationToken = token
+                });
+                token.ThrowIfCancellationRequested();
+                effective.EnsureAccepted(source, diagnostics);
+                completed = OfficeImageExportEvidence.CreateReport(source, OfficeImageExportFormat.Png, diagnostics, 1);
+                return image;
             });
-            token.ThrowIfCancellationRequested();
-            effective.EnsureAccepted(source, diagnostics);
-            return image;
+            report = completed;
+            return raster;
         });
     }
 
     /// <summary>Exports a detached drawing in <see cref="OfficeImageExportOptions.Format"/> through the shared density, encoding, font, diagnostic and safety contracts.</summary>
     public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ToImage(options, OfficeSvgSizeUnit.Pixel, svgResourceIdPrefix: null, cancellationToken);
+        OfficeImageReportDelivery.Image(options, "Drawing", () => ToImage(options, OfficeSvgSizeUnit.Pixel, svgResourceIdPrefix: null, cancellationToken));
 
     /// <summary>
     /// Exports the drawing with format-owned SVG root settings: <paramref name="svgSizeUnit"/> writes the root size in pixels or

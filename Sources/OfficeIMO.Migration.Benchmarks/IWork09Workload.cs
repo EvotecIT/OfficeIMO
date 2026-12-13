@@ -84,7 +84,8 @@ internal sealed class IWork09Workload : MigrationWorkload {
             Require(!_converted.IsVisualFallback && _converted.Report.IsPartialEditableReconstruction, "explicit partial editable representation");
             Require(Output is { Length: > 0 }, "saved destination");
             using var bytes = new MemoryStream(Output!, writable: false);
-            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+            OfficeConversionReport report = null!;
+            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true, OnReport = r => report = r });
             Require(!report.HasLoss && report.Diagnostics.Count == 0, "destination reopen report");
             using var package = WordprocessingDocument.Open(new MemoryStream(Output!, writable: false), false);
             InspectDestination(package);

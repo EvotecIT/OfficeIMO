@@ -137,16 +137,15 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         };
     }
     private PdfDocument Pdf(object document, List<IDisposable> owned, List<OfficeConversionReport> conversions) {
-        OfficeConversionReport evidence;
         PdfDocument result;
         switch (document) {
             case PdfDocument pdf: return pdf;
-            case WordDocument word: result = word.ToPdf(new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
-            case ExcelDocument excel: result = excel.ToPdf(new ExcelPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
-            case PowerPointDocument ppt: result = ppt.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
+            case WordDocument word: result = word.ToPdf(new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = conversions.Add }, _cancel.Token); break;
+            case ExcelDocument excel: result = excel.ToPdf(new ExcelPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = conversions.Add }, _cancel.Token); break;
+            case PowerPointDocument ppt: result = ppt.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = conversions.Add }, _cancel.Token); break;
             default: throw new PSNotSupportedException("Visual comparison requires a supported native document model.");
         }
-        conversions.Add(evidence); owned.Add(result); return result;
+        owned.Add(result); return result;
     }
     private void WriteExcel(ExcelWorkbookDiffReport report, string output) {
         using var workbook = ExcelDocument.Create();

@@ -708,6 +708,40 @@
         "PdfPowerPointExportOptions.ReadOptions"
       ],
       "replacement": "`ReadOptions` starts with a default `PdfLoadOptions` and assigning null throws, as on `PdfHtmlExportOptions`. An opened document is still parsed with the settings it was opened with, but its semantic read (page selection, profile, pipeline) now comes from `ReadOptions`. To keep a page selection chosen when the document was loaded, pass the same `PdfLoadOptions` you loaded it with as `ReadOptions`. `OfficeConverter` still carries `PdfLoad.PageSelection` into these routes when `ReadOptions` selects no pages."
+    },
+    {
+      "id": "image-to-pdf-options-name",
+      "title": "Image to PDF options",
+      "action": "rename",
+      "old": [
+        "PdfImageImportOptions"
+      ],
+      "new": [
+        "ImagePdfExportOptions"
+      ],
+      "replacement": "The options for turning images into a PDF follow the naming of the other PDF exports and derive from `OfficeOutputOptions`, so `FileConflict` and `MaxOutputBytes` apply when the PDF is saved.",
+      "renames": [
+        {
+          "old": "PdfImageImportOptions",
+          "new": "ImagePdfExportOptions"
+        },
+        {
+          "old": "PdfImageImportOptions.FailOnLoss = true",
+          "new": "ImagePdfExportOptions.LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ]
+    },
+    {
+      "id": "pdf-projection-options-base",
+      "title": "Document model to PDF options",
+      "action": "change",
+      "old": [
+        "PdfProjectionOptions.FailOnLoss"
+      ],
+      "new": [
+        "PdfProjectionOptions.LossPolicy"
+      ],
+      "replacement": "`PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options."
     }
   ]
 }

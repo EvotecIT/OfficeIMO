@@ -12,9 +12,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
             var series = Enumerable.Repeat(
-                new ExcelChartSeries("Value", new[] { 1d }),
+                new OfficeSeries("Value", new[] { 1d }),
                 ExcelA1.MaxColumns).ToArray();
-            var data = new ExcelChartData(new[] { "A" }, series);
+            var data = new OfficeChartData(new[] { "A" }, series);
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, data));
 
@@ -48,9 +48,9 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_UpdateDataPreservesSeriesFormattingAndIdentity() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Original", new[] { 1d, 2d }) }));
+                    new[] { new OfficeSeries("Original", new[] { 1d, 2d }) }));
             string? uniqueId = null;
             SdkMarkupEdits.Edit<ExtendedChartPart>(document, sheet.WorksheetPart.Drawings.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ExtendedChart), part => {
                 Cx.Series originalSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());
@@ -61,9 +61,9 @@ namespace OfficeIMO.Tests {
             });
             Assert.False(string.IsNullOrEmpty(uniqueId));
 
-            chart.UpdateData(new ExcelChartData(
+            chart.UpdateData(new OfficeChartData(
                 new[] { "A", "B" },
-                new[] { new ExcelChartSeries("Updated", new[] { 3d, 4d }) }));
+                new[] { new OfficeSeries("Updated", new[] { 3d, 4d }) }));
 
             ExtendedChartPart part = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Cx.Series updatedSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());

@@ -7,10 +7,11 @@ namespace OfficeIMO.Pdf.Excel;
 public static partial class PdfExcelTableConverterExtensions {
     /// <summary>Reconstructs an Excel document from the source PDF.</summary>
     public static ExcelDocument ToExcel(this PdfDocument document, PdfExcelExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToExcel(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToExcel(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Excel document and returns its fidelity report.</summary>
-    public static ExcelDocument ToExcel(this PdfDocument document, PdfExcelExportOptions? options,
+    internal static ExcelDocument ToExcel(this PdfDocument document, PdfExcelExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Convert(document, PdfExcelExportOptions.CreateEffective(options), out report, cancellationToken);
 

@@ -8,7 +8,7 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.Legacy;
 
-/// <summary>Detects and imports selected legacy word-processing formats without executing source content.</summary>
+/// <summary>Reads WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents without executing source content. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 public static partial class WordProcessorImporter {
     private static readonly ILegacyWordAdapter[] Adapters = {
         new WordPerfectAdapter(),

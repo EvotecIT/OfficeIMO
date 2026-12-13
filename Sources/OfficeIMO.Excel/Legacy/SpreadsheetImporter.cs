@@ -5,7 +5,7 @@ using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
-/// <summary>Detects and imports selected legacy spreadsheets without executing macros or resolving external links.</summary>
+/// <summary>Reads Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets without executing macros or resolving external links. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
 public static class SpreadsheetImporter {
     private static readonly ILegacySpreadsheetAdapter[] Adapters = {
         new SylkAdapter(),

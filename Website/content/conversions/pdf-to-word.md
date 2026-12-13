@@ -36,7 +36,8 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Word;
 
 PdfDocument pdf = PdfDocument.Load("report.pdf");
-using var document = pdf.ToWord(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using var document = pdf.ToWord(new() { OnReport = r => report = r });
 
 File.WriteAllBytes("report.docx", document.ToBytes());
 foreach (PdfConversionWarning warning in result.Report.Warnings) {

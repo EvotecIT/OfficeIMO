@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -10,17 +11,19 @@ public partial class ExcelDocument {
     /// worksheet area or page. <see cref="OfficeImageExportOptions.PageSelector"/> picks worksheets by position or name.
     /// </summary>
     public IReadOnlyList<OfficeImageExportResult> ToImages(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.Images(options, "Excel", () => {
+            ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
+            return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
+        });
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
     public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(options, "Excel", () => {
+            ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
+            return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves the selected worksheet images without retaining their encoded payloads, and returns an aggregate report.</summary>
     public OfficeConversionReport SaveAsImages(string folderPath, ExcelImageExportOptions? options = null,

@@ -36,28 +36,28 @@ public sealed class OfficeConverterRegistrationTests {
                     Rtf = new RtfPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                         DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } }
                 } } };
-            OfficeBatchReport first = await OfficeConverter.ConvertAsync(options);
+            OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(options);
             Assert.True(first.Summary.Completed == 1, string.Join("\n", first.Items.Select(item => item.Summary)));
-            OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(options);
+            OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(options);
             Assert.Equal(1, resumed.Summary.Reused);
             byte[] original = File.ReadAllBytes(Path.Combine(output, "input.pdf"));
             OfficeConversionOptions changedSize = options.ConversionOptions.Clone();
             var changedRoutes = Assert.IsType<OfficeWorkflowRouteOptions>(changedSize.RouteOptions);
             changedRoutes.Rtf!.PdfOptions!.DefaultFontSize = OfficeLength.Emus(OfficeLength.Points(14).ToEmus() + 1);
-            OfficeBatchReport changed = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedSize });
+            OfficeBatchReport changed = await OfficeConverter.ConvertBatchAsync(options with { ConversionOptions = changedSize });
             Assert.Equal(1, changed.Summary.Failed);
             Assert.Equal(0, changed.Summary.Reused);
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(output, "input.pdf")));
             OfficeConversionOptions changedColor = options.ConversionOptions.Clone();
             var colorRoutes = Assert.IsType<OfficeWorkflowRouteOptions>(changedColor.RouteOptions);
             colorRoutes.Rtf!.PdfOptions!.DefaultTextColor = OfficeColor.FromNormalizedRgb(0.12345601, 0.3, 0.6);
-            OfficeBatchReport colorRejected = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedColor });
+            OfficeBatchReport colorRejected = await OfficeConverter.ConvertBatchAsync(options with { ConversionOptions = changedColor });
             Assert.Equal(1, colorRejected.Summary.Failed);
             Assert.Equal(0, colorRejected.Summary.Reused);
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(output, "input.pdf")));
             OfficeConversionOptions changedPolicy = options.ConversionOptions.Clone();
             changedPolicy.LossPolicy = OfficeLossPolicy.Fail;
-            OfficeBatchReport rejected = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedPolicy });
+            OfficeBatchReport rejected = await OfficeConverter.ConvertBatchAsync(options with { ConversionOptions = changedPolicy });
             Assert.Equal(1, rejected.Summary.Failed);
             Assert.Equal(0, rejected.Summary.Reused);
         } finally { Directory.Delete(root, true); }

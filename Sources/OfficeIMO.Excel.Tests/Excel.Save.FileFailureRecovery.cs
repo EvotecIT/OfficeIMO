@@ -90,8 +90,8 @@ namespace OfficeIMO.Tests {
             retainedProperty = new ExcelCustomProperty("Before file failure");
             document.SetCustomDocumentProperty("Review", retainedProperty);
             if (writer == "extended") {
-                var chart = new ExcelChartData(new[] { "Before file failure" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) });
+                var chart = new OfficeChartData(new[] { "Before file failure" },
+                    new[] { new OfficeSeries("Value", new[] { 1d }) });
                 retainedSheet.AddChart(OfficeChartType.ColumnClustered, chart, new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Retained chart" });
             }
             if (writer == "simple") OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);

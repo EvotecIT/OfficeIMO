@@ -127,7 +127,6 @@ internal static partial class ExcelDocumentService
         bool safePreflight,
         bool safeRepairDefinedNames,
         bool validateOpenXml,
-        bool disableFastPackageWriter = false,
         bool evaluateFormulas = false,
         bool clearCachedFormulaResults = false,
         bool markFormulasDirty = false,
@@ -137,7 +136,6 @@ internal static partial class ExcelDocumentService
         if (!safePreflight &&
             !safeRepairDefinedNames &&
             !validateOpenXml &&
-            !disableFastPackageWriter &&
             !evaluateFormulas &&
             !clearCachedFormulaResults &&
             !markFormulasDirty &&
@@ -152,7 +150,6 @@ internal static partial class ExcelDocumentService
             SafePreflight = safePreflight,
             SafeRepairDefinedNames = safeRepairDefinedNames,
             ValidatePackage = validateOpenXml,
-            FastPackageWriter = !disableFastPackageWriter,
             EvaluateFormulasBeforeSave = evaluateFormulas,
             ClearCachedFormulaResultsBeforeSave = clearCachedFormulaResults,
             MarkFormulasDirtyBeforeSave = markFormulasDirty,

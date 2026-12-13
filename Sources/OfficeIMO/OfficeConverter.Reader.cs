@@ -22,7 +22,7 @@ public static partial class OfficeConverter {
         OfficeDocumentReadResult normalized = reader.ReadDocument(source, options.SourceName!, reading, token);
         PdfDocumentConversionResult converted = normalized.ToPdfDocumentResult(options.ReaderPdf, token);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail || options.ReaderPdf?.FailOnLoss == true
+        PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail || options.ReaderPdf?.LossPolicy == OfficeLossPolicy.Fail
             ? await PdfConversionEvidence.SaveLosslessAsync(converted, options.SourceName!, destination, timer, token).ConfigureAwait(false)
             : await PdfConversionEvidence.RunOutputAsync(converted, options.SourceName!, () => converted.SaveAsync(destination, token)).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(options.SourceName!, saved.ConversionReports,

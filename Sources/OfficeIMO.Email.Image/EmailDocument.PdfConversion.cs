@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
@@ -10,10 +11,10 @@ public static partial class EmailImageExportExtensions {
     /// projection findings, such as an RTF-only body, are reported with the HTML-to-PDF findings.</remarks>
     public static PdfDocument ToPdf(this EmailDocument document, EmailPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Renders the message to a PDF model and returns the completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this EmailDocument document, EmailPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this EmailDocument document, EmailPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         EmailPdfRun run = PreparePdf(document, options, cancellationToken);
         try {

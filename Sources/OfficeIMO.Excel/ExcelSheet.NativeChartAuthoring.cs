@@ -1,43 +1,31 @@
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
-    /// <summary>Adds an editable native chart with per-series chart kinds, axes, styles and optional explicit X values.</summary>
+    /// <summary>Adds an editable chart linked to worksheet cells, so it follows later changes to them.</summary>
     /// <remarks>
-    /// Histogram, Pareto, funnel and waterfall charts are calculated from the data's single series and written as classic charts
-    /// that every version of Excel can edit; <see cref="ExcelChartOptions"/> holds their settings. Pass an
-    /// <see cref="ExcelModernChartType"/> for the charts introduced in Excel 2016.
+    /// A string converts to the range: an A1 reference or the name of a native table on this worksheet. Table totals are excluded and
+    /// native hidden headers are respected. A descriptor with a sheet, start cell and size can be horizontal or on another sheet.
+    /// <see cref="ExcelChartDataRange.From(IEnumerable{ExcelChartSeriesRange})"/> gives every series its own ranges, which need not be adjacent.
+    /// Scatter and bubble charts use the X, Y and bubble-size ranges as given and store formulas only; every bubble series needs a
+    /// bubble-size range. <see cref="ExcelChartOptions.CachedData"/> supplies an explicit cache for a descriptor or series ranges, and
+    /// <see cref="ExcelChartOptions.PivotTableName"/> links the chart to a pivot table as its pivot chart.
     /// </remarks>
     [PowerForge.Fluent.FluentScope]
-    public ExcelChart AddChart(OfficeChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(data);
-        if (IsCalculatedChartType(type)) {
-            ExcelChartSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
-            if (source.PointExplosions != null)
-                throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
-            return AddCalculatedChart(type, data.Categories, source.Values, source.SeriesColorArgb, options);
-        }
-        var native = options as ExcelChartOptions;
-        return PlaceChart(() => AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
-            options?.Width, options?.Height, type, options?.Title), options);
-    }
-
-    /// <summary>Adds an editable chart linked to a worksheet range, including horizontal ranges and ranges on other sheets.</summary>
-    /// <remarks>The descriptor defines headers and orientation. ExcelChartOptions.CachedData supplies an optional explicit cache.</remarks>
-    [PowerForge.Fluent.FluentScope]
+#pragma warning disable RS0026 // The other AddChart overload takes in-memory data, so no call is ambiguous.
     public ExcelChart AddChart(OfficeChartType type, ExcelChartDataRange data, OfficeChartOptions? options = null) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.RangeOrTable != null) return AddRangeOrTableChart(type, data.RangeOrTable, options);
+        if (data.SeriesRanges != null) return AddSeriesRangesChart(type, data.SeriesRanges, options);
         var native = options as ExcelChartOptions;
         return PlaceChart(() => AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
-            options?.Width, options?.Height, type, native?.CachedData, options?.Title), options);
+            options?.Width, options?.Height, type, ReadCachedData(native, type), options?.Title), options);
     }
 
-    /// <summary>Adds an editable chart linked to an A1 range or a native table on this worksheet.</summary>
-    /// <remarks>
-    /// A1 references are parsed first; other strings resolve native table names. Table totals are excluded and native hidden
-    /// headers are respected. ExcelChartOptions.PivotTableName links the chart to a pivot table as its pivot chart.
-    /// </remarks>
-    [PowerForge.Fluent.FluentScope]
-    public ExcelChart AddChart(OfficeChartType type, string rangeOrTable, OfficeChartOptions? options = null) {
-        if (string.IsNullOrWhiteSpace(rangeOrTable)) throw new ArgumentNullException(nameof(rangeOrTable));
+    private ExcelChartData? ReadCachedData(ExcelChartOptions? options, OfficeChartType type) =>
+        options?.CachedData == null ? null : ToExcelChartData(options.CachedData, type, keepChartType: true);
+
+    private ExcelChart AddRangeOrTableChart(OfficeChartType type, string rangeOrTable, OfficeChartOptions? options) {
         var native = options as ExcelChartOptions;
         int row = native?.Row ?? 1;
         int column = native?.Column ?? 1;
@@ -56,7 +44,7 @@ public partial class ExcelSheet {
         var native = options as ExcelChartOptions;
         string? pivotTable = native?.PivotTableName == null ? null : ResolveChartPivotTable(native.PivotTableName);
         ExcelChart chart = create();
-        if (pivotTable != null) chart.SetPivotSource(pivotTable, native!.PivotFormatId);
+        if (pivotTable != null) chart.PivotSource(pivotTable, native!.PivotFormatId);
         return native?.ChartSheetName is { } chartSheetName
             ? _excelDocument.MoveChartToNewChartSheet(chart, chartSheetName)
             : chart;

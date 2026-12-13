@@ -153,7 +153,8 @@ public sealed class PublisherGeometryGuideTests {
         Assert.Contains(svgReport.Diagnostics, item => item.Code == "PUB_CUSTOM_PATH_RENDERING_UNQUALIFIED"
             && item.Message.Contains("producer rounding") && item.Location == "Contents/object/293");
         Assert.Throws<OfficeConversionException>(() => svgReport.ThrowIfLoss());
-        var pdf = publication.ToPdf(null, out OfficeConversionReport pdfReport);
+        OfficeConversionReport pdfReport = null!;
+        var pdf = publication.ToPdf(new() { OnReport = r => pdfReport = r });
         Assert.All(publication.ReadReport.Diagnostics, source => Assert.Contains(pdfReport.Diagnostics, item => item.Code == source.Code));
         Assert.Equal(publication.Pages.Count, PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).Pages.Count);
         Assert.NotEmpty(publication.TextStories);

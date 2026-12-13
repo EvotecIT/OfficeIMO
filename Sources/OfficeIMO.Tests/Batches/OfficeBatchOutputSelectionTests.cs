@@ -44,7 +44,7 @@ public sealed class OfficeBatchOutputSelectionTests {
             Assert.Equal(0, plan.Failed);
             Assert.Equal(shouldSkip ? "Skipped" : "Selected", Assert.Single(plan.Items).Disposition);
 
-            OfficeBatchReport report = await OfficeConverter.ConvertAsync(job);
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(job);
             Assert.True(report.Succeeded);
             Assert.Equal(1, report.Summary.Selected);
             Assert.Equal(shouldSkip ? 1 : 0, report.Summary.Skipped);
@@ -75,7 +75,7 @@ public sealed class OfficeBatchOutputSelectionTests {
         try {
             string source = Path.Combine(root, "unsupported.bin");
             File.WriteAllText(source, "Unsupported source");
-            var report = await OfficeConverter.ConvertAsync(new OfficeBatchOptions {
+            var report = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
                 InputPaths = [source], OutputDirectory = Path.Combine(root, "pdf"), SkipExistingOutputs = true
             });
             Assert.False(report.Succeeded);

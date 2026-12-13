@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Word;
 using OfficeIMO.Pdf;
@@ -10,10 +11,11 @@ namespace OfficeIMO;
 public static partial class OfficeOcrConversionExtensions {
     /// <summary>Reconstructs Word content from accepted OCR words and detected tables.</summary>
     public static WordDocument ToWord(this PdfOcrMergeResult source, PdfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) => source.ToWord(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToWord(options, out report, cancellationToken));
 
     /// <summary>Reconstructs Word content with its completed fidelity report.</summary>
-    public static WordDocument ToWord(this PdfOcrMergeResult source, PdfWordExportOptions? options,
+    internal static WordDocument ToWord(this PdfOcrMergeResult source, PdfWordExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();

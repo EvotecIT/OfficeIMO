@@ -58,7 +58,8 @@ internal static class EditableTargetExporter {
             }
             case "onenote": {
                 string artifact = Path.Combine(output, documentName + ".one");
-                source.ToOneNoteSection(null, out OfficeConversionReport report).Save(artifact);
+                OfficeConversionReport report = null!;
+                source.ToOneNoteSection(new() { OnReport = r => report = r }).Save(artifact);
                 OneNoteSection loaded = OneNoteSection.Load(artifact);
                 int imageIndex = 0;
                 return new EditableExport(report, artifact, loaded.ToHtml(new OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions { ProjectionOptions = {

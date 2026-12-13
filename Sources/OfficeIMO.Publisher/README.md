@@ -69,7 +69,9 @@ PublisherSaveReport report = await publication.SaveAsync("flyer-edited.pub", set
 foreach (var diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 
-byte[] detachedBytes = publication.ToBytes(settings, out PublisherSaveReport bytesReport);
+PublisherSaveReport bytesReport = null!;
+settings.OnReport = r => bytesReport = (PublisherSaveReport)r;
+byte[] detachedBytes = publication.ToBytes(settings);
 ```
 
 Path loads and successful path saves set `FilePath`. `Save()` and `SaveAsync()`

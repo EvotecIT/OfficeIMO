@@ -51,13 +51,14 @@ existing.Save("Report-Approved.docx");
 `AddTable` and `AddChart` take typed data in Word, Excel and PowerPoint and return the object they create:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
 using var book = ExcelDocument.Create("Orders.xlsx", new() { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Orders");
 ExcelTable table = sheet.AddTable(orders);      // styled, frozen header, fitted columns
-sheet.AddChart(OfficeChartType.Column, orders, nameof(Order.Customer), nameof(Order.Total));
+sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)));
 book.Save();
 ```
 
@@ -66,6 +67,7 @@ book.Save();
 Conversions are called on the source document and return a report of anything the target could not carry:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -73,7 +75,7 @@ using OfficeIMO.Word.Pdf;
 using var doc = WordDocument.Create("Status.docx");
 doc.AddHeading("Northwind migration", level: 1);
 doc.AddTable(milestones);
-doc.AddChart(OfficeChartType.Line, trend, nameof(Trend.Week), nameof(Trend.Complete));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)));
 doc.Save();
 
 OfficeConversionReport pdf = doc.SaveAsPdf("Status.pdf");
@@ -92,7 +94,7 @@ using OfficeIMO.Word.Markdown;
 OfficeConverter.Convert("Status.docx", "Status.pdf",
     new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("Reports", "*.docx"),
     outputDirectory: "Pdf",
     target: OfficeDocumentFormat.Pdf,

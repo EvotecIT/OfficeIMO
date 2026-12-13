@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using PdfPowerPoint = OfficeIMO.Pdf.PowerPoint;
@@ -19,10 +20,10 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Converts the OpenDocument presentation to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OpenDocument presentation and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -102,11 +103,11 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Reconstructs an Odp document from an opened PDF.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdp(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdp(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odp document from an opened PDF and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdpConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
+    internal static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
         PdfOdpConversionResult result = source.ConvertToOdpWithEvidence(effective, cancellationToken);
@@ -202,11 +203,11 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Reconstructs an Odp document from a logical PDF model.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdp(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdp(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odp document from a logical PDF model and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdpConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
+    internal static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
         PdfOdpConversionResult result = source.ConvertToOdpWithEvidence(effective, cancellationToken);

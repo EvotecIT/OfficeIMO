@@ -2,6 +2,8 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private readonly List<(PowerPointShape Shape, PowerPointLayoutBox Applied)> _authoringContent = new();
         private PowerPointLayoutSlide? _authoringHeader;
+        // The text box under the title: added by AddSubtitle, or split from a title too long for its frame.
+        private (PowerPointTextBox Shape, PowerPointLayoutBox Applied, bool FromTitle)? _authoringSubtitle;
 
         private PowerPointLayoutContext AuthoringContext() {
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("Automatic placement requires an attached slide.");
@@ -19,8 +21,9 @@ namespace OfficeIMO.PowerPoint {
             return header;
         }
 
-        private double AuthoringTitleBottom() => TextBoxes
+        private double AuthoringHeaderBottom() => TextBoxes
             .Where(shape => !shape.Hidden && (shape.PlaceholderType == PowerPointPlaceholderType.Title || shape.PlaceholderType == PowerPointPlaceholderType.CenteredTitle))
+            .Concat(LiveSubtitle() is { Hidden: false } subtitle ? new[] { subtitle } : Array.Empty<PowerPointTextBox>())
             .Select(shape => shape.TryGetExportBoundsPoints(out _, out double top, out _, out double height) ? top + height : 0D)
             .DefaultIfEmpty(0D).Max();
 
@@ -38,32 +41,110 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("Automatic placement supports one title. Use explicit geometry for additional titles.");
             PowerPointLayoutContext context = AuthoringContext();
             PowerPointLayoutSlide header = AuthoringHeader(text);
+            PowerPointTextBox? subtitle = LiveSubtitle();
+            if (subtitle != null) header.Subtitle = _authoringHeader?.Subtitle;
             // Validate the measured title/content combination before mutating the native shape tree.
             PowerPointLayoutEngine.AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
             int originalCount = Shapes.Count;
             try {
-                PowerPointLayoutEngine.RenderHeader(context, new PowerPointLayoutWriter(this, context.Theme), header, decorate: false);
+                PowerPointLayoutEngine.RenderHeader(context, new PowerPointLayoutWriter(this, context.Theme), header, decorate: false, subtitle: subtitle == null);
                 PowerPointTextBox title = TextBoxes.LastOrDefault(shape => shape.PlaceholderType == PowerPointPlaceholderType.Title ||
                     shape.PlaceholderType == PowerPointPlaceholderType.CenteredTitle)
                     ?? new PowerPointLayoutWriter(this, context.Theme).Text("Title",
                         new PowerPointLayoutRect(context.Grid.X(1), context.Grid.Y(2), context.Grid.W(10),
                             context.Style(PowerPointTextRole.Title).Size * context.Style(PowerPointTextRole.Title).LineHeight + 8D),
                         context.Paragraph(text, PowerPointTextRole.Title), placeholder: "<p:ph type=\"title\"/>");
+                PowerPointLayoutSlide? previous = _authoringHeader;
                 _authoringHeader = header;
-                ReflowAuthoringContent();
+                try {
+                    if (subtitle == null && !string.IsNullOrWhiteSpace(header.Subtitle)) {
+                        PowerPointTextBox split = TextBoxes.Last(shape => !ReferenceEquals(shape, title) && shape.PlaceholderType == null);
+                        _authoringSubtitle = (split, split.Bounds, true);
+                    }
+                    ReflowAuthoringContent();
+                } catch {
+                    _authoringHeader = previous;
+                    if (subtitle == null) _authoringSubtitle = null;
+                    throw;
+                }
                 return title;
             } catch {
                 foreach (PowerPointShape shape in Shapes.Skip(originalCount).ToArray()) RemoveShape(shape);
-                _authoringHeader = null;
                 throw;
             }
+        }
+
+        private PowerPointTextBox? LiveSubtitle() =>
+            _authoringSubtitle is { } entry && Shapes.Contains(entry.Shape) ? entry.Shape : null;
+
+        private PowerPointTextBox AddAuthoringSubtitle(string text) {
+            PowerPointTextBox? existing = LiveSubtitle();
+            if (existing != null && !_authoringSubtitle!.Value.FromTitle || GetPlaceholder(PowerPointPlaceholderType.SubTitle) != null)
+                throw new InvalidOperationException("The slide already has a subtitle. Edit its text box, or use AddTextBox for more text.");
+            PowerPointLayoutContext context = AuthoringContext();
+            // A template layout with its own subtitle placeholder decides where the subtitle goes and how it looks.
+            if (OwnerDocument!.OwnsLayoutTheme == false &&
+                GetLayoutPlaceholder(PowerPointPlaceholderType.SubTitle) is { Bounds: { } placeholderBounds } placeholder) {
+                PowerPointTextBox native = AddTextBox(text, placeholderBounds);
+                native.Name = placeholder.Name;
+                native.PlaceholderType = placeholder.PlaceholderType;
+                native.PlaceholderIndex = placeholder.PlaceholderIndex;
+                return native;
+            }
+
+            PowerPointLayoutSlide header = _authoringHeader ?? AuthoringHeader();
+            string? split = header.Subtitle;
+            // A long title already moved its second part here, so the subtitle follows it in the same text box.
+            header.Subtitle = existing != null ? split + "\n" + text : text;
+            PowerPointTextBox? added = null;
+            PowerPointLayoutSlide? previousHeader = _authoringHeader;
+            var previousSubtitle = _authoringSubtitle;
+            try {
+                PruneAuthoringContent();
+                PowerPointLayoutEngine.AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
+                PowerPointLayoutRect frame = AuthoringSubtitleFrame(context, header);
+                added = new PowerPointLayoutWriter(this, context.Theme).Text("Subtitle", frame,
+                    context.Paragraph(header.Subtitle, PowerPointTextRole.Subtitle));
+                _authoringHeader = header;
+                _authoringSubtitle = (added, added.Bounds, false);
+                if (existing != null) existing.Hidden = true;
+                ReflowAuthoringContent();
+                if (existing != null) RemoveShape(existing);
+                return added;
+            } catch {
+                if (existing != null) existing.Hidden = false;
+                if (added != null) RemoveShape(added);
+                header.Subtitle = split;
+                _authoringHeader = previousHeader;
+                _authoringSubtitle = previousSubtitle;
+                throw;
+            }
+        }
+
+        private PowerPointLayoutRect AuthoringSubtitleFrame(PowerPointLayoutContext context, PowerPointLayoutSlide header) {
+            PowerPointLayoutRect frame = PowerPointLayoutEngine.SubtitleFrame(context, header, PowerPointLayoutEngine.MeasureHeader(context, header));
+            if (header.Title != null) return frame;
+            // A title with its own geometry keeps it; the subtitle goes below it.
+            double bottom = TextBoxes
+                .Where(shape => !shape.Hidden && (shape.PlaceholderType is PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle))
+                .Select(shape => shape.TryGetExportBoundsPoints(out _, out double top, out _, out double height) ? top + height : 0D)
+                .DefaultIfEmpty(0D).Max();
+            return bottom > frame.Y ? new PowerPointLayoutRect(frame.X, bottom + 6D, frame.Width, frame.Height) : frame;
+        }
+
+        /// <summary>Moves a subtitle that was placed automatically below the current title; a moved one stays where it is.</summary>
+        private void ReflowAuthoringSubtitle() {
+            PowerPointTextBox? shape = LiveSubtitle();
+            if (shape == null || _authoringHeader == null || !SameAuthoringBounds(shape.Bounds, _authoringSubtitle!.Value.Applied)) return;
+            shape.Bounds = PowerPointLayoutEngine.PhysicalBox(AuthoringSubtitleFrame(AuthoringContext(), _authoringHeader));
+            _authoringSubtitle = (shape, shape.Bounds, _authoringSubtitle.Value.FromTitle);
         }
 
         private void PreflightTitleReflow(OfficeLength top, OfficeLength height) {
             PruneAuthoringContent();
             if (_authoringContent.Count == 0) return;
             PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(), _authoringContent.Count,
-                Math.Max(AuthoringTitleBottom(), (top + height).ToPoints()));
+                Math.Max(AuthoringHeaderBottom(), (top + height).ToPoints()));
         }
 
         private PowerPointLayoutBox GetAuthoringContentBounds(bool automatic) {
@@ -73,7 +154,7 @@ namespace OfficeIMO.PowerPoint {
                     throw new InvalidOperationException("Automatic placement supports two content objects. Use another slide or explicit geometry.");
             }
             PowerPointLayoutRect[] frames = PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(),
-                automatic ? _authoringContent.Count + 1 : 1, AuthoringTitleBottom());
+                automatic ? _authoringContent.Count + 1 : 1, AuthoringHeaderBottom());
             return PowerPointLayoutEngine.PhysicalBox(frames[automatic ? _authoringContent.Count : 0]);
         }
 
@@ -90,10 +171,11 @@ namespace OfficeIMO.PowerPoint {
             left.Left == right.Left && left.Top == right.Top && left.Width == right.Width && left.Height == right.Height;
 
         private void ReflowAuthoringContent() {
+            ReflowAuthoringSubtitle();
             PruneAuthoringContent();
             if (_authoringContent.Count == 0) return;
             PowerPointLayoutRect[] frames = PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(),
-                _authoringContent.Count, AuthoringTitleBottom());
+                _authoringContent.Count, AuthoringHeaderBottom());
             for (int i = 0; i < _authoringContent.Count; i++) {
                 PowerPointShape shape = _authoringContent[i].Shape;
                 double[]? columns = shape is PowerPointTable table
