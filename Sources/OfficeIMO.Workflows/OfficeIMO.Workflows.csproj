@@ -60,6 +60,7 @@
     <ProjectReference Include="..\OfficeIMO.Reporting.Rtf\OfficeIMO.Reporting.Rtf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reporting.Csv\OfficeIMO.Reporting.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project\OfficeIMO.Project.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Project.Pdf\OfficeIMO.Project.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel.Csv\OfficeIMO.Excel.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Epub\OfficeIMO.Epub.csproj" />

@@ -64,7 +64,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] format = Message(VarintField(1, 260), customSettings ? VarintField(99, 0) : Message());
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(22, 13), cellPayload: cell,
             additionalRecords: ArchiveRecord(13, 6005, Message(VarintField(1, 2), BytesField(3, FormatEntry(format)))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         var selected = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.Equal(IWorkCellKind.Empty, selected.Kind);
         Assert.Equal(customSettings ? IWorkCellUnsupportedFeatures.TextFormat : IWorkCellUnsupportedFeatures.None,
@@ -163,7 +163,7 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     private static void AssertScalarFormatSavedValue(IWorkSourceDocument source, IWorkDocumentKind kind, IWorkTableCell cell) {
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);

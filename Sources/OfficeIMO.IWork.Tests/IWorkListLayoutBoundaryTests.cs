@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.True(strict.IsVisualFallback);
         package.Position = 0;
         using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_LIST_LAYOUT_APPROXIMATED");
         Assert.Throws<InvalidOperationException>(() => partial.RequireCompleteEditableReconstruction());
@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Half_point_Pages_sizes_do_not_widen_Keynote_list_layout_qualification() {
         using var package = DecimalMixedSizeLayoutPackage(1f, 14.5f, IWorkDocumentKind.Keynote);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
-            AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = false
+            KeepPartialEditableContent = true, RequireCompleteVisualCoverage = false
         });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_POWERPOINT_DESTINATION_UNSUPPORTED");
@@ -63,7 +63,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = CharacterListLayoutPackage(IWorkDocumentKind.Keynote, scale,
             mixedFontSizes: mixedFontSizes, additionalIndent: additionalIndent);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
-                AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = false
+                KeepPartialEditableContent = true, RequireCompleteVisualCoverage = false
             });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.True(strict.IsVisualFallback);
         package.Position = 0;
         using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, diagnostic =>
             diagnostic.Code == "IWORK_PAGES_LIST_LAYOUT_APPROXIMATED"

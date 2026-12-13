@@ -54,7 +54,9 @@ public sealed class ProjectNativeAuthoringTests {
     [InlineData(ProjectFileFormat.Mpt14)]
     public void CalculatedDelayKeepsEligibleStartAndZeroSlackOnStrictSave(ProjectFileFormat format) {
         var monday = new DateTime(2026, 10, 5, 8, 0, 0);
-        using var document = ProjectDocument.Create().StartsOn(monday).StandardWorkingWeek();
+        using var document = ProjectDocument.Create();
+        document.Settings.StartDate = monday;
+        document.Calendar = document.Calendars.AddStandardWorkingWeek();
         var task = document.Tasks.Add("Delayed");
         task.Duration = ProjectDuration.WorkingDays(1);
         task.LevelingDelay = ProjectDuration.ElapsedHours(1.5m);
@@ -70,7 +72,7 @@ public sealed class ProjectNativeAuthoringTests {
         Assert.Equal(monday.AddMinutes(90), copy.Start);
         Assert.Equal(monday.AddDays(1).AddMinutes(90), copy.Finish);
         Assert.Equal(0m, copy.TotalSlackMinutes);
-        Assert.Equal(ProjectNativeEditProfile.Rebuild, reload.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditSupport.Rebuild, reload.Inspect().NativeEditSupport);
 
         var review = reload.Tasks.Add("Review");
         review.Duration = ProjectDuration.WorkingDays(1);
@@ -88,7 +90,7 @@ public sealed class ProjectNativeAuthoringTests {
         // A nonzero compound header CLSID is outside the writer profile even with an unchanged producer label.
         original[8] = 1;
         using var foreign = ProjectDocument.CreateFromTemplate(new MemoryStream(original));
-        Assert.NotEqual(ProjectNativeEditProfile.Rebuild, foreign.Inspect().NativeEditProfile);
+        Assert.NotEqual(ProjectNativeEditSupport.Rebuild, foreign.Inspect().NativeEditSupport);
         foreign.Tasks.Add("Extra");
         Assert.Contains(foreign.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
     }
@@ -251,7 +253,9 @@ public sealed class ProjectNativeAuthoringTests {
 
     [Fact]
     public void RecalculationTracksGeneratedDisplayIdsWithoutOverwritingExplicitOnes() {
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         project.Name = "Rows";
         var parent = project.Tasks.AddSummary("Phase");
         parent.Children.Add("Design").Duration = ProjectDuration.WorkingDays(1);
@@ -277,7 +281,9 @@ public sealed class ProjectNativeAuthoringTests {
 
     [Fact]
     public void CalculatedDeliveryPersistsFlatWorkAndDerivedZeroSlackUnderStrictSave() {
-        using var document = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var document = ProjectDocument.Create();
+        document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        document.Calendar = document.Calendars.AddStandardWorkingWeek();
         document.Name = "Delivery";
         var engineer = document.Resources.AddWork("Engineer");
         var phase = document.Tasks.AddSummary("Delivery");

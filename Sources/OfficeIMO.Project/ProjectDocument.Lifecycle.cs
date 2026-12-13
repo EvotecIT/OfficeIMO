@@ -3,10 +3,16 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Project;
 
+#pragma warning disable RS0026, RS0027 // Create takes a path, a stream or neither, so no call is ambiguous.
+
 public sealed partial class ProjectDocument {
-    /// <summary>Creates an in-memory document with deterministic working-time defaults, USD currency, and no implicit dates or calendar.</summary>
-    public static ProjectDocument Create() {
+    /// <summary>Creates an empty project in memory with 8-hour days, 40-hour weeks and USD. Set the start date and calendar yourself.</summary>
+    /// <param name="options">Lifecycle settings. SaveOnDispose needs a path or stream to save to.</param>
+    public static ProjectDocument Create(ProjectCreateOptions? options = null) {
+        if (options?.PersistenceMode == DocumentPersistenceMode.SaveOnDispose)
+            throw new ArgumentException("SaveOnDispose requires a path or stream.", nameof(options));
         var document = new ProjectDocument { _savedRevision = -1 };
+        document.SetCreateOptions(options);
         document.Settings.CurrencyCode = "USD";
         return document;
     }
@@ -120,6 +126,13 @@ public sealed partial class ProjectDocument {
         return Encoding.UTF8.GetString(Serialize(textOptions, cancellationToken).Bytes);
     }
 
+    /// <summary>Returns the saved file content without changing the document's destination or modified state.</summary>
+    /// <remarks>Uses the source format unless <see cref="ProjectSaveOptions.Format"/> selects another; new documents produce XML.</remarks>
+    public byte[] ToBytes(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EnsureNotDisposed();
+        return (byte[])Serialize(PrepareSave(options), cancellationToken).Bytes.Clone();
+    }
+
     /// <summary>Saves to the associated file or seekable stream.</summary>
     public void Save(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureMutable();
@@ -207,6 +220,8 @@ public sealed partial class ProjectDocument {
                         !assessment.HasLoss && !plan.Report.HasLoss,
                     ReproducedFromDisk = NativeSource?.ReproducedFromDisk == true && preparedProfile == NativeSource.Info.Profile &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
+                    WeeklyAssignmentProfileQualified = NativeSource?.WeeklyAssignmentProfileQualified == true && preparedProfile == NativeSource.Info.Profile &&
+                        QualifiedNativeLagUpdate is { } lag && lag.Revision == revision && lag.Source == NativeSource && !assessment.HasLoss && !plan.Report.HasLoss,
                     ExternalPredecessorUid = preparedProfile == NativeSource?.Info.Profile ? NativeSource.ExternalPredecessorUid : null,
                     HasOpaqueSubprojects = NativeSource?.HasOpaqueSubprojects == true && preparedProfile == NativeSource.Info.Profile,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)

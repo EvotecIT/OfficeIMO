@@ -18,6 +18,7 @@ internal sealed partial class ProjectTaskAllocation {
             decimal offset = 0;
             decimal span = entry.Curves.Length == 0 ? 0 : entry.Curves[entry.Curves.Length - 1].To;
             foreach (var curve in entry.Curves) {
+                if (curve.From == curve.To && curve.Work == 0) continue; // A stored gap over nonworking time.
                 if (curve.From != offset || curve.To <= offset || curve.Work <= 0)
                     throw new NotSupportedException("Duration overrides cannot replace interrupted remaining curves.");
                 if (Math.Abs(curve.Work - ProjectTimeUnits.MultiplyDivideMinutes(entry.Remaining, curve.To - curve.From, span)) > .001m)

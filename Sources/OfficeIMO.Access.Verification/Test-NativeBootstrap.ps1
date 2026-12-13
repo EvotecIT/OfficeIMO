@@ -1,7 +1,9 @@
 param([Parameter(Mandatory)][string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'This independent consumer probe requires installed Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
+if ($root -notmatch '^[A-Za-z]:[\\/]') { throw 'Use a local drive for the DAO fixtures.' }
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory; probes never replace existing files.' }
 New-Item -ItemType Directory -Path $root | Out-Null
 $engine = $null
@@ -21,7 +23,7 @@ try {
         [IO.File]::WriteAllBytes($path, $bytes)
         $db = $null
         $errorCode = $null
-        try { $db = $engine.OpenDatabase($path, $false, $true); $outcome='opened' }
+        try { $db = Open-AccessFixture $engine $path; $outcome='opened' }
         catch { $outcome='rejected'; $errorCode=$_.Exception.HResult }
         finally { if ($db) { $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null } }
         $results += [ordered]@{path=$profile.Name;profile=$profile.Engine;probe='header-and-page-skeleton-negative-control';seedUsed=$false;outcome=$outcome;hresult=$errorCode;sha256=(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant();notImplemented=@('valid masked header', 'catalog fields and rows', 'allocation maps', 'system permissions', 'table indexes', 'relationships');requiredExperiment='native-bootstrap-01: encode system tables, allocation and catalog index roots from logical definitions; DAO must open the generated file before adding a user table'}

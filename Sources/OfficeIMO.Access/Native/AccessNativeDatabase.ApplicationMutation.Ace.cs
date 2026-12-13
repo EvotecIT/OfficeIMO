@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         private AccessNativeWriter BuildAceApplicationMutation(AccessNativeTable table, IReadOnlyDictionary<string, byte[]> replacements,
-            ISet<string> removals, long maximumBytes, CancellationToken cancellation) {
+            ISet<string> removals, long maximumBytes, CancellationToken cancellation, string? removeStorage = null) {
             AccessNativeColumn payload = table.Columns.Single(x => x.Name.Equals("Lv", StringComparison.OrdinalIgnoreCase));
             var records = new Dictionary<int, (StorageRecord Record, uint Pointer)>();
             using (var cursor = new AccessNativeRowCursor(table, cancellation, rowLimit: MaxCatalogObjects)) while (cursor.Read(cancellation)) {
@@ -18,6 +18,13 @@ namespace OfficeIMO.Access {
                 if (!paths.TryGetValue(path, out int id)) continue;
                 if (records[id].Record.Type != 2) throw new NotSupportedException("Application mutation removes only explicit stream identities.");
                 deleted.Add(records[id].Pointer);
+            }
+            if (removeStorage != null) {
+                if (!paths.TryGetValue(removeStorage, out int storageId) || kinds[storageId] != 1 ||
+                    records.Values.Any(x => x.Record.ParentId == storageId && !deleted.Contains(x.Pointer)) ||
+                    replacements.Keys.Any(key => key.StartsWith(removeStorage + "/", StringComparison.OrdinalIgnoreCase)))
+                    throw new NotSupportedException("The storage contains additional native records.");
+                deleted.Add(records[storageId].Pointer);
             }
             foreach (var pair in replacements) {
                 cancellation.ThrowIfCancellationRequested();

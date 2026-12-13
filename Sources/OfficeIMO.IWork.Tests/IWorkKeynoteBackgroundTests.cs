@@ -65,7 +65,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Contains(result.Report.SourceDeclarationIssues, issue => issue.FieldPath == "11/1");
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED");
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Null(partial.Value.Slides[0].BackgroundColor);
     }
@@ -130,7 +130,7 @@ public sealed partial class IWorkBoundaryTests {
         foreach (JsonElement expectedSource in manifest.RootElement.GetProperty("sources").EnumerateArray()) {
             string path = Fixture(expectedSource.GetProperty("path").GetString()!);
             Assert.Equal(expectedSource.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
             using var reopened = PowerPointDocument.Load(saved);

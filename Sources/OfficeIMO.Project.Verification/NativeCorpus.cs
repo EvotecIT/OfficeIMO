@@ -13,8 +13,8 @@ internal static class NativeCorpus {
         if (reference.reader != IndependentReader || reference.hash != Convert.ToHexString(SHA256.HashData(bytes)) ||
             reference.intervals.Length == 0) throw new InvalidDataException("Invalid independent work reference.");
         using var project = ProjectDocument.Load(new MemoryStream(bytes));
-        var actual = project.Assignments.SelectMany(a => a.TimephasedData.Where(t => t.Type is 1 or 2)
-            .Select(t => new WorkInterval(a.Uid, t.Type!.Value, t.Start!.Value, t.Finish!.Value,
+        var actual = project.Assignments.SelectMany(a => a.TimephasedData.Where(t => (int?)t.Type is 1 or 2)
+            .Select(t => new WorkInterval(a.Uid, (int)t.Type!.Value, t.Start!.Value, t.Finish!.Value,
                 System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks / (decimal)TimeSpan.TicksPerMinute))).ToArray();
         static IEnumerable<WorkInterval> Ordered(IEnumerable<WorkInterval> values) =>
             values.OrderBy(x => x.uid).ThenBy(x => x.start).ThenBy(x => x.type).ThenBy(x => x.finish).ThenBy(x => x.minutes);

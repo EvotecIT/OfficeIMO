@@ -34,7 +34,7 @@ internal static partial class ProjectNativeCodec {
             if (text == null) return;
             definitions.TryGetValue(id, out var definition);
             if (definition != null) definition.FieldName = name;
-            var value = values.Add(); value.FieldId = fieldId; value.Value = text; value.DurationFormat = durationFormat;
+            var value = values.Add(); value.FieldId = fieldId; value.Value = text; value.DurationFormat = (ProjectDurationFormat?)durationFormat;
         }
         foreach (var field in task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields) Field(field.Relative, field.Kind, field.Number, field.Name);
     }

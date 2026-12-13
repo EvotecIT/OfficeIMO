@@ -78,6 +78,7 @@ namespace OfficeIMO.Access {
                 AccessColumn column = new AccessColumn(table, native.Name, dataType, dataType == AccessDataType.ShortText ? native.Size / (Layout.IsJet3 ? 1 : 2) : (int?)null) {
                     IsAutoNumber = (native.Flags & 0x44) != 0, AutoNumberSeed = null, IsHyperlink = (native.Flags & 0x80) != 0, IsCalculated = native.Calculated,
                     Precision = native.Type == 16 ? native.Precision : (int?)null, Scale = native.Type == 16 ? native.Scale : (int?)null,
+                    HasGeneralLegacySort = native.Type == 10 && native.SortOrder == 1033 && native.SortVersion == 0,
                     HasOpaqueTextValues = unsupportedEncoding && !native.RedactConnection
                 };
                 native.Model = column; table.Columns.AddNativeItem(column);

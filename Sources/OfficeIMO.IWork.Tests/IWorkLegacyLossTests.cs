@@ -151,7 +151,7 @@ public sealed class IWorkLegacyLossTests {
 
     private static (IWorkConversionReport Report, XDocument Document) Convert(IWorkSourceDocument source, string application) {
         var options = new IWorkConversionOptions {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         };
         IWorkConversionReport report;
         using var output = new MemoryStream();

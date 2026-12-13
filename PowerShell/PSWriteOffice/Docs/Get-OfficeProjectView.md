@@ -6,27 +6,33 @@ schema: 2.0.0
 ---
 # Get-OfficeProjectView
 ## SYNOPSIS
-Captures a portable report from a current calculated schedule.
+Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeProjectView [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Kind <ProjectViewKind>] [<CommonParameters>]
+Get-OfficeProjectView [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-StoredDates] [-Kind <ProjectViewKind>] [<CommonParameters>]
 ```
 
 ### Options
 ```powershell
-Get-OfficeProjectView -Options <ProjectViewOptions> [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [<CommonParameters>]
+Get-OfficeProjectView -Options <ProjectViewOptions> [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-StoredDates] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Captures a portable report from a current calculated schedule.
+The view uses calculated dates unless you add -StoredDates. The project itself does not change.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$view = $project | Get-OfficeProjectView -Schedule $schedule -Kind Gantt
+$project | Get-OfficeProjectView -Kind Gantt | Export-OfficeProjectReport -Path ./delivery.pdf
+```
+
+
+### EXAMPLE 2
+```powershell
+Open-OfficeProject ./delivery.mpp -ReadOnly | Get-OfficeProjectView -StoredDates | Export-OfficeProjectReport -Path ./delivery.pdf
 ```
 
 
@@ -49,7 +55,7 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Report presentation.
+Layout of the view.
 
 ```yaml
 Type: ProjectViewKind
@@ -65,7 +71,7 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Optional explicit report settings.
+Selection, timescale and page settings from New-OfficeProjectViewOptions.
 
 ```yaml
 Type: ProjectViewOptions
@@ -81,10 +87,26 @@ Accept wildcard characters: False
 ```
 
 ### -Schedule
-Current schedule result for this project revision. Omission calculates a report snapshot without changing the document.
+Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one for this view.
 
 ```yaml
 Type: ProjectScheduleResult
+Parameter Sets: Document, Options
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StoredDates
+Show the dates stored in the project instead of calculating them. Usage views and histograms need a calculated schedule.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Document, Options
 Aliases: None
 Possible values:

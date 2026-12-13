@@ -21,7 +21,7 @@ namespace OfficeIMO.Access {
                         using OfficeXmlLimitingReader bounded = new OfficeXmlLimitingReader(reader, "Access data macro", 64, MaxCatalogObjects, MaxCatalogObjects, cancellation);
                         XElement root = XElement.Load(bounded, LoadOptions.PreserveWhitespace);
                         if (root.Name.NamespaceName != "http://schemas.microsoft.com/office/accessservices/2009/11/application" || root.Name.LocalName != "DataMacro") continue;
-                        macros.Add(new AccessDataMacroInfo(entry, property.Key, xml, root.Descendants().Where(x => x.Name.LocalName == "Action" || x.Name.LocalName == "Comment").Select(x => x.Name.LocalName == "Action" ? (string?)x.Attribute("Name") ?? "Action" : "Comment").ToArray()));
+                        macros.Add(new AccessDataMacroInfo(entry, property.Key, xml, root.Descendants().Where(x => x.Name.LocalName == "Action" || x.Name.LocalName == "Comment").Select(x => x.Name.LocalName == "Action" ? (string?)x.Attribute("Name") ?? "Action" : "Comment").ToArray(), AccessNativeDataMacro.Read(property.Key, root, xml)));
                     } catch (XmlException) { AddApplicationDiagnostic("access.data-macro.opaque", "An unqualified data-macro XML representation remains in exact native catalog payloads."); }
                 }
             }
@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
             while (rows.Read(cancellation)) resources.Add(new AccessResourceInfo(Convert.ToInt32(RequiredField(table, rows, "Id", cancellation)),
                 Field(table, rows, "Name", cancellation) as string, Field(table, rows, "Type", cancellation) as string,
                 Field(table, rows, "Extension", cancellation) as string, Field(table, rows, "Data", cancellation) as AccessComplexValue, rows.Current.NativeBytes()));
-            _document.Resources = Array.AsReadOnly(resources.ToArray());
+            _document.Resources.Items.AddRange(resources);
         }
     }
 }

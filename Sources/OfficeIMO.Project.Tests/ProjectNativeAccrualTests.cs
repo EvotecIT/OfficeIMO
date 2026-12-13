@@ -5,7 +5,9 @@ public sealed class ProjectNativeAccrualTests {
     [InlineData(ProjectFileFormat.Mpp12)]
     [InlineData(ProjectFileFormat.Mpp14)]
     public void AccrualEarnedValueAndLevelingSurviveCreationAndEditing(ProjectFileFormat format) {
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         for (int i = 1; i <= 6; i++) {
             var task = project.Tasks.Add("Stage " + i);
             task.Duration = ProjectDuration.WorkingDays(1);

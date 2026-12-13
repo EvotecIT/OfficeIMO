@@ -6,25 +6,28 @@ public sealed partial class ProjectDocument {
         EnsureNotDisposed();
         if (_batchDepth != 0) throw new InvalidOperationException("Finish the update scope before calculating a revision-bound schedule.");
         options ??= new ProjectScheduleOptions();
-        if (options.MaxCalendarDays < 1 || options.MaxCalendarDays > 366000 || options.CriticalSlackMinutes < 0 || options.MaxIntervals < 1 ||
+        if (options.MaxCalendarDays < 1 || options.MaxCalendarDays > 366000 || options.CriticalSlackMinutes is < 0 || options.MaxIntervals < 1 ||
             options.MaxExternalProjects < 1 || options.MaxExternalProjects > 1024 || options.MaxExternalDepth < 1 || options.MaxExternalDepth > 64 || options.MaxExternalTasks < 1)
             throw new ArgumentOutOfRangeException(nameof(options));
         if (!options.CalculateAssignments && (options.RedistributeEffortDrivenWork || options.RescheduleRemainingAfterStatusDate || options.RecalculateActualCosts))
             throw new ArgumentException("Assignment work/progress/cost options require CalculateAssignments.", nameof(options));
         if (options.RescheduleRemainingAfterStatusDate && !Settings.StatusDate.HasValue)
             throw new ArgumentException("Rescheduling remaining work requires an explicit StatusDate.", nameof(options));
-        return new ProjectScheduler(this, options, cancellationToken).Calculate();
+        if (CalculateNativeLag(options, cancellationToken, out var limit) is ProjectScheduleResult native) return native;
+        var result = new ProjectScheduler(this, options, cancellationToken).Calculate();
+        return limit == null ? result : new ProjectScheduleResult(result, limit);
     }
     /// <summary>Applies an error-free schedule produced for this exact document revision, including assignment calculations when explicitly requested.</summary>
     public void ApplySchedule(ProjectScheduleResult result, CancellationToken cancellationToken = default) => ApplyScheduleCore(result, cancellationToken);
     private void ApplyScheduleCore(ProjectScheduleResult result, CancellationToken cancellationToken, Action? additionalUpdates = null) {
         EnsureMutable();
         ArgumentNullException.ThrowIfNull(result);
-        if (HasPendingReferences || _batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
+        if (_batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
             throw new InvalidOperationException("The schedule belongs to another document or a stale/in-progress revision.");
         result.Report.ThrowIfErrors();
         foreach (var source in result.ExternalSources) source.ValidateCurrent();
         cancellationToken.ThrowIfCancellationRequested();
+        if (result.NativeLag != null) { ApplyNativeLag(result); return; }
         // All potentially failing validation precedes mutation. Cancellation is intentionally observed only before this atomic model update.
         foreach (var item in result.Tasks) if (!TaskIndex.ContainsKey(item.TaskUid)) throw new InvalidOperationException("A scheduled task is no longer attached.");
         var dates = result.Tasks.ToDictionary(t => t.TaskUid);

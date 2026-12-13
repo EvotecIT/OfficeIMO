@@ -30,7 +30,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
         else if (operation == "ConvertSave") {
             _converted = _source.ToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true
+                KeepPartialEditableContent = true
             });
             _projection = _converted.Projection;
             using var output = new MemoryStream();

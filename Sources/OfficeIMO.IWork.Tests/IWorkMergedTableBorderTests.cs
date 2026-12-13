@@ -126,7 +126,7 @@ public sealed partial class IWorkBoundaryTests {
             else if (kind == IWorkDocumentKind.Numbers) { using var result = source.ToExcel(strict); }
             else { using var result = source.ToPowerPoint(strict); }
         }).Message, StringComparison.OrdinalIgnoreCase);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         IWorkConversionReport report;
         if (kind == IWorkDocumentKind.Pages) { using var result = source.ToWord(policy); report = result.Report; }
         else if (kind == IWorkDocumentKind.Numbers) { using var result = source.ToExcel(policy); report = result.Report; }

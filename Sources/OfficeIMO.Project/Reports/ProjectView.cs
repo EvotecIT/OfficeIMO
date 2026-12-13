@@ -85,7 +85,7 @@ public sealed class ProjectViewLink {
         + (LagPercentIsElapsed ? "e%" : "%") + (LagPercentIsEstimated ? "?" : "") : Lag?.ToString() ?? "0";
 }
 
-/// <summary>Portable immutable report data; rendering creates independent drawing pages.</summary>
+/// <summary>A report captured from a project. Later changes to the project do not affect it.</summary>
 public sealed partial class ProjectView {
     internal readonly ProjectViewOptions Layout;
     internal ProjectView(string title, long revision, ProjectViewOptions layout, ProjectViewColumn[] columns,
@@ -101,12 +101,12 @@ public sealed partial class ProjectView {
     public long ModelRevision { get; }
     /// <summary>Selected layout.</summary>
     public ProjectViewKind Kind { get; }
-    /// <summary>Captured drawing and native report page width in points.</summary>
-    public double PageWidth => Layout.PageWidth;
-    /// <summary>Captured drawing and native report page height in points.</summary>
-    public double PageHeight => Layout.PageHeight;
-    /// <summary>Captured page margin in points.</summary>
-    public double PageMargin => Layout.Margin;
+    /// <summary>Captured drawing and native report page width.</summary>
+    public OfficeLength PageWidth => Layout.PageWidth;
+    /// <summary>Captured drawing and native report page height.</summary>
+    public OfficeLength PageHeight => Layout.PageHeight;
+    /// <summary>Captured page margin.</summary>
+    public OfficeLength PageMargin => Layout.Margin;
     /// <summary>Maximum drawing pages or native presentation slides.</summary>
     public int MaxPages => Layout.MaxPages;
     /// <summary>Presentation fidelity notices. Native saved views, filters and styles are not interpreted by portable report layouts.</summary>

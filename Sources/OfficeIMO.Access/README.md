@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Access)](https://www.nuget.org/packages/OfficeIMO.Access)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Access?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Access)
 
-Read Access databases, edit tables, convert qualified table databases between MDB and ACCDB, and create new databases in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
+Use `AccessDocument` to read Jet 3 and Jet 4 `.mdb` files and ACE `.accdb` files without Microsoft Access or a database provider. Create Jet 4 and ACE 12 databases from scratch, define saved queries, design forms and reports, and convert supported table databases between MDB and ACCDB. File operations never execute SQL, VBA or macros or connect to linked tables.
 
 ## Install
 
@@ -35,7 +35,7 @@ database.Save("Contacts.accdb");
 ```
 <!-- /powerforge:code -->
 
-`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing.
+`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing. When changing generation within the same file family, check the [application diagnostics](SUPPORT.md#mdb-and-accdb-feature-assessment) for table events, embedded macros and shared resources. `AllowLoss` cannot authorize removal of these objects.
 
 ## What it does
 
@@ -44,11 +44,1000 @@ database.Save("Contacts.accdb");
 - **Audit and compare** catalogs, observed dependencies, application objects and selected keyed rows. Export attachment bytes with a source manifest.
 - **Edit related tables** offline, add fields, set field rules, manage indexes and save the changes to the original database or a copy.
 - **Edit VBA** projects in qualified Jet 4 and ACE databases.
-- **Create** new `.mdb` and `.accdb` table databases, reproducibly, without a seed file.
+- **Build applications** with typed queries, bound controls, report sections and inert event bindings.
+- **Preview forms and reports** using data you supply. Export report pages through `OfficeIMO.Workflows`.
 - **Preserve** an unchanged database when you save it again.
 - **Strict loss policy** by default: operations report and refuse what they can't carry.
 
 The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-guide.md) shows each of these with examples.
+
+## Save a parameter query
+
+Import `OfficeIMO.Access` and bind the projection and filter to columns in a new database. `WhereEqual` and action queries infer parameter types from Boolean, Byte, Int16, Int32, Currency, Single, Double, DateTime, ShortText and Guid fields. An AutoNumber filter takes an Int32 parameter. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert. For example, `new AccessSelect(price, recorded).OrderBy(recorded).ThenBy(price)` orders by a Date/Time column and breaks ties by Currency. The same columns can serve as report grouping and detail keys. Supply the ordered rows when evaluating the report.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="ParameterQuery" -->
+```csharp
+using var database = AccessDocument.Create();
+var customers = database.Tables.Add("Customers");
+var id = customers.Columns.Add("CustomerId", AccessDataType.Int32);
+var name = customers.Columns.Add("LastName", AccessDataType.ShortText);
+customers.AppendRow(new AccessRowValues { ["CustomerId"] = 1, ["LastName"] = "Lee" });
+var projection = new AccessSelect(id, name);
+database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name));
+database.Save("Customers.accdb");
+```
+<!-- /powerforge:code -->
+
+Use `AccessSelect.All(table)` for a native `SELECT *` that follows the local table schema. In the example above, insert `database.Queries.Add("CustomerListAll", AccessSelect.All(customers).OrderBy(id))` before `Save` to include columns added before saving. To keep the output fixed, pass explicit columns to `new AccessSelect(...)`. A UNION can mix wildcard and explicit branches. For example, `new AccessUnion(AccessSelect.All(current), AccessSelect.All(archive), all: true)` retains duplicates. The tables must still have matching scalar types in the same positions when saved.
+
+While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported local queries, use fields from the reopened document to replace a query.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="EditQueries" -->
+```csharp
+using var loaded = AccessDocument.Load("Customers.accdb");
+var fields = loaded.Tables["Customers"].Columns;
+loaded.Queries["ById"].Replace(new AccessSelect(fields["LastName"], fields["CustomerId"])
+    .WhereEqual(fields["CustomerId"], "MatchId")
+    .OrderBy(fields["LastName"], descending: true));
+loaded.Queries["ById"].Rename("CustomerLookup");
+loaded.Queries.Add("ChangeName", AccessAction.UpdateWhereEqual(
+    fields["CustomerId"], "MatchId", fields["LastName"], "NewName"));
+loaded.Save("Updated.accdb");
+```
+<!-- /powerforge:code -->
+
+In a supported Access 16 database that has no VBA project yet, you can replace existing local queries with definitions of the same kind. When building an application in one `BeginUpdate()` scope, replace the queries before adding forms, reports, macros or modules. Call `Commit()` after defining the application, then save the document. Adding, renaming and removing queries require a different [catalog layout](SUPPORT.md).
+
+The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
+
+Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records, default navigation entry and supported custom group shortcuts. Renaming preserves its identity, selection, custom shortcut aliases and integer icons. Deleting a query clears its selected shortcuts in the corresponding navigation categories. Clear direct query selections or conflicting category selections before deleting the query.
+
+All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
+
+Use `As` on an explicit projection to name a field or replace it with a named calculation starting with Byte, Int16, Int32, Yes/No, Currency, Single or Double. For example, suppose `Items.Code` and `Archive.RefId` are Int32 fields. This query adds one to the current codes, leaves archived codes unchanged and orders the combined output by `Output Code`.
+
+```csharp
+var code = database.Tables["Items"].Columns["Code"];
+var archivedCode = database.Tables["Archive"].Columns["RefId"];
+var currentCodes = new AccessSelect(code)
+    .As(code, "Output Code", AccessExpression.Parse("=[Code]+1"));
+var allCodes = new AccessUnion(currentCodes, new AccessSelect(archivedCode), all: true)
+    .OrderBy(code, descending: true);
+database.Queries.Add("AllCodes", allCodes);
+```
+
+For a plain alias use `new AccessSelect(code).As(code, "Output Code")`. Choose a name distinct from source fields, other aliases and parameters. For integer arithmetic, start with a bracketed Byte, Int16 or Int32 field. Use other bracketed integer fields from the same table or nonnegative Int32 constants. Byte and Int16 calculations produce Int32 results. For example, `=[Units]*[CostInCents]` can use a cost field omitted from the output. Renaming either field updates the modeled SQL. For example, `=[Code]*2+1` scales and offsets a code, `=[Code]\10` gives the integer quotient and `=[Code] Mod 10` gives the remainder. Use spaces only around `Mod`. For integer division and remainder, a positive literal divisor must end the expression or be followed by `+` or `-`. SELECT sorting uses the source field. UNION sorting uses the first branch’s output name. For a form or report, bind the original column and supply the result under its alias. See [saved query bindings](#bind-a-report-to-a-saved-query).
+
+Saved queries can mix Byte, Int16, Int32, Yes/No, Currency, Single and Double fields with `+`, `-` and `*`. A positive integer constant can divide a term with `/`. Integer division and `Mod` yield Int32 for the affected term. For example, `=[Weight]*[Price] Mod 10` produces Int32 while `=[Price]+[Distance] Mod 2` produces Currency. OfficeIMO determines each result type before checking UNION branches and designer bindings. For example, with a Currency price and a Single rate, `=[Price]*[Rate]` produces Double while `=[Price]+[Rate]` produces Currency.
+
+To sort a UNION by the size of a price change, give the calculated field an alias in the first SELECT. With `Price` and `PreviousPrice` in the same table and a Double field named `archivedMagnitude` in the second table, both branches return Double.
+
+```csharp
+var change = new AccessSelect(price).As(price, "Magnitude",
+    AccessExpression.Parse("=Abs([Price]-[PreviousPrice])"));
+var history = new AccessSelect(archivedMagnitude);
+var byChange = new AccessUnion(change, history, all: true).OrderBy(price, true);
+database.Queries.Add("ByChange", byChange);
+```
+
+To sort a UNION by a date component, give the component an alias in the first projection. Use the original column to select the sort key. The second branch supplies a matching Int16 field.
+
+```csharp
+var currentYear = new AccessSelect(posted)
+    .As(posted, "ReportYear", AccessExpression.Parse("=Year([Posted])"));
+var byYear = new AccessUnion(currentYear, new AccessSelect(archivedYear), all: true)
+    .OrderBy(posted, descending: true);
+database.Queries.Add("ByYear", byYear);
+```
+
+For Short Text, `=UCase(Mid(Trim([Title]),2,6))` produces Short Text and `=Len(Right([Title],4))` produces Int32. `Left`, `Right` and `Mid` use literal lengths. `Mid` starts at position one and can omit the length to keep the remaining text. Supply query results under their aliases when preparing a report.
+
+Use `Fix` to truncate, `Int` to round down or `Sgn` to return the sign as an Int16. Functions can wrap the entire field or calculation, including another supported function.
+
+`new AccessSelect(price).As(price, "HalfPrice", AccessExpression.Parse("=[Price]/2"))` can be combined with a Double field in a UNION. When evaluating a report, supply `HalfPrice` as a `double` even though `Price` is Currency. `PrepareReport().RequiredFields` lists the expected types under the output names.
+
+Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. For a UNION, `.OrderByOrdinal(2, descending: true).ThenByOrdinal(1)` sorts by the second output column and breaks ties with the first. Positions start at one and can be mixed with named keys. Each output column can appear only once. Calling `OrderBy` or `OrderByOrdinal` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
+
+Use `AccessTotals` to group by one field and name each aggregate. For example, `AccessTotals.GroupBy(orders["SalesMonth"]).Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount")` produces a Currency sum and a count of non-null order IDs. Chain `.Min(orders["Amount"], "LowAmount").Max(orders["Amount"], "HighAmount")` to include the lowest and highest non-null Currency amounts. Supply grouped rows under their output names when evaluating a report. When multiple outputs use one source column, bind text boxes by their output names. Use `GroupBy` and `OrderBy` with different output names to group and sort by two results of the same column. Supply the rows in ascending group order, then ascending detail order within each group. Column-based binding requires a unique output for that column. To change an existing query-bound text box, call `report.BindTextBox("GrossAmount", "PricedCount")`. The output name is resolved against the current saved query. When changing the record source with `Bind`, named controls require the same output name, source column and result type. Use an explicit column map for a different source when both projections are unambiguous.
+
+```csharp
+using var model = AccessDocument.Create();
+var orders = model.Tables.Add("Orders").Columns;
+orders.Add("SalesMonth", AccessDataType.Int32);
+orders.Add("Amount", AccessDataType.Currency);
+model.Queries.Add("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
+    .Sum(orders["Amount"], "Revenue")
+    .Count(orders["Amount"], "PricedCount"));
+using var database = model.BuildApplication();
+var summary = new AccessDesign("Monthly revenue").Bind(database.Queries["MonthlyRevenue"])
+    .GroupBy("PricedCount", 420).OrderBy("Revenue")
+    .TextBox("GrossAmount", "Revenue", 100, 100, 1800, 360)
+    .TextBox("PricedOrders", "PricedCount", 2000, 100, 1600, 360);
+database.Reports.Add("Summary", summary);
+```
+
+Use these definitions with the same table to save actions, grouped counts and a count crosstab. Saving an action leaves the records untouched.
+
+```csharp
+database.Queries.Add("RenameCustomer", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+database.Queries.Add("RemoveCustomer", AccessAction.DeleteWhereEqual(id, "MatchId"));
+database.Queries.Add("CustomersByName", AccessTotals.GroupBy(name).Count(id, "CustomerCount"));
+database.Queries.Add("CustomerCounts", new AccessCrosstab(name, id, id));
+database.Queries.Add("RemoteExample", new AccessPassThrough("SELECT 1 AS Example"));
+database.Save("CustomersWithQueries.accdb");
+```
+
+The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text. On a loaded database you can edit the pass-through itself. Its SQL is opaque, so remove it before editing sibling queries.
+
+## Join two local tables
+
+Use `AccessJoin.Inner` for matches only, `AccessJoin.Left` to keep every row from the first table or `AccessJoin.Right` to keep every row from the second. Match each pair by type. Keys can be Byte, Int16, Int32, AutoNumber, Single, Double, Currency, DateTime, Boolean, Guid or ShortText. AutoNumber matches Int32. ShortText fields can have different widths. For a composite key, append `.AndOn(groups["OfficeId"], items["OfficeId"])` when both tables have an `OfficeId` field. Keep the original table order and use each key field only once. Up to ten pairs can participate. `AndOn` determines matches before an outer join supplies missing values. `WhereEqual` filters the joined rows. Choose the output fields in order. When both tables have a `Title` field, give one of them a distinct output name with `As`.
+
+```csharp
+using OfficeIMO.Access;
+
+using var schema = AccessDocument.Create();
+var groups = schema.Tables.Add("Groups").Columns;
+var groupId = groups.Add("Id", AccessDataType.AutoNumber);
+var groupTitle = groups.Add("Title", AccessDataType.ShortText, 50);
+var items = schema.Tables.Add("Items").Columns;
+var parent = items.Add("GroupId", AccessDataType.Int32);
+var title = items.Add("Title", AccessDataType.ShortText, 80);
+var listing = AccessJoin.Left(groupId, parent, title, groupTitle)
+    .As(groupTitle, "GroupName")
+    .WhereEqual(groupTitle, "WhichGroup")
+    .OrderBy(groupTitle)
+    .ThenBy(title);
+schema.Queries.Add("Listing", listing);
+
+using var app = schema.BuildApplication();
+var layout = new AccessDesign("Items", 5000, 450)
+    .Bind(app.Queries["Listing"])
+    .TextBox("ItemTitle", app.Tables["Items"].Columns["Title"], 0, 0, 1800, 360)
+    .TextBox("GroupTitle", app.Tables["Groups"].Columns["Title"], 2000, 0, 1800, 360);
+app.Reports.Add("Summary", layout);
+app.Save("Items.accdb");
+```
+
+`WhereEqual` adds a parameterized `WHERE` condition after the join. A filter on the optional side can exclude unmatched rows. `OrderBy` sets the first sort key and `ThenBy` adds a tie breaker. Both can reference either table.
+
+For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for `Listing` containing `Title` and `GroupName`. Omit the query parameter `WhichGroup`. OfficeIMO stores the join and checks the projected fields. The caller supplies the joined rows. In this left join, a group without an item has a `GroupName` and an explicit null `Title`. Omitting `Title` is an error.
+
+## Application objects
+
+`Forms` and `Reports` contain `AccessDesigner` objects. `Macros` contains standalone `AccessMacro` objects. Both expose catalog identity and native streams through `AccessApplicationObject`. Check `HasDefinition` before using a typed definition. Unrecognized payloads stay opaque.
+
+## Create a bound form and report
+
+Call `BuildApplication()` on a new relational model or on a freshly loaded Jet 4 or ACE 12 relational database. It returns a separate editable database in memory. Bind controls to fields from that copy and save it to a new path. For a database that already contains application storage, edit the loaded application directly.
+
+Application edits reserve recovery space for the source, staged file, reopened copy and any retained undo snapshots. The default budget is 64 MiB. For larger applications, set `MaxRecoveryBytes` on `AccessLoadOptions` when loading the file or on `AccessApplicationOptions` when calling `BuildApplication`. A build inherits the source budget unless you override it. Operations that accept explicit `OfficeVbaWriteOptions` use the supplied `MaximumRecoveryBytes` instead.
+
+For an existing relational file, load the complete database with application decoding enabled. Save and reload any pending changes first. OfficeIMO adds storage to a copy of the native pages, preserving table, relationship and query identifiers. This requires local tables, built-in permissions and supported local query definitions. Shared resource creation requires a new ACE 12 model.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="BuildApplication" -->
+```csharp
+using var model = AccessDocument.Create();
+var batches = model.Tables.Add("Batches");
+batches.Columns.Add("Item", AccessDataType.ShortText, 120);
+batches.Columns.Add("GroupId", AccessDataType.Int32);
+batches.Columns.Add("Units", AccessDataType.Int32);
+using var database = model.BuildApplication();
+```
+<!-- /powerforge:code -->
+
+For an existing file, use `using var database = AccessDocument.Load("Batches.accdb");` instead. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The form binds its Done button to a named macro. Saving stores the binding without executing it.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DesignObjects" -->
+```csharp
+var item = database.Tables["Batches"].Columns["Item"];
+var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
+    .Label("Title", "Item name", 100, 120, 1100, 360)
+    .TextBox("ItemText", item, 1400, 120, 2800, 360);
+
+database.Reports.Add("ItemsReport", layout);
+layout.Button("Done", "Finish", 4800, 120, 1400, 360);
+var itemsForm = database.Forms.Add("ItemsForm", layout);
+var stopReview = database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+itemsForm.BindMacro(AccessEventKind.Click, stopReview, "Done");
+itemsForm.BindMacro(AccessEventKind.Load, stopReview);
+itemsForm.BindMacro(AccessEventKind.KeyDown, stopReview, "ItemText");
+itemsForm.BindMacro(AccessEventKind.BeforeUpdate, stopReview, "ItemText");
+database.Save("Directory.accdb");
+```
+<!-- /powerforge:code -->
+
+Use `database.Forms.Remove("ItemsForm")` or `database.Reports.Remove("ItemsReport")` to remove a simple designer without code-behind in a qualified application created with `BuildApplication()`. The operation removes the controls and their event bindings. The record source, standalone macros and any same-named object in the other collection remain available. Save the document to persist the removal.
+
+For a designer with a class, `Remove` refuses to discard code. Use `RemoveWithCodeBehind` to remove the designer, event bindings and class together. The application must contain only [qualified designer classes](SUPPORT.md#event-procedures-retained-by-layout-edits) with matching, reference-free handlers. The method rejects a designer without a class.
+
+This example adds a separate review form to the saved directory, binds an inert Click handler and removes the form and its class from a second copy.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DesignerClass" -->
+```csharp
+using var directory = AccessDocument.Load("Directory.accdb");
+var review = directory.Forms.Add("Review", new AccessDesign("Review", 5000, 800)
+    .Label("Title", "Review items", 100, 100, 2000, 360));
+review.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
+review.BindProcedure(AccessEventKind.Click, "Title");
+var options = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+directory.Save("WithReview.accdb", options);
+
+using var copy = AccessDocument.Load("WithReview.accdb");
+copy.Forms.RemoveWithCodeBehind("Review");
+copy.Save("WithoutReview.accdb");
+```
+<!-- /powerforge:code -->
+
+To set the keyboard order on a simple Jet 4 or ACE 12 form, list each text box, button and check box in the section exactly once. Leave out static labels. You can set the order when creating the form or later through `EditLayout`.
+
+```csharp
+var contacts = database.Tables["Contacts"].Columns;
+var entry = database.Forms.Add("ContactEntry", new AccessDesign("Contact", 6000, 900)
+    .FormSections(600, 600)
+    .TextBox("SurnameBox", contacts["Surname"], 100, 100, 2200, 360)
+    .TextBox("FirstNameBox", contacts["FirstName"], 2600, 100, 2200, 360)
+    .CheckBox("ActiveBox", contacts["Active"], 5100, 100, 360, 360)
+    .Button("Back", "Back", 100, 100, 1400, 360, AccessSection.FormFooter)
+    .Button("NextContact", "Next", 1800, 100, 1400, 360, AccessSection.FormFooter)
+    .TabOrder("FirstNameBox", "SurnameBox", "ActiveBox")
+    .TabOrder(AccessSection.FormFooter, "NextContact", "Back"));
+var order = entry.GetTabOrder();
+var footerOrder = entry.GetTabOrder(AccessSection.FormFooter);
+entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox", "ActiveBox"));
+```
+
+`TabOrder` and `GetTabOrder` default to Detail. Pass `AccessSection.FormHeader` or `AccessSection.FormFooter` to set or read either section independently. This example uses a Yes/No `Active` field. `GetTabOrder()` rejects an ambiguous order, including several controls with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged. After setting the order, use `SetControlBounds`, `SetSectionHeight` and `SetWidth` to adjust the layout without resetting the keyboard sequence.
+
+Continue with the `Batches` table and `item` column from [Create a bound form and report](#create-a-bound-form-and-report). Display the group number in the header and a total in the footer. Positions are relative to each section.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="GroupReport" -->
+```csharp
+var group = database.Tables["Batches"].Columns["GroupId"];
+var grouped = new AccessDesign("Items by group")
+    .ReportSections(headerHeight: 480, footerHeight: 420)
+    .Label("Cover", "Stock by batch", 100, 20, 2400, 400, AccessSection.ReportHeader)
+    .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units])"),
+        2800, 20, 2400, 360, AccessSection.ReportFooter)
+    .PageSections(headerHeight: 480, footerHeight: 360)
+    .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
+    .CalculatedTextBox("PageNote", AccessExpression.Parse("=\"Page \" & [Page] & \" of \" & [Pages]"),
+        100, 20, 1800, 300, AccessSection.PageFooter)
+    .KeepDetailTogether()
+    .GroupBy(group, headerHeight: 480, footerHeight: 390,
+        keepTogether: AccessGroupKeepTogether.WithFirstDetail)
+    .OrderBy(database.Tables["Batches"].Columns["Units"])
+    .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+    .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"),
+        2800, 20, 2400, 360, AccessSection.GroupFooter)
+    .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
+    .TextBox("ItemText", item, 200, 20, 2800, 360);
+database.Reports.Add("GroupedItems", grouped);
+database.Save("Grouped.accdb");
+```
+<!-- /powerforge:code -->
+
+In a bound report, `Paginate` supplies `[Page]` and `[Pages]` to the page header and footer. The page number starts at one and advances once per sheet, including when records flow across several columns. Leave these references out of the input rows. If a control or source field uses a referenced name, rename the control or alias the field first. Page expressions can use the supplied clock and culture. They cannot read row fields or aggregates.
+
+Use `[Page]` alone for streaming output. A reference to `[Pages]` sets `plan.RequiresPageCount` to `true`. Pagination then reads the records once and buffers the fixed-height page bodies before returning the first page. It throws `InvalidOperationException` if the buffer exceeds 10,000 pages, 100,000 sections and controls combined, or four million UTF-16 code units of text.
+
+For a form with only calculated controls, use `new AccessDesign("Items").Bind(database.Tables["Batches"]).CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 100, 100, 2400, 360)`. Saving writes the expression as the control source. To calculate a value in your application, supply the inputs explicitly as shown below.
+
+Use `KeepDetailTogether()` to move a Detail section to the next page when its full height will not fit. The group setting controls where the group starts. To allow a page break in the empty space below the last control again, call `database.Reports["GroupedItems"].EditLayout(layout => layout.KeepDetailTogether(false))`.
+
+To change an existing total in a Jet 4 or ACE 12 database, call `database.Reports["GroupedItems"].SetTextBoxExpression("GroupTotal", AccessExpression.Parse("=Max([Units])"))`. Use `BindTextBox` to replace a supported calculation with a field from the same table. Expressions outside the supported grammar are protected from both edits.
+
+To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section. To resize the form itself, use `form.SetWidth(7200)` and `form.SetSectionHeight(AccessSection.Detail, 1440)`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
+
+For a [supported table-bound desktop report](SUPPORT.md#report-section-evaluation), `report.SetControlBounds("Product", left: 150, top: 20, width: 3250, height: 380)` can move a text box even when Access omitted a zero top coordinate. The editor checks the saved column and page dimensions. Use `report.SetSectionHeight(AccessSection.Detail, 470)` and `report.SetWidth(8600)` to resize the layout in twips.
+
+Omit the control name to bind the form or report itself. Pass `null` as the expression to clear a binding. Read `EventBindings` on a designer node and use `Kind` to identify the event without parsing its name.
+
+Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
+
+## Show a Yes/No field
+
+Bind a two-state check box to a Boolean column. Supply `true` or `false` for static form previews and report sections. The label is a separate control.
+
+```csharp
+using var schema = AccessDocument.Create();
+schema.Tables.Add("Items").Columns.Add("InStock", AccessDataType.Boolean);
+using var application = schema.BuildApplication();
+var available = application.Tables["Items"].Columns["InStock"];
+var design = new AccessDesign("Items", 3000, 900)
+    .CheckBox("Available", available, 120, 120, 315, 315)
+    .Label("Title", "In stock", 480, 120, 2000, 315);
+var form = application.Forms.Add("Inventory", design);
+var row = new AccessRowValues { ["InStock"] = true };
+var preview = form.CreateFormPreview("Items", row,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+```
+
+### Read a report saved by Access
+
+For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. For unordered input, use `var ordered = plan.SortRows(rows, maxRows: 10000);` and pass `ordered` to `Paginate` or `Evaluate`. This buffers a snapshot and fails if the input exceeds your limit. The [report layout profile](SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
+
+### Preview forms and reports with event bindings
+
+By default, form previews require an event-free layout. To inspect the stored controls of a simple Jet 4 or ACE 12 form with a named macro or qualified VBA handlers, pass `mode: AccessPreviewMode.StoredLayout` to `CreateFormPreview` or `CreateContinuousFormPreview`. The preview uses the supplied values even if an Open handler would cancel the form. It never runs a handler or macro.
+
+```csharp
+var customer = database.Forms["CustomerEditor"];
+var values = new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź" };
+var drawing = customer.CreateFormPreview("Customers", values,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1),
+    mode: AccessPreviewMode.StoredLayout);
+```
+
+For a simple bound report with qualified event bindings, use `var plan = report.PrepareReport(AccessPreviewMode.StoredLayout);` and supply the report rows to `plan.Paginate`. For an unbound report, call `report.CreateUnboundReportPage(settings, AccessPreviewMode.StoredLayout)`. Both methods validate the bindings before rendering. An unresolved macro or an unmatched handler blocks the preview.
+
+## Change controls in an existing layout
+
+In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only [supported event procedures](SUPPORT.md#native-vba-persistence). You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. Without a field map, an existing binding requires the current local table in the first projection and every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+
+To change tables, map each referenced column to a distinct column of the same type. This example moves a form that uses two fields to a saved query whose first projection comes from `Archive`.
+
+```csharp
+var current = database.Tables["Items"].Columns;
+var archive = database.Tables["Archive"].Columns;
+var mapping = new Dictionary<AccessColumn, AccessColumn> {
+    [current["Item"]] = archive["ProductName"],
+    [current["Active"]] = archive["Enabled"]
+};
+database.Forms["Inventory"].EditLayout(layout =>
+    layout.Bind(database.Queries["SelectedItems"], mapping));
+```
+
+Use the same overload with a table to bind directly. The map applies to bound controls, calculations, groups and detail ordering. Quoted text and page expressions stay unchanged.
+
+To switch the monthly report to another saved query, map the result names. This works even when both measures come from the same column. Here `History` supplies Currency and Int32 outputs named `Gross` and `Entries`.
+
+```csharp
+database.Reports["Summary"].EditLayout(layout => layout.Bind(
+    database.Queries["History"],
+    new Dictionary<string, string> {
+        ["Revenue"] = "Gross",
+        ["PricedCount"] = "Entries"
+    }));
+```
+
+Include each required field once. Names are case-insensitive. Targets must be distinct and have the same result types as their sources. To move to a table, supply its column names as the target values.
+
+A static form or report can acquire its first source with `Bind`. To clear the source with `Unbind()`, first remove all bound and calculated controls, grouping and ordering.
+
+```csharp
+database.Reports["GroupedItems"].EditLayout(layout => layout
+    .RemoveControl("GroupEnd")
+    .Label("TotalLabel", "Units in batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+    .CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 3200, 20, 2400, 360));
+```
+
+Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
+
+## Preview a form
+
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT, two-table join or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+
+On Jet 4 and ACE 12, bind a text box directly to a Short Text, Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency column in a form or report. Supply Single values as `float` and Double values as `double`. Direct bindings retain their precision during evaluation and display up to 7 and 15 significant digits respectively. The drawing uses the supplied culture for dates, times and currency symbols. Values on 30 December 1899 display as times, including midnight. Midnight on any other day displays as a date. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
+
+```csharp
+var fields = database.Tables["Batches"].Columns;
+var card = database.Forms.Add("StockCard", new AccessDesign("Stock", 7200, 1440)
+    .Label("Title", "Item", 120, 60, 1200, 400)
+    .TextBox("Product", fields["Item"], 1500, 60, 3200, 400)
+    .CalculatedTextBox("Doubled", AccessExpression.Parse("=[Units]*2"), 4800, 60, 1800, 400)
+    .Button("Done", "Done", 5200, 800, 1400, 480));
+
+var drawing = card.CreateFormPreview("Batches",
+    new AccessRowValues { ["Item"] = "Długopis & papier", ["Units"] = 12 },
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
+File.WriteAllText("stock.svg", svg);
+```
+
+To add a lookup to a new Jet 4 or ACE 12 form, bind an Int32 field to a local key and a Short Text label. The lookup is stored as a two-column SELECT. Use `SetComboBoxRowSource` to change the lookup without changing the bound field.
+
+```csharp
+var contacts = document.Tables["Contacts"].Columns;
+var choices = document.Tables["Groups"].Columns;
+var editor = document.Forms.Add("MemberEditor", new AccessDesign("Members")
+    .ComboBox("GroupChoice", contacts["GroupId"], choices["Id"], choices["Label"],
+        120, 120, 3000, 360));
+```
+
+The static preview of a supported classless, event-free form shows each bound key by default. Pass one entry in `lookups` per distinct pair of key and display fields. Controls sharing that pair reuse the same labels. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
+
+```csharp
+var groups = document.Tables["Groups"].Columns;
+var labels = new Dictionary<int, string?> { [42] = "North" };
+var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
+var record = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 };
+var drawing = document.Forms["BoundForm2"].CreateFormPreview(
+    "Contacts", record, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), lookups: new[] { lookup });
+```
+
+For an unbound form with labels, buttons or supported embedded images, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
+
+### Preview several records
+
+Forms default to `AccessFormView.Continuous`. Use `FormView(AccessFormView.Single)` on the design for a single record. For an existing simple form, use `form.EditLayout(d => d.FormView(AccessFormView.Continuous))` to change the view.
+
+The following example uses the `Batches` table above. Each supplied row adds one Detail section. The header and footer appear once. The zero-based `currentRecordIndex` defaults to the first row. Here the header shows the second item and the footer sums both quantities to 18. Fixed controls use coordinates relative to their own section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
+
+```csharp
+var list = database.Forms.Add("StockList", new AccessDesign("Items", 4800, 720)
+    .FormView(AccessFormView.Continuous)
+    .FormSections(headerHeight: 540, footerHeight: 600)
+    .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.FormHeader)
+    .TextBox("SelectedItem", database.Tables["Batches"].Columns["Item"], 3100, 60, 1300, 420, AccessSection.FormHeader)
+    .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units])"), 120, 60, 2800, 480, AccessSection.FormFooter)
+    .Button("Done", "Done", 3100, 60, 1300, 480, AccessSection.FormFooter)
+    .TextBox("Product", database.Tables["Batches"].Columns["Item"], 120, 120, 2800, 480)
+    .TextBox("Quantity", database.Tables["Batches"].Columns["Units"], 3100, 120, 1300, 480));
+var supplied = new[] {
+    new AccessRowValues { ["Item"] = "Długopis", ["Units"] = 12 },
+    new AccessRowValues { ["Item"] = "Papier", ["Units"] = 6 }
+};
+var inventory = list.CreateContinuousFormPreview("Batches", supplied,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), currentRecordIndex: 1);
+```
+
+## Render an unbound report
+
+Use `CreateUnboundReportPage` for a static report with labels in Detail and optional page sections. The method places Detail once. Supply paper geometry explicitly or read the saved printer settings from a supported report.
+
+```csharp
+using var database = AccessDocument.Load("objects-jet4.mdb");
+var report = database.Reports["FixtureReport"];
+var page = report.CreateUnboundReportPage(report.ReadPageSettings());
+var drawing = page.CreateDrawing();
+```
+
+The same call supports the expanded label template in `objects-ace12.accdb`. Desktop reports retain the saved font, size and text color. To move a label before creating the page, call `report.SetControlBounds("Label0", left: 300, top: 128, width: 3500, height: 500)`. Measurements are in twips relative to the owning section. Use `report.SetWidth(5000)` and `report.SetSectionHeight(AccessSection.PageHeader, 720)` to change the report width and header height. Enlarge a section before moving a label into the new space. Move labels inside a smaller rectangle before shrinking the section. The page retains the labels and placement from the time of the call. A later caption edit appears on the next page you create. Use `PrepareReport` for a report that requires records.
+
+## Bind a report to a saved query
+
+Add the projection to the model before calling `BuildApplication()`. Bind the layout to the saved query in the returned database. Use the table columns selected by the query to define controls.
+
+```csharp
+using var stock = AccessDocument.Create();
+var products = stock.Tables.Add("Products");
+var title = products.Columns.Add("Item", AccessDataType.ShortText, 120);
+var region = products.Columns.Add("Region", AccessDataType.Int32);
+stock.Queries.Add("RegionalItems", new AccessSelect(title).WhereEqual(region, "WhichRegion"));
+using var app = stock.BuildApplication();
+var report = app.Reports.Add("Listing", new AccessDesign("Items")
+    .Bind(app.Queries["RegionalItems"])
+    .TextBox("Product", app.Tables["Products"].Columns["Item"], 0, 0, 2400, 360));
+
+var listing = report.PrepareReport();
+var results = new[] { new AccessRowValues { ["Item"] = "Pear" } };
+foreach (var section in listing.Evaluate("RegionalItems", results,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)))
+    Console.WriteLine(section.Values["Product"]);
+```
+
+When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. For example, a saved `SELECT Id, DisplayName FROM Contacts WHERE Id=[pId]` with a declared Long parameter accepts supplied results under `Id` and `DisplayName`. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
+
+Table names, saved query names and field names may contain internal spaces. Use brackets around the full name in expressions, for example `=Sum([Units sold])`. If a column name contains non-ASCII characters, give it an ASCII output alias such as `new AccessSelect(count).As(count, "Units received")` for the column `Ilość`.
+
+When a field has an alias, pass its original column to `TextBox`, `CheckBox`, `GroupBy` or `OrderBy`. Use the alias in bracketed control expressions and supplied rows. A result from a calculated query column already contains the calculation. The preview displays that value directly.
+
+For a UNION, use the first projection’s columns for controls and its output names for supplied rows. The following report displays current and archived items under the alias `Product name`. Each branch must project matching field types in the same order.
+
+```csharp
+using var model = AccessDocument.Create();
+var current = model.Tables.Add("Stock").Columns.Add("Item", AccessDataType.ShortText, 80);
+var archived = model.Tables.Add("Archive").Columns.Add("Description", AccessDataType.ShortText, 80);
+var legacy = model.Tables.Add("Legacy").Columns.Add("OldName", AccessDataType.ShortText, 80);
+var sources = new AccessUnion(new AccessSelect(current).As(current, "Product name"), new AccessSelect(archived), all: true)
+    .Union(new AccessSelect(legacy), all: true);
+model.Queries.Add("Inventory", sources);
+using var database = model.BuildApplication();
+var layout = new AccessDesign("Items").Bind(database.Queries["Inventory"])
+    .TextBox("Product", database.Tables["Stock"].Columns["Item"], 0, 0, 2400, 360);
+var inventory = database.Reports.Add("Combined", layout).PrepareReport();
+var rows = new[] { new AccessRowValues { ["Product name"] = "Pear" }, new AccessRowValues { ["Product name"] = "Apple" } };
+foreach (var section in inventory.Evaluate("Inventory", rows,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)))
+    Console.WriteLine(section.Values["Product"]);
+```
+
+Supply the final query result. The evaluator preserves supplied duplicates for either UNION form and does not execute the query.
+
+## Evaluate report sections
+
+Use `=IIf([Product]="Paper","Office","Other")` to compare a General Legacy Short Text field with a literal. You can also compare two such fields directly.
+
+Use `=Min([Product])` or `=Max([Product])` in a footer for General Legacy Short Text containing ASCII letters, digits, spaces and underscores. Both ignore Null and keep the first spelling when case or trailing spaces differ.
+
+Load `Grouped.accdb` into `database` or continue with the grouped report above. Use `plan.SortRows` to buffer and sort unordered input up to a row limit. To stream input directly, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order. For General Legacy Short Text group and detail keys, use ASCII letters, digits, spaces and underscores. Case and trailing spaces do not split groups. Underscores sort before digits, followed by letters. The supplied display culture does not change this order. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
+
+Group and detail sort keys can be Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns an `int` (including widened Byte and Int16), `double`, `DateTime`, `decimal` or null. Use `plan.RequiredFields` to check the declared types.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="EvaluateReport" -->
+```csharp
+var plan = database.Reports["GroupedItems"].PrepareReport();
+var records = plan.SortRows(new[] {
+    new AccessRowValues { ["GroupId"] = 2, ["Item"] = "Plum", ["Units"] = 7 },
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 }
+}, maxRows: 100);
+foreach (var section in plan.Evaluate("Batches", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {
+    if (section.Section == AccessSection.GroupFooter)
+        Console.WriteLine(section.Values["GroupTotal"]); // 16, then 7
+    if (section.Section == AccessSection.ReportFooter)
+        Console.WriteLine(section.Values["GrandTotal"]); // 23
+}
+```
+<!-- /powerforge:code -->
+
+The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Use `plan.RequiredFields` to project the input columns, including fields used only in expressions, grouping or ordering. Use `plan.PageHeader` and `plan.PageFooter` to inspect the repeating sections.
+
+### Draw report pages
+
+To save margins on a new Jet 4 or ACE 12 report, add `.PageMargins(left: 360, top: 360, right: 360, bottom: 360)` to its `AccessDesign`. This sets quarter-inch margins in twips. For a report that supports structural editing, use `report.EditLayout(layout => layout.PageMargins(360, 480, 360, 480))` to change them. Supply the sheet dimensions when you paginate, for example with `report.ReadPageSettings(width: 11908, height: 16840)` for portrait A4.
+
+For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins in twips from the file. It supports the 116 standard Windows paper codes from 1 through 118, excluding reserved values 48 and 49. Explicit dimensions take precedence over a paper code. See the [supported paper codes](SUPPORT.md#fixed-height-report-pages) for exact coverage. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(width: 11908, height: 16840)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
+
+Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DrawReport" -->
+```csharp
+var paper = new AccessReportPageSettings(
+    width: 11908, height: 16840,
+    leftMargin: 360, topMargin: 360, rightMargin: 360, bottomMargin: 360);
+var pages = plan.Paginate("Batches", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), paper);
+var drawings = new System.Collections.Generic.List<string>();
+foreach (var page in pages) {
+    var drawing = page.CreateDrawing();
+    drawings.Add(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(
+        drawing, 1, OfficeIMO.Drawing.OfficeSvgSizeUnit.Point));
+}
+```
+<!-- /powerforge:code -->
+
+To reuse one page sequence for PDF, PNG and fixed HTML, keep it in an array. For searchable PDF output, pass the pages to [`AccessReportWorkflow.CreatePdf`](../OfficeIMO.Workflows/README.md#export-an-access-report) with a regular TrueType font. For self-contained HTML with inline SVG, pass the pages to `AccessReportWorkflow.ToFixedHtml`. Use `AccessReportWorkflow.ToImages` or `SaveAsImages` for ordered page selection and image output with batch limits.
+
+For direct PNG output from a drawing, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
+
+```csharp
+var options = new OfficeIMO.Drawing.OfficeImageExportOptions {
+    Format = OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+    Scale = 96d / 72,
+    LossPolicy = OfficeIMO.OfficeLossPolicy.Fail
+};
+options.Fonts.Add("Arial", arialBytes);
+var images = new System.Collections.Generic.List<byte[]>();
+foreach (var page in pages) {
+    var image = page.CreateDrawing().ToImage(options);
+    images.Add(image.Bytes);
+}
+```
+
+Each `page.Sections` entry supplies `Left`, `Top` and visible `Height` in twips and the evaluated `Content`. Add a control’s local coordinates to the placement’s left and top to get its position on paper. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
+
+### Print a report in columns
+
+For a fixed-height label sheet, choose the order in which records fill the page. Omit `itemWidth` and `itemHeight` to use the report width and Detail height. The example uses an ungrouped `Items` plan and supplied records with controls that fit a 3500 × 1800 twip cell.
+
+```csharp
+var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
+    columnSpacing: 300, rowSpacing: 120, itemWidth: 3500, itemHeight: 1800);
+var sheet = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360, columns);
+var pages = plan.Paginate("Items", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), sheet);
+```
+
+For grouped reports, `DownThenAcross` places group headings, records and subtotals in the same column when they fit and the group uses `WholeGroup`. Make sure the heading and subtotal controls fit the column width. Use `AccessReportColumnOrder.AcrossThenDown` to fill each row first and give each group a separate heading and subtotal across the sheet.
+
+The parameterless `report.ReadPageSettings()` also reads the saved grid. The overload accepting paper dimensions reads margins only. Supplying settings to `Paginate` leaves the database unchanged.
+
+### Save margins and columns
+
+Use `report.SetPaperSize(AccessPaperSize.Letter)` to switch a supported desktop report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
+
+Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
+
+```csharp
+using var database = AccessDocument.Load("objects-ace12.accdb");
+var report = database.Reports["FixtureReport"];
+report.SetPageOrientation(OfficeIMO.OfficePageOrientation.Landscape);
+var page = report.CreateUnboundReportPage(report.ReadPageSettings());
+database.Save("landscape.accdb");
+```
+
+On a supported Jet 4 or ACE 12 desktop report, `SetPageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var report = database.Reports["BoundReport"];
+var paper = report.ReadPageSettings();
+var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
+    columnSpacing: 300, rowSpacing: 120, itemWidth: 5000, itemHeight: 1800);
+report.SetPageSettings(new AccessReportPageSettings(
+    paper.Width, paper.Height, 400, 480, 500, 520, columns));
+database.Save("labels.mdb");
+```
+
+Omit the columns argument to restore ordinary single-column printing. To change only the margins of a multi-column sheet, pass `paper.Columns` as the last argument. Classless Jet 4 reports with matching additive properties, such as `FixtureReport` in `objects-jet4.mdb`, can also use this method. If both ANSI and Unicode printer modes are present, they must agree on paper geometry. Unresolved designer changes block the edit.
+
+## Evaluate a control expression
+
+Parse once and supply the values for each evaluation. The expression can come from a text box's `ControlSource` when it starts with `=`. A missing value raises an error. Supply `null` or `DBNull.Value` for Access Null.
+
+```csharp
+var expression = AccessExpression.Parse(
+    "=IIf([Units] >= [Minimum], Trim([Item]) & \" (\" & [Units] & \")\", \"Low stock\")");
+var context = new AccessExpressionContext(
+    System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+    new DateTime(2024, 12, 23),
+    fields: new AccessRowValues { ["Item"] = " Paper ", ["Units"] = 15 },
+    parameters: new AccessRowValues { ["Minimum"] = 10 });
+
+var label = expression.Evaluate(context); // Paper (15)
+```
+
+The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
+
+A report footer can summarize Date/Time components. For example, `=Min(Year([RecordedAt]))` gives the earliest recorded year and `=Avg(Hour([RecordedAt])*60+Minute([RecordedAt]))` averages the minutes past midnight. Each date function takes one bracketed Date/Time field. Both examples skip Null timestamps.
+
+Use `=UCase(Left(Trim([Title]),3))` to show the first three characters of a Short Text field in uppercase. `Mid([Title],2)` returns everything after the first UTF-16 code unit. Text functions preserve Null. In a report footer, `=Sum(Len(Trim([Title])))` totals the lengths after trimming ordinary spaces and skips Null titles. Use `=Sum(Len(Mid(Trim([Title]),2,3)))` to count up to three characters per title starting at position two. `=Max(Right([Title],2))` compares two-character suffixes in the supported General Legacy order. A slice that splits a surrogate pair raises `NotSupportedException`.
+
+Use `=First(UCase(Trim([Title])))` for the first title in uppercase. Reports and continuous forms use their supplied culture for each row. When building a standalone scope, pass `AccessAggregateScope.ForExpressions(expressions, rows, culture)` to use the same casing rules. Omitting the culture uses invariant casing. Evaluating the resulting summary with a different display culture leaves the collected text unchanged.
+
+Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
+
+Use `=DateValue([ReceivedOn])=Date()` to compare calendar days or `=TimeValue([ReceivedOn])<TimeSerial(9,0,0)` to identify arrivals before 9 AM. Supply typed `DateTime` values. When ordering historical report rows, use Access serial order. For example, on 29 December 1899, 08:00 sorts before 06:00. Extracting the time with `TimeValue` gives ordinary clock order.
+
+Use `=Format([Amount],"0.00;(0.00);""paid"";""unknown""")` to put negative balances in parentheses, show `paid` for amounts that round to zero and show `unknown` for Null. Double the quotes around literal labels inside the Access expression. Leave the negative section empty to keep the default minus sign.
+
+Use `=Format([ReceivedOn],"d mmmm yyyy")` for a day with a localized month name, or `=Format([ReceivedOn],"yyyy-mm-dd hh:nn:ss")` for a 24-hour timestamp. In `h:mm AM/PM` the `mm` after the hour means minutes. In `dd/mm/yyyy` it means the month. The supplied culture determines the separators for `/` and `:`. See the [supported masks](SUPPORT.md#scalar-control-expressions).
+
+To show a due date one month after receipt, supply an unspecified local `DateTime` for `ReceivedOn`. Adding a month to January 31 clips the result to the last day of February. `DateDiff` counts calendar boundaries, so two timestamps a minute apart can span a day. For weekly reports, `=DateDiff("ww",[Opened],[Closed],2)` counts Mondays crossed. Use `=DateDiff("w",[Opened],[Closed])` to count complete seven-day spans between dates. `=Weekday([Opened],2)` numbers Monday as day 1. To label calendar weeks, use `=DatePart("ww",[Opened],2,2)`. Weeks begin on Monday and the first week contains at least four days of the new year. A date at the end of December can therefore fall in week 1.
+
+```csharp
+var due = AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")");
+var inputs = new AccessExpressionContext(
+    System.Globalization.CultureInfo.InvariantCulture,
+    new DateTime(2024, 2, 1),
+    fields: new AccessRowValues { ["ReceivedOn"] = new DateTime(2024, 1, 31) });
+Console.WriteLine(due.Evaluate(inputs)); // 2024-02-29
+```
+
+Use `=[Units]/12` for a fractional value, `=[Units]\12` for the number of complete dozens and `=[Units] Mod 12` for the remaining units. In a C# string, write the integer division operator as `@"=[Units]\12"`. Integer division and `Mod` round both operands to whole numbers before dividing. A zero divisor raises `DivideByZeroException`. These operators also work inside aggregates such as `=Sum([Units] Mod 12)`.
+
+For a group footer, supply only that group's rows. For a report footer, pass the entire dataset. Each scope reads its rows once and retains summaries.
+
+```csharp
+var rows = new[] {
+    new AccessRowValues { ["Units"] = 5 },
+    new AccessRowValues { ["Units"] = null },
+    new AccessRowValues { ["Units"] = -2 }
+};
+var group = new AccessAggregateScope(new[] { "Units" }, rows);
+var footer = new AccessExpressionContext(context.Culture, context.AsOf, scope: group);
+var total = AccessExpression.Parse("=Sum([Units])").Evaluate(footer); // 3.0
+var count = AccessExpression.Parse("=Count([Units])").Evaluate(footer); // 2
+var opening = AccessExpression.Parse("=First([Units])").Evaluate(footer); // 5
+var closing = AccessExpression.Parse("=Last([Units])").Evaluate(footer); // -2
+var spread = AccessExpression.Parse("=StDevP([Units])").Evaluate(footer); // 3.5
+```
+
+`First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the lowest and highest Date/Time values in Access serial order, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
+
+Use `=Sum(Abs([Actual]-[Target]))` to total absolute deviations across rows, or `=Sum(Sgn([Actual]-[Target]))` to count increases minus decreases. `Int` rounds down and `Fix` truncates toward zero, so `Int(-7/2)` returns -4 and `Fix(-7/2)` returns -3.
+
+Use `=Sum(DateDiff("n",[Departure],[Arrival]))` to total minute boundaries crossed on completed trips. Rows with either date missing contribute Null. For Monday-based weeks, `=Max(DatePart("ww",[Arrival],2,2))` returns the highest week number using the first four-day week rule. `=Sum(Weekday([Departure],2))` adds the weekday numbers from Monday (1) through Sunday (7). Supply these expressions to `AccessAggregateScope.ForExpressions` for standalone evaluation. Report plans build the scopes from the bound fields.
+
+Use `Var` and `StDev` for a sample, or `VarP` and `StDevP` for the whole population. All four skip Null. With one value the sample functions return Null. The population functions return zero except for possible Single rounding residuals. Like Access, these calculations can lose precision when large values are close together.
+
+For a Yes/No field, use `=-Sum([InStock])` to count checked records and `=Sum(-[InStock]*[Units])` to total their units. Arithmetic treats Yes as -1 and No as 0. Supply Boolean values for the field so a detail expression such as `=IIf([InStock],"Ready","Missing")` can use it directly.
+
+To total an expression, prepare all required aggregates together. The scope reads each row once. Report plans do this automatically for each group footer.
+
+```csharp
+var amount = AccessExpression.Parse("=Sum([Units]*[Price])");
+var lines = new[] {
+    new AccessRowValues { ["Units"] = 2, ["Price"] = 30.125m },
+    new AccessRowValues { ["Units"] = 3, ["Price"] = 10.0001m }
+};
+var amounts = AccessAggregateScope.ForExpressions(new[] { amount }, lines);
+var inputs = new AccessExpressionContext(
+    System.Globalization.CultureInfo.InvariantCulture,
+    new DateTime(2025, 1, 23), scope: amounts);
+var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
+```
+
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
+
+## Embed a bitmap in a form or report
+
+Use `AccessDesign.EmbeddedImage` for an opaque raster in a new ACE 12 layout. Give the left and top positions in twips. At 96 dpi each pixel occupies 15 twips, so a 48 × 48 image takes 720 × 720 twips. The control owns a copy of the pixels and has no external file dependency.
+
+```csharp
+using var model = AccessDocument.Create();
+using var app = model.BuildApplication();
+var logo = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Logo.png"));
+var layout = new AccessDesign("Product")
+    .EmbeddedImage("Brand", logo, 120, 120);
+var form = app.Forms.Add("ProductForm", layout);
+app.Reports.Add("ProductReport", layout);
+
+var alternate = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Alternate.png"));
+form.ReplaceEmbeddedImage("Brand", alternate);
+app.Save("products.accdb");
+```
+
+Use an opaque replacement of the same dimensions. The report keeps the original image. To move the form image, call `form.SetControlBounds("Brand", 300, 120, logo.Width * 15, logo.Height * 15)`. Keep the original size in twips and ensure the new position fits in the section. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](SUPPORT.md#embedded-control-bitmaps).
+
+## Read an embedded control image
+
+An image control can store a bitmap directly in the form or report. Call `TryDecodeEmbeddedImage` on a designer node to obtain an independent `OfficeRasterImage`. It decodes uncompressed 4-bit and 8-bit images with full palettes and 24-bit images. Indexed images are read-only. It reads only the stored pixels and never opens a picture path. The image retains its original resolution, independent of the control bounds.
+
+```csharp
+using var database = AccessDocument.Load("catalog.accdb");
+var form = database.Forms["Products"];
+var photo = form.Definition!.Children
+    .SelectMany(section => section.Children)
+    .Single(control => control.Name == "ProductPhoto");
+if (photo.TryDecodeEmbeddedImage(out var image)) {
+    File.WriteAllBytes("photo.png", OfficeIMO.Drawing.OfficePngWriter.Encode(image!));
+}
+```
+
+Unsupported or malformed pictures return `false` and retain their original property bytes. See [embedded bitmap coverage](SUPPORT.md#embedded-control-bitmaps).
+
+## Add or replace a shared PNG
+
+For a new ACCDB application, request a shared resource catalog when you build the application. This adds the native tables and attachment indexes needed to store images. The default `BuildApplication()` omits that storage. MDB does not support this option.
+
+```csharp
+using var model = AccessDocument.Create();
+model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+using var application = model.BuildApplication(new AccessApplicationOptions {
+    IncludeSharedResources = true
+});
+application.Resources.AddPng("SalesLogo", File.ReadAllBytes("Logo.png"));
+application.Save("branding.accdb");
+```
+
+Use `Resources.AddPng` in a loaded ACE 12 or ACE 14 database with an existing shared resource catalog. The catalog can be empty. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
+
+```csharp
+using var database = AccessDocument.Load("theme.accdb");
+var logo = database.Resources.AddPng("SalesLogo", File.ReadAllBytes("Logo.png"));
+database.Save("branding.accdb");
+```
+
+On a complete, writable ACE 12 or ACE 14 database, select the existing image resource by name or native ID. Supply the new file bytes explicitly. The operation retains the resource name, ID, attachment file name and metadata. The stored file name and URL are never used to open files.
+
+```csharp
+using var database = AccessDocument.Load("branding.accdb");
+var logo = database.Resources.Single(resource => resource.Name == "SalesLogo");
+logo.ReplacePng(File.ReadAllBytes("NewLogo.png"));
+database.Save("updated.accdb");
+```
+
+The supported layout has one local, uncompressed PNG attachment. The bytes must fit both `MaxValueBytes` and `MaxMetadataBytes` with the 28-byte native wrapper. Replacing an image does not compact the file or erase old pages. For resource storage details see the [application support matrix](SUPPORT.md#application-and-vba-inspection).
+
+## Define a table data macro
+
+In an ACE 14 application, set a BeforeChange, BeforeDelete, AfterInsert, AfterUpdate or AfterDelete definition on a local table. OfficeIMO stores the definition without running it. Access can execute it later when someone changes records with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
+
+```csharp
+using var database = AccessDocument.Load("inventory.accdb");
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+    AccessDataMacroStatement.If("Id", AccessComparison.LessThanOrEqual, 0,
+        AccessDataMacroStatement.RaiseError(5101, "Group IDs must be positive."))
+    .Else(AccessDataMacroStatement.If("Id", AccessComparison.GreaterThan, 1000,
+        AccessDataMacroStatement.SetLocalVariable("BatchSize", 24))
+        .Else(AccessDataMacroStatement.SetLocalVariable("BatchSize", 12))));
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
+    AccessDataMacroStatement.SetLocalVariable("BatchName", "Incoming"),
+    AccessDataMacroStatement.SetLocalVariable("Reviewed", false),
+    AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
+database.Save("groups.accdb");
+```
+
+To remove only the AfterInsert definition from this example, load the saved file and select the table event.
+
+```csharp
+using var edited = AccessDocument.Load("groups.accdb");
+edited.Tables["Groups"].RemoveDataMacro(AccessDataMacroEvent.AfterInsert);
+edited.Save("groups-with-validation.accdb");
+```
+
+The BeforeChange definition stays in place. A missing event raises `KeyNotFoundException`. OfficeIMO refuses to remove a definition it cannot interpret. Removing the last event clears the table's macro reference. Older payload bytes may remain in unused storage.
+
+`SetLocalVariableFromField("CurrentId", "Id")` binds the variable to the local field `[Id]` in a BeforeChange or BeforeDelete definition. Use `SetLocalVariable("CurrentId", "[Id]")` to assign the literal text instead. OfficeIMO only stores the definition.
+
+`SetLocalVariable` stores an integer, fixed-point amount, Boolean or single-line text literal. Text accepts up to 255 UTF-16 code units. Use `AccessDataMacroStatement.SetLocalVariable("Minimum", 10m)` to store `10.0000`. OfficeIMO reads this as a decimal, distinct from the integer `10` and the quoted text `"10.0000"`. Amounts must fit the Currency range with at most four fractional digits. A string such as "True" or "=Now()" remains quoted text. Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
+
+For a Yes/No field, use `AccessDataMacroStatement.If("Active", AccessComparison.Equal, false, error)` with a statement such as `AccessDataMacroStatement.RaiseError(5103, "Inactive group")`. A quoted `"False"` is a Short Text value and cannot replace a Boolean.
+
+Use `IfNull` to distinguish a missing value from an empty string. This example requires a local Short Text field named `Label`. A text comparison accepts `Equal` or `NotEqual` and a single-line literal of up to 255 characters. The writer quotes the literal and escapes embedded double quotes.
+
+```csharp
+using var database = AccessDocument.Load("inventory.accdb");
+var missing = AccessDataMacroStatement.RaiseError(5102, "Supply a group label.");
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+    AccessDataMacroStatement.IfNull("Label", missing)
+        .Else(AccessDataMacroStatement.If("Label", AccessComparison.Equal, "", missing)));
+database.Save("required-label.accdb");
+```
+
+Use `If` with a local Byte, Int16, Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The first example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment<int>`, `AccessDataMacroAssignment<decimal>`, `AccessDataMacroAssignment<bool>`, `AccessDataMacroAssignment<string>` or `AccessDataMacroComment`. Match `AccessDataMacroComparison<int>`, `AccessDataMacroComparison<decimal>`, `AccessDataMacroComparison<bool>` or `AccessDataMacroComparison<string>` to read the operator and typed literal, or `AccessDataMacroNullCheck` for a Null test. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
+
+For a Currency field, pass a decimal literal to `If`. Use the `m` suffix even for a whole amount such as `10m`. The writer rejects amounts outside the Currency range or requiring rounding beyond four decimal places. This example stores a BeforeChange condition without running it.
+
+```csharp
+var belowMinimum = AccessDataMacroStatement.If("Cost", AccessComparison.LessThan, 12.50m,
+    AccessDataMacroStatement.RaiseError(5108, "Below minimum cost"));
+document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, belowMinimum);
+```
+
+Use `IfFields` to compare local integer fields, including different widths. You can also compare two fields of the same Date/Time, Currency, Single or Double type. For example, `AccessDataMacroStatement.IfFields("StartAt", AccessComparison.GreaterThan, "EndAt", AccessDataMacroStatement.RaiseError(5107))` stores a date range check. These fields also support `IfNull` and `SetLocalVariableFromField`. Choose stored fields on the same table. Calculated fields are unsupported. For two Yes/No fields or two Short Text fields, choose `AccessComparison.Equal` or `AccessComparison.NotEqual`. For example, `AccessDataMacroStatement.IfFields("Active", AccessComparison.NotEqual, "Approved", AccessDataMacroStatement.RaiseError(5105))` stores a check between two Yes/No fields. Both names are checked when the event is assigned. A quoted string passed to `If` always denotes literal text. Read the second field name from `AccessDataMacroFieldComparison.OtherFieldName`.
+
+```csharp
+var invalidRange = AccessDataMacroStatement.IfFields("Minimum", AccessComparison.GreaterThan, "Maximum",
+    AccessDataMacroStatement.RaiseError(5104, "Minimum exceeds maximum"));
+document.Tables["Limits"].SetDataMacro(AccessDataMacroEvent.BeforeChange, invalidRange);
+```
+
+## Change captions while retaining incremental properties
+
+Some Jet 4 forms and reports store additional designer properties in a separate `BlobDelta` stream. The `access.application.compact-captions` diagnostic identifies a classless layout with matching additional properties and no event bindings. Change an explicit host or label caption with `SetCaption`. The additional properties stay intact.
+
+```csharp
+using var application = AccessDocument.Load("objects-jet4.mdb");
+application.Forms["FixtureForm"].SetCaption("Orders");
+application.Reports["FixtureReport"].SetCaption("Orders by month");
+application.Reports["FixtureReport"].SetCaption("Łódź", "Label0");
+application.Save("orders.mdb");
+```
+
+## Inspect a bound form
+
+The Jet 4 designer sample includes control defaults and a combo box. Read its field binding and row source without executing the SQL. The sample supports explicit caption changes without rewriting its bindings.
+
+```csharp
+using var document = AccessDocument.Load("designer-jet4.mdb");
+var form = document.Forms["BoundForm1"].Definition!;
+var detail = form.Children.Single(section => section.Name == "Detail");
+var choice = detail.Children.Single(control => control.Name == "GroupChoice1");
+Console.WriteLine(choice.ControlSource); // GroupId
+Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
+```
+
+Use `SetComboBoxRowSource` on `BoundForm2` to change the lookup while retaining its `GroupId` binding and events. Choose an Int32 or AutoNumber value field and a Short Text display field on one local table. The method writes the two-column SELECT without running it.
+
+```csharp
+using var lookup = AccessDocument.Load("designer-jet4.mdb");
+var columns = lookup.Tables["Contacts"].Columns;
+lookup.Forms["BoundForm2"].SetComboBoxRowSource("GroupChoice2", columns["Id"], columns["DisplayName"]);
+lookup.Save("contact-lookup.mdb");
+```
+
+Use `BindTextBox` to change the field while keeping the control identity. Use `SetTextBoxExpression` for a row calculation. In the Jet 4 sample, `BoundForm2` supports these edits. `BoundForm1` has a saved `NameMap` with separate field identities, so changing a text box source is rejected.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var form = database.Forms["BoundForm2"];
+form.BindTextBox("DisplayName2", database.Tables["Contacts"].Columns["Id"]);
+database.Save("contact-id.mdb");
+form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=[Id]+[GroupId]"));
+database.Save("contact-calculation.mdb");
+```
+
+The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings()` to read its saved A4 sheet size and margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. The form supports moving its bound combo box and resizing the Detail section. Set the bounds before reducing the section height so the controls always fit.
+
+```csharp
+var contacts = document.Forms["BoundForm1"];
+contacts.SetControlBounds("GroupChoice1", left: 160, top: 1350, width: 3080, height: 410);
+contacts.SetSectionHeight(AccessSection.Detail, 1800);
+contacts.SetWidth(3400);
+document.Save("contacts.mdb");
+```
+
+The same compact Jet 4 form supports inert event text. Set the binding after editing the layout. On a form without a class, clear all bindings before changing its dimensions or captions again.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var contacts = database.Forms["BoundForm1"];
+contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "GroupChoice1");
+database.Save("contacts-with-binding.mdb");
+```
+
+Call `ValidateDesignerEvents()` inside a `BeginUpdate()` scope to check staged bindings while you can still roll back. Each diagnostic identifies the affected designer or the document if the catalog is incomplete. You can repair a binding and check again in the same scope. Commit only when the list is empty, or dispose the scope without committing to discard the changes.
+
+To check bindings again after changing code or macros, set `AccessSaveOptions.RequireResolvedDesignerEvents` to `true`. Pass the options to `AssessSave` for diagnostics or directly to `Save`. The check runs before writing and covers recognized events on forms, reports and their controls. Load the complete database with application decoding enabled. See [designer event checks](SUPPORT.md#designer-event-checks) for the supported targets and limits.
+
+Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. For example, `Private Sub Form_Open(ByRef Cancel As Integer)` and `Private Sub Form_Open(Cancel As Integer)` both match `AccessEventKind.Open`. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
+
+For other VBA source, `SetEventBinding` accepts the raw marker `"[Event Procedure]"` when the designer has code-behind. That operation leaves declaration matching to the caller. Pass `null` instead of the marker to clear an event without removing its procedure.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var form = database.Forms["BoundForm1"];
+form.CodeBehind("Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n");
+form.BindProcedure(AccessEventKind.AfterUpdate, "GroupChoice1");
+form.SetCaption("Contacts");
+database.Save("contacts-with-class.mdb");
+```
+
+On compact Jet 4 desktop layouts with control defaults, use `EditLayout` to add or remove static labels in Detail or the existing report page sections. The application must have a complete reference inventory. A standard module such as the one in the designer sample blocks structural changes. Attached classes may start with `Option Compare Database` and `Option Explicit`. Each procedure must match an event binding and may contain blank lines, apostrophe comments and at most one literal assignment to its declared `Cancel`, `KeyCode`, `KeyAscii` or `Response` argument. For example, an Error handler may contain `Response = 1`. Layout edits preserve the code without running it. Labels must fit without overlapping other controls. Removing a label with an event binding is rejected.
+
+To replace a text box with a new control identity, remove it and add its replacement in the same `EditLayout` call. For example, `form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380))` uses the local `Id` column. This requires a Detail text box, no events on the removed control and no saved `NameMap`. By default, new text boxes enter the tab order just before the first remaining combo box, or at the end if there are none. Existing inputs retain their relative order.
+
+Use `form.GetTabOrder()` to read the stored keyboard order. To change it, list every Detail text box and combo box in the final layout exactly once. Labels stay outside the tab order. For example, `form.EditLayout(l => l.TabOrder("GroupChoice2", "ContactNumber"))` puts the combo box first while keeping the drawing order and event targets intact.
+
+When you remove the only text box, the first combo box becomes the first input. By default, adding a new text box places it before that combo box. The combo box keeps its identity, row source and events. On a qualified form without a saved `NameMap`, `form.EditLayout(l => l.RemoveControl("GroupChoice2"))` removes the trailing combo box if it has no events. You can add several bound or calculated text boxes in one edit. Removing an earlier input shifts the remaining tab indices while preserving each retained control identity.
+
+Use `ComboBox` inside `EditLayout` to append a lookup after existing inputs. The first field stores the selected value. The next two fields provide the key and label from a local lookup table. The form stores the lookup without executing the query.
+
+```csharp
+var contacts = document.Tables["Contacts"].Columns;
+var groups = document.Tables["Groups"].Columns;
+form.EditLayout(layout => layout.ComboBox("ChooseGroup", contacts["GroupId"],
+    groups["Id"], groups["Label"], 120, 1320, 3000, 360));
+```
+
+Call `ComboBox` more than once to append multiple lookups in tab order. Removing a lookup closes the gap in the tab order without replacing the remaining controls. To replace an event-free combo box in one edit, call `RemoveControl` before `ComboBox` in the same callback. The new control receives a new identity. Use `SetComboBoxRowSource` to keep the existing identity and event bindings.
+
+```csharp
+using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");
+var form = database.Forms["BoundForm2"];
+form.EditLayout(layout => layout.RemoveControl("DisplayName2"));
+form.EditLayout(layout => layout.CalculatedTextBox(
+    "NextNumber", AccessExpression.Parse("=[Id]+1"), 120, 720, 3000, 360));
+database.Forms["BoundForm1"].EditLayout(layout =>
+    layout.Label("Notes", "Enter notes", 120, 1900, 3000, 350));
+database.Save("contacts-with-notes.mdb");
+```
+
+## Edit an existing form or report
+
+With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.
+
+```csharp
+using var document = AccessDocument.Load("designer-ace12.accdb");
+var form = document.Forms["BoundForm1"];
+form.SetCaption("Customer directory");
+form.SetCaption("Customer identifier", "Title1");
+form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
+document.Reports["BoundReport"].SetCaption("Customer summary");
+document.Save("directory.accdb");
+```
+
+## Create or edit a standalone macro
+
+Use `form.BindMacro(AccessEventKind.Click, document.Macros["Review"], "Done")` to reference a decoded standalone macro on a button. Omit the control name for a form or report event. The macro must belong to the same document. Startup macros, detached objects and opaque definitions are rejected. Use `form.SetEventBinding(AccessEventKind.Click, null, "Done")` to clear the reference. These operations never run the macro.
+
+Jet 4 and ACE 12 support adding and replacing standalone macros. On ACE 14, use `SetActions` to replace a decoded, single-stream non-startup macro. `Macros.Add` also works on a complete ACE 14 database with an existing Scripts namespace. The first macro can create a missing directory and storage folder when the namespace has qualified inherited permissions and no orphaned storage. In a populated directory, each script must have one Blob and permissions must be uniform. You can add a new macro even if none of the existing actions can be decoded. Opaque scripts remain read-only and keep their original bytes. Supply 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
+
+```csharp
+using var document = AccessDocument.Load("objects-jet4.mdb");
+document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+document.Macros.Add("BrowseItems",
+    AccessMacroAction.Hourglass(true),
+    AccessMacroAction.ShowAllRecords,
+    AccessMacroAction.GoToPage(3, right: 120, down: 240),
+    AccessMacroAction.Hourglass(false));
+document.Macros["FixtureMacro"].SetActions(
+    AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
+    AccessMacroAction.StopMacro);
+document.Save("edited.mdb");
+```
+
+Use `document.Macros.Remove("StopReview")` to remove an unused standalone macro in a qualified application created with `BuildApplication()`. Clear or replace its event bindings first. For example, `form.SetEventBinding(AccessEventKind.Click, null, "Done")` clears the Click binding on a button named `Done`. Call `Save` to persist the change. Removal requires a complete reference check and leaves old allocated pages available for separate compaction.
+
+`AccessGoToPageAction` exposes `Page`, `Right` and `Down`. The two offsets use twips and remain null when omitted. `AccessHourglassAction.Enabled` records the requested cursor state. `AccessMacroAction.FindNext` and `AccessMacroAction.ShowAllRecords` take no arguments.
+
+Use `action.Name` for the native name and `action is AccessMessageBoxAction notice` to inspect `notice.Message`, `notice.Title`, `notice.Icon` and `notice.BeepEnabled`. Message and optional title accept up to 255 UTF-16 code units each. Both must be single-line literals without a leading equals sign. An omitted title keeps the native default. Unrecognized or expression-based actions keep the macro opaque.
 
 ## Limits
 

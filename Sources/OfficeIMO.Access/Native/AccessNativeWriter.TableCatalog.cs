@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
                 var catalog = database.Definition(2, "MSysObjects", _cancellation);
                 uint record = MatchingRows(catalog, "Id", original.DefinitionPage, 1).Single();
                 var properties = catalog.Columns.Single(c => c.Name == "LvProp");
-                ReplaceBinaryValues(catalog, properties, new Dictionary<uint, byte[]> { [record] = map }, initialize: true);
+                ReplaceBinaryValues(catalog, properties, new Dictionary<uint, byte[]> { [record] = map }, BinaryEdit.Set);
             }
             WriteMutationGlobalMaps(database);
         }
@@ -22,11 +22,14 @@ namespace OfficeIMO.Access {
                 WriteTable(table);
                 additions.Add((table.DefinitionPage, table.Name, ColumnProperties(table)));
             }
-            AddCatalogEntries(database, additions, relationship: false);
+            AddCatalogEntries(database, additions, objectType: 1);
         }
 
         private void AddCatalogEntries(AccessNativeDatabase database, List<(int Id, string Name, byte[]? Properties)> entries,
-            bool relationship) {
+            short objectType, int flags = 0) {
+            bool relationship = objectType == 8;
+            // DAO creates desktop queries with the inheritable owner rights of the Tables container.
+            int ownerRights = objectType == 5 && database.Document.ApplicationStreams.Count != 0 ? 1048319 : 983294;
             var objects = database.Definition(2, "MSysObjects", _cancellation);
             var permissions = database.Definition(3, "MSysACEs", _cancellation);
             var records = new List<object?[]>();
@@ -36,13 +39,13 @@ namespace OfficeIMO.Access {
             foreach (var entry in entries) {
                 records.Add(CatalogValues(objects, new Dictionary<string, object?> {
                     ["Id"] = entry.Id, ["Name"] = entry.Name, ["ParentId"] = relationship ? 0x0f000003 : 0x0f000001,
-                    ["Type"] = (short)(relationship ? 8 : 1), ["Flags"] = 0, ["Owner"] = Principal(0x103),
+                    ["Type"] = objectType, ["Flags"] = flags, ["Owner"] = Principal(0x103),
                     ["DateCreate"] = timestamp, ["DateUpdate"] = timestamp, ["LvProp"] = entry.Properties
                 }));
                 foreach (int sid in new[] { 0x103, 0x102 }) {
                     grants.Add(CatalogValues(permissions, new Dictionary<string, object?> {
                         ["ObjectId"] = entry.Id, ["SID"] = Principal(sid), ["FInheritable"] = false,
-                        ["ACM"] = sid == 0x103 ? 983294 : relationship ? 1048575 : 1048319
+                        ["ACM"] = sid == 0x103 ? ownerRights : relationship ? 1048575 : 1048319
                     }));
                 }
             }

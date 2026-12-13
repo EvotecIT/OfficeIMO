@@ -14,15 +14,19 @@ namespace OfficeIMO.Access {
             Tables.AddItem(table, table);
         }
 
-        private AccessNativeDatabase RequireCatalogEdit() {
-            AccessNativeDatabase? source = _mutation?.ReadProjection ?? NativeDatabase;
-            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
-                CatalogStatus != AccessCatalogStatus.Decoded || source is not { SelectedTables: null, DecodeApplicationObjects: true } ||
-                Queries.Count != 0 || Forms.Count != 0 || Reports.Count != 0 || Macros.Count != 0 ||
-                VbaProject.Modules.Count != 0 || ApplicationStreams.Count != 0 || DataMacros.Count != 0 ||
-                CodePage != 1252 || SortOrder != 1033 || Tables.Any(t => t.IsLinked))
+        private bool SupportsCatalogEdit(bool allowSavedQueries) =>
+            Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 &&
+            CatalogStatus == AccessCatalogStatus.Decoded &&
+            (_mutation?.ReadProjection ?? NativeDatabase) is { SelectedTables: null, DecodeApplicationObjects: true } &&
+            (allowSavedQueries || Queries.Count == 0) && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0 &&
+            VbaProject.Modules.Count == 0 && DataMacros.Count == 0 &&
+            (ApplicationStreams.Count == 0 || (allowSavedQueries && HasEmptyDesktopApplication())) &&
+            CodePage == 1252 && SortOrder == 1033 && Tables.All(t => !t.IsLinked);
+
+        private AccessNativeDatabase RequireCatalogEdit(bool allowSavedQueries = false) {
+            if (!SupportsCatalogEdit(allowSavedQueries))
                 throw new NotSupportedException("This operation requires a fully loaded local Jet 4 or ACE 12 table catalog.");
-            return source;
+            return _mutation?.ReadProjection ?? NativeDatabase!;
         }
 
         internal void ChangeTable(AccessTable table, string? name) {
@@ -35,7 +39,8 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Names beginning with MSys are reserved for native system tables.");
             if (name != null && Tables.Concat(SystemTables).Any(t => t != table && StringComparer.OrdinalIgnoreCase.Equals(t.Name, name)))
                 throw new ArgumentException("A table with this name already exists.", nameof(name));
-            if (Queries.Count != 0 || Relationships.Any(r => r.Parent.Table == table || r.Child.Table == table))
+            if (Queries.Any(q => q.Model == null || (name == null && q.Model.References(table)) ||
+                    StringComparer.OrdinalIgnoreCase.Equals(q.Name, name)) || Relationships.Any(r => r.Parent.Table == table || r.Child.Table == table))
                 throw new NotSupportedException("Saved queries or a relationship can depend on this table.");
             string oldName = table.Name;
             int position = Tables.Items.IndexOf(table);
@@ -57,6 +62,14 @@ namespace OfficeIMO.Access {
             }
             if (Inspection == null) {
                 Apply();
+                try {
+                    if (name != null)
+                        foreach (var query in Queries)
+                            if (query.Model!.References(table)) query.Model.Validate(this);
+                } catch {
+                    Undo();
+                    throw;
+                }
                 Changed(Undo, table.Id, operation);
                 return;
             }

@@ -19,12 +19,16 @@ namespace OfficeIMO.Access {
             if (!database.CanDecode(out _) || database.Document.Profile != AccessFormatProfile.Jet4 && database.Document.Profile != AccessFormatProfile.Ace12 && database.Document.Profile != AccessFormatProfile.Ace14)
                 throw new NotSupportedException("Native application-storage mutation is limited to unprotected Jet4 and ACE12/14.");
             AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
-            writer.ReplaceBinaryValues(table, column, replacements, initialize: false);
+            writer.ReplaceBinaryValues(table, column, replacements, BinaryEdit.Replace);
             return writer;
         }
 
+        private enum BinaryEdit { Replace, Set, Clear }
+
         private void ReplaceBinaryValues(AccessNativeTable table, AccessNativeColumn column,
-            IReadOnlyDictionary<uint, byte[]> replacements, bool initialize) {
+            IReadOnlyDictionary<uint, byte[]> replacements, BinaryEdit edit) {
+            if (edit == BinaryEdit.Clear && (column.Type != 11 || replacements.Values.Any(v => v.Length != 0)))
+                throw new ArgumentException("Clearing a binary field requires an empty long-value replacement.", nameof(replacements));
             var database = table.Database;
             var cancellation = _cancellation;
             if (column.Type != 9 && column.Type != 11 && column.Type != 17 || column.Type == 11 && !column.Variable || column.Calculated || table.Indexes.Any(x => x.Columns.Contains(column)))
@@ -51,12 +55,19 @@ namespace OfficeIMO.Access {
                 byte[] value = replacement.Value ?? throw new ArgumentException("Native replacement values cannot be null.", nameof(replacements));
                 if (value.Length > database.MaxMetadataBytes) throw new InvalidDataException("Native application payload exceeds MaxMetadataBytes.");
                 AccessNativeRow source = new AccessNativeRow(table, row, database.MaxMetadataBytes, metadata: true);
+                if (edit == BinaryEdit.Clear) {
+                    // Drop the descriptor and clear its presence bit. No new long pages
+                    // are allocated, and previous payload pages are not reclaimed.
+                    ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255),
+                        source.EditScalarPayload(column, null, present: false), root: replacement.Key);
+                    continue;
+                }
                 byte[] descriptor = column.Type == 11 ? LongValue(payloadColumn, value, external: true) : value;
-                ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), initialize
+                ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), edit == BinaryEdit.Set
                     ? source.EditScalarPayload(column, descriptor, present: true)
                     : source.ReplacePayload(column, descriptor), root: replacement.Key);
             }
-            if (column.Type == 11) {
+            if (column.Type == 11 && edit != BinaryEdit.Clear) {
                 _mutationLongPages.Add(column, payloadColumn.LongPages);
                 UpdateLongMap(database, table, column);
             }

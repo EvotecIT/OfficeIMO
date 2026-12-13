@@ -31,7 +31,7 @@ public sealed class ProjectStopLevelingFormulaTests {
         var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer")); assignment.Work = ProjectWork.Hours(shortRemainingCurve ? 2 : 1);
         assignment.ActualWork = ProjectWork.Hours(1); assignment.ActualStart = Monday;
         if (shortRemainingCurve) {
-            var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 1; curve.Start = task.Stop; curve.Finish = task.Stop.Value.AddHours(1); curve.Value = "PT1H";
+            var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentRemainingWork; curve.Start = task.Stop; curve.Finish = task.Stop.Value.AddHours(1); curve.Value = "PT1H";
         } else assignment.ActualFinish = Monday.AddHours(1);
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); result.Report.ThrowIfErrors();
         Assert.Equal(Monday.AddDays(1).AddHours(8), result.Tasks.Single().Finish);

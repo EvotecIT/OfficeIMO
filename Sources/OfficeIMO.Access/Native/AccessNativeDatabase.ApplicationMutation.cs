@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         /// <summary>Plans bounded application-stream changes while retaining all surviving native storage and row identities.</summary>
         internal AccessNativeWriter BuildApplicationStreamReplacement(IReadOnlyDictionary<string, byte[]> replacements,
-            long maximumBytes, CancellationToken cancellation, ISet<string>? removals = null) {
+            long maximumBytes, CancellationToken cancellation, ISet<string>? removals = null, string? removeStorage = null) {
             cancellation.ThrowIfCancellationRequested();
             var byPath = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var deleted = new HashSet<string>(removals ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
@@ -22,8 +22,9 @@ namespace OfficeIMO.Access {
                 byPath.Add(path, value);
             }
             if (_tables.TryGetValue("MSysAccessStorage", out AccessNativeTable? ace)) {
-                return BuildAceApplicationMutation(ace, byPath, deleted, maximumBytes, cancellation);
+                return BuildAceApplicationMutation(ace, byPath, deleted, maximumBytes, cancellation, removeStorage);
             }
+            if (removeStorage != null) throw new NotSupportedException("Removing a storage requires MSysAccessStorage.");
             if (!_tables.TryGetValue("MSysAccessObjects", out AccessNativeTable? jet) || _jetApplicationCompound == null)
                 throw new NotSupportedException("The native Jet application carrier is not decoded.");
             byte[] compound = OfficeCompoundFileWriter.Rewrite(_jetApplicationCompound, byPath, deleted,

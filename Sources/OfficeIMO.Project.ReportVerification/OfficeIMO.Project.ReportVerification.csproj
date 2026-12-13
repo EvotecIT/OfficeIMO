@@ -9,5 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <Compile Include="../TestSupport/OpenXml/WordSchemaChecks.cs" Link="Shared/WordSchemaChecks.cs" />
   </ItemGroup>
 </Project>

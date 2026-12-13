@@ -463,7 +463,7 @@ internal static partial class PdfWriter {
         if (stroke) {
             content
                 .StrokeColor(strokeColor.GetValueOrDefault())
-                .LineWidth(shape.StrokeWidth);
+                .LineWidth(shape.StrokeHairline ? 0D : shape.StrokeWidth);
             ApplyStrokeStyle(content, shape);
         }
 
@@ -509,7 +509,7 @@ internal static partial class PdfWriter {
     }
 
     private static bool RequiresExactStrokeWriter(OfficeIMO.Drawing.OfficeShape shape) =>
-        shape.StrokeDashArray.Count > 0
+        shape.StrokeHairline || shape.StrokeDashArray.Count > 0
         || Math.Abs(shape.StrokeDashOffset) > 0.000000000001D
         || shape.StrokeLineJoin == OfficeIMO.Drawing.OfficeStrokeLineJoin.Miter
         || Math.Abs(shape.StrokeMiterLimit - 4D) > 0.000000000001D;

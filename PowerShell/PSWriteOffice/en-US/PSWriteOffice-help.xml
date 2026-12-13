@@ -67392,6 +67392,105 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Compare-OfficeProject</command:name>
+      <command:verb>Compare</command:verb>
+      <command:noun>OfficeProject</command:noun>
+      <maml:description>
+        <maml:para>Lists what changed between two revisions of a project.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Each result names the changed part, its UID and property, and the values before and after.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Compare-OfficeProject</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="1" aliases="none">
+          <maml:name>DifferenceDocument</maml:name>
+          <maml:description>
+            <maml:para>Changed project.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ProjectDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>ReferenceDocument</maml:name>
+          <maml:description>
+            <maml:para>Original project.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ProjectDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="1" aliases="none">
+        <maml:name>DifferenceDocument</maml:name>
+        <maml:description>
+          <maml:para>Changed project.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">ProjectDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>ReferenceDocument</maml:name>
+        <maml:description>
+          <maml:para>Original project.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">ProjectDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectChange</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List the task changes between two files.</maml:title>
+        <dev:code>$before = Open-OfficeProject ./plan-monday.mpp -ReadOnly
+            $after = Open-OfficeProject ./plan-friday.mpp -ReadOnly
+            Compare-OfficeProject $before $after | Where-Object Target -eq 'Task' | Format-Table EntityUid, PropertyName, Before, After</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Compress-OfficeArchive</command:name>
       <command:verb>Compress</command:verb>
       <command:noun>OfficeArchive</command:noun>
@@ -92901,15 +93000,27 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       <command:verb>Export</command:verb>
       <command:noun>OfficeProjectReport</command:noun>
       <maml:description>
-        <maml:para>Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.</maml:para>
+        <maml:para>Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</maml:para>
+      <maml:para>The file extension selects the format. PDF and HTML keep the drawn layout; Word, Excel and PowerPoint reports have editable tables.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="View">
         <maml:name>Export-OfficeProjectReport</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Fail instead of saving when the report leaves project data out. By default the omissions are listed in -ReportVariable.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
@@ -92940,6 +93051,18 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
             <maml:para>PDF, HTML, DOCX, XLSX or PPTX destination filename.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Variable that receives the conversion report.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -92984,6 +93107,18 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Fail instead of saving when the report leaves project data out. By default the omissions are listed in -ReportVariable.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoClobber</maml:name>
         <maml:description>
           <maml:para>Refuse replacement of an existing destination.</maml:para>
@@ -93013,6 +93148,18 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
           <maml:para>PDF, HTML, DOCX, XLSX or PPTX destination filename.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReportVariable</maml:name>
+        <maml:description>
+          <maml:para>Variable that receives the conversion report.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -93053,7 +93200,7 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Create an editable report and a vector PDF from the same schedule view.</maml:title>
+        <maml:title>Save the same Gantt view as a PDF and as an editable Word report.</maml:title>
         <dev:code>$view = $project | Get-OfficeProjectView -Kind Gantt
             $view | Export-OfficeProjectReport -Path ./delivery.pdf
             $view | Export-OfficeProjectReport -Path ./delivery.docx</dev:code>
@@ -113214,27 +113361,15 @@ and item limit match the original migration.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeProjectTable</command:noun>
       <maml:description>
-        <maml:para>Returns mapped project tables and explicit projection-loss notices.</maml:para>
+        <maml:para>Returns a project's tasks, resources, assignments and calendars as tables.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Returns mapped project tables and explicit projection-loss notices.</maml:para>
+      <maml:para>Use -Kind to get one table as objects. Without it the command returns all four tables, ready for Import-OfficeProjectTable. Tables hold only basic columns. A warning names each kind of data they leave out, such as dependencies or baselines; the result's Report property has the details.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Get-OfficeProjectTable</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowLoss</maml:name>
-          <maml:description>
-            <maml:para>Explicitly accept omitted settings, dependencies and advanced/native data.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
@@ -113243,6 +113378,24 @@ and item limit match the original migration.</maml:para>
           <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
           <dev:type>
             <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Kind</maml:name>
+          <maml:description>
+            <maml:para>Return this table's rows as objects, with one property per column.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ProjectDataKind</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Tasks</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Resources</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Assignments</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Calendars</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ProjectDataKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -113274,18 +113427,6 @@ and item limit match the original migration.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowLoss</maml:name>
-        <maml:description>
-          <maml:para>Explicitly accept omitted settings, dependencies and advanced/native data.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
@@ -113294,6 +113435,24 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
         <dev:type>
           <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Kind</maml:name>
+        <maml:description>
+          <maml:para>Return this table's rows as objects, with one property per column.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ProjectDataKind</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Tasks</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Resources</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Assignments</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Calendars</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ProjectDataKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -113336,6 +113495,11 @@ and item limit match the original migration.</maml:para>
           <maml:name>OfficeIMO.Project.ProjectDataExportResult</maml:name>
         </dev:type>
       </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Management.Automation.PSObject</maml:name>
+        </dev:type>
+      </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
@@ -113344,8 +113508,8 @@ and item limit match the original migration.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Returns mapped project tables and explicit projection-loss notices.</maml:title>
-        <dev:code>$tables = $project | Get-OfficeProjectTable -AllowLoss</dev:code>
+        <maml:title>Write the task table to a CSV file.</maml:title>
+        <dev:code>$project | Get-OfficeProjectTable -Kind Tasks | Export-Csv ./tasks.csv</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -113456,11 +113620,11 @@ and item limit match the original migration.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeProjectView</command:noun>
       <maml:description>
-        <maml:para>Captures a portable report from a current calculated schedule.</maml:para>
+        <maml:para>Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Captures a portable report from a current calculated schedule.</maml:para>
+      <maml:para>The view uses calculated dates unless you add -StoredDates. The project itself does not change.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
@@ -113480,7 +113644,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Kind</maml:name>
           <maml:description>
-            <maml:para>Report presentation.</maml:para>
+            <maml:para>Layout of the view.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ProjectViewKind</command:parameterValue>
           <command:parameterValueGroup>
@@ -113501,11 +113665,23 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Schedule</maml:name>
           <maml:description>
-            <maml:para>Current schedule result for this project revision. Omission calculates a report snapshot without changing the document.</maml:para>
+            <maml:para>Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one for this view.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ProjectScheduleResult</command:parameterValue>
           <dev:type>
             <maml:name>ProjectScheduleResult</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StoredDates</maml:name>
+          <maml:description>
+            <maml:para>Show the dates stored in the project instead of calculating them. Usage views and histograms need a calculated schedule.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -113528,7 +113704,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Options</maml:name>
           <maml:description>
-            <maml:para>Optional explicit report settings.</maml:para>
+            <maml:para>Selection, timescale and page settings from New-OfficeProjectViewOptions.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ProjectViewOptions</command:parameterValue>
           <dev:type>
@@ -113540,11 +113716,23 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Schedule</maml:name>
           <maml:description>
-            <maml:para>Current schedule result for this project revision. Omission calculates a report snapshot without changing the document.</maml:para>
+            <maml:para>Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one for this view.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ProjectScheduleResult</command:parameterValue>
           <dev:type>
             <maml:name>ProjectScheduleResult</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StoredDates</maml:name>
+          <maml:description>
+            <maml:para>Show the dates stored in the project instead of calculating them. Usage views and histograms need a calculated schedule.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -113567,7 +113755,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Kind</maml:name>
         <maml:description>
-          <maml:para>Report presentation.</maml:para>
+          <maml:para>Layout of the view.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ProjectViewKind</command:parameterValue>
         <command:parameterValueGroup>
@@ -113588,7 +113776,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Options</maml:name>
         <maml:description>
-          <maml:para>Optional explicit report settings.</maml:para>
+          <maml:para>Selection, timescale and page settings from New-OfficeProjectViewOptions.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">ProjectViewOptions</command:parameterValue>
         <dev:type>
@@ -113600,11 +113788,23 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Schedule</maml:name>
         <maml:description>
-          <maml:para>Current schedule result for this project revision. Omission calculates a report snapshot without changing the document.</maml:para>
+          <maml:para>Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one for this view.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ProjectScheduleResult</command:parameterValue>
         <dev:type>
           <maml:name>ProjectScheduleResult</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StoredDates</maml:name>
+        <maml:description>
+          <maml:para>Show the dates stored in the project instead of calculating them. Usage views and histograms need a calculated schedule.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -113631,8 +113831,15 @@ and item limit match the original migration.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Captures a portable report from a current calculated schedule.</maml:title>
-        <dev:code>$view = $project | Get-OfficeProjectView -Schedule $schedule -Kind Gantt</dev:code>
+        <maml:title>Save a Gantt chart of a plan.</maml:title>
+        <dev:code>$project | Get-OfficeProjectView -Kind Gantt | Export-OfficeProjectReport -Path ./delivery.pdf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Show an MPP file with the dates Microsoft Project saved in it.</maml:title>
+        <dev:code>Open-OfficeProject ./delivery.mpp -ReadOnly | Get-OfficeProjectView -StoredDates | Export-OfficeProjectReport -Path ./delivery.pdf</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -125505,7 +125712,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowUnmappedColumns</maml:name>
           <maml:description>
-            <maml:para>Explicitly permit ignored source columns and return notices.</maml:para>
+            <maml:para>Allow source columns that are not mapped. Each ignored column is reported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -125553,7 +125760,7 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ReportVariable</maml:name>
           <maml:description>
-            <maml:para>Variable receiving the import result and notices.</maml:para>
+            <maml:para>Variable that receives the import result, including its report.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -125592,7 +125799,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowUnmappedColumns</maml:name>
         <maml:description>
-          <maml:para>Explicitly permit ignored source columns and return notices.</maml:para>
+          <maml:para>Allow source columns that are not mapped. Each ignored column is reported.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -125640,7 +125847,7 @@ whole file into memory default to 256 MiB.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ReportVariable</maml:name>
         <maml:description>
-          <maml:para>Variable receiving the import result and notices.</maml:para>
+          <maml:para>Variable that receives the import result, including its report.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -129083,6 +129290,198 @@ if ($null -ne $report) {
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Invoke-OfficeProjectLeveling</command:name>
+      <command:verb>Invoke</command:verb>
+      <command:noun>OfficeProjectLeveling</command:noun>
+      <maml:description>
+        <maml:para>Delays tasks until no work resource is booked beyond its available units.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Without -Apply the project stays unchanged and the result shows the planned moves.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Invoke-OfficeProjectLeveling</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowSplitting</maml:name>
+          <maml:description>
+            <maml:para>Allow remaining work to be split around a conflict.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Apply</maml:name>
+          <maml:description>
+            <maml:para>Apply the result when it has no errors.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Project to level.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxDelayDays</maml:name>
+          <maml:description>
+            <maml:para>Longest delay of one task, in days.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WithinAvailableSlack</maml:name>
+          <maml:description>
+            <maml:para>Move tasks only within their slack, so the project finish stays the same.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowSplitting</maml:name>
+        <maml:description>
+          <maml:para>Allow remaining work to be split around a conflict.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Apply</maml:name>
+        <maml:description>
+          <maml:para>Apply the result when it has no errors.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Project to level.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxDelayDays</maml:name>
+        <maml:description>
+          <maml:para>Longest delay of one task, in days.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>WithinAvailableSlack</maml:name>
+        <maml:description>
+          <maml:para>Move tasks only within their slack, so the project finish stays the same.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectLevelingResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Preview the moves, then level the project.</maml:title>
+        <dev:code>($project | Invoke-OfficeProjectLeveling).Moves
+            $project | Invoke-OfficeProjectLeveling -Apply</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Invoke-OfficeProjectSchedule</command:name>
       <command:verb>Invoke</command:verb>
       <command:noun>OfficeProjectSchedule</command:noun>
@@ -129128,6 +129527,18 @@ if ($null -ne $report) {
           <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
           <dev:type>
             <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TaskDuration</maml:name>
+          <maml:description>
+            <maml:para>New durations by task UID, as working days or ProjectDuration values. Remaining work and cost follow, recorded progress stays. Includes assignment calculation.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -129193,6 +129604,18 @@ if ($null -ne $report) {
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TaskDuration</maml:name>
+        <maml:description>
+          <maml:para>New durations by task UID, as working days or ProjectDuration values. Remaining work and cost follow, recorded progress stays. Includes assignment calculation.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -129217,6 +129640,13 @@ if ($null -ne $report) {
       <command:example>
         <maml:title>Explicitly calculates a schedule and optionally applies its dates.</maml:title>
         <dev:code>$project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Change a scheduled task to seven working days and move everything that depends on it.</maml:title>
+        <dev:code>$project | Invoke-OfficeProjectSchedule -TaskDuration @{ 2 = 7 } -Apply</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -158496,7 +158926,7 @@ All adds them.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CriticalOnly</maml:name>
           <maml:description>
-            <maml:para>CriticalOnly for this operation.</maml:para>
+            <maml:para>Show only critical tasks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -158567,7 +158997,7 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumBuckets</maml:name>
+          <maml:name>MaxBuckets</maml:name>
           <maml:description>
             <maml:para>Time buckets before pagination; default 1000.</maml:para>
           </maml:description>
@@ -158579,7 +159009,7 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumCells</maml:name>
+          <maml:name>MaxCells</maml:name>
           <maml:description>
             <maml:para>Default 1000000.</maml:para>
           </maml:description>
@@ -158591,7 +159021,7 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumIntervalVisits</maml:name>
+          <maml:name>MaxIntervalVisits</maml:name>
           <maml:description>
             <maml:para>Default 2000000.</maml:para>
           </maml:description>
@@ -158603,7 +159033,7 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumPages</maml:name>
+          <maml:name>MaxPages</maml:name>
           <maml:description>
             <maml:para>Default 1000.</maml:para>
           </maml:description>
@@ -158615,7 +159045,7 @@ All adds them.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumRows</maml:name>
+          <maml:name>MaxRows</maml:name>
           <maml:description>
             <maml:para>Default 10000.</maml:para>
           </maml:description>
@@ -158669,7 +159099,7 @@ All adds them.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoLegend</maml:name>
           <maml:description>
-            <maml:para>NoLegend for this operation.</maml:para>
+            <maml:para>Leave the legend out.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -158831,7 +159261,7 @@ All adds them.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CriticalOnly</maml:name>
         <maml:description>
-          <maml:para>CriticalOnly for this operation.</maml:para>
+          <maml:para>Show only critical tasks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -158902,7 +159332,7 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumBuckets</maml:name>
+        <maml:name>MaxBuckets</maml:name>
         <maml:description>
           <maml:para>Time buckets before pagination; default 1000.</maml:para>
         </maml:description>
@@ -158914,7 +159344,7 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumCells</maml:name>
+        <maml:name>MaxCells</maml:name>
         <maml:description>
           <maml:para>Default 1000000.</maml:para>
         </maml:description>
@@ -158926,7 +159356,7 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumIntervalVisits</maml:name>
+        <maml:name>MaxIntervalVisits</maml:name>
         <maml:description>
           <maml:para>Default 2000000.</maml:para>
         </maml:description>
@@ -158938,7 +159368,7 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumPages</maml:name>
+        <maml:name>MaxPages</maml:name>
         <maml:description>
           <maml:para>Default 1000.</maml:para>
         </maml:description>
@@ -158950,7 +159380,7 @@ All adds them.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumRows</maml:name>
+        <maml:name>MaxRows</maml:name>
         <maml:description>
           <maml:para>Default 10000.</maml:para>
         </maml:description>
@@ -159004,7 +159434,7 @@ All adds them.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoLegend</maml:name>
         <maml:description>
-          <maml:para>NoLegend for this operation.</maml:para>
+          <maml:para>Leave the legend out.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -219264,6 +219694,198 @@ cell inside a deck that already exists.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Set-OfficeProjectBaseline</command:name>
+      <command:verb>Set</command:verb>
+      <command:noun>OfficeProjectBaseline</command:noun>
+      <maml:description>
+        <maml:para>Stores the current schedule as a baseline, so later progress can be compared with it.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Stores the current schedule as a baseline, so later progress can be compared with it.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Set-OfficeProjectBaseline</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Project to change.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replace the baseline when that number is already in use.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Number</maml:name>
+          <maml:description>
+            <maml:para>Baseline number, 0 to 10.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the project.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Schedule</maml:name>
+          <maml:description>
+            <maml:para>Schedule to store. It must include assignments and match the project's current state. Omit it to calculate one.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ProjectScheduleResult</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectScheduleResult</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Project to change.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replace the baseline when that number is already in use.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Number</maml:name>
+        <maml:description>
+          <maml:para>Baseline number, 0 to 10.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the project.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Schedule</maml:name>
+        <maml:description>
+          <maml:para>Schedule to store. It must include assignments and match the project's current state. Omit it to calculate one.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ProjectScheduleResult</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectScheduleResult</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectDocument</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Schedule the project and store baseline 0.</maml:title>
+        <dev:code>$project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
+            $project | Set-OfficeProjectBaseline</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Set-OfficeProjectTask</command:name>
       <command:verb>Set</command:verb>
       <command:noun>OfficeProjectTask</command:noun>
@@ -228730,6 +229352,128 @@ signature and preservation policies. Only the selected files are written; other 
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
         <dev:code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Test-OfficeProjectScenario</command:name>
+      <command:verb>Test</command:verb>
+      <command:noun>OfficeProjectScenario</command:noun>
+      <maml:description>
+        <maml:para>Shows how an edit would move the schedule without changing the project.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The script block edits a copy of the project, passed as its first argument. The result holds the schedule before and after, and each task that moves.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Document">
+        <maml:name>Test-OfficeProjectScenario</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DatesOnly</maml:name>
+          <maml:description>
+            <maml:para>Calculate task dates only, without assignments and costs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Project to examine.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+          <dev:type>
+            <maml:name>ProjectDocument</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>ScriptBlock</maml:name>
+          <maml:description>
+            <maml:para>Edit to try. It receives the copy as its first argument.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
+          <dev:type>
+            <maml:name>ScriptBlock</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DatesOnly</maml:name>
+        <maml:description>
+          <maml:para>Calculate task dates only, without assignments and costs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Project to examine.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ProjectDocument</command:parameterValue>
+        <dev:type>
+          <maml:name>ProjectDocument</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>ScriptBlock</maml:name>
+        <maml:description>
+          <maml:para>Edit to try. It receives the copy as its first argument.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
+        <dev:type>
+          <maml:name>ScriptBlock</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectDocument</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Project.ProjectScenarioResult</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>See what moves when a two-day wait is added to a link.</maml:title>
+        <dev:code>$impact = $project | Test-OfficeProjectScenario { param($plan) $plan.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays(2) }
+            $impact.Changes | Format-Table TaskUid, FinishChange, CostChange</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

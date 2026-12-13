@@ -105,7 +105,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
         using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(automatic.IsVisualFallback);
-        using var partial = source.ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         using var saved = new MemoryStream(); partial.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
@@ -122,7 +122,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CrossBindingPackage(sourceCellPayload:
             FeatureCell(empty: false, (1u << 9) | (1u << 19)));
         using var result = IWorkSourceDocument.Load(package).ToExcel(new IWorkConversionOptions {
-            AllowPartialEditableReconstruction = true, NormalizeWorksheetNames = true
+            KeepPartialEditableContent = true, NormalizeWorksheetNames = true
         });
         IWorkTableCell cell = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.True(cell.FormulaIsComplete);

@@ -35,7 +35,7 @@ Console.WriteLine($"{source.Kind}: {workbook.Sheets.Count} sheets");
 
 using NumbersToExcelResult result = source.ToExcel(new IWorkConversionOptions {
     Mode = IWorkConversionMode.EditableOnly,
-    AllowPartialEditableReconstruction = true
+    KeepPartialEditableContent = true
 });
 Console.WriteLine($"Partial: {result.Report.IsPartialEditableReconstruction}");
 foreach (var diagnostic in result.Report.Diagnostics)

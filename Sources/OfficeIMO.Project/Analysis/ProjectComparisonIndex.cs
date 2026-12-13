@@ -10,8 +10,8 @@ internal sealed class ProjectComparisonIndex {
     internal ProjectComparisonIndex(ProjectDocument document, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         document.EnsureNotDisposed();
-        if (document.HasActiveUpdate || document.HasPendingReferences)
-            throw new InvalidOperationException("Finish updates and resolve references before comparing revisions.");
+        if (document.HasActiveUpdate)
+            throw new InvalidOperationException("Finish updates before comparing revisions.");
         Values = ProjectModelSnapshot.Capture(document, token, this);
         foreach (var pair in Owners) {
             token.ThrowIfCancellationRequested();

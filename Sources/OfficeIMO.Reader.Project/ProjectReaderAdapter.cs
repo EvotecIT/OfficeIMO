@@ -76,7 +76,7 @@ internal static class ProjectReaderAdapter {
 
         foreach (var chunk in Table("Project", new[] { "Name", "Format", "Tasks", "Resources", "Assignments", "ProducerVersion", "EditProfile" },
             new[] { new[] { document.Name ?? "", info.DefaultSaveFormat.ToString(), Number(info.TaskCount), Number(info.ResourceCount), Number(info.AssignmentCount),
-                info.NativeInfo?.ProducerVersion ?? "", info.NativeEditProfile?.ToString() ?? "" } }))
+                info.NativeInfo?.ProducerVersion ?? "", info.NativeEditSupport?.ToString() ?? "" } }))
             yield return chunk;
         foreach (var chunk in Table("Tasks", new[] { "UID", "ParentUID", "Name", "Start", "Finish", "PercentComplete", "Notes" },
             document.AllTasks.Where(t => t.Uid != 0 && t.IsNull != true).Select(t => new[] {

@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
         });
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { PreserveSourceRecords = false }).ToExcel(new IWorkConversionOptions {
-                NormalizeWorksheetNames = true, AllowPartialEditableReconstruction = true
+                NormalizeWorksheetNames = true, KeepPartialEditableContent = true
             });
         Assert.Empty(result.Report.PreservedRecords);
         Assert.Equal(2, result.Report.FormulaSummary.TotalCount);
@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Missing", 1, 1, 0d, hasFormula: true, formulaWithoutCachedValue: true),
             new TableSpec("Undecoded", 1, 1, 84d, hasFormula: true, unknownCellValueFlag: true)
         }, includePreview: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkFormulaSummary summary = result.Report.FormulaSummary;
         Assert.Equal(3, summary.TotalCount);
         Assert.Equal(1, summary.CompleteExpressionCount);

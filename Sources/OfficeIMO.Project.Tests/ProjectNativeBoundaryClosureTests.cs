@@ -462,7 +462,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/DurationFormat", diagnostic.Location);
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        Assert.Equal(7, reopened.Tasks.GetByUid(2).CustomFields.Single(item => item.FieldId == value.FieldId).DurationFormat);
+        Assert.Equal(ProjectDurationFormat.Days, reopened.Tasks.GetByUid(2).CustomFields.Single(item => item.FieldId == value.FieldId).DurationFormat);
     }
 
     [Fact]

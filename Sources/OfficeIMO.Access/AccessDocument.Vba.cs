@@ -30,11 +30,8 @@ namespace OfficeIMO.Access {
             ValidateSourceIdentity(cancellationToken);
             AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase;
             IReadOnlyDictionary<OfficeVbaModule, string> appliedNames = ResolveVbaModuleNames(project);
-            options ??= new OfficeVbaWriteOptions();
-            byte[] bytes = project.Write(options).GetBytes();
-            var limits = new OfficeCompoundReadOptions(maxStreamBytes: options.MaximumProjectBytes, maxTotalStreamBytes: options.MaximumProjectBytes);
-            if (!OfficeCompoundFileReader.TryRead(bytes, limits, cancellationToken, out OfficeCompoundFile? compound, out string? error) || compound == null)
-                throw new InvalidDataException(error ?? "The VBA writer did not produce a valid project.");
+            options ??= ApplicationWriteOptions();
+            var (bytes, compound) = WriteVbaProject(project, options, cancellationToken);
             const string prefix = "VBA/VBAProject/";
             AccessStorageStream[] original = ApplicationStreams.Where(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (project.Modules.All(module => VbaModuleSourceName(module, appliedNames) != null)
@@ -51,7 +48,7 @@ namespace OfficeIMO.Access {
             HashSet<string> hosts = source.GetVbaHostNames(current);
             if (addedHosts != null) hosts.UnionWith(addedHosts);
             ValidateAccessVbaHostModules(current, project, hosts, appliedNames, addedHosts);
-            foreach (AccessApplicationObject host in Forms.Concat(Reports)) {
+            foreach (AccessDesigner host in Forms.Concat(Reports)) {
                 string name = (host.CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + host.Name;
                 if (!hosts.Contains(name) && project.Modules.Any(x => x.Kind == OfficeVbaModuleKind.Document && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                     throw new NotSupportedException("Adding new form/report code-behind requires qualified host metadata authoring.");
@@ -61,7 +58,16 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (source.PreserveMutationMetadataAllowance())
                 plan = source.BuildVbaMutation(project, compound, maximumBytes, cancellationToken, hosts, appliedNames, hostStreams);
-            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, cancellationToken, "vba.apply");
+            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, options.MaximumRecoveryBytes, cancellationToken, "vba.apply");
+        }
+
+        private static (byte[] Bytes, OfficeCompoundFile Compound) WriteVbaProject(OfficeVbaProject project,
+            OfficeVbaWriteOptions options, CancellationToken cancellationToken) {
+            byte[] bytes = project.Write(options).GetBytes();
+            var limits = new OfficeCompoundReadOptions(maxStreamBytes: options.MaximumProjectBytes, maxTotalStreamBytes: options.MaximumProjectBytes);
+            if (!OfficeCompoundFileReader.TryRead(bytes, limits, cancellationToken, out OfficeCompoundFile? compound, out string? error) || compound == null)
+                throw new InvalidDataException(error ?? "The VBA writer did not produce a valid project.");
+            return (bytes, compound);
         }
 
         private static void ValidateAccessVbaHostModules(OfficeVbaProject original, OfficeVbaProject replacement, ISet<string> boundHosts,
