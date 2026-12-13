@@ -45,8 +45,7 @@ internal sealed class ReportFixedHtmlWriter {
             for (int index = 0; index < fixedPages.Length; index++) {
                 token.ThrowIfCancellationRequested();
                 string prefix = "sheet" + index.ToString(CultureInfo.InvariantCulture) + "-";
-                fixedPages[index] = OfficeDrawingSvgExporter.ToSvg(report.Pages[index].FixedDrawing!,
-                    1, OfficeSvgSizeUnit.Point, null, prefix, token);
+                fixedPages[index] = ReportFixedDrawing.ToSvg(report.Pages[index].FixedDrawing!, index + 1, prefix, token);
             }
         }
         string language = report.Culture.Name.Length == 0 ? "en" : report.Culture.Name;
@@ -64,14 +63,14 @@ internal sealed class ReportFixedHtmlWriter {
             string location = "Page " + (index + 1).ToString(CultureInfo.InvariantCulture);
             foreach (var item in pages[index].Items) {
                 token.ThrowIfCancellationRequested();
-                ValidateText(item.ToolTip, location);
-                ValidateText(item.Hyperlink, location);
+                ReportFixedDrawing.ValidateText(item.ToolTip, location);
+                ReportFixedDrawing.ValidateText(item.Hyperlink, location);
                 switch (item) {
                     case PlacedReportText text:
-                        ValidateText(text.WrappedText ?? text.Value, location);
-                        ValidateText(text.Appearance.FontFamily, location);
+                        ReportFixedDrawing.ValidateText(text.WrappedText ?? text.Value, location);
+                        ReportFixedDrawing.ValidateText(text.Appearance.FontFamily, location);
                         if (text.StyledRuns is { } runs) {
-                            foreach (var run in runs) ValidateText(run.Text, location);
+                            foreach (var run in runs) ReportFixedDrawing.ValidateText(run.Text, location);
                         }
                         if (text.IsFixedRightAlignedTitle) _ = FixedTitleScale(text, location);
                         break;
@@ -115,14 +114,6 @@ internal sealed class ReportFixedHtmlWriter {
 
     private const double TitleClearance = .05;
 
-    private static void ValidateText(string? text, string location) {
-        if (text is null) return;
-        try {
-            XmlConvert.VerifyXmlChars(text);
-        } catch (XmlException ex) {
-            throw new ReportException("REPORT_FIXED_HTML_TEXT", location, "The report contains text that cannot be represented in HTML.", ex);
-        }
-    }
 
     private void WriteDocument(IReadOnlyList<ReportPage> pages, string language, string[]? fixedPages) {
         var pageSizes = new Dictionary<(double Width, double Height), int>();

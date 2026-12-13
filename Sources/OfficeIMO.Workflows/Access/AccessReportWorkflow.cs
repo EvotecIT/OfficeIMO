@@ -62,7 +62,7 @@ public static partial class AccessReportWorkflow {
                 .Append("}#").Append(name).Append("{page:").Append(name).Append(";width:").Append(width)
                 .Append(";height:").Append(height).Append('}');
             body.Append("<section id=\"").Append(name).Append("\">")
-                .Append(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point, null, name + "-", cancellationToken))
+                .Append(OfficeIMO.Reporting.ReportFixedDrawing.ToSvg(drawing, index, name + "-", cancellationToken))
                 .Append("</section>");
         }
         var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\">" +

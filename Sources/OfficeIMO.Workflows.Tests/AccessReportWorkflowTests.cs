@@ -10,6 +10,14 @@ using OfficeIMO.TestAssets;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class AccessReportWorkflowTests {
+    [Fact]
+    public void DirectHtmlRejectsTextThatWouldLoseCharacters() {
+        var error = Assert.Throws<ReportException>(() =>
+            AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Accdb, "A\u0001B")));
+        Assert.Equal("REPORT_FIXED_HTML_TEXT", error.Code);
+        Assert.Equal("Page 1", error.Location);
+    }
+
     private static PdfEmbeddedFontFamily Font() =>
         new("Report Test", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
 
@@ -53,7 +61,10 @@ public sealed class AccessReportWorkflowTests {
         Assert.Contains("Second", text);
         var images = result.ToPagePngs(144);
         Assert.Equal(2, images.Count);
+        Assert.Equal(new[] { "Page 1", "Page 2" }, images.Select(image => image.Name));
+        Assert.Equal(new int?[] { 0, 1 }, images.Select(image => image.SequenceIndex));
         Assert.All(images, image => {
+            Assert.Equal(2, image.SequenceCount);
             Assert.Equal(600, image.Width);
             Assert.Equal(180, image.Height);
             Assert.Empty(image.Diagnostics);

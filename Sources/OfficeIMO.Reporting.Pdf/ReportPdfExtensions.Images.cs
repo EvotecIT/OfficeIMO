@@ -76,12 +76,7 @@ public static partial class ReportPdfExtensions {
                 if (pages.Count > options.MaxOutputs)
                     throw new ReportException("REPORT_PAGE_RENDER", location, "The report exceeds the image output limit.");
                 options.Fonts.Add(font.FamilyName, font.Data);
-                var images = new OfficeImageExportResult[pages.Count];
-                for (int i = 0; i < pages.Count; i++) {
-                    token.ThrowIfCancellationRequested();
-                    images[i] = pages[i].FixedDrawing!.ToImage(options, token);
-                }
-                return images;
+                return ReportFixedDrawing.RenderPages(pages, options, token);
             }
             using var pdf = CreateDocument(pages, useStandardFonts, token);
             return pdf.ToImages(options, token);
