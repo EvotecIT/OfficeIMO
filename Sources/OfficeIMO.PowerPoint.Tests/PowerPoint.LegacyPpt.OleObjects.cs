@@ -3,9 +3,9 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.Tests.Pdf;
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(storageBytes, ole.GetData());
                 Assert.Empty(created.ValidateWithSchema());
 
-                LegacyPptWritePreflightReport preflight = created
+                PptWritePreflightReport preflight = created
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                 projectedOle.FollowColorScheme);
             Assert.Equal(storageBytes, projectedOle.GetData());
             Assert.Empty(projected.ValidateWithSchema());
-            LegacyPptWritePreflightReport projectedPreflight = projected
+            PptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
             Assert.Contains(projectedPreflight.Findings, finding =>
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             OleMarkup(ole).SetAttribute(OfficeXmlNamespaces.Relationships, "id", "rIdMissing");
             ole.OwnerPartRef.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Description.Contains("rIdMissing", StringComparison.Ordinal));
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
                     new A.Stretch(new A.FillRectangle())));
 
                 Assert.Empty(created.ValidateWithSchema());
-                LegacyPptWritePreflightReport preflight = created
+                PptWritePreflightReport preflight = created
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image/png", projectedImage.TargetPart.ContentType);
             Assert.Equal(imageBytes, projectedImage.TargetPart.ReadBytes());
             Assert.Empty(projected.ValidateWithSchema());
-            LegacyPptWritePreflightReport projectedPreflight = projected
+            PptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
             Assert.Contains(projectedPreflight.Findings, finding =>
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
                     PowerPointOleFollowColorScheme.Full;
                 ole.Left+= OfficeIMO.OfficeLength.Emus(15875L);
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-preserved-ole");
@@ -645,7 +645,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                LegacyPptWritePreflightReport exactPreflight = imported
+                PptWritePreflightReport exactPreflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, finding =>
@@ -701,16 +701,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsEmbeddedOleParity() {
-            LegacyPptCapability capability = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.EmbeddedOle);
+            PptCapability capability = PptCapabilityCatalog.Get(
+                PptFeature.EmbeddedOle);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 capability.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.PptxToBinary);
             Assert.Contains("compressed or uncompressed", capability.Note);
             Assert.Contains("preview images", capability.Note);

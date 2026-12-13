@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private readonly IReadOnlyList<string> _sheetNames;
         private readonly IReadOnlyList<string?> _definedNames;
         private readonly List<LegacyXlsFormulaTokenRecord> _formulaTokenRecords;
-        private readonly List<LegacyXlsImportDiagnostic> _diagnostics;
+        private readonly List<XlsImportDiagnostic> _diagnostics;
         private readonly LegacyXlsImportOptions _options;
         private readonly Dictionary<SharedFormulaAnchor, SharedFormulaDefinition> _definitions = new();
         private readonly Dictionary<SharedFormulaAnchor, ArrayFormulaDefinition> _arrayDefinitions = new();
@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<string?> definedNames,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options) {
             _sheet = sheet;
             _externSheets = externSheets;
@@ -187,8 +187,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
                 } else if (_options.ReportUnsupportedContent) {
                     string failureDescription = failure == null ? "Unsupported array formula tokens" : failure.Description;
-                    _diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Info,
+                    _diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Info,
                         "xls-biff-formula-tokens-unsupported",
                         $"{failureDescription} Array formula at {cellReference} was imported from its cached result.",
                         sheetName: _sheet.Name,
@@ -256,8 +256,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     continue;
                 }
 
-                _diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Info,
+                _diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Info,
                     "xls-biff-formula-shared-unresolved",
                     $"Shared formula for {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was not found; the cached result was imported without formula text.",
                     sheetName: _sheet.Name,
@@ -315,8 +315,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             string failureDescription = failure == null ? "Unsupported shared formula tokens" : failure.Description;
-            _diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            _diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 "xls-biff-formula-tokens-unsupported",
                 $"{failureDescription} Shared formula at {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was imported from its cached result.",
                 sheetName: _sheet.Name,
@@ -361,8 +361,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             string failureDescription = failure == null ? "Unsupported array formula tokens" : failure.Description;
-            _diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            _diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 "xls-biff-formula-tokens-unsupported",
                 $"{failureDescription} Array formula at {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was imported from its cached result.",
                 sheetName: _sheet.Name,

@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
@@ -348,7 +349,7 @@ namespace OfficeIMO.Tests {
             imported.Slides[0].PartRef.Root.SetAttribute("showMasterSp", "0");
             imported.Slides[0].PartRef.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -394,7 +395,7 @@ namespace OfficeIMO.Tests {
                     LegacyPptWriter.MapSlideLayout(view.Part(slide.PartRef.Name), writableShapes));
             }
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -423,7 +424,7 @@ namespace OfficeIMO.Tests {
             title.PlaceholderSize = PowerPointPlaceholderSize.Quarter;
             title.PlaceholderOrientation = PowerPointPlaceholderDirection.Vertical;
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -533,7 +534,7 @@ namespace OfficeIMO.Tests {
                                     "Materialized layout text")),
                                 new A.EndParagraphRunProperties()))));
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -619,7 +620,7 @@ namespace OfficeIMO.Tests {
                             Preset = A.ShapeTypeValues.Rectangle
                         })));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -648,7 +649,7 @@ namespace OfficeIMO.Tests {
             offset.SetInt64Attribute("x", offset.Int64Attribute("x")!.Value + 100000L);
             layoutPart.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);

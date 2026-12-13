@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
@@ -16,7 +17,7 @@ public sealed partial class CrystalReportProgramTests {
     public void HtmlFieldClipsAtTheHeaderBoundaryAndKeepsFormattedRuns(int height, bool fits) {
         byte[] heading = Calculated("PrintedMessage", "'First<br><b>Second</b>'", CrystalSavedFieldType.String, false, false, [], textBytes: 46);
         byte[] source = [.. Record(0x0064, Word(14), new byte[3]), .. DeclarativeDefinition(extraFormulas: heading)];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var layout = RecordScopedPageLayout(headerName: "@PrintedMessage", headerIndex: 7, headerHeight: height, headerInterpretation: 2,

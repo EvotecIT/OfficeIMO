@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -28,7 +29,7 @@ internal sealed record CrystalSubreportInvocation(ReportSubreportSite Site, int 
 /// <summary>Reads native subreport invocation and link metadata without executing either report.</summary>
 internal sealed partial class CrystalSubreportReader {
     private const ushort Schema = 0x0700;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly List<NamedValue> _fields = new();
     private readonly List<NamedValue> _formulas = new();
     private readonly List<NamedValue> _parameters = new();
@@ -42,7 +43,7 @@ internal sealed partial class CrystalSubreportReader {
     private int _remainingItems;
     private IReadOnlyList<CrystalDatabaseField> _rootFieldDeclarations = Array.Empty<CrystalDatabaseField>();
 
-    private CrystalSubreportReader(OfficeLegacyImportLimits limits, bool compileData = false, bool allowUnlinked = false) {
+    private CrystalSubreportReader(LegacyImportLimits limits, bool compileData = false, bool allowUnlinked = false) {
         _limits = limits;
         _compileData = compileData;
         _allowUnlinked = allowUnlinked;
@@ -51,17 +52,17 @@ internal sealed partial class CrystalSubreportReader {
     }
 
     internal static IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild,
-        OfficeLegacyImportLimits limits, CancellationToken token) =>
+        LegacyImportLimits limits, CancellationToken token) =>
         new CrystalSubreportReader(limits, allowUnlinked: true).Read(definition, readChild, token);
 
     /// <summary>Reads the requested placements without opening definitions for other children.</summary>
     internal static IReadOnlyList<CrystalSubreportInvocation> ReadChildPlacements(byte[] definition, int subdocument,
-        Func<int, byte[]> readChild, OfficeLegacyImportLimits limits, CancellationToken token) =>
+        Func<int, byte[]> readChild, LegacyImportLimits limits, CancellationToken token) =>
         new CrystalSubreportReader(limits, allowUnlinked: true).Read(definition, readChild, token, subdocument);
 
     /// <summary>Validates root placement spans and compiles the data bindings for invocations that declare links.</summary>
     internal static ReportLinkedDataPlan? ReadRootData(byte[] definition, Func<int, byte[]> readChild,
-        OfficeLegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
+        LegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
         var reader = new CrystalSubreportReader(limits, compileData: true, allowUnlinked: true);
         invocations = reader.Read(definition, readChild, token);
         // The on-demand target supplies link metadata only. It must never enter
@@ -71,10 +72,10 @@ internal sealed partial class CrystalSubreportReader {
     }
 
     internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
-        OfficeLegacyImportLimits limits, CancellationToken token) => ReadLinkedData(definition, readChild, limits, token, out _);
+        LegacyImportLimits limits, CancellationToken token) => ReadLinkedData(definition, readChild, limits, token, out _);
 
     internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
-        OfficeLegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
+        LegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
         var reader = new CrystalSubreportReader(limits, compileData: true);
         invocations = reader.Read(definition, readChild, token);
         return reader.CompileLinkedData(invocations, token);
@@ -464,7 +465,7 @@ internal sealed partial class CrystalSubreportReader {
 
     private void ClaimItem() {
         if (_remainingItems == 0) {
-            throw new OfficeInspectionResourceLimitException("crystal-subreport-links", nameof(OfficeLegacyImportLimits.MaxItems), _limits.MaxItems);
+            throw new OfficeInspectionResourceLimitException("crystal-subreport-links", nameof(LegacyImportLimits.MaxItems), _limits.MaxItems);
         }
         _remainingItems--;
     }

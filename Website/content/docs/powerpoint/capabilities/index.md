@@ -98,11 +98,10 @@ Binary `.ppt`, `.pot`, and `.pps` support is reported in four directions: import
 ### C#
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 
-LegacyPptCapability capability = LegacyPptCapabilityCatalog.Get(LegacyPptFeature.RasterPictures);
+PptCapability capability = PptCapabilityCatalog.Get(PptFeature.RasterPictures);
 Console.WriteLine(capability);
-File.WriteAllText("ppt-capabilities.json", LegacyPptCapabilityCatalog.ToJson());
+File.WriteAllText("ppt-capabilities.json", PptCapabilityCatalog.ToJson());
 ```
 
 Saving blocks known loss by default. Imported files keep unrelated binary records and streams; tables, charts, and SmartArt convert to static pictures only when you accept that loss explicitly, and features without a safe mapping stay blocked.

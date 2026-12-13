@@ -1,5 +1,5 @@
 using OfficeIMO.Drawing;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
+using OfficeIMO.PowerPoint.Legacy;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -9,7 +9,7 @@ internal static class PowerPointCompatibilityCatalog {
     public static OfficeCapabilityCatalog Current { get; } = new(
         "OfficeIMO.PowerPoint.LegacyPpt",
         schemaVersion: 1,
-        LegacyPptCapabilityCatalog.Capabilities
+        PptCapabilityCatalog.Capabilities
             .Select(CreateSharedCapability)
             .Concat(new[] { CreateSourceCarrierCapability() }));
 
@@ -32,20 +32,20 @@ internal static class PowerPointCompatibilityCatalog {
             | OfficeCompatibilityImpact.Security,
         "Embedding is explicit because original presentations may contain macros, embedded objects, linked content, or hidden data. PreservationOnly enables it automatically; callers can recover the verified payload through TryGetCompatibilitySourcePayload.");
 
-    private static OfficeCapability CreateSharedCapability(LegacyPptCapability capability) {
+    private static OfficeCapability CreateSharedCapability(PptCapability capability) {
         OfficeCapabilityCoverageState import = MapState(capability.ImportToEditableModel);
         OfficeCapabilityCoverageState modernToLegacy = IsStaticVisualFallback(capability.Feature)
-            && capability.PptxToBinary == LegacyPptCapabilityState.Converted
+            && capability.PptxToBinary == PptCapabilityState.Converted
                 ? OfficeCapabilityCoverageState.Rasterized
                 : MapState(capability.PptxToBinary);
-        OfficeCapabilityCoverageState legacyToModern = capability.Feature == LegacyPptFeature.Encryption
+        OfficeCapabilityCoverageState legacyToModern = capability.Feature == PptFeature.Encryption
             ? OfficeCapabilityCoverageState.Dropped
             : capability.ImportToEditableModel switch {
-                LegacyPptCapabilityState.Native => OfficeCapabilityCoverageState.Native,
-                LegacyPptCapabilityState.Converted => OfficeCapabilityCoverageState.Approximated,
-                LegacyPptCapabilityState.Preserved => OfficeCapabilityCoverageState.Dropped,
-                LegacyPptCapabilityState.Blocked => OfficeCapabilityCoverageState.Blocked,
-                LegacyPptCapabilityState.Planned => OfficeCapabilityCoverageState.NotImplemented,
+                PptCapabilityState.Native => OfficeCapabilityCoverageState.Native,
+                PptCapabilityState.Converted => OfficeCapabilityCoverageState.Approximated,
+                PptCapabilityState.Preserved => OfficeCapabilityCoverageState.Dropped,
+                PptCapabilityState.Blocked => OfficeCapabilityCoverageState.Blocked,
+                PptCapabilityState.Planned => OfficeCapabilityCoverageState.NotImplemented,
                 _ => throw new ArgumentOutOfRangeException(nameof(capability))
             };
 
@@ -62,34 +62,34 @@ internal static class PowerPointCompatibilityCatalog {
             modernToLegacy,
             legacyToModern,
             InferImpact(capability, modernToLegacy, legacyToModern),
-            capability.Feature == LegacyPptFeature.Encryption
+            capability.Feature == PptFeature.Encryption
                 ? capability.Note + " Cross-generation conversion reports that password protection is removed and blocks by default; callers must explicitly select a loss policy and re-encrypt the modern output when confidentiality must continue."
                 : capability.Note);
     }
 
-    private static OfficeCapabilityCoverageState MapState(LegacyPptCapabilityState state) => state switch {
-        LegacyPptCapabilityState.Native => OfficeCapabilityCoverageState.Native,
-        LegacyPptCapabilityState.Preserved => OfficeCapabilityCoverageState.PreservedOpaque,
-        LegacyPptCapabilityState.Converted => OfficeCapabilityCoverageState.Approximated,
-        LegacyPptCapabilityState.Blocked => OfficeCapabilityCoverageState.Blocked,
-        LegacyPptCapabilityState.Planned => OfficeCapabilityCoverageState.NotImplemented,
+    private static OfficeCapabilityCoverageState MapState(PptCapabilityState state) => state switch {
+        PptCapabilityState.Native => OfficeCapabilityCoverageState.Native,
+        PptCapabilityState.Preserved => OfficeCapabilityCoverageState.PreservedOpaque,
+        PptCapabilityState.Converted => OfficeCapabilityCoverageState.Approximated,
+        PptCapabilityState.Blocked => OfficeCapabilityCoverageState.Blocked,
+        PptCapabilityState.Planned => OfficeCapabilityCoverageState.NotImplemented,
         _ => throw new ArgumentOutOfRangeException(nameof(state))
     };
 
-    private static OfficeCapabilityRepresentability MapRepresentability(LegacyPptRepresentability state) => state switch {
-        LegacyPptRepresentability.Native => OfficeCapabilityRepresentability.Native,
-        LegacyPptRepresentability.Approximation => OfficeCapabilityRepresentability.Approximation,
-        LegacyPptRepresentability.Opaque => OfficeCapabilityRepresentability.Opaque,
-        LegacyPptRepresentability.NotRepresentable => OfficeCapabilityRepresentability.NotRepresentable,
+    private static OfficeCapabilityRepresentability MapRepresentability(PptRepresentability state) => state switch {
+        PptRepresentability.Native => OfficeCapabilityRepresentability.Native,
+        PptRepresentability.Approximation => OfficeCapabilityRepresentability.Approximation,
+        PptRepresentability.Opaque => OfficeCapabilityRepresentability.Opaque,
+        PptRepresentability.NotRepresentable => OfficeCapabilityRepresentability.NotRepresentable,
         _ => throw new ArgumentOutOfRangeException(nameof(state))
     };
 
-    private static bool IsStaticVisualFallback(LegacyPptFeature feature) => feature == LegacyPptFeature.Charts
-        || feature == LegacyPptFeature.SmartArt
-        || feature == LegacyPptFeature.Tables;
+    private static bool IsStaticVisualFallback(PptFeature feature) => feature == PptFeature.Charts
+        || feature == PptFeature.SmartArt
+        || feature == PptFeature.Tables;
 
     private static OfficeCompatibilityImpact InferImpact(
-        LegacyPptCapability capability,
+        PptCapability capability,
         OfficeCapabilityCoverageState modernToLegacy,
         OfficeCapabilityCoverageState legacyToModern) {
         OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.None;
@@ -101,7 +101,7 @@ internal static class PowerPointCompatibilityCatalog {
             if (capability.Category != "Security") impact |= OfficeCompatibilityImpact.Semantic;
         }
         if (capability.Category == "Security") impact |= OfficeCompatibilityImpact.Security;
-        if (capability.Representability == LegacyPptRepresentability.Opaque) {
+        if (capability.Representability == PptRepresentability.Opaque) {
             impact |= OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability;
         }
         return impact;

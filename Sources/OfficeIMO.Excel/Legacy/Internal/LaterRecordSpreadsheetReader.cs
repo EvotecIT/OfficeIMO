@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -8,10 +9,10 @@ internal enum LaterSpreadsheetProfile { Lotus, QuattroWb1, WorksWindows }
 /// <summary>Generation-specific record envelopes projected into the existing legacy workbook model.</summary>
 internal sealed partial class LaterRecordSpreadsheetReader {
     private readonly byte[] _data;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _cancellation;
     private readonly LaterSpreadsheetProfile _profile;
-    private readonly LegacySpreadsheetModel _model = new() { Quality = OfficeLegacyImportQuality.Structured, PreserveSheetNames = true };
+    private readonly LegacySpreadsheetModel _model = new() { Quality = LegacyImportQuality.Structured, PreserveSheetNames = true };
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, string> _sourceNames = new();
     private readonly Dictionary<(int Sheet, int Row, int Column), LegacySpreadsheetCell> _cells = new();
@@ -20,14 +21,14 @@ internal sealed partial class LaterRecordSpreadsheetReader {
     private readonly HashSet<string> _losses = new();
     private int _text;
     private int _sheet;
-    private LaterRecordSpreadsheetReader(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellation, LaterSpreadsheetProfile profile) {
+    private LaterRecordSpreadsheetReader(byte[] data, LegacyImportLimits limits, CancellationToken cancellation, LaterSpreadsheetProfile profile) {
         _data = data; _limits = limits; _cancellation = cancellation; _profile = profile;
     }
     internal static bool IsLotus(byte[] data) => data.Length >= 30 && U16(data, 0) == 0 && U16(data, 2) == 26 &&
         (U16(data, 4) == 0x1000 || U16(data, 4) == 0x1002 || U16(data, 4) == 0x1005);
     internal static bool IsQuattro(byte[] data) => data.Length >= 6 && U16(data, 0) == 0 && U16(data, 2) == 2 && U16(data, 4) == 0x1001;
     internal static bool IsWorks(byte[] data) => data.Length >= 6 && U16(data, 0) == 0xff && U16(data, 2) == 2 && U16(data, 4) == 0x0404;
-    internal static LegacySpreadsheetModel Read(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellation, LaterSpreadsheetProfile profile) =>
+    internal static LegacySpreadsheetModel Read(byte[] data, LegacyImportLimits limits, CancellationToken cancellation, LaterSpreadsheetProfile profile) =>
         new LaterRecordSpreadsheetReader(data, limits, cancellation, profile).Read();
 
     private LegacySpreadsheetModel Read() {
@@ -57,8 +58,8 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             else if (IsCell(type)) records.Add((type, payload, length));
             else if (p != 0) {
                 Loss("later-records-unsupported", "Source formatting, chart, name, view and application records outside the qualified cell profile are not reconstructed.");
-                if (type == 0x97) _model.InertContent |= OfficeLegacyInertContentKind.ExternalLinks;
-                if (type == 0x38e || type == 0x10d) _model.InertContent |= OfficeLegacyInertContentKind.EmbeddedObjects;
+                if (type == 0x97) _model.InertContent |= LegacyInertContentKind.ExternalLinks;
+                if (type == 0x38e || type == 0x10d) _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
             }
             p = payload + length;
         }
@@ -69,7 +70,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             // Lotus stores document properties and application objects after the main record stream.
             if (_profile == LaterSpreadsheetProfile.Lotus) {
                 Loss("lotus-trailing-application-data", "Application data following the Lotus main-stream EOF is retained inert and is not reconstructed.");
-                _model.InertContent |= OfficeLegacyInertContentKind.EmbeddedObjects;
+                _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
             }
         }
         FinalizeNames();

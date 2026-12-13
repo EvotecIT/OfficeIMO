@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Compound;
@@ -203,7 +204,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (document.LegacyXlsSourceCompoundFile != null
                 && document.LegacyXlsCompoundFeatures.Any(feature =>
-                    feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)) {
+                    feature.Kind == XlsCompoundFeatureRecordKind.VbaProject)) {
                 WriteRecord(stream, 0x00d3, Array.Empty<byte>());
             }
 

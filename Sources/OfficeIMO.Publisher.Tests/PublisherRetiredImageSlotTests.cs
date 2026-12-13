@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Internal;
 
 namespace OfficeIMO.Publisher.Tests;
@@ -33,7 +34,7 @@ public sealed class PublisherRetiredImageSlotTests {
         byte[] input = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["Escher/EscherStm"] = artwork! });
         Assert.True(input.Length < copies * 200, "The encoded input must fit below the repeated stale-payload work.");
         var exception = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxInputBytes = input.Length } }));
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = input.Length } }));
         Assert.Contains("image processing byte limit", exception.Message);
     }
 

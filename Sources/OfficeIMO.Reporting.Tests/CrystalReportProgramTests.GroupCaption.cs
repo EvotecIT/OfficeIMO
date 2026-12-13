@@ -1,6 +1,7 @@
 using System.Data;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
@@ -160,7 +161,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeKeepGroupTogetherChecksTheFreshPageWithItsActualHeader() {
         var groups = ReadGroupCaption(inHeader: true, printGroupDetails: true, keepTogether: true,
             groupHeaderHeight: 1750, detailHeight: 300);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber <> 2", limits, attributes: 5);
         var header = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
         var section = Assert.Single(groups.Sections) with { PageBands = Assert.Single(header.Sections).PageBands };
@@ -248,7 +249,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null, byte[]? footerPredicate = null, bool footerRecord = false,
         (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false,
         byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null,
-        int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, OfficeLegacyImportLimits? limits = null,
+        int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, LegacyImportLimits? limits = null,
         (string Prompt, byte[] Detail, byte[] Extra)? procedure = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),

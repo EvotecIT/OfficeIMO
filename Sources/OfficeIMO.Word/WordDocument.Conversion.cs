@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc;
 using OfficeIMO.Word.LegacyDoc.Model;
 
@@ -308,7 +309,7 @@ namespace OfficeIMO.Word {
                 diagnostics.Add(CreateWordDataLossDiagnostic(finding.Code, finding.Message,
                     compatibilityMode, preserveLossySource, OfficeCompatibilityImpact.Semantic, finding.Location));
             }
-            foreach (LegacyDocUnsupportedFeature feature in document.LegacyDocUnsupportedFeatures) {
+            foreach (DocUnsupportedFeature feature in document.LegacyDocUnsupportedFeatures) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(
                     feature.Code,
                     feature.Description,
@@ -317,7 +318,7 @@ namespace OfficeIMO.Word {
                     GetLegacyDocUnsupportedImpact(feature.Kind),
                     feature.EntryPath));
             }
-            foreach (LegacyDocPreservedFeature feature in document.LegacyDocPreservedFeatures) {
+            foreach (DocPreservedFeature feature in document.LegacyDocPreservedFeatures) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(
                     feature.Code,
                     feature.Description,
@@ -326,7 +327,7 @@ namespace OfficeIMO.Word {
                     OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier
                         | OfficeCompatibilityImpact.Editability));
             }
-            foreach (LegacyDocCompoundFeature feature in document.LegacyDocCompoundFeatures) {
+            foreach (DocCompoundFeature feature in document.LegacyDocCompoundFeatures) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(
                     feature.Code,
                     feature.Description,
@@ -438,38 +439,38 @@ namespace OfficeIMO.Word {
             };
 
         private static OfficeCompatibilityImpact GetLegacyDocUnsupportedImpact(
-            LegacyDocUnsupportedFeatureKind kind) {
+            DocUnsupportedFeatureKind kind) {
             OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
                 | OfficeCompatibilityImpact.Carrier
                 | OfficeCompatibilityImpact.Editability;
-            if (kind is LegacyDocUnsupportedFeatureKind.VbaProject
-                or LegacyDocUnsupportedFeatureKind.ActiveXControl
-                or LegacyDocUnsupportedFeatureKind.OleObject
-                or LegacyDocUnsupportedFeatureKind.EmbeddedPackage) {
+            if (kind is DocUnsupportedFeatureKind.VbaProject
+                or DocUnsupportedFeatureKind.ActiveXControl
+                or DocUnsupportedFeatureKind.OleObject
+                or DocUnsupportedFeatureKind.EmbeddedPackage) {
                 impact |= OfficeCompatibilityImpact.Behavioral;
             }
-            if (kind is LegacyDocUnsupportedFeatureKind.VbaProject
-                or LegacyDocUnsupportedFeatureKind.ActiveXControl
-                or LegacyDocUnsupportedFeatureKind.DigitalSignature) {
+            if (kind is DocUnsupportedFeatureKind.VbaProject
+                or DocUnsupportedFeatureKind.ActiveXControl
+                or DocUnsupportedFeatureKind.DigitalSignature) {
                 impact |= OfficeCompatibilityImpact.Security;
             }
             return impact;
         }
 
         private static OfficeCompatibilityImpact GetLegacyDocCompoundImpact(
-            LegacyDocCompoundFeatureKind kind) {
+            DocCompoundFeatureKind kind) {
             OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
                 | OfficeCompatibilityImpact.Carrier
                 | OfficeCompatibilityImpact.Editability;
-            if (kind is LegacyDocCompoundFeatureKind.VbaProject
-                or LegacyDocCompoundFeatureKind.ActiveXControl
-                or LegacyDocCompoundFeatureKind.OleObject
-                or LegacyDocCompoundFeatureKind.EmbeddedPackage) {
+            if (kind is DocCompoundFeatureKind.VbaProject
+                or DocCompoundFeatureKind.ActiveXControl
+                or DocCompoundFeatureKind.OleObject
+                or DocCompoundFeatureKind.EmbeddedPackage) {
                 impact |= OfficeCompatibilityImpact.Behavioral;
             }
-            if (kind is LegacyDocCompoundFeatureKind.VbaProject
-                or LegacyDocCompoundFeatureKind.ActiveXControl
-                or LegacyDocCompoundFeatureKind.DigitalSignature) {
+            if (kind is DocCompoundFeatureKind.VbaProject
+                or DocCompoundFeatureKind.ActiveXControl
+                or DocCompoundFeatureKind.DigitalSignature) {
                 impact |= OfficeCompatibilityImpact.Security;
             }
             return impact;

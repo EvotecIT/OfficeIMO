@@ -1,3 +1,5 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Publisher;
 
 /// <summary>Resource bounds for loading, editing and projecting a Publisher publication. In-memory creation uses the same bounds for its model and projection.</summary>
@@ -6,7 +8,7 @@ public sealed class PublisherLoadOptions {
     /// <summary>Returns fresh bounded settings for untrusted publications using the existing supported import and projection limits.</summary>
     public static PublisherLoadOptions UntrustedDefaults => new PublisherLoadOptions();
     /// <summary>Source byte, text, record, object, and compound-stream limits. MaxInputBytes also bounds cumulative encoded image processing. MaxItems bounds image-store entries, parsed and projected gradient stops, table tracks and cells, and native table utility paint records. MaxTextCharacters also bounds copied table text and edited or projected labels.</summary>
-    public OfficeLegacyImportLimits Limits { get; set; } = new OfficeLegacyImportLimits();
+    public LegacyImportLimits Limits { get; set; } = new LegacyImportLimits();
     /// <summary>Maximum number of document and master pages combined.</summary>
     public int MaxPages { get; set; } = 1024;
     /// <summary>Maximum nesting of publication containers and drawing groups.</summary>

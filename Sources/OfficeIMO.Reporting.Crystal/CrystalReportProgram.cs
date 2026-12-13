@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -15,7 +16,7 @@ internal sealed partial class CrystalReportProgram {
     private HashSet<string>? _sqlCurrencyFields;
     private readonly Dictionary<int, CrystalStaticExpression> _sqlDayDifferences = new();
     private readonly long? _promptStreamLength;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
     private readonly ReportBandKind? _childBand;
     private readonly bool _isChild;
@@ -47,7 +48,7 @@ internal sealed partial class CrystalReportProgram {
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
-    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, OfficeLegacyImportLimits limits,
+    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, LegacyImportLimits limits,
         CrystalSubreportInvocation? invocation) {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
@@ -62,7 +63,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     internal static CrystalCompiledDefinition Read(byte[] definition,
-        IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, OfficeLegacyImportLimits limits,
+        IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, LegacyImportLimits limits,
         CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null,
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
         try {

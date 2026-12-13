@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string? sheetName,
             LegacyXlsCalculationSettings settings,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             BiffRecordType type = (BiffRecordType)record.Type;
             switch (type) {
                 case BiffRecordType.CalcCount:
@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string? sheetName,
             LegacyXlsCalculationSettings settings,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (!TryReadSignedValue(record, sheetName, diagnostics, out short value)) {
                 return true;
             }
@@ -53,8 +53,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 signedValue: value,
                 mode: mode));
             if (mode == null) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-calc-mode-unknown",
                     $"A CalcMode record contains unknown mode value {value}.",
                     sheetName: sheetName,
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string? sheetName,
             LegacyXlsCalculationSettingKind kind,
             LegacyXlsCalculationSettings settings,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (!TryReadSignedValue(record, sheetName, diagnostics, out short value)) {
                 return true;
             }
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string? sheetName,
             LegacyXlsCalculationSettingKind kind,
             LegacyXlsCalculationSettings settings,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (!TryReadSignedValue(record, sheetName, diagnostics, out short value)) {
                 return true;
             }
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string? sheetName,
             LegacyXlsCalculationSettingKind kind,
             LegacyXlsCalculationSettings settings,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 8) {
                 AddShortRecordDiagnostic(record, sheetName, diagnostics, expectedBytes: 8);
                 return true;
@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadSignedValue(
             BiffRecord record,
             string? sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out short value) {
             value = 0;
             if (record.Payload.Length < 2) {
@@ -143,10 +143,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void AddShortRecordDiagnostic(
             BiffRecord record,
             string? sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             int expectedBytes) {
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Warning,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Warning,
                 "xls-biff-calc-setting-short",
                 $"A calculation setting record was too short to parse. Expected at least {expectedBytes} payload bytes.",
                 sheetName: sheetName,

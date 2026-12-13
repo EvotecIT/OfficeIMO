@@ -1,7 +1,7 @@
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -62,13 +62,13 @@ namespace OfficeIMO.Tests {
                     .AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30D), Top = global::OfficeIMO.OfficeLength.Points(20D), Width = global::OfficeIMO.OfficeLength.Points(240D), Height = global::OfficeIMO.OfficeLength.Points(150D) })
                     .Title("Quarterly revenue");
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.False(preflight.CanWrite);
-                LegacyPptWriteFinding finding = Assert.Single(
+                PptWriteFinding finding = Assert.Single(
                     preflight.Findings, candidate =>
                         candidate.Code == "ppt-write-chart-converted");
-                Assert.Equal(LegacyPptFeature.Charts, finding.Feature);
+                Assert.Equal(PptFeature.Charts, finding.Feature);
                 Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,

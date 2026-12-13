@@ -1,3 +1,5 @@
+using OfficeIMO.Word.Legacy;
+
 namespace OfficeIMO.Word.LegacyDoc.Model {
     internal sealed partial class LegacyDocDocument {
         private void AddFieldMetadataDiagnostics(LegacyDocFieldMetadataReader metadata, bool reportUnsupportedContent,
@@ -9,7 +11,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     readableComments: !_unsupportedFeatures.Any(feature => feature.Code == "doc-comment-stories-present"),
                     readableBodyTextBox: TextBoxStories.Any(story => !story.IsHeaderFooterTextBox));
             }
-            foreach (LegacyDocUnsupportedFeature finding in metadata.Findings.Concat(metadata.UnprojectedLocks(emptyResultEnds))) {
+            foreach (DocUnsupportedFeature finding in metadata.Findings.Concat(metadata.UnprojectedLocks(emptyResultEnds))) {
                 AddUnsupportedFeature(finding, reportUnsupportedContent);
             }
             if (metadata.EditedCacheCount > 0) {

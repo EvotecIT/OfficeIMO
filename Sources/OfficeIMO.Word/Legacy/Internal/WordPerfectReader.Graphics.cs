@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -49,7 +50,7 @@ internal sealed partial class WordPerfectReader {
             return;
         }
         if (!cached && content.Children.Length == 0)
-            Inert("wordperfect-graphic-reference-inert", OfficeLegacyInertContentKind.ExternalLinks,
+            Inert("wordperfect-graphic-reference-inert", LegacyInertContentKind.ExternalLinks,
                 "A graphic without cached content was not loaded from its source filename.");
     }
 }

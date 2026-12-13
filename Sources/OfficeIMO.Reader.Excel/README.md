@@ -115,8 +115,8 @@ Selected Lotus 1-2-3, Quattro Pro, Multiplan, Works, SYLK (`.slk`), and DIF (`.d
 
 ```csharp
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddExcelAndLegacyHandlers(new LegacySpreadsheetImportOptions {
-        Limits = new OfficeLegacyImportLimits { MaxInputBytes = 64 * 1024 * 1024 }
+    .AddExcelAndLegacyHandlers(new SpreadsheetImportOptions {
+        Limits = new LegacyImportLimits { MaxInputBytes = 64 * 1024 * 1024 }
     })
     .Build();
 
@@ -127,7 +127,7 @@ The combined registration applies the same immutable legacy options to every leg
 
 Legacy warnings include the detected profile, structured-versus-salvage quality, and feature-level losses. The handler never executes macros or refreshes external links.
 
-SYLK/DIF project stored values through the same Excel table reader. SYLK expressions and formatting are omitted with warnings; DIF error markers remain literal text with warnings. The [Excel profile coverage](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#profile-coverage) defines the exact grammar and limits. `LegacySpreadsheetImportOptions.TextEncoding` is snapshotted at registration; when absent, the per-read `ReaderOptions.TextEncoding` applies, then Windows-1252. A Unicode BOM takes precedence. `OfficeIMO.Reader.All` includes these formats when `IncludeLegacySpreadsheet` is enabled, which is the preset default.
+SYLK/DIF project stored values through the same Excel table reader. SYLK expressions and formatting are omitted with warnings; DIF error markers remain literal text with warnings. The [Excel profile coverage](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#profile-coverage) defines the exact grammar and limits. `SpreadsheetImportOptions.TextEncoding` is snapshotted at registration; when absent, the per-read `ReaderOptions.TextEncoding` applies, then Windows-1252. A Unicode BOM takes precedence. `OfficeIMO.Reader.All` includes these formats when `IncludeLegacySpreadsheet` is enabled, which is the preset default.
 
 Rows are read in blocks of `ReaderExcelOptions.ChunkRows`. When a block's Markdown table would exceed
 `ReaderOptions.MaxChars`, it is split between rows into several chunks that each repeat the title and header,

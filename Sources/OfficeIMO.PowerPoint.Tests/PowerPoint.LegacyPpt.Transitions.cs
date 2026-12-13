@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -103,9 +104,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide();
             slide.Transition = PowerPointSlideTransition.Morph;
 
-            LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
 
-            LegacyPptWriteFinding finding = Assert.Single(report.Findings,
+            PptWriteFinding finding = Assert.Single(report.Findings,
                 item => item.Code == "ppt-write-transition");
             Assert.Contains("no PowerPoint 97-2003 representation",
                 finding.Description, StringComparison.Ordinal);

@@ -932,7 +932,7 @@ using OfficeIMO;
 var options = new PublisherLoadOptions {
     MaxPages = 100,
     MaxImageBytes = 8 * 1024 * 1024,
-    Limits = new OfficeLegacyImportLimits {
+    Limits = new LegacyImportLimits {
         MaxInputBytes = 32 * 1024 * 1024,
         MaxTextCharacters = 1_000_000
     }

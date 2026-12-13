@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -129,7 +130,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("summary count", "Expected Crystal record 007f")]
     [InlineData("producer", "Formula name or slot")]
     public void DetailValueGridsRejectUnmatchedMetadata(string variation, string message) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(DetailGridContents(), limits, default);
         var error = Assert.Throws<ReportException>(() => CrystalReportProgram.Read(DetailGridContents(variation), fields, 16, limits, default));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);

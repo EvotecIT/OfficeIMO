@@ -10,6 +10,7 @@ using OpenXmlFilter = DocumentFormat.OpenXml.Spreadsheet.Filter;
 using OpenXmlFilterColumn = DocumentFormat.OpenXml.Spreadsheet.FilterColumn;
 using OpenXmlFilterOperatorValues = DocumentFormat.OpenXml.Spreadsheet.FilterOperatorValues;
 using OpenXmlWorksheetPart = DocumentFormat.OpenXml.Packaging.WorksheetPart;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Compound;
@@ -179,8 +180,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(compound));
             Assert.True(document.SourceFormat == ExcelFileFormat.Xls);
             Assert.Empty(document.LegacyXlsUnsupportedFeatures);
-            LegacyXlsCompoundFeatureRecord feature = Assert.Single(document.LegacyXlsCompoundFeatures);
-            Assert.Equal(LegacyXlsCompoundFeatureRecordKind.VbaProject, feature.Kind);
+            XlsCompoundFeatureRecord feature = Assert.Single(document.LegacyXlsCompoundFeatures);
+            Assert.Equal(XlsCompoundFeatureRecordKind.VbaProject, feature.Kind);
             ExcelSheet sheet = Assert.Single(document.Sheets);
             sheet.Cell(1, 1).Value("Edited with VBA preserved");
 
@@ -198,7 +199,7 @@ namespace OfficeIMO.Tests {
             using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(savedBytes));
             result.EnsureNoImportErrors();
             Assert.True(result.Workbook.HasVbaProjectMarker);
-            Assert.Contains(result.CompoundFeatures, item => item.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject);
+            Assert.Contains(result.CompoundFeatures, item => item.Kind == XlsCompoundFeatureRecordKind.VbaProject);
             LegacyXlsCell cell = Assert.Single(Assert.Single(result.Workbook.Worksheets).Cells,
                 item => item.Row == 1 && item.Column == 1);
             Assert.Equal("Edited with VBA preserved", Assert.IsType<string>(cell.Value));
@@ -214,7 +215,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(compound));
             Assert.Contains(document.LegacyXlsCompoundFeatures,
-                feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject);
+                feature => feature.Kind == XlsCompoundFeatureRecordKind.OleObject);
             using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
@@ -240,9 +241,9 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(compound));
             Assert.Contains(document.LegacyXlsUnsupportedFeatures,
-                feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DigitalSignature);
+                feature => feature.Kind == XlsUnsupportedFeatureKind.DigitalSignature);
             Assert.Contains(document.LegacyXlsCompoundFeatures,
-                feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature);
+                feature => feature.Kind == XlsCompoundFeatureRecordKind.DigitalSignature);
             using var blockedOutput = new MemoryStream(new byte[] { 4, 3, 2, 1 }, writable: true);
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
@@ -383,9 +384,9 @@ namespace OfficeIMO.Tests {
                 LegacyXlsWorksheet legacySheet = Assert.Single(result.Workbook.Worksheets);
                 Assert.True(legacySheet.PageLayoutView);
                 Assert.Equal(115U, legacySheet.PageLayoutZoomScale);
-                LegacyXlsSheetFutureMetadataRecord pageLayoutMetadata = Assert.Single(
+                XlsSheetFutureMetadataRecord pageLayoutMetadata = Assert.Single(
                     legacySheet.FutureMetadataRecords,
-                    record => record.Kind == LegacyXlsWorkbookMetadataKind.PageLayoutView);
+                    record => record.Kind == XlsWorkbookMetadataKind.PageLayoutView);
                 Assert.True(pageLayoutMetadata.HasMatchingFutureRecordHeader);
                 Assert.Equal((ushort)0x0005, pageLayoutMetadata.HeaderFlags);
                 Assert.Equal(4, pageLayoutMetadata.BodyByteCount);
@@ -432,9 +433,9 @@ namespace OfficeIMO.Tests {
 
                 LegacyXlsWorksheet legacySheet = Assert.Single(result.Workbook.Worksheets);
                 Assert.True(legacySheet.TabColorIndex.HasValue);
-                LegacyXlsSheetFutureMetadataRecord sheetExtensionMetadata = Assert.Single(
+                XlsSheetFutureMetadataRecord sheetExtensionMetadata = Assert.Single(
                     legacySheet.FutureMetadataRecords,
-                    record => record.Kind == LegacyXlsWorkbookMetadataKind.SheetExtension);
+                    record => record.Kind == XlsWorkbookMetadataKind.SheetExtension);
                 Assert.True(sheetExtensionMetadata.HasMatchingFutureRecordHeader);
                 Assert.Equal(8, sheetExtensionMetadata.BodyByteCount);
 
@@ -2982,8 +2983,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("CAFE", workbook.Protection.LegacyPasswordHash);
                 Assert.True(workbook.RevisionTrackingLocked);
                 Assert.Equal((ushort)0xBEEF, workbook.RevisionTrackingPasswordHash);
-                Assert.Contains(workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.RevisionProtection);
-                Assert.Contains(workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.RevisionProtectionPassword);
+                Assert.Contains(workbook.MetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.RevisionProtection);
+                Assert.Contains(workbook.MetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.RevisionProtectionPassword);
 
                 DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection projectedProtection = result.Document.SdkWorkbookPart().Workbook.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.WorkbookProtection>()!;
                 Assert.True(projectedProtection.LockStructure!.Value);
@@ -3060,8 +3061,8 @@ namespace OfficeIMO.Tests {
                 Assert.Null(result.Workbook.WriteReservation.LegacyPasswordHash);
                 Assert.Null(result.Workbook.WriteReservation.UserName);
                 Assert.Equal("Reservation Owner", result.Workbook.LastWriteUserName);
-                Assert.Contains(result.Workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.FileSharing);
-                Assert.Contains(result.Workbook.MetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.WriteAccess);
+                Assert.Contains(result.Workbook.MetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.FileSharing);
+                Assert.Contains(result.Workbook.MetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.WriteAccess);
 
                 ExcelWorkbookWriteReservationInfo reservation = result.Document.GetWriteReservation();
                 Assert.True(reservation.Exists);
@@ -4585,7 +4586,7 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static string FormatUnsupportedFeatures(IEnumerable<LegacyXlsUnsupportedFeature> features) {
+        private static string FormatUnsupportedFeatures(IEnumerable<XlsUnsupportedFeature> features) {
             return string.Join(
                 Environment.NewLine,
                 features.Select(feature =>

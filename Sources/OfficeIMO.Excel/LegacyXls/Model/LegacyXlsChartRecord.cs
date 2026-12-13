@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.Legacy;
+
 namespace OfficeIMO.Excel.LegacyXls.Model {
     /// <summary>
     /// Describes a preserve-only chart BIFF record discovered during legacy XLS import.
@@ -7,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// Creates chart BIFF record metadata.
         /// </summary>
         public LegacyXlsChartRecord(
-            LegacyXlsChartRecordKind kind,
+            XlsChartRecordKind kind,
             string recordName,
             string? sheetName,
             int recordOffset,
@@ -178,14 +180,14 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         }
 
         /// <summary>Gets the shallow chart record category.</summary>
-        public LegacyXlsChartRecordKind Kind { get; }
+        public XlsChartRecordKind Kind { get; }
         internal ushort? AxisParent { get; }
         internal string? SeriesText { get; }
         /// <summary>The Pie record's hole size (pcDonut): zero for a pie, 10 to 90 for a doughnut.</summary>
         internal ushort? PieDonutPercentage { get; }
 
         /// <summary>Gets whether this chart record has decoded metadata that can be reported without treating the record itself as unsupported.</summary>
-        public bool HasSupportedChartMetadata => Kind != LegacyXlsChartRecordKind.PreserveOnly;
+        public bool HasSupportedChartMetadata => Kind != XlsChartRecordKind.PreserveOnly;
 
         /// <summary>Gets the BIFF record name.</summary>
         public string RecordName { get; }

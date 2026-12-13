@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -45,7 +46,7 @@ namespace OfficeIMO.Tests {
                                 "Thursday, July 16"),
                             new A.EndParagraphRunProperties())));
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -107,7 +108,7 @@ namespace OfficeIMO.Tests {
                     markup.RemoveAllChildren();
                     markup.Append(paragraph.ChildElements.Select(child => child.CloneNode(true)));
                 });
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

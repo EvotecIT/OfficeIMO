@@ -1,3 +1,4 @@
+using OfficeIMO.Legacy;
 using OfficeIMO;
 using OfficeIMO.Drawing;
 
@@ -80,7 +81,7 @@ public sealed class PublisherTableBorderAuthoringTests {
 
     [Fact]
     public void Border_creation_obeys_the_copied_projection_budget_and_cancels_atomically() {
-        var options = new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 6 } };
+        var options = new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxItems = 6 } };
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792), options);
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D) }).Id;
         options.Limits.MaxItems = 100;

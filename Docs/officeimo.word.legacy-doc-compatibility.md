@@ -167,7 +167,7 @@ The writer preflights the complete document before committing output. Unsupporte
 When an application needs a non-throwing gate before selecting a destination, run the real encoder without committing a file:
 
 ```csharp
-LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+DocWriteAssessment assessment = document.AssessLegacyDocWrite();
 if (assessment.IsSupported) {
     document.Save("output.doc");
 } else {

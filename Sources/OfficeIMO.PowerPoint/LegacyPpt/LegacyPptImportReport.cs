@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
@@ -128,9 +128,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             TextFieldCount = interactiveShapes.Sum(shape =>
                 shape.TextBody.Fields.Count);
             WarningCount = presentation.Diagnostics.Count(diagnostic =>
-                diagnostic.Severity == LegacyPptDiagnosticSeverity.Warning);
+                diagnostic.Severity == PptDiagnosticSeverity.Warning);
             ErrorCount = presentation.Diagnostics.Count(diagnostic =>
-                diagnostic.Severity == LegacyPptDiagnosticSeverity.Error);
+                diagnostic.Severity == PptDiagnosticSeverity.Error);
             UserEditCount = presentation.Package.UserEdits.Count;
             PersistObjectCount = presentation.Package.PersistObjects.Count;
             CompoundStreamCount = presentation.Package.CompoundStreamCount;
@@ -162,11 +162,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         }
 
         private static OfficeConversionLossKind GetLossKind(
-            LegacyPptImportDiagnostic diagnostic) {
-            if (diagnostic.Severity == LegacyPptDiagnosticSeverity.Information) {
+            PptImportDiagnostic diagnostic) {
+            if (diagnostic.Severity == PptDiagnosticSeverity.Information) {
                 return OfficeConversionLossKind.None;
             }
-            if (diagnostic.Severity == LegacyPptDiagnosticSeverity.Error) {
+            if (diagnostic.Severity == PptDiagnosticSeverity.Error) {
                 return OfficeConversionLossKind.Failure;
             }
 

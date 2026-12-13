@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Core.Internal;
 using System.Globalization;
@@ -138,15 +138,15 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
             ushort propertyType) {
             string detailCode = $"DocumentProperty:Custom:PropertyId:0x{propertyId:X4}:Type:0x{propertyType:X4}";
             string description = $"The OLE custom document property '{propertyName}' uses unsupported VARTYPE 0x{propertyType:X4}; the property was not projected.";
-            var feature = new LegacyXlsUnsupportedFeature(
-                LegacyXlsUnsupportedFeatureKind.DocumentProperty,
+            var feature = new XlsUnsupportedFeature(
+                XlsUnsupportedFeatureKind.DocumentProperty,
                 UnsupportedCustomPropertyCode,
                 description,
                 detailCode: detailCode);
             workbook.MutableUnsupportedFeatures.Add(feature);
             if (options.ReportUnsupportedContent) {
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Info,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Info,
                     feature.Code,
                     feature.Description,
                     detailCode: feature.DetailCode));
@@ -218,8 +218,8 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
         }
 
         private static void AddPropertyWarning(LegacyXlsWorkbook workbook, string streamName, Exception exception) {
-            workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Warning,
+            workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Warning,
                 "xls-ole-properties-unreadable",
                 string.Format(CultureInfo.InvariantCulture, "The OLE document property stream '{0}' could not be read. {1}", streamName, exception.Message)));
         }

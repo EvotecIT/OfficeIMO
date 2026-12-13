@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -64,21 +64,21 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal void AddUnresolvedFeatures(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             if (_pendingTextObject == null) {
                 return;
             }
 
             LegacyXlsDrawingRecord drawingRecord = _drawingRecords[_pendingTextObject.DrawingRecordIndex];
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
                 drawingRecord.RecordType,
                 drawingRecord.RecordOffset,
                 _sheetName);
             unsupportedFeatures.Add(feature);
-            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, drawingRecord.PayloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, drawingRecord.PayloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                 preservedFeatureRecords.Add(preservedRecord!);
             }
 

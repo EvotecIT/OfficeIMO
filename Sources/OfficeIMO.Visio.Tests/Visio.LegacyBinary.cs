@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Visio;
 using OfficeIMO.Reader.Visio;
 using OfficeIMO.Visio.Pdf;
@@ -31,7 +32,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected.Masters.Select(master => master.Id), imported.Value.Masters.Select(master => master.Id));
             Assert.All(imported.Value.Masters, master => Assert.Equal("Master-" + master.Id, master.NameU));
             Assert.Null(imported.Value.FilePath);
-            Assert.Equal(OfficeLegacyImportQuality.Structured, imported.Report.Quality);
+            Assert.Equal(LegacyImportQuality.Structured, imported.Report.Quality);
             Assert.True(imported.Report.HasLoss);
             Assert.ThrowsAny<OfficeConversionException>(() => imported.Report.ThrowIfLoss());
             for (int index = 0; index < expected.Pages.Count; index++) {

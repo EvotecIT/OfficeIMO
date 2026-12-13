@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Text;
@@ -84,7 +85,7 @@ namespace OfficeIMO.Tests {
             imported.ThemeLatinFonts("Aptos Display", "Aptos",
                 masterIndex);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -160,7 +161,7 @@ namespace OfficeIMO.Tests {
                 "Aptos Display", "Aptos");
             presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -270,7 +271,7 @@ namespace OfficeIMO.Tests {
             SetThemeOverrideColor<A.Accent1Color>(theme, "102938");
             WriteThemeOverride(imported.Slides[0].PartRef, theme);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -337,7 +338,7 @@ namespace OfficeIMO.Tests {
             SetThemeOverrideColor<A.Accent1Color>(theme, "102938");
             WriteThemeOverride(slide.PartRef, theme);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -375,7 +376,7 @@ namespace OfficeIMO.Tests {
                 sourceElements.FontScheme!.CloneNode(true),
                 sourceElements.FormatScheme!.CloneNode(true)));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -517,7 +518,7 @@ namespace OfficeIMO.Tests {
                     new A.SolidFill(
                         new A.RgbColorModelHex { Val = "405060" }))));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));

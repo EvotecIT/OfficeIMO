@@ -1,17 +1,18 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
 internal sealed class AmiProAdapter : LegacyWordAdapterBase {
-    public override LegacyWordFormat Format => LegacyWordFormat.AmiPro;
+    public override WordProcessorFormat Format => WordProcessorFormat.AmiPro;
     public override string ProfileId => "ami-pro-sam-v4";
-    public override string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+    public override string GetProfileId(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return TryGetVersion(data, out int version) && version == 4 ? ProfileId : "ami-pro-sam-unsupported-salvage";
     }
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetVersion(data, out int version) && version == 4) {
             reason = "Ami Pro SAM version 4 header.";
@@ -29,7 +30,7 @@ internal sealed class AmiProAdapter : LegacyWordAdapterBase {
         return 0;
     }
 
-    public override LegacyWordModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override LegacyWordModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         if (TryGetVersion(data, out int version) && version == 4) return new AmiProSamParser(data, limits, cancellationToken).Parse();
         return Salvage(data, limits, 0, stripHighBit: false, "ami-pro-sam-unsupported-salvage",
             "Ami Pro tagged text outside the SAM version 4 structured profile was salvaged; styles, frames, notes, images, and layout are not claimed.", cancellationToken);

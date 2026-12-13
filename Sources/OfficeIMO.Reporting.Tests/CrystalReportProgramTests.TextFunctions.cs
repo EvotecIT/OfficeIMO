@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -37,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. Day("Day name", "WeekdayName(DayOfWeek({Items.Date}))"),
                 .. Day("Scale", "ReplicateString('*', DayOfWeek({Items.Date}))")
             ])];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(data, limits, default);
         var program = CrystalReportProgram.Read(data, fields, 16, limits, default);
         using var rows = new DataTable();
@@ -87,7 +88,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] Data(string formula) => [.. Record(0x0064, Word(version), new byte[3]),
             .. DeclarativeDefinition(extraFormulas: Calculated("Legacy", formula, CrystalSavedFieldType.String, false,
                 true, [Reference("Items.Label", 0, 1)]))];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         CrystalCompiledDefinition Load(string formula) {
             var data = Data(formula);
             return CrystalReportProgram.Read(data, CrystalDatabaseField.ReadPushedFields(data, limits, default), 16, limits, default);

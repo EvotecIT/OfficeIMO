@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 
 namespace OfficeIMO.PowerPoint;
 

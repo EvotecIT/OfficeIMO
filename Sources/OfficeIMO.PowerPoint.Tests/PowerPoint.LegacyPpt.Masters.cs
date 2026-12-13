@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using System.Buffers.Binary;
 using DocumentFormat.OpenXml.Packaging;
@@ -234,7 +235,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.Inspect(authored, savedPackage =>
                 Assert.Equal(masterCount, savedPackage
                     .PresentationPart!.SlideMasterParts.Count()));
-            LegacyPptWritePreflightReport preflight =
+            PptWritePreflightReport preflight =
                 authored.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -328,7 +329,7 @@ namespace OfficeIMO.Tests {
                             })));
             });
 
-            LegacyPptWritePreflightReport preflight = fixture
+            PptWritePreflightReport preflight = fixture
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -396,7 +397,7 @@ namespace OfficeIMO.Tests {
                     MasterShape(3U, "Master header", P.PlaceholderValues.Header, 1U, 200000, "Master header"));
             });
 
-            LegacyPptWritePreflightReport preflight = fixture.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = fixture.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite, string.Join(Environment.NewLine, preflight.Findings));
             byte[] bytes = fixture.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             Assert.Contains(Assert.Single(LegacyPptDocument.Load(bytes).Masters).Shapes,
@@ -474,7 +475,7 @@ namespace OfficeIMO.Tests {
                                     }, new A.Text("Język"))))));
                 });
 
-                LegacyPptWritePreflightReport preflight = fixture
+                PptWritePreflightReport preflight = fixture
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -558,7 +559,7 @@ namespace OfficeIMO.Tests {
                 new P.BodyStyle(),
                 new P.OtherStyle()));
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -666,7 +667,7 @@ namespace OfficeIMO.Tests {
                 new P.BodyStyle(),
                 new P.OtherStyle()));
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -769,7 +770,7 @@ namespace OfficeIMO.Tests {
             SetFixturePictureBackground(MainMaster(presentation), imageBytes);
             SetFixturePictureBackground(PowerPointPackageFixture.LayoutPart(presentation.Slides[1]), imageBytes);
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));

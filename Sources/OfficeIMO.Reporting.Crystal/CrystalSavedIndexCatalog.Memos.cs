@@ -1,10 +1,12 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalSavedIndexCatalog {
     // A single binary column uses the memo directory with its own descriptor
     // and a zero-based record ordinal at the end of each saved row.
     private static void ValidateSavedPicture(byte[] definition, List<Field> fields, int memoFields,
-        OfficeLegacyImportLimits limits, CancellationToken token) {
+        LegacyImportLimits limits, CancellationToken token) {
         var reader = new CrystalRecordReader(definition);
         var header = reader.ReadRecord(out ushort tag, out ushort? schema);
         if ((tag, schema) != (0x0064, 0x0700) || !header.Consume([0, 14, 0, 0, 0])

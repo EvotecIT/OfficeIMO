@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -59,8 +59,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffCodePageState workbookCodePage = ReadWorkbookCodePageState(records);
             if (workbookGlobalsBiffVersion == LegacyBiffVersionValidator.Biff5Version
                 && workbookCodePage.IsInvalid) {
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-biff-codepage-invalid",
                     workbookCodePage.InvalidReason!,
                     recordOffset: workbookCodePage.ProblemRecordOffset,
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.MutableChartSheets.Add(ToChartSheet(sheet));
                     } else if (sheet != null) {
                         boundSheetProjectedSheetIndexes.Add(null);
-                        LegacyXlsUnsupportedSheet unsupportedSheet = ToUnsupportedSheet(sheet, ToUnsupportedSheetKind(sheet.SheetType));
+                        XlsUnsupportedSheet unsupportedSheet = ToUnsupportedSheet(sheet, ToUnsupportedSheetKind(sheet.SheetType));
                         workbook.MutableUnsupportedSheets.Add(unsupportedSheet);
                         AddUnsupportedSheetFeature(workbook, record, unsupportedSheet);
                         if (options.ReportUnsupportedContent) {
@@ -288,7 +288,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[] workbookStream,
             BiffRecord filePass,
             string password,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out byte[] decryptedWorkbookStream,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -312,13 +312,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsWorkbook workbook,
             BiffRecord record,
             string? sheetName) {
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(record.Type, record.Offset, sheetName);
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(record.Type, record.Offset, sheetName);
             workbook.MutableUnsupportedFeatures.Add(feature);
             AddPreservedFeatureRecord(workbook, feature, record.Payload.Length);
         }
 
         private static void AddFilePassBlocker(LegacyXlsWorkbook workbook, BiffRecord record) {
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateFilePassFeature(record);
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateFilePassFeature(record);
             workbook.MutableUnsupportedFeatures.Add(feature);
             AddPreservedFeatureRecord(workbook, feature, record.Payload.Length);
             BiffUnsupportedRecordDiagnostics.AddFilePassDiagnostic(record, workbook.MutableDiagnostics);
@@ -367,13 +367,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             switch ((BiffRecordType)record.Type) {
                 case BiffRecordType.UsesBiff5BookStream:
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Biff5BookStreamMarker, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Biff5BookStreamMarker, record.Offset, record.Type);
                     return true;
                 case BiffRecordType.UsesBiff5WorkbookGlobals:
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Biff5WorkbookGlobalsMarker, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Biff5WorkbookGlobalsMarker, record.Offset, record.Type);
                     return true;
                 case BiffRecordType.Workspace:
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Workspace, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Workspace, record.Offset, record.Type);
                     return true;
                 default:
                     return false;
@@ -391,7 +391,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var nonProjectedSheetNames = new HashSet<string>(
                 workbook.UnsupportedSheets.Select(sheet => sheet.Name),
                 StringComparer.OrdinalIgnoreCase);
-            foreach (LegacyXlsChartSheet chartSheet in workbook.ChartSheets) {
+            foreach (XlsChartSheet chartSheet in workbook.ChartSheets) {
                 nonProjectedSheetNames.Add(chartSheet.Name);
             }
 
@@ -403,20 +403,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void AddUnsupportedSheetFeature(
             LegacyXlsWorkbook workbook,
             BiffRecord record,
-            LegacyXlsUnsupportedSheet unsupportedSheet) {
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedSheetTypeFeature(record, unsupportedSheet);
+            XlsUnsupportedSheet unsupportedSheet) {
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedSheetTypeFeature(record, unsupportedSheet);
             workbook.MutableUnsupportedFeatures.Add(feature);
-            if (unsupportedSheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet
-                && BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+            if (unsupportedSheet.Kind == XlsUnsupportedSheetKind.ChartSheet
+                && BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out XlsPreservedFeatureRecord? preservedRecord)) {
                 workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
             }
         }
 
         private static void AddPreservedFeatureRecord(
             LegacyXlsWorkbook workbook,
-            LegacyXlsUnsupportedFeature feature,
+            XlsUnsupportedFeature feature,
             int payloadLength) {
-            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                 workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
             }
         }
@@ -443,15 +443,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static IReadOnlyList<BiffRecord> ReadWorkbookGlobalRecords(
             byte[] workbookStream,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             CancellationToken cancellationToken) {
             var records = new List<BiffRecord>();
             int offset = 0;
             while (offset < workbookStream.Length) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Error,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Error,
                         "xls-biff-globals-truncated-header",
                         "The BIFF globals stream ended inside a record header.",
                         recordOffset: offset));
@@ -462,8 +462,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort length = BiffRecordReader.ReadUInt16(workbookStream, offset + 2);
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Error,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Error,
                         "xls-biff-globals-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the stream ends early.",
                         recordOffset: offset,
@@ -483,10 +483,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return records;
         }
 
-        private static void ReadDate1904(BiffRecord record, LegacyXlsWorkbook workbook, List<LegacyXlsImportDiagnostic> diagnostics) {
+        private static void ReadDate1904(BiffRecord record, LegacyXlsWorkbook workbook, List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-date1904-short",
                     "A Date1904 record was too short to parse.",
                     recordOffset: record.Offset,
@@ -519,7 +519,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static LegacyXlsExternalReference? ReadSupBook(
             BiffRecord record,
             LegacyXlsWorkbook workbook,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options) {
             if (!BiffSupBookReader.TryRead(record, diagnostics, out LegacyXlsExternalReference? reference)) {
                 return null;
@@ -531,9 +531,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 || (reference.Kind == LegacyXlsExternalReferenceKind.ExternalWorkbook
                     && !options.PreserveExternalWorkbookLinks);
             if (unsupportedExternalReference) {
-                LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateExternalReferenceFeature(record, reference);
+                XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateExternalReferenceFeature(record, reference);
                 workbook.MutableUnsupportedFeatures.Add(feature);
-                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, record.Payload.Length, out XlsPreservedFeatureRecord? preservedRecord)) {
                     workbook.MutablePreservedFeatureRecords.Add(preservedRecord!);
                 }
 
@@ -548,10 +548,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void ReadExternName(
             BiffRecord record,
             LegacyXlsExternalReference? currentExternalReference,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (currentExternalReference == null) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-externname-orphaned",
                     "An ExternName record appeared before a SupBook supporting link.",
                     recordOffset: record.Offset,
@@ -568,11 +568,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             LegacyXlsWorkbook workbook,
             Dictionary<ushort, string> numberFormatsById,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             try {
                 if (record.Payload.Length < 5) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-format-short",
                         "A Format record was too short to parse.",
                         recordOffset: record.Offset,
@@ -586,8 +586,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 numberFormatsById[formatId] = formatCode;
                 workbook.MutableNumberFormats.Add(new LegacyXlsNumberFormat(formatId, formatCode));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-format-invalid",
                     $"A Format record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -598,10 +598,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void ReadExternSheet(
             BiffRecord record,
             List<BiffExternSheetReference> externSheets,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-externsheet-short",
                     "An ExternSheet record was too short to parse.",
                     recordOffset: record.Offset,
@@ -612,8 +612,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort count = BiffRecordReader.ReadUInt16(record.Payload, 0);
             int expectedLength = checked(2 + (count * 6));
             if (expectedLength > record.Payload.Length) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-externsheet-invalid",
                     "An ExternSheet record ended before all XTI references could be read.",
                     recordOffset: record.Offset,
@@ -669,11 +669,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<int?> boundSheetProjectedSheetIndexes,
             List<string?> definedNameTable,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             try {
                 if (record.Payload.Length < 14) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-lbl-short",
                         "A Lbl record was too short to parse.",
                         recordOffset: record.Offset,
@@ -695,8 +695,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                 string? name = builtIn ? GetBuiltInName(rawName) : rawName;
                 if (string.IsNullOrWhiteSpace(name)) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-lbl-empty-name",
                         "A Lbl record has no supported name and was not imported.",
                         recordOffset: record.Offset,
@@ -725,15 +725,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     if (formulaFailure == null) {
-                        diagnostics.Add(new LegacyXlsImportDiagnostic(
-                            LegacyXlsDiagnosticSeverity.Info,
+                        diagnostics.Add(new XlsImportDiagnostic(
+                            XlsDiagnosticSeverity.Info,
                             "xls-biff-lbl-formula-unsupported",
                             $"Defined name '{name}' uses a formula shape that is not imported yet.",
                             recordOffset: record.Offset,
                             recordType: record.Type));
                     } else {
-                        diagnostics.Add(new LegacyXlsImportDiagnostic(
-                            LegacyXlsDiagnosticSeverity.Info,
+                        diagnostics.Add(new XlsImportDiagnostic(
+                            XlsDiagnosticSeverity.Info,
                             "xls-biff-formula-tokens-unsupported",
                             $"{formulaFailure.Description} Defined name '{name}' uses a formula shape that is not imported yet.",
                             recordOffset: record.Offset,
@@ -752,8 +752,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (oneBasedSheetIndex != 0) {
                     int boundSheetIndex = oneBasedSheetIndex - 1;
                     if (boundSheetIndex < 0 || boundSheetIndex >= boundSheetProjectedSheetIndexes.Count) {
-                        diagnostics.Add(new LegacyXlsImportDiagnostic(
-                            LegacyXlsDiagnosticSeverity.Warning,
+                        diagnostics.Add(new XlsImportDiagnostic(
+                            XlsDiagnosticSeverity.Warning,
                             "xls-biff-lbl-scope-invalid",
                             $"Defined name '{name}' references a sheet scope outside the workbook.",
                             recordOffset: record.Offset,
@@ -763,8 +763,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                     localSheetIndex = boundSheetProjectedSheetIndexes[boundSheetIndex];
                     if (!localSheetIndex.HasValue) {
-                        diagnostics.Add(new LegacyXlsImportDiagnostic(
-                            LegacyXlsDiagnosticSeverity.Info,
+                        diagnostics.Add(new XlsImportDiagnostic(
+                            XlsDiagnosticSeverity.Info,
                             "xls-biff-lbl-scope-unsupported",
                             $"Defined name '{name}' is scoped to a sheet type that is not imported yet.",
                             recordOffset: record.Offset,
@@ -775,8 +775,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                 int projectedSheetCount = workbook.Worksheets.Count + workbook.ChartSheets.Count;
                 if (localSheetIndex.HasValue && (localSheetIndex.Value < 0 || localSheetIndex.Value >= projectedSheetCount)) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-lbl-scope-invalid",
                         $"Defined name '{name}' references a sheet scope outside the workbook.",
                         recordOffset: record.Offset,
@@ -786,8 +786,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                 workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-lbl-invalid",
                     $"A Lbl record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -833,11 +833,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void ReadFont(
             BiffRecord record,
             LegacyXlsWorkbook workbook,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             try {
                 if (record.Payload.Length < 16) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-font-short",
                         "A Font record was too short to parse.",
                         recordOffset: record.Offset,
@@ -877,8 +877,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     condense: (options & 0x0040) != 0,
                     extend: (options & 0x0080) != 0));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-font-invalid",
                     $"A Font record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -917,10 +917,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void ReadPalette(
             BiffRecord record,
             LegacyXlsWorkbook workbook,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-palette-short",
                     "A Palette record was too short to parse.",
                     recordOffset: record.Offset,
@@ -931,8 +931,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort colorCount = BiffRecordReader.ReadUInt16(record.Payload, 0);
             int expectedLength = checked(2 + (colorCount * 4));
             if (expectedLength > record.Payload.Length) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-palette-invalid",
                     "A Palette record ended before all colors could be read.",
                     recordOffset: record.Offset,
@@ -955,10 +955,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             LegacyXlsWorkbook workbook,
             IReadOnlyDictionary<ushort, string> numberFormatsById,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 6) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-xf-short",
                     "An XF record was too short to parse.",
                     recordOffset: record.Offset,
@@ -1192,11 +1192,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             ushort workbookGlobalsBiffVersion,
             BiffCodePageState workbookCodePage,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             try {
                 if (record.Payload.Length < 7) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-boundsheet-short",
                         "A BoundSheet record was too short to parse.",
                         recordOffset: record.Offset,
@@ -1216,8 +1216,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     : BiffStringReader.ReadShortUnicodeString(record.Payload, ref nameOffset);
                 return new LegacyXlsWorksheet(name, streamOffset, visibility, sheetType);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-boundsheet-invalid",
                     $"A BoundSheet record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -1238,7 +1238,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                 workbook.MutableWorksheets.RemoveAt(i);
                 removedOffsets.Add(sheet.StreamOffset);
-                LegacyXlsUnsupportedSheet unsupportedSheet = ToUnsupportedSheet(sheet, LegacyXlsUnsupportedSheetKind.DialogSheet);
+                XlsUnsupportedSheet unsupportedSheet = ToUnsupportedSheet(sheet, XlsUnsupportedSheetKind.DialogSheet);
                 workbook.MutableUnsupportedSheets.Add(unsupportedSheet);
                 workbook.MutableUnsupportedFeatures.Add(BiffUnsupportedRecordDiagnostics.CreateUnsupportedDialogSheetFeature(wsBoolOffset, unsupportedSheet));
                 if (options.ReportUnsupportedContent) {
@@ -1307,24 +1307,24 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return false;
         }
 
-        private static LegacyXlsUnsupportedSheet ToUnsupportedSheet(LegacyXlsWorksheet sheet, LegacyXlsUnsupportedSheetKind kind) {
-            return new LegacyXlsUnsupportedSheet(sheet.Name, sheet.StreamOffset, sheet.Visibility, sheet.SheetType, kind);
+        private static XlsUnsupportedSheet ToUnsupportedSheet(LegacyXlsWorksheet sheet, XlsUnsupportedSheetKind kind) {
+            return new XlsUnsupportedSheet(sheet.Name, sheet.StreamOffset, sheet.Visibility, sheet.SheetType, kind);
         }
 
-        private static LegacyXlsChartSheet ToChartSheet(LegacyXlsWorksheet sheet) {
-            return new LegacyXlsChartSheet(sheet.Name, sheet.StreamOffset, sheet.Visibility, sheet.SheetType);
+        private static XlsChartSheet ToChartSheet(LegacyXlsWorksheet sheet) {
+            return new XlsChartSheet(sheet.Name, sheet.StreamOffset, sheet.Visibility, sheet.SheetType);
         }
 
-        private static LegacyXlsUnsupportedSheetKind ToUnsupportedSheetKind(byte sheetType) {
+        private static XlsUnsupportedSheetKind ToUnsupportedSheetKind(byte sheetType) {
             switch (sheetType) {
                 case 0x01:
-                    return LegacyXlsUnsupportedSheetKind.MacroSheet;
+                    return XlsUnsupportedSheetKind.MacroSheet;
                 case 0x02:
-                    return LegacyXlsUnsupportedSheetKind.ChartSheet;
+                    return XlsUnsupportedSheetKind.ChartSheet;
                 case 0x06:
-                    return LegacyXlsUnsupportedSheetKind.VbaModuleSheet;
+                    return XlsUnsupportedSheetKind.VbaModuleSheet;
                 default:
-                    return LegacyXlsUnsupportedSheetKind.Unknown;
+                    return XlsUnsupportedSheetKind.Unknown;
             }
         }
     }

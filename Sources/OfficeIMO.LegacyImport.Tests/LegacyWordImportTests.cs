@@ -1,3 +1,4 @@
+using OfficeIMO.Legacy;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Word;
 using OfficeIMO.Word;
@@ -11,19 +12,19 @@ namespace OfficeIMO.LegacyImport.Tests;
 
 public sealed class LegacyWordImportTests {
     public static IEnumerable<object[]> Families() {
-        yield return new object[] { LegacyFixtureFactory.WordPerfect(), "archive.wpd", LegacyWordFormat.WordPerfect };
-        yield return new object[] { LegacyFixtureFactory.WordStar(), "archive.ws4", LegacyWordFormat.WordStar };
-        yield return new object[] { LegacyFixtureFactory.AmiPro(), "archive.sam", LegacyWordFormat.AmiPro };
-        yield return new object[] { LegacyFixtureFactory.WordPro(), "archive.lwp", LegacyWordFormat.LotusWordPro };
-        yield return new object[] { LegacyFixtureFactory.WorksWord(), "archive.wps", LegacyWordFormat.MicrosoftWorks };
-        yield return new object[] { LegacyFixtureFactory.Write(true), "archive.wri", LegacyWordFormat.MicrosoftWrite };
-        yield return new object[] { LegacyFixtureFactory.Write(false), "archive.doc", LegacyWordFormat.WordForDos };
+        yield return new object[] { LegacyFixtureFactory.WordPerfect(), "archive.wpd", WordProcessorFormat.WordPerfect };
+        yield return new object[] { LegacyFixtureFactory.WordStar(), "archive.ws4", WordProcessorFormat.WordStar };
+        yield return new object[] { LegacyFixtureFactory.AmiPro(), "archive.sam", WordProcessorFormat.AmiPro };
+        yield return new object[] { LegacyFixtureFactory.WordPro(), "archive.lwp", WordProcessorFormat.LotusWordPro };
+        yield return new object[] { LegacyFixtureFactory.WorksWord(), "archive.wps", WordProcessorFormat.MicrosoftWorks };
+        yield return new object[] { LegacyFixtureFactory.Write(true), "archive.wri", WordProcessorFormat.MicrosoftWrite };
+        yield return new object[] { LegacyFixtureFactory.Write(false), "archive.doc", WordProcessorFormat.WordForDos };
     }
 
     [Theory]
     [MemberData(nameof(Families))]
-    public void DetectsAndImportsEveryBoundedFamily(byte[] source, string sourceName, LegacyWordFormat expected) {
-        using LegacyWordImportResult result = LegacyWordImporter.Import(source, new LegacyWordImportOptions { SourceName = sourceName });
+    public void DetectsAndImportsEveryBoundedFamily(byte[] source, string sourceName, WordProcessorFormat expected) {
+        using WordProcessorImportResult result = WordProcessorImporter.Import(source, new WordProcessorImportOptions { SourceName = sourceName });
         Assert.Equal(expected, result.Detection.Format);
         Assert.NotEmpty(result.PlainText);
         Assert.True(result.Report.RecoveredItemCount > 0);
@@ -32,12 +33,12 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void ImportedWordModelUsesEverySupportedModernOutputOwner() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(LegacyFixtureFactory.WordStar(), new LegacyWordImportOptions { SourceName = "archive.ws4" });
-        Assert.Equal(OfficeLegacyImportQuality.Structured, imported.Report.Quality);
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(LegacyFixtureFactory.WordStar(), new WordProcessorImportOptions { SourceName = "archive.ws4" });
+        Assert.Equal(LegacyImportQuality.Structured, imported.Report.Quality);
         Assert.Single(imported.Value.Lists);
         Assert.Contains(imported.Content.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.Bold && run.Text == "paragraph");
         Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.PageBreakBefore && paragraph.IsList);
-        Assert.Contains(imported.Content.Notes, note => note.Kind == LegacyWordNoteKind.Comment && note.Text.Contains("Recovered comment", StringComparison.Ordinal));
+        Assert.Contains(imported.Content.Notes, note => note.Kind == WordProcessorNoteKind.Comment && note.Text.Contains("Recovered comment", StringComparison.Ordinal));
         using var docx = new MemoryStream();
         imported.Value.Save(docx);
         Assert.True(docx.Length > 100);
@@ -53,39 +54,39 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void LimitsAndStructuredPolicyFailClosed() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("renamed plain text"),
-            new LegacyWordImportOptions { SourceName = "renamed.wpd" }));
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(LegacyFixtureFactory.WordPerfect(), new LegacyWordImportOptions {
+            new WordProcessorImportOptions { SourceName = "renamed.wpd" }));
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordPerfect(), new WordProcessorImportOptions {
             SourceName = "archive.wpd", RequireStructured = true
         }));
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(new byte[9], new LegacyWordImportOptions {
-            FormatHint = LegacyWordFormat.WordStar, Limits = new OfficeLegacyImportLimits { MaxInputBytes = 8 }
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(new byte[9], new WordProcessorImportOptions {
+            FormatHint = WordProcessorFormat.WordStar, Limits = new LegacyImportLimits { MaxInputBytes = 8 }
         }));
 
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(LegacyFixtureFactory.WordStar(), new LegacyWordImportOptions {
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordStar(), new WordProcessorImportOptions {
             SourceName = "archive.ws4",
-            Limits = new OfficeLegacyImportLimits { MaxInputBytes = int.MaxValue, MaxTextCharacters = 8 }
+            Limits = new LegacyImportLimits { MaxInputBytes = int.MaxValue, MaxTextCharacters = 8 }
         }));
     }
 
     [Fact]
     public void StructuredWordStarParagraphsEnforceTheRecordLimit() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("One\r\nTwo\r\n\x1A"),
-            new LegacyWordImportOptions {
-                FormatHint = LegacyWordFormat.WordStar,
+            new WordProcessorImportOptions {
+                FormatHint = WordProcessorFormat.WordStar,
                 RequireStructured = true,
-                Limits = new OfficeLegacyImportLimits { MaxRecords = 1, MaxItems = 100 }
+                Limits = new LegacyImportLimits { MaxRecords = 1, MaxItems = 100 }
             }));
     }
 
     [Fact]
     public void AmiProSam4RecoversStylesRunsAndParagraphLayout() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(LegacyFixtureFactory.AmiPro(), new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(LegacyFixtureFactory.AmiPro(), new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
         Assert.Equal("4", imported.Metadata["AmiProVersion"]);
         Assert.Equal("1", imported.Metadata["StyleCount"]);
-        LegacyWordStyleContent style = Assert.Single(imported.Content.Styles);
+        WordProcessorStyleContent style = Assert.Single(imported.Content.Styles);
         Assert.Equal("Body Text", style.Name);
         Assert.Equal("Arial", style.FontFamily);
         Assert.Equal(12d, style.FontSize?.ToPoints());
@@ -95,7 +96,7 @@ public sealed class LegacyWordImportTests {
         Assert.Equal(12d, style.LineSpacing?.ToPoints());
         Assert.True(style.KeepWithNext);
         Assert.True(style.KeepLinesTogether);
-        LegacyWordParagraphContent first = imported.Content.Paragraphs[0];
+        WordProcessorParagraphContent first = imported.Content.Paragraphs[0];
         Assert.Equal("Body Text", first.StyleName);
         Assert.Contains(first.Runs, run => run.Bold && run.Text == "bold");
         Assert.True(first.KeepWithNext);
@@ -121,11 +122,11 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void EmptyAmiProSam4ProjectsAnEmptyDocument() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
-        Assert.Equal(OfficeLegacyImportQuality.Structured, imported.Report.Quality);
+        Assert.Equal(LegacyImportQuality.Structured, imported.Report.Quality);
         Assert.Empty(imported.Content.Paragraphs);
         Assert.Equal(string.Empty, imported.PlainText);
         imported.Report.ThrowIfLoss();
@@ -139,11 +140,11 @@ public sealed class LegacyWordImportTests {
             source = source.Substring(0, source.IndexOf("[edoc]", StringComparison.Ordinal)) +
                 "[edoc]\n" + paragraphSource + "\n";
 
-            using LegacyWordImportResult imported = LegacyWordImporter.Import(
+            using WordProcessorImportResult imported = WordProcessorImporter.Import(
                 Encoding.ASCII.GetBytes(source),
-                new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+                new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
-            LegacyWordParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
+            WordProcessorParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
             Assert.Equal(string.Empty, paragraph.Text);
             Assert.True(paragraph.Alignment == WordParagraphAlignment.Center || paragraph.StyleName == "Body Text");
             Assert.Single(imported.Value.Paragraphs);
@@ -153,9 +154,9 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void AmiProProjectsFormattingAcrossEveryMultilineRunSegment() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<+!>First\nSecond<-!>\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         DocumentFormat.OpenXml.Wordprocessing.Body? body = WordPackageXml.OpenSaved(imported.Value).MainDocumentPart?
             .Document?.Body;
@@ -169,9 +170,9 @@ public sealed class LegacyWordImportTests {
         Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Break>());
         imported.Report.ThrowIfLoss();
 
-        using LegacyWordImportResult formattingOnly = LegacyWordImporter.Import(
+        using WordProcessorImportResult formattingOnly = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<+!>\n<-!>\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
         DocumentFormat.OpenXml.Wordprocessing.Body? formattingOnlyBody = WordPackageXml.OpenSaved(formattingOnly.Value)
             .MainDocumentPart?.Document?.Body;
         Assert.NotNull(formattingOnlyBody);
@@ -181,9 +182,9 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void WordStarEmptyNotesRemainExplicitLoss() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarWithEmptyNotes(),
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
         Assert.Empty(imported.Content.Notes);
         Assert.Equal("4", imported.Metadata["WordStarEmptyNoteCount"]);
@@ -194,9 +195,9 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void AmiProRejectsUnsafeDecodedEscapeCharacters() {
         foreach (string escaped in new[] { "<\\\t>", "</@>" }) {
-            using LegacyWordImportResult imported = LegacyWordImporter.Import(
+            using WordProcessorImportResult imported = WordProcessorImporter.Import(
                 Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n" + escaped + "Visible\n"),
-                new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+                new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
             Assert.Equal("Visible", imported.PlainText);
             Assert.Contains(imported.Report.Findings, finding => finding.Code == "amipro-inline-tag-malformed");
@@ -214,9 +215,9 @@ public sealed class LegacyWordImportTests {
             .Replace("<+!>bold<-!> paragraph", "<+!>bold<-!><-\"><-#><:f> reset", StringComparison.Ordinal)
             .Replace("\n\n<+B>- Ami list\n", "\n", StringComparison.Ordinal);
 
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(source),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         WordDocument document = Assert.IsType<WordDocument>(imported.Value);
         DocumentFormat.OpenXml.Wordprocessing.Run resetRun = WordPackageXml.OpenSaved(document)
@@ -238,9 +239,9 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void AmiProDocumentDirectivesRemainExplicitLoss() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n>directive payload\nVisible\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Equal("Visible", imported.PlainText);
         Assert.Equal("1", imported.Metadata["AmiProDocumentDirectiveCount"]);
@@ -255,9 +256,9 @@ public sealed class LegacyWordImportTests {
             .Replace("[algn]\n1\n", "[algn]\n17\n", StringComparison.Ordinal)
             .Replace("[spc]\n1\n", "[spc]\n17\n", StringComparison.Ordinal)
             .Replace("[brk]\n16\n", "[brk]\n18\n", StringComparison.Ordinal);
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(source),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Equal("0x80", imported.Metadata["AmiProUnsupportedStyleFlags.Formatting"]);
         Assert.Equal("0x10", imported.Metadata["AmiProUnsupportedStyleFlags.Alignment"]);
@@ -279,9 +280,9 @@ public sealed class LegacyWordImportTests {
         foreach ((string source, string replacement) in conflicts) {
             string malformed = fixture.Replace(source, replacement, StringComparison.Ordinal);
             Assert.NotEqual(fixture, malformed);
-            using LegacyWordImportResult imported = LegacyWordImporter.Import(
+            using WordProcessorImportResult imported = WordProcessorImporter.Import(
                 Encoding.ASCII.GetBytes(malformed),
-                new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+                new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
             Assert.Empty(imported.Content.Styles);
             Assert.Equal("1", imported.Metadata["AmiProMalformedStyleBlockCount"]);
@@ -298,9 +299,9 @@ public sealed class LegacyWordImportTests {
             .Concat(Encoding.ASCII.GetBytes("Second\r\n"))
             .Concat(new byte[] { 0x0C, 0x1A })
             .ToArray();
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
         Assert.Equal(3, imported.Content.Paragraphs.Count(paragraph => paragraph.PageBreakBefore));
         Assert.True(imported.Content.Paragraphs[^1].PageBreakBefore);
@@ -309,28 +310,28 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void AmiProStyleMetadataAndInlineReferencesShareTheTextBudget() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.AmiPro(),
-            new LegacyWordImportOptions {
+            new WordProcessorImportOptions {
                 SourceName = "archive.sam",
-                Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 13 }
+                Limits = new LegacyImportLimits { MaxTextCharacters = 13 }
             }));
 
         byte[] inlineReference = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n@S@X\n");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             inlineReference,
-            new LegacyWordImportOptions {
+            new WordProcessorImportOptions {
                 SourceName = "archive.sam",
-                Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 1 }
+                Limits = new LegacyImportLimits { MaxTextCharacters = 1 }
             }));
     }
 
     [Fact]
     public void AmiProMalformedStyleBlocksAndInlineValuesAreReportedAsLoss() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[tag]\nBroken\n[edoc]\nText<:S+bad><:fbad>\n");
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Contains(imported.Report.Findings, finding => finding.Code == "amipro-style-block-malformed");
         Assert.Single(imported.Report.Findings, finding => finding.Code == "amipro-inline-tag-malformed");
@@ -348,12 +349,12 @@ public sealed class LegacyWordImportTests {
     [InlineData("<:S+-4>")]
     public void AmiProInlineMeasurementsRejectInvalidValuesWithoutPartialFormatting(string tag) {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n" + tag + "X\n");
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
-        LegacyWordParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
-        LegacyWordRunContent run = Assert.Single(paragraph.Runs);
+        WordProcessorParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
+        WordProcessorRunContent run = Assert.Single(paragraph.Runs);
         Assert.Null(run.FontSize);
         Assert.Null(run.FontFamily);
         Assert.Null(run.Color);
@@ -382,9 +383,9 @@ public sealed class LegacyWordImportTests {
         string malformed = fixture.Replace(sourceValue, replacement, StringComparison.Ordinal);
         Assert.NotEqual(fixture, malformed);
 
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(malformed),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Equal("1", imported.Metadata["AmiProMalformedStyleBlockCount"]);
         Assert.Contains(imported.Report.Findings, finding => finding.Code == "amipro-style-block-malformed");
@@ -396,9 +397,9 @@ public sealed class LegacyWordImportTests {
         string fixture = Encoding.ASCII.GetString(LegacyFixtureFactory.AmiPro());
         string malformed = fixture.Replace("[brk]\n16\n[edoc]", "[brk]\n16\nunconsumed\n[edoc]", StringComparison.Ordinal);
 
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(malformed),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Empty(imported.Content.Styles);
         Assert.Equal("1", imported.Metadata["AmiProMalformedStyleBlockCount"]);
@@ -410,26 +411,26 @@ public sealed class LegacyWordImportTests {
     [InlineData("[ver]\n4\n[ver]\n4\n[edoc]\nOne\n")]
     [InlineData("[ver]\n4\n[edoc]\nOne\n[edoc]\nTwo\n")]
     public void AmiProRejectsDuplicateSingletonSections(string source) {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(source),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true }));
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true }));
     }
 
     [Fact]
     public void AmiProRejectsStyleSubSectionsOutsideStyleBlocks() {
         foreach (string section in new[] { "fnt", "algn", "spc", "brk" }) {
-            Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+            Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
                 Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nVisible\n[" + section + "]\nDiscarded\n"),
-                new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true }));
+                new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true }));
         }
     }
 
     [Fact]
     public void WordStarPageBreakCommandRejectsTrailingOpcodeText() {
         foreach (string command in new[] { ".PAGE heading", ".PA unexpected-text" }) {
-            using LegacyWordImportResult imported = LegacyWordImporter.Import(
+            using WordProcessorImportResult imported = WordProcessorImporter.Import(
                 Encoding.ASCII.GetBytes("\u0002\u0002" + command + "\r\nVisible\r\n\x1A"),
-                new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+                new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
             Assert.Equal("Visible", imported.PlainText);
             Assert.DoesNotContain(imported.Content.Paragraphs, paragraph => paragraph.PageBreakBefore);
@@ -443,9 +444,9 @@ public sealed class LegacyWordImportTests {
         string text = string.Concat(Enumerable.Repeat("<x", 100_000));
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n" + text + "@Missing@End\n");
 
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
 
         Assert.Equal(text + "End", imported.PlainText);
     }
@@ -458,9 +459,9 @@ public sealed class LegacyWordImportTests {
         string duplicate = fixture.Substring(styleStart, documentStart - styleStart);
         byte[] source = Encoding.ASCII.GetBytes(fixture.Insert(documentStart, duplicate));
 
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
         Assert.Equal("1", imported.Metadata["AmiProDuplicateStyleCount"]);
         Assert.Single(imported.Report.Findings, finding => finding.Code == "amipro-style-duplicate");
         Assert.ThrowsAny<OfficeConversionException>(() => imported.Report.ThrowIfLoss());
@@ -469,12 +470,12 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void AmiProInlineFontFieldsAreParsedWithBoundedCardinality() {
         string source = "[ver]\n4\n[edoc]\n<:f" + new string(',', 100_000) + ">Visible\n";
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(source),
-            new LegacyWordImportOptions {
+            new WordProcessorImportOptions {
                 SourceName = "archive.sam",
                 RequireStructured = true,
-                Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 200_000 }
+                Limits = new LegacyImportLimits { MaxTextCharacters = 200_000 }
             });
 
         Assert.Equal("Visible", imported.PlainText);
@@ -486,15 +487,15 @@ public sealed class LegacyWordImportTests {
     public void AmiProPreservesHalfPointStyleAndInlineFontSizes() {
         string styledSource = Encoding.ASCII.GetString(LegacyFixtureFactory.AmiPro())
             .Replace("[fnt]\nArial\n240\n", "[fnt]\nArial\n210\n", StringComparison.Ordinal);
-        using LegacyWordImportResult styled = LegacyWordImporter.Import(
+        using WordProcessorImportResult styled = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(styledSource),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
         Assert.Equal(10.5d, styled.Content.Paragraphs[0].Runs[0].FontSize?.ToPoints());
 
         byte[] inlineSource = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<:f210,Arial,0,0,0>X\n");
-        using LegacyWordImportResult inline = LegacyWordImporter.Import(
+        using WordProcessorImportResult inline = WordProcessorImporter.Import(
             inlineSource,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
         Assert.Equal(10.5d, inline.Content.Paragraphs[0].Runs[0].FontSize?.ToPoints());
     }
 
@@ -502,9 +503,9 @@ public sealed class LegacyWordImportTests {
     public void AmiProStructuredProfileRejectsUndeclaredExtendedTextEncoding() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nX\n");
         source[Array.IndexOf(source, (byte)'X')] = 0xE9;
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam" }));
+            new WordProcessorImportOptions { SourceName = "archive.sam" }));
     }
 
     [Theory]
@@ -516,16 +517,16 @@ public sealed class LegacyWordImportTests {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nXY\n");
         source[Array.IndexOf(source, (byte)'Y')] = control;
 
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true }));
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true }));
     }
 
     [Fact]
     public void AmiProParsingHonorsCancellationAfterInputValidation() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n<+!><-!>X\n");
         using var cancellation = new CancellationTokenSource();
-        var parser = new AmiProSamParser(source, new OfficeLegacyImportLimits(), cancellation.Token);
+        var parser = new AmiProSamParser(source, new LegacyImportLimits(), cancellation.Token);
         cancellation.Cancel();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() => parser.Parse());
@@ -535,30 +536,30 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void CompoundDetectionHonorsRaisedDirectoryEntryLimit() {
         byte[] source = LegacyFixtureFactory.CompoundWithLargeDirectory();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => LegacyWordImporter.Detect(
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => WordProcessorImporter.Detect(
             source,
-            new LegacyWordImportOptions { SourceName = "archive.lwp" }));
+            new WordProcessorImportOptions { SourceName = "archive.lwp" }));
         Assert.Equal("legacy-import", error.Owner);
         Assert.Equal("MaxDirectoryEntries", error.LimitName);
         Assert.Equal(512L, error.Maximum);
 
-        LegacyWordDetection detected = LegacyWordImporter.Detect(
+        WordProcessorDetection detected = WordProcessorImporter.Detect(
             source,
-            new LegacyWordImportOptions {
+            new WordProcessorImportOptions {
                 SourceName = "archive.lwp",
-                Limits = new OfficeLegacyImportLimits { MaxCompoundStreams = 17 * 32 }
+                Limits = new LegacyImportLimits { MaxCompoundStreams = 17 * 32 }
             });
 
-        Assert.Equal(LegacyWordFormat.LotusWordPro, detected.Format);
+        Assert.Equal(WordProcessorFormat.LotusWordPro, detected.Format);
     }
 
     [Fact]
     public void WordStarDetectionRequiresCoherentGrammarAndHintedWeakInputIsSalvage() {
         byte[] arbitraryHighBit = Enumerable.Repeat((byte)0xC1, 128).ToArray();
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Detect(arbitraryHighBit, new LegacyWordImportOptions { SourceName = "random.ws4" }));
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Detect(arbitraryHighBit, new WordProcessorImportOptions { SourceName = "random.ws4" }));
 
-        using LegacyWordImportResult hinted = LegacyWordImporter.Import(arbitraryHighBit, new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar });
-        Assert.Equal(OfficeLegacyImportQuality.Salvage, hinted.Report.Quality);
+        using WordProcessorImportResult hinted = WordProcessorImporter.Import(arbitraryHighBit, new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar });
+        Assert.Equal(LegacyImportQuality.Salvage, hinted.Report.Quality);
         Assert.Equal("wordstar-family-salvage", hinted.Report.SourceFormatId);
     }
 
@@ -574,49 +575,49 @@ public sealed class LegacyWordImportTests {
             .Append((byte)0x1A)
             .ToArray();
 
-        LegacyWordDetection detected = LegacyWordImporter.Detect(source);
-        Assert.Equal(LegacyWordFormat.WordStar, detected.Format);
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        WordProcessorDetection detected = WordProcessorImporter.Detect(source);
+        Assert.Equal(WordProcessorFormat.WordStar, detected.Format);
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { RequireStructured = true });
+            new WordProcessorImportOptions { RequireStructured = true });
         Assert.Equal(new[] { "One", "Two" }, imported.Content.Paragraphs.Select(paragraph => paragraph.Text));
     }
 
     [Fact]
     public void WorksShortHeaderRequiresCorroboratingSourceEvidence() {
         byte[] source = LegacyFixtureFactory.WorksWord();
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Detect(source));
-        Assert.Equal(LegacyWordFormat.MicrosoftWorks,
-            LegacyWordImporter.Detect(source, new LegacyWordImportOptions { SourceName = "archive.wps" }).Format);
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Detect(source));
+        Assert.Equal(WordProcessorFormat.MicrosoftWorks,
+            WordProcessorImporter.Detect(source, new WordProcessorImportOptions { SourceName = "archive.wps" }).Format);
     }
 
     [Fact]
     public void WordStarPreservesExplicitEmptyParagraphsAndBoundsFormattedRuns() {
         byte[] paragraphs = Encoding.ASCII.GetBytes("\u0002\u0002One\r\n\r\nThree\r\n\u001A");
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(paragraphs, new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(paragraphs, new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
         Assert.Equal(3, imported.Content.Paragraphs.Count);
         Assert.Equal(string.Empty, imported.Content.Paragraphs[1].Text);
 
         var alternating = new List<byte>();
         for (int index = 0; index < 20; index++) { alternating.Add((byte)'A'); alternating.Add(0x02); }
         alternating.AddRange(new byte[] { 0x0D, 0x0A, 0x1A });
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(alternating.ToArray(), new LegacyWordImportOptions {
-            FormatHint = LegacyWordFormat.WordStar,
-            Limits = new OfficeLegacyImportLimits { MaxItems = 8 }
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(alternating.ToArray(), new WordProcessorImportOptions {
+            FormatHint = WordProcessorFormat.WordStar,
+            Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
 
         var large = new List<byte>(300_010) { 0x02, 0x02 };
         large.AddRange(Enumerable.Repeat((byte)'A', 300_000));
         large.AddRange(new byte[] { 0x0D, 0x0A, 0x1A });
-        using LegacyWordImportResult largeImported = LegacyWordImporter.Import(large.ToArray(), new LegacyWordImportOptions { SourceName = "large.ws7", RequireStructured = true });
-        Assert.Equal(OfficeLegacyImportQuality.Structured, largeImported.Report.Quality);
+        using WordProcessorImportResult largeImported = WordProcessorImporter.Import(large.ToArray(), new WordProcessorImportOptions { SourceName = "large.ws7", RequireStructured = true });
+        Assert.Equal(LegacyImportQuality.Structured, largeImported.Report.Quality);
     }
 
     [Fact]
     public void WordStarParagraphStyleSequencesAttachToFollowingParagraphs() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarWithStyles(),
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
         Assert.Collection(imported.Content.Paragraphs,
             paragraph => {
@@ -645,38 +646,38 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void WordStarStyleSequenceTextCannotExceedTheSharedCharacterBudget() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarWithStyle(new string('S', 32)),
-            new LegacyWordImportOptions {
-                FormatHint = LegacyWordFormat.WordStar,
-                Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 16 }
+            new WordProcessorImportOptions {
+                FormatHint = WordProcessorFormat.WordStar,
+                Limits = new LegacyImportLimits { MaxTextCharacters = 16 }
             }));
     }
 
     [Fact]
     public void WordStarCoalescesUnknownDotCommandsAndPlainTextRemainsHardBounded() {
         byte[] commands = Encoding.ASCII.GetBytes("\u0002\u0002.XX first\r\n.YY second\r\nText\r\n\u001A");
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(commands, new LegacyWordImportOptions {
-            FormatHint = LegacyWordFormat.WordStar,
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(commands, new WordProcessorImportOptions {
+            FormatHint = WordProcessorFormat.WordStar,
             RequireStructured = true
         });
         Assert.Single(imported.Report.Findings, finding => finding.Code == "wordstar-dot-command");
         Assert.Equal("2", imported.Metadata["WordStarUnknownDotCommandCount"]);
 
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("A\r\nB\r\n\u001A"),
-            new LegacyWordImportOptions {
-                FormatHint = LegacyWordFormat.WordStar,
-                Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 2 }
+            new WordProcessorImportOptions {
+                FormatHint = WordProcessorFormat.WordStar,
+                Limits = new LegacyImportLimits { MaxTextCharacters = 2 }
             }));
     }
 
     [Fact]
     public void WordStarUnsupportedControlsAndMetadataOnlyHeadersAreReportedAsLoss() {
         byte[] source = Encoding.ASCII.GetBytes("\u0002\u0002.HE Header\r\n.FO Footer\r\nBody").Concat(new byte[] { 0x07, 0x0D, 0x0A, 0x1A }).ToArray();
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
         Assert.Equal("Header", imported.Metadata["Header"]);
         Assert.Equal("Footer", imported.Metadata["Footer"]);
@@ -690,16 +691,16 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void WordStarRejectsNonPaddingDataAfterEof() {
         byte[] source = Encoding.ASCII.GetBytes("\u0002\u0002Text\r\n\u001ATrailing");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             source,
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar }));
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar }));
     }
 
     [Fact]
     public void WordStarCoalescesRepeatedSequenceResourceAndListDiagnostics() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarWithRepeatedDiagnostics(),
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true });
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true });
 
         Assert.Single(imported.Report.Findings, finding => finding.Code == "wordstar-sequence-partial");
         Assert.Single(imported.Report.Findings, finding => finding.Code == "wordstar-sequence-unsupported");
@@ -714,14 +715,14 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void AmiProUnsupportedVersionsSalvageAndAllObjectSectionsAreInventoried() {
         byte[] version3 = Encoding.ASCII.GetBytes("[ver]\n3\n[edoc]\nLegacy Ami text\n");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Detect(version3, new LegacyWordImportOptions { SourceName = "archive.sam" }));
-        using LegacyWordImportResult salvage = LegacyWordImporter.Import(version3, new LegacyWordImportOptions { FormatHint = LegacyWordFormat.AmiPro });
-        Assert.Equal(OfficeLegacyImportQuality.Salvage, salvage.Report.Quality);
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Detect(version3, new WordProcessorImportOptions { SourceName = "archive.sam" }));
+        using WordProcessorImportResult salvage = WordProcessorImporter.Import(version3, new WordProcessorImportOptions { FormatHint = WordProcessorFormat.AmiPro });
+        Assert.Equal(LegacyImportQuality.Salvage, salvage.Report.Quality);
         Assert.Equal("ami-pro-sam-unsupported-salvage", salvage.Report.SourceFormatId);
 
         byte[] sections = Encoding.ASCII.GetBytes("[ver]\n4\n[frm]\nframe payload\n[edoc]\nText\n[objdata]\nobject payload\n[lay]\nlayout payload\n");
-        using LegacyWordImportResult structured = LegacyWordImporter.Import(sections, new LegacyWordImportOptions { SourceName = "archive.sam" });
-        Assert.True(structured.Report.InertContent.HasFlag(OfficeLegacyInertContentKind.EmbeddedObjects));
+        using WordProcessorImportResult structured = WordProcessorImporter.Import(sections, new WordProcessorImportOptions { SourceName = "archive.sam" });
+        Assert.True(structured.Report.InertContent.HasFlag(LegacyInertContentKind.EmbeddedObjects));
         Assert.Contains(structured.Report.Findings, finding => finding.Code == "amipro-embedded-object-inert");
         Assert.Contains(structured.Report.Findings, finding => finding.Code == "amipro-section-unsupported");
     }
@@ -729,7 +730,7 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void AmiProIndentedSectionBoundariesRemainInert() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nVisible text\n  [objdata]  \nobject payload\n");
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(source, new LegacyWordImportOptions {
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(source, new WordProcessorImportOptions {
             SourceName = "archive.sam",
             RequireStructured = true
         });
@@ -737,38 +738,38 @@ public sealed class LegacyWordImportTests {
         Assert.Equal("Visible text", imported.PlainText);
         Assert.DoesNotContain("objdata", imported.PlainText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("object payload", imported.PlainText, StringComparison.OrdinalIgnoreCase);
-        Assert.True(imported.Report.InertContent.HasFlag(OfficeLegacyInertContentKind.EmbeddedObjects));
+        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKind.EmbeddedObjects));
     }
 
     [Fact]
     public void SalvageWordParsingEnforcesTheRecordLimit() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordPerfect(),
-            new LegacyWordImportOptions {
-                FormatHint = LegacyWordFormat.WordPerfect,
-                Limits = new OfficeLegacyImportLimits { MaxRecords = 1, MaxItems = 100 }
+            new WordProcessorImportOptions {
+                FormatHint = WordProcessorFormat.WordPerfect,
+                Limits = new LegacyImportLimits { MaxRecords = 1, MaxItems = 100 }
             }));
     }
 
     [Fact]
     public void AmiProVersionMarkerMustStartTheHeader() {
         byte[] prefixed = Encoding.ASCII.GetBytes("unrelated data\n[ver]\n4\n[edoc]\nText\n");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Detect(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Detect(
             prefixed,
-            new LegacyWordImportOptions { SourceName = "archive.sam" }));
+            new WordProcessorImportOptions { SourceName = "archive.sam" }));
 
-        using LegacyWordImportResult whitespace = LegacyWordImporter.Import(
+        using WordProcessorImportResult whitespace = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes(" \t\n[ver]\n4\n[edoc]\nText\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", RequireStructured = true });
-        Assert.Equal(OfficeLegacyImportQuality.Structured, whitespace.Report.Quality);
+            new WordProcessorImportOptions { SourceName = "archive.sam", RequireStructured = true });
+        Assert.Equal(LegacyImportQuality.Structured, whitespace.Report.Quality);
     }
 
     [Fact]
     public void AmiProRecordLimitIsCheckedBeforeLineMaterialization() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nOne\nTwo\nThree\n");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(source, new LegacyWordImportOptions {
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(source, new WordProcessorImportOptions {
             SourceName = "archive.sam",
-            Limits = new OfficeLegacyImportLimits { MaxRecords = 4 }
+            Limits = new LegacyImportLimits { MaxRecords = 4 }
         }));
     }
 
@@ -776,35 +777,35 @@ public sealed class LegacyWordImportTests {
     public void AmiProFormattedRunsAndUnknownTagKindsRespectItemLimit() {
         var source = new StringBuilder("[ver]\n4\n[edoc]\n");
         for (int index = 0; index < 20; index++) source.Append("A<+!>B<-!>");
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new LegacyWordImportOptions {
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
             SourceName = "archive.sam",
-            Limits = new OfficeLegacyImportLimits { MaxItems = 8 }
+            Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
 
         source.Clear().Append("[ver]\n4\n[edoc]\nText");
         for (int index = 0; index < 20; index++) source.Append('<').Append("unknown").Append(index).Append('>');
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new LegacyWordImportOptions {
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
             SourceName = "archive.sam",
-            Limits = new OfficeLegacyImportLimits { MaxItems = 8 }
+            Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
 
         string overlongSection = "[" + new string('A', 16_384) + "]";
-        using LegacyWordImportResult boundedDiagnostic = LegacyWordImporter.Import(
+        using WordProcessorImportResult boundedDiagnostic = WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nText\n" + overlongSection + "\npayload\n"),
-            new LegacyWordImportOptions { SourceName = "archive.sam", Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 16 } });
+            new WordProcessorImportOptions { SourceName = "archive.sam", Limits = new LegacyImportLimits { MaxTextCharacters = 16 } });
         Assert.Contains(boundedDiagnostic.Report.Findings, finding => finding.Code == "amipro-section-unsupported" && finding.Message.Length < 256);
     }
 
     [Fact]
     public void WordStarExternalGraphicsStayInertAndMalformedSequencesFailClosed() {
-        using LegacyWordImportResult imported = LegacyWordImporter.Import(LegacyFixtureFactory.WordStarWithGraphics(), new LegacyWordImportOptions { SourceName = "archive.ws7", FormatHint = LegacyWordFormat.WordStar });
-        LegacyWordResourceReference resource = Assert.Single(imported.Content.Resources);
+        using WordProcessorImportResult imported = WordProcessorImporter.Import(LegacyFixtureFactory.WordStarWithGraphics(), new WordProcessorImportOptions { SourceName = "archive.ws7", FormatHint = WordProcessorFormat.WordStar });
+        WordProcessorResourceReference resource = Assert.Single(imported.Content.Resources);
         Assert.Equal("Graphics", resource.Kind);
         Assert.EndsWith("FIGURE.PCX", resource.Reference, StringComparison.Ordinal);
-        Assert.True(imported.Report.InertContent.HasFlag(OfficeLegacyInertContentKind.ExternalLinks));
+        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKind.ExternalLinks));
 
         byte[] malformed = { (byte)'T', 0x1D, 0x20, 0, 0x06, (byte)'X', 0x1A };
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(malformed, new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar }));
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(malformed, new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar }));
     }
 
     [Theory]
@@ -815,16 +816,16 @@ public sealed class LegacyWordImportTests {
     [InlineData((byte)0x10)]
     [InlineData((byte)0x11)]
     public void WordStarTextBearingSequencesRejectUnsupportedControls(byte sequenceType) {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarSequenceWithControl(sequenceType, 0x07),
-            new LegacyWordImportOptions { FormatHint = LegacyWordFormat.WordStar, RequireStructured = true }));
+            new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar, RequireStructured = true }));
     }
 
     [Fact]
     public void ImportHonorsCancellation() {
-        Assert.Throws<OperationCanceledException>(() => LegacyWordImporter.Import(
+        Assert.Throws<OperationCanceledException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStar(),
-            new LegacyWordImportOptions { SourceName = "archive.ws4" },
+            new WordProcessorImportOptions { SourceName = "archive.ws4" },
             new CancellationToken(canceled: true)));
     }
 
@@ -906,7 +907,7 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void CoordinatedWordRegistrationAppliesLegacyOptionsToDosDocRouting() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new LegacyWordImportOptions {
+            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
                 RequireStructured = true
             })
             .Build();
@@ -919,8 +920,8 @@ public sealed class LegacyWordImportTests {
     public void CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new LegacyWordImportOptions {
-                Limits = new OfficeLegacyImportLimits { MaxInputBytes = 128 }
+            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
             })
             .Build();
         using var stream = new NonSeekableStream(source);
@@ -936,8 +937,8 @@ public sealed class LegacyWordImportTests {
     public async Task CoordinatedWordRegistrationBoundsNonSeekableDosRoutingBeforeAsyncSnapshot() {
         byte[] source = LegacyFixtureFactory.Write(write: false);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new LegacyWordImportOptions {
-                Limits = new OfficeLegacyImportLimits { MaxInputBytes = 128 }
+            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
             })
             .Build();
         using var stream = new NonSeekableStream(source);
@@ -956,8 +957,8 @@ public sealed class LegacyWordImportTests {
         using var package = new MemoryStream();
         document.Save(package);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddWordAndLegacyHandlers(new LegacyWordImportOptions {
-                Limits = new OfficeLegacyImportLimits { MaxInputBytes = 128 }
+            .AddWordAndLegacyHandlers(new WordProcessorImportOptions {
+                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
             })
             .Build();
         package.Position = 0;
@@ -970,8 +971,8 @@ public sealed class LegacyWordImportTests {
     public void ReaderLimitCannotRaiseConfiguredLegacyWordLimit() {
         byte[] source = LegacyFixtureFactory.WordPerfect();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new LegacyWordImportOptions {
-                Limits = new OfficeLegacyImportLimits { MaxInputBytes = source.Length - 1 }
+            .AddLegacyWordHandler(new WordProcessorImportOptions {
+                Limits = new LegacyImportLimits { MaxInputBytes = source.Length - 1 }
             })
             .Build();
 
@@ -984,8 +985,8 @@ public sealed class LegacyWordImportTests {
     public void LegacyWordHandlerUsesConfiguredLimitBeforeBufferingNonSeekableStreams() {
         byte[] source = LegacyFixtureFactory.WordPerfect().Concat(new byte[256 * 1024]).ToArray();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddLegacyWordHandler(new LegacyWordImportOptions {
-                Limits = new OfficeLegacyImportLimits { MaxInputBytes = 128 }
+            .AddLegacyWordHandler(new WordProcessorImportOptions {
+                Limits = new LegacyImportLimits { MaxInputBytes = 128 }
             })
             .Build();
         using var stream = new NonSeekableStream(source);
@@ -997,19 +998,19 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void CompoundFamiliesRequireAValidCompoundDirectory() {
-        Assert.Throws<InvalidDataException>(() => LegacyWordImporter.Import(
+        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.TruncatedCompoundHeader(),
-            new LegacyWordImportOptions { SourceName = "archive.lwp" }));
+            new WordProcessorImportOptions { SourceName = "archive.lwp" }));
     }
 
     [Fact]
     public void ReaderRegistrationCapturesLegacyImportOptions() {
-        var options = new LegacyWordImportOptions {
-            FormatHint = LegacyWordFormat.WordPerfect,
-            Limits = new OfficeLegacyImportLimits { MaxInputBytes = 1024 }
+        var options = new WordProcessorImportOptions {
+            FormatHint = WordProcessorFormat.WordPerfect,
+            Limits = new LegacyImportLimits { MaxInputBytes = 1024 }
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddLegacyWordHandler(options).Build();
-        options.FormatHint = LegacyWordFormat.AmiPro;
+        options.FormatHint = WordProcessorFormat.AmiPro;
         options.Limits.MaxInputBytes = 1;
 
         using var stream = new MemoryStream(LegacyFixtureFactory.WordPerfect());

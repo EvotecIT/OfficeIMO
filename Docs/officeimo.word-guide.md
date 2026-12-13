@@ -1127,7 +1127,7 @@ using OfficeIMO.Word.LegacyDoc;
 using WordDocument document = WordDocument.Load("legacy-input.doc");
 document.Save("converted-output.docx");
 
-LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+DocWriteAssessment assessment = document.AssessLegacyDocWrite();
 if (assessment.IsSupported) {
     document.Save("legacy-output.doc");
 }
@@ -1164,18 +1164,18 @@ for the current capability matrix and safety contract. Use the
 
 ### Import additional legacy word-processing formats
 
-The `OfficeIMO.Word` package also contains an explicit, read-only importer for selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. No additional package is required, and these formats are only processed when the application calls `LegacyWordImporter` or explicitly registers the corresponding Reader handler.
+The `OfficeIMO.Word` package also contains an explicit, read-only importer for selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. No additional package is required, and these formats are only processed when the application calls `WordProcessorImporter` or explicitly registers the corresponding Reader handler.
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word.Legacy;
 
-using LegacyWordImportResult imported = LegacyWordImporter.Import("archive.wpd");
+using WordProcessorImportResult imported = WordProcessorImporter.Import("archive.wpd");
 Console.WriteLine(imported.Report.Quality);
-foreach (LegacyWordSectionContent section in imported.Content.Sections) {
-    foreach (LegacyWordBlockContent block in section.Blocks) {
-        if (block is LegacyWordParagraphContent paragraph) Console.WriteLine(paragraph.Text);
-        if (block is LegacyWordTableContent table) Console.WriteLine($"Table: {table.Rows.Count} rows");
+foreach (WordProcessorSectionContent section in imported.Content.Sections) {
+    foreach (WordProcessorBlockContent block in section.Blocks) {
+        if (block is WordProcessorParagraphContent paragraph) Console.WriteLine(paragraph.Text);
+        if (block is WordProcessorTableContent table) Console.WriteLine($"Table: {table.Rows.Count} rows");
     }
 }
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {

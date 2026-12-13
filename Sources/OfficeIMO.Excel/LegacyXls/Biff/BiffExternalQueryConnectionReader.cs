@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static bool TryRead(
             BiffRecord record,
             string? sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsExternalQueryConnection? connection) {
             connection = null;
             if (record.Type != (ushort)BiffRecordType.DbQueryExt) {
@@ -103,11 +103,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private static void AddInvalidDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             BiffRecord record,
             string message) {
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Warning,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Warning,
                 "xls-biff-dbqueryext-invalid",
                 "The DBQueryExt external query connection record could not be decoded. " + message,
                 recordOffset: record.Offset,

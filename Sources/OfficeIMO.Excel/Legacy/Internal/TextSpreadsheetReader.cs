@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -11,7 +12,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
     private int _lines;
     private int _textCharacters;
 
-    internal TextSpreadsheetReader(byte[] data, LegacySpreadsheetImportOptions options, CancellationToken token) {
+    internal TextSpreadsheetReader(byte[] data, SpreadsheetImportOptions options, CancellationToken token) {
         Limits = options.Limits;
         _token = token;
         _lineLimit = (int)Math.Min(Limits.MaxInputBytes, Math.Max(33_791L, (long)Limits.MaxTextCharacters + 1024));
@@ -19,7 +20,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
         _reader = new StreamReader(new MemoryStream(data, offset, data.Length - offset, writable: false), encoding, detectEncodingFromByteOrderMarks: false);
     }
 
-    internal OfficeLegacyImportLimits Limits { get; }
+    internal LegacyImportLimits Limits { get; }
 
     internal string? ReadLine() {
         _token.ThrowIfCancellationRequested();
@@ -105,15 +106,15 @@ internal sealed class TextSpreadsheetReader : IDisposable {
 }
 
 internal abstract class TextSpreadsheetAdapterBase : LegacySpreadsheetAdapterBase {
-    public sealed override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason) =>
-        Probe(data, sourceName, new LegacySpreadsheetImportOptions { Limits = limits }, cancellationToken, out reason);
+    public sealed override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason) =>
+        Probe(data, sourceName, new SpreadsheetImportOptions { Limits = limits }, cancellationToken, out reason);
 
-    public abstract override int Probe(byte[] data, string? sourceName, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason);
+    public abstract override int Probe(byte[] data, string? sourceName, SpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason);
 
-    public sealed override LegacySpreadsheetModel Parse(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) =>
-        Parse(data, new LegacySpreadsheetImportOptions { Limits = limits }, cancellationToken);
+    public sealed override LegacySpreadsheetModel Parse(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) =>
+        Parse(data, new SpreadsheetImportOptions { Limits = limits }, cancellationToken);
 
-    public sealed override LegacySpreadsheetModel Parse(byte[] data, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken) {
+    public sealed override LegacySpreadsheetModel Parse(byte[] data, SpreadsheetImportOptions options, CancellationToken cancellationToken) {
         using var reader = new TextSpreadsheetReader(data, options, cancellationToken);
         return Parse(reader);
     }

@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
@@ -17,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, "1234", "0;0", true)]
     public void MixedNativeTitleFormatsTheTypedPageRecordWithoutChangingTabularData(bool brackets, string display, string pattern,
         bool appendStatus) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] title = Calculated("Title", "'Production Order'", CrystalSavedFieldType.String, false, false, [], textBytes: 34);
         byte[] printedTitle = Calculated("Printed title", "{@Title}", CrystalSavedFieldType.String, false, true,
             [Reference("@Title", 1, 7)]);
@@ -115,7 +116,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] source = [.. DeclarativeDefinition(extraFormulas: [.. heading, .. date],
             extraFields: Field("TransferDate", CrystalSavedFieldType.DateTime), codeType: CrystalSavedFieldType.Int32,
             recordSelection: selection), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);

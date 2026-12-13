@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -87,7 +88,7 @@ public sealed partial class CrystalReportProgramTests {
         var (source, metadataBytes) = LegacySavedRowsReport();
         using var native = source;
         const int rowHeaderBytes = 18 + 2 * 2;
-        var limits = new OfficeLegacyImportLimits { MaxResourceBytes = metadataBytes + 2 * rowHeaderBytes + 2 * (21 + 9) };
+        var limits = new LegacyImportLimits { MaxResourceBytes = metadataBytes + 2 * rowHeaderBytes + 2 * (21 + 9) };
         using var rows = CrystalReport.ReadSavedData(native, new byte[16], limits);
         Assert.Equal(2, rows.Rows.Count);
 

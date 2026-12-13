@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 
@@ -23,7 +24,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] logical = [2, 0, 1, 0, 0, 0, width, 0, 0, 0, 232, 3, 0, 0, .. new byte[6], 1,
             .. Little(1721425 + 738886), .. Little(seconds)];
         byte[] encrypted = Encrypt(OfficeZlibCodec.Compress(logical), SyntheticFormatKey, iv);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] batch = Saved(0x6d, Dword(1), Dword(width), Dword(0), Dword(encrypted.Length), Word(0));
         var catalog = CrystalSavedIndexCatalog.Read(Field("When", CrystalSavedFieldType.DateTime), [
             .. Saved(7, Saved(0x41, Saved(0x40, Reference("Items.When", 0, 0), Word(0)), Word(0), Word(1))),

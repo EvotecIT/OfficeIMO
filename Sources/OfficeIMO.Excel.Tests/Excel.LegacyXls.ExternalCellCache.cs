@@ -1,5 +1,5 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel;
 using DocumentFormat.OpenXml.Packaging;
@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(workbook.Diagnostics, diagnostic =>
                 diagnostic.Code == "xls-biff-feature-external-reference-unsupported"
                 && (diagnostic.RecordType == 0x0059 || diagnostic.RecordType == 0x005a));
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("External Cell Caches By Cell Range", markdown);
             Assert.Contains("External Cached Cells By Value Kind", markdown);
             Assert.DoesNotContain(workbook.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference
+                feature.Kind == XlsUnsupportedFeatureKind.ExternalReference
                 && feature.DetailCode == "ExternalReference:ExternalWorkbook"
                 && feature.RecordType == 0x01ae);
             Assert.DoesNotContain(workbook.Diagnostics, diagnostic =>
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
 
             Assert.Contains(workbook.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference
+                feature.Kind == XlsUnsupportedFeatureKind.ExternalReference
                 && feature.DetailCode == "ExternalReference:ExternalWorkbook");
             // Saving a workbook with unsupported legacy content is blocked, so read the engine's own package.
             Assert.Empty(document.WorkbookPartRoot.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ExternalWorkbook));

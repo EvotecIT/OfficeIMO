@@ -1,16 +1,17 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Visio.Legacy;
 
 namespace OfficeIMO.Visio {
     /// <summary>Reads the native pointer graph once; container, expansion and traversal budgets are independent.</summary>
     internal sealed class VisioBinaryContainer {
         private readonly byte[] _source;
-        private readonly VisioLegacyBinaryImportOptions _options;
+        private readonly VsdImportOptions _options;
         private readonly CancellationToken _token;
         private readonly Dictionary<uint, Node> _nodes = new();
         private readonly HashSet<uint> _active = new();
         private int _expandedBytes, _records;
 
-        internal VisioBinaryContainer(byte[] bytes, VisioLegacyBinaryImportOptions options, CancellationToken token) {
+        internal VisioBinaryContainer(byte[] bytes, VsdImportOptions options, CancellationToken token) {
             _options = options; _token = token;
             var limits = options.Limits;
             var compoundOptions = new OfficeCompoundReadOptions(

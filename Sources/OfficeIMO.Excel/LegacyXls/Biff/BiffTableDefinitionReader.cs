@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -23,15 +23,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static bool TryRead(
             BiffRecord record,
             LegacyXlsWorksheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out bool projectable) {
             projectable = false;
 
             if (record.Type == (ushort)BiffRecordType.FeatHdr11) {
                 projectable = record.Payload.Length >= 12;
                 if (!projectable) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-feathdr11-short",
                         "The FeatHdr11 table-definition header is shorter than expected.",
                         sheetName: sheet.Name,
@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadList12(
             BiffRecord record,
             LegacyXlsWorksheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < List12HeaderSize) {
                 AddWarning(record, sheet.Name, diagnostics, "xls-biff-list12-short", "The List12 table-definition record is shorter than expected.");
                 return false;
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadList12BlockLevel(
             BiffRecord record,
             LegacyXlsWorksheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             uint idList) {
             if (record.Payload.Length < List12HeaderSize + List12BlockLevelFixedSize) {
                 AddWarning(record, sheet.Name, diagnostics, "xls-biff-list12-block-level-short", "The List12 block-level formatting record is shorter than expected.");
@@ -151,7 +151,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadList12TableStyle(
             BiffRecord record,
             LegacyXlsWorksheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             uint idList) {
             if (record.Payload.Length < List12HeaderSize + 3) {
                 AddWarning(record, sheet.Name, diagnostics, "xls-biff-list12-style-short", "The List12 table-style record is shorter than expected.");
@@ -190,7 +190,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadList12DisplayName(
             BiffRecord record,
             LegacyXlsWorksheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             uint idList) {
             if (record.Payload.Length < List12HeaderSize + 6) {
                 AddWarning(record, sheet.Name, diagnostics, "xls-biff-list12-display-name-short", "The List12 display-name record is shorter than expected.");
@@ -224,7 +224,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadOptionalStyleName(
             BiffRecord record,
             string sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             int styleRecordIndex,
             ref int offset,
             string regionName,
@@ -255,7 +255,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadTableFeature(
             BiffRecord record,
             string sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsTableDefinition? tableDefinition) {
             tableDefinition = null;
             if (record.Payload.Length < FeatureHeaderSize + 8 + TableFeatureFixedSize + 3) {
@@ -343,11 +343,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void AddWarning(
             BiffRecord record,
             string sheetName,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             string code,
             string message) {
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Warning,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Warning,
                 code,
                 message,
                 sheetName: sheetName,

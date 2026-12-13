@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -77,10 +78,10 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void RootParameterChoicesShareOneReportItemBudget() {
-        var limits = new OfficeLegacyImportLimits { MaxItems = 5 };
+        var limits = new LegacyImportLimits { MaxItems = 5 };
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Compile(
             DeclarativeDefinition(additionalParameter: LanguageParameter("SecondLanguage", 1)), limits, promptLength: 16));
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxItems), error.LimitName);
+        Assert.Equal(nameof(LegacyImportLimits.MaxItems), error.LimitName);
     }
 
     [Fact]

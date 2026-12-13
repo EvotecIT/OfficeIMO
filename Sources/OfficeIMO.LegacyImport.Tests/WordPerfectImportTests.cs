@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.Pdf;
@@ -10,8 +11,8 @@ using static OfficeIMO.LegacyImport.Tests.WordPerfectFixture;
 namespace OfficeIMO.LegacyImport.Tests;
 
 public sealed class WordPerfectImportTests {
-    private static LegacyWordImportResult Import(byte[] source, OfficeLegacyImportLimits? limits = null) =>
-        LegacyWordImporter.Import(source, new LegacyWordImportOptions { RequireStructured = true, Limits = limits ?? new OfficeLegacyImportLimits() });
+    private static WordProcessorImportResult Import(byte[] source, LegacyImportLimits? limits = null) =>
+        WordProcessorImporter.Import(source, new WordProcessorImportOptions { RequireStructured = true, Limits = limits ?? new LegacyImportLimits() });
 
     [Theory]
     [InlineData("WP5.wp", "wordperfect-5-records", "Page 1", "page 2")]
@@ -20,9 +21,9 @@ public sealed class WordPerfectImportTests {
     [InlineData("testWordPerfect_5_1.wp", "wordperfect-5-records", "REPORT TITLE", "PETROLEUM")]
     [InlineData("testWordPerfect.wpd", "wordperfect-6-records", "APPENDIX", "AND FURTHER")]
     public void ReadsIndependentProducerDocuments(string file, string profile, string first, string later) {
-        using LegacyWordImportResult result = Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", file)));
+        using WordProcessorImportResult result = Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", file)));
         Assert.Equal(profile, result.Detection.ProfileId);
-        Assert.Equal(OfficeLegacyImportQuality.Structured, result.Report.Quality);
+        Assert.Equal(LegacyImportQuality.Structured, result.Report.Quality);
         Assert.Contains(first, result.PlainText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(later, result.PlainText, StringComparison.OrdinalIgnoreCase);
         using var docx = new MemoryStream(); result.Value.Save(docx); docx.Position = 0;
@@ -32,7 +33,7 @@ public sealed class WordPerfectImportTests {
 
     [Fact]
     public void RetainsIndependentHeadersAndPageGeometryAcrossSections() {
-        using LegacyWordImportResult result = Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WP6.wpd")));
+        using WordProcessorImportResult result = Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WP6.wpd")));
         Assert.Equal(2, result.Content.Sections.Count);
         Assert.InRange(result.Content.Sections[0].PageWidth!.Value.ToPoints(), 595, 596);
         Assert.InRange(result.Content.Sections[0].MarginLeft!.Value.ToPoints(), 70, 72);
@@ -53,7 +54,7 @@ public sealed class WordPerfectImportTests {
             (8, TextPacket(Join(bold, Text("Note"), off)))) :
             Document5(Join(Text("Before"), bold, Text("bold"), off,
                 Function5(0xd6, 0, Join(new byte[15], Text("Note"))), Text("After")));
-        using LegacyWordImportResult result = Import(source);
+        using WordProcessorImportResult result = Import(source);
         Assert.Equal("BeforeboldAfter", result.Content.Paragraphs[0].Text);
         Assert.Contains(result.Content.Paragraphs[0].Runs, run => run.Bold && run.Text == "bold");
         Assert.Equal(0, result.Content.Paragraphs[0].Runs.Single(run => run.NoteIndex.HasValue).NoteIndex);
@@ -122,9 +123,9 @@ public sealed class WordPerfectImportTests {
                 Function5(0xdc, 1), Function5(0xdc, 0, cell), Text("A1"), Function5(0xdc, 0, cell), Text("B1"),
                 Function5(0xdc, 1), Function5(0xdc, 0, cell), Text("A2"), Function5(0xdc, 0, cell), Text("B2"), Function5(0xdc, 2), Text("After")));
         }
-        using LegacyWordImportResult result = Import(source);
-        Assert.Collection(result.Content.Sections[0].Blocks, block => Assert.IsType<LegacyWordParagraphContent>(block),
-            block => Assert.Equal(2, Assert.IsType<LegacyWordTableContent>(block).Rows.Count), block => Assert.IsType<LegacyWordParagraphContent>(block));
+        using WordProcessorImportResult result = Import(source);
+        Assert.Collection(result.Content.Sections[0].Blocks, block => Assert.IsType<WordProcessorParagraphContent>(block),
+            block => Assert.Equal(2, Assert.IsType<WordProcessorTableContent>(block).Rows.Count), block => Assert.IsType<WordProcessorParagraphContent>(block));
         WordTable table = Assert.Single(result.Value.Tables);
         Assert.Equal("A1", string.Concat(table.Rows[0].Cells[0].Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal("B2", string.Concat(table.Rows[1].Cells[1].Paragraphs.Select(paragraph => paragraph.Text)));
@@ -136,11 +137,11 @@ public sealed class WordPerfectImportTests {
     [Fact]
     public void ExcludesDeletedTextAndRejectsUnbalancedUndo() {
         byte[] begin = { 0xf1, 0, 1, 0, 0xf1 }, end = { 0xf1, 1, 2, 0, 0xf1 };
-        using LegacyWordImportResult result = Import(Document6(Join(Text("Visible"), begin, Text("Deleted"), end, Text("Tail"))));
+        using WordProcessorImportResult result = Import(Document6(Join(Text("Visible"), begin, Text("Deleted"), end, Text("Tail"))));
         Assert.Equal("VisibleTail", result.PlainText);
         Assert.Throws<InvalidDataException>(() => Import(Document6(Join(Text("Visible"), begin, Text("Deleted")))));
         Assert.Throws<InvalidDataException>(() => Import(Document6(end)));
-        using LegacyWordImportResult nested = Import(Document6(Join(begin, Text("Deleted"), new byte[] { 0xf1, 2, 3, 0, 0xf1 },
+        using WordProcessorImportResult nested = Import(Document6(Join(begin, Text("Deleted"), new byte[] { 0xf1, 2, 3, 0, 0xf1 },
             Text("Restored"), new byte[] { 0xf1, 3, 4, 0, 0xf1 }, Text("Deleted"), end)));
         Assert.Equal("Restored", nested.PlainText);
     }
@@ -158,11 +159,11 @@ public sealed class WordPerfectImportTests {
     [Fact]
     public void SharesLimitsAcrossBodyAndReferencedStories() {
         byte[] source = Document6(Join(Text("Body"), Function6(0xd7, 0, null, 1), Function6(0xd7, 1)), (8, TextPacket(Text("Note"))));
-        Assert.Throws<InvalidDataException>(() => Import(source, new OfficeLegacyImportLimits { MaxTextCharacters = 7 }));
-        Assert.Throws<InvalidDataException>(() => Import(source, new OfficeLegacyImportLimits { MaxRecords = 2 }));
-        Assert.Throws<InvalidDataException>(() => Import(source, new OfficeLegacyImportLimits { MaxItems = 2 }));
+        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxTextCharacters = 7 }));
+        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxRecords = 2 }));
+        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxItems = 2 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => LegacyWordImporter.Import(source, cancellationToken: cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => WordProcessorImporter.Import(source, cancellationToken: cancellation.Token));
     }
 
     [Fact]
@@ -171,9 +172,9 @@ public sealed class WordPerfectImportTests {
         byte[] start = Join(Function6(0xd6, 0, new byte[] { 3 }, 1), Text("A"),
             Function6(0xd2, 0, Number(1440)), Text("B"));
         byte[] nextSection = Join(Function6(0xd2, 0, Number(1600)), Text("C"));
-        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 24 };
+        var limits = new LegacyImportLimits { MaxTextCharacters = 24 };
 
-        using (LegacyWordImportResult accepted = Import(Document6(start, (8, header)), limits)) {
+        using (WordProcessorImportResult accepted = Import(Document6(start, (8, header)), limits)) {
             Assert.Equal(2, accepted.Content.Sections.Count);
             Assert.Same(accepted.Content.Sections[0].HeadersAndFooters[0],
                 accepted.Content.Sections[1].HeadersAndFooters[0]);
@@ -190,8 +191,8 @@ public sealed class WordPerfectImportTests {
     public void RecoversIndependentWpgVectorsAsAnInlinePngWithImmutableSourceData() {
         byte[] wpg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WPG1.wpg"));
         byte[] source = GraphicDocument(wpg);
-        using LegacyWordImportResult result = Import(source);
-        LegacyWordImageContent image = result.Content.Paragraphs[0].Runs.Single(run => run.Image != null).Image!;
+        using WordProcessorImportResult result = Import(source);
+        WordProcessorImageContent image = result.Content.Paragraphs[0].Runs.Single(run => run.Image != null).Image!;
         Assert.Equal(wpg, image.GetSourceBytes());
         byte[] copy = image.GetSourceBytes(); copy[0] = 0;
         Assert.Equal(0xff, image.GetSourceBytes()[0]);
@@ -209,27 +210,27 @@ public sealed class WordPerfectImportTests {
     [Fact]
     public void RejectsImageExpansionAndResourceBudgetsBeforeProjection() {
         byte[] wpg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WPG1.wpg"));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new OfficeLegacyImportLimits { MaxResourceBytes = wpg.Length - 1 }));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new OfficeLegacyImportLimits { MaxResourceBytes = wpg.Length }));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new OfficeLegacyImportLimits { MaxResourceBytes = wpg.Length + 64 }));
+        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length - 1 }));
+        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length }));
+        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length + 64 }));
         using (var qualified = Import(GraphicDocument(wpg))) {
             int resourceBytes = wpg.Length + qualified.Content.Paragraphs[0].Runs.Single(run => run.Image != null).Image!.GetPngBytes().Length;
-            using var bounded = Import(GraphicDocument(wpg), new OfficeLegacyImportLimits { MaxResourceBytes = resourceBytes });
+            using var bounded = Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = resourceBytes });
             Assert.Single(bounded.Value.Images);
         }
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new OfficeLegacyImportLimits { MaxImagePixels = 100 }));
+        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxImagePixels = 100 }));
         byte[] broken = (byte[])wpg.Clone(); broken[17] = 255;
         Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(broken)));
         byte[] unsupported = (byte[])wpg.Clone(); unsupported[10] = 2;
-        using LegacyWordImportResult result = Import(GraphicDocument(unsupported));
+        using WordProcessorImportResult result = Import(GraphicDocument(unsupported));
         Assert.Empty(result.Value.Images);
         Assert.Contains(result.Report.Findings, finding => finding.Code == "wordperfect-graphic-profile");
-        Assert.Equal(OfficeLegacyInertContentKind.None, result.Report.InertContent);
+        Assert.Equal(LegacyInertContentKind.None, result.Report.InertContent);
     }
 
     [Fact]
     public void PdfKeepsAnInlineGraphicBetweenItsSurroundingText() {
-        using LegacyWordImportResult result = Import(GraphicDocument(File.ReadAllBytes(
+        using WordProcessorImportResult result = Import(GraphicDocument(File.ReadAllBytes(
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WPG1.wpg"))));
         var page = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream((result.Value.ToPdf()).ToBytes())).Read().Pages);
         var before = Assert.Single(page.TextBlocks.SelectMany(block => block.Spans), span => span.Text == "Before");
@@ -257,7 +258,7 @@ public sealed class WordPerfectImportTests {
             Number(vertical ? 100 : 300), Number(vertical ? 300 : 100));
         byte[] wpg = Join(header, new byte[] { 0x0f, 6 }, Number(0), Number(1200), Number(1200),
             new byte[] { 2, 4, 1, 0 }, Number(20), new byte[] { 6, 14 }, points, new byte[] { 0x10, 0 });
-        using LegacyWordImportResult result = Import(GraphicDocument(wpg));
+        using WordProcessorImportResult result = Import(GraphicDocument(wpg));
         Assert.Single(result.Value.Images);
         Assert.Equal("BeforeAfter", result.PlainText);
         Assert.True(result.Content.Paragraphs[0].Runs.Single(run => run.Image != null).Image!.GetPngBytes().Length > 100);

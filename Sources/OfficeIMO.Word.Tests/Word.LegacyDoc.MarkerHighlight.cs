@@ -1,9 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System;
 using System.Collections.Generic;
@@ -88,7 +88,7 @@ public partial class Word {
 
         byte[] nativeBytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         LegacyDocDocument native = LegacyDocDocument.Load(new MemoryStream(nativeBytes));
-        Assert.DoesNotContain(native.Diagnostics, diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error);
+        Assert.DoesNotContain(native.Diagnostics, diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
         LegacyDocCharacterFormat nativeFormat = Assert.IsType<LegacyDocCharacterFormat>(native.ParagraphFormats.First().ParagraphMarkFormat);
         Assert.Equal(LegacyDocHighlightColorKind.Yellow, nativeFormat.Highlight);
 

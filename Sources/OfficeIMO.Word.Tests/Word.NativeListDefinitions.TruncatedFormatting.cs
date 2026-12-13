@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc.Model;
 using Xunit;
@@ -29,7 +30,7 @@ public partial class Word {
         table[offset + 1] = 0x4A;
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["1Table"] = table });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
-        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Numbering);
+        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Numbering);
         Assert.Throws<NotSupportedException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 }

@@ -1,4 +1,5 @@
 using System.Data;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
@@ -9,7 +10,7 @@ namespace OfficeIMO.Reporting.Tests;
 public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void EmptyNativeDetailKeepsRecordBoundFurnitureAndTabularDataWithoutTakingPageSpace() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",

@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 
 namespace OfficeIMO.Excel.LegacyXls.Compound;
 
@@ -18,7 +18,7 @@ internal static partial class LegacyXlsCompoundEncryption {
 
     internal static OfficeCompoundFile RestorePlaintextStreams(OfficeCompoundFile source,
         byte[] originalWorkbook, byte[] decodedWorkbook, LegacyXlsImportOptions options,
-        List<LegacyXlsImportDiagnostic> diagnostics, IDictionary<string, bool> protectedEntries) {
+        List<XlsImportDiagnostic> diagnostics, IDictionary<string, bool> protectedEntries) {
         string workbookName = source.Streams.First(item => ReferenceEquals(item.Value, originalWorkbook)).Key;
         var streams = source.Streams.ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
         streams[workbookName] = decodedWorkbook;

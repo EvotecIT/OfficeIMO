@@ -1,7 +1,7 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Text;
 using Xunit;
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-sst-string-invalid");
             Assert.DoesNotContain(legacy.Diagnostics, d => d.RecordType == (ushort)BiffRecordType.Continue);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-sst-string-invalid");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "RichText"));
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-sst-string-invalid");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "RichText"));

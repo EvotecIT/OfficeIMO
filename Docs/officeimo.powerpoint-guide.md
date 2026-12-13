@@ -330,7 +330,7 @@ slide.AddTitle("Binary PowerPoint");
 slide.AddTextBox("Written without PowerPoint automation.");
 slide.AddRectangle(OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(3200000), OfficeIMO.OfficeLength.Emus(1800000), OfficeIMO.OfficeLength.Emus(700000));
 
-LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 if (report.CanWrite) {
     presentation.Save();
 }
@@ -347,12 +347,11 @@ The versioned capability catalog is the source of truth for import, fresh binary
 and PPTX-to-binary behavior:
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 
-string json = LegacyPptCapabilityCatalog.ToJson();
-string markdown = LegacyPptCapabilityCatalog.ToMarkdown();
-LegacyPptCapability pictures = LegacyPptCapabilityCatalog.Get(
-    LegacyPptFeature.RasterPictures);
+string json = PptCapabilityCatalog.ToJson();
+string markdown = PptCapabilityCatalog.ToMarkdown();
+PptCapability pictures = PptCapabilityCatalog.Get(
+    PptFeature.RasterPictures);
 ```
 
 Password-to-open encryption works for both Open XML and binary presentations. Binary destinations use RC4

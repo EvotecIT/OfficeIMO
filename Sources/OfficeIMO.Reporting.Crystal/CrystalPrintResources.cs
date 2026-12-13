@@ -2,13 +2,14 @@ using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads print resources from the same compound report as the definition.</summary>
 internal sealed class CrystalPrintResources {
     private readonly OfficeCompoundFileReader.ReadSession _compound;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly string _streamPrefix;
     private readonly int _availableBytes;
@@ -23,7 +24,7 @@ internal sealed class CrystalPrintResources {
     private OfficeOlePropertySection? _summary;
 
     // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
-    internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
+    internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, LegacyImportLimits limits,
         int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;

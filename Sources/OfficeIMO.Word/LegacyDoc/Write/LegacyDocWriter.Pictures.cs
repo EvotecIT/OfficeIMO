@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word.OpenXml;
@@ -27,7 +28,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 // the package; the document supplies the imported compound Data stream.
                 _ = source;
                 bool preserveExistingData = document.LegacyDocCompoundFeatures.Any(feature =>
-                    feature.Kind == LegacyDocCompoundFeatureKind.BinaryData);
+                    feature.Kind == DocCompoundFeatureKind.BinaryData);
                 if (preserveExistingData
                     && document.LegacyDocSourceCompoundFile?.Streams.TryGetValue("Data", out byte[]? existingData) == true
                     && existingData.Length > 0) {

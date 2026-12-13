@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
@@ -148,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
             .. layout
         ];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(nativeDefinition, limits, default);
         var program = CrystalReportProgram.Read(nativeDefinition, fields, 0, limits, default);
         return CrystalLayoutReader.Read(layout, fields, program, null!, 360, limits, default);

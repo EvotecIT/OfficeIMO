@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls {
@@ -46,24 +46,24 @@ namespace OfficeIMO.Excel.LegacyXls {
         /// <summary>
         /// Gets diagnostics produced while reading the legacy workbook.
         /// </summary>
-        public IReadOnlyList<LegacyXlsImportDiagnostic> NativeDiagnostics => Workbook.Diagnostics;
+        public IReadOnlyList<XlsImportDiagnostic> NativeDiagnostics => Workbook.Diagnostics;
 
         /// <summary>
         /// Gets unsupported or preserve-only features discovered during import.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedFeature> UnsupportedFeatures => Workbook.UnsupportedFeatures;
+        public IReadOnlyList<XlsUnsupportedFeature> UnsupportedFeatures => Workbook.UnsupportedFeatures;
 
         /// <summary>Gets preserve-only BIFF feature records that were not projected into the normal workbook model.</summary>
-        public IReadOnlyList<LegacyXlsPreservedFeatureRecord> PreservedFeatures => Workbook.PreservedFeatureRecords;
+        public IReadOnlyList<XlsPreservedFeatureRecord> PreservedFeatures => Workbook.PreservedFeatureRecords;
 
         /// <summary>Gets sheet entries that were not projected as normal worksheets.</summary>
-        public IReadOnlyList<LegacyXlsUnsupportedSheet> UnsupportedSheets => Workbook.UnsupportedSheets;
+        public IReadOnlyList<XlsUnsupportedSheet> UnsupportedSheets => Workbook.UnsupportedSheets;
 
         /// <summary>Gets chart sheets that were projected into chart-sheet package parts.</summary>
-        public IReadOnlyList<LegacyXlsChartSheet> ChartSheets => Workbook.ChartSheets;
+        public IReadOnlyList<XlsChartSheet> ChartSheets => Workbook.ChartSheets;
 
         /// <summary>Gets preserve-only features found in the OLE compound container.</summary>
-        public IReadOnlyList<LegacyXlsCompoundFeatureRecord> CompoundFeatures => Workbook.CompoundFeatureRecords;
+        public IReadOnlyList<XlsCompoundFeatureRecord> CompoundFeatures => Workbook.CompoundFeatureRecords;
 
         /// <summary>
         /// Gets the corpus-grade import report used by OfficeIMO's compatibility tests.
@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         /// Gets whether the legacy XLS import produced error diagnostics.
         /// </summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
 
         /// <summary>
         /// Gets whether the legacy XLS import discovered unsupported or preserve-only features.
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                     ProjectionException);
             }
             if (HasImportErrors) {
-                throw new InvalidOperationException("Legacy XLS import produced errors: " + FormatDiagnostics(NativeDiagnostics.Where(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error)));
+                throw new InvalidOperationException("Legacy XLS import produced errors: " + FormatDiagnostics(NativeDiagnostics.Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)));
             }
 
             return this;
@@ -146,13 +146,13 @@ namespace OfficeIMO.Excel.LegacyXls {
             _document?.Dispose();
         }
 
-        private static string FormatDiagnostics(IEnumerable<LegacyXlsImportDiagnostic> diagnostics) {
+        private static string FormatDiagnostics(IEnumerable<XlsImportDiagnostic> diagnostics) {
             return string.Join("; ", diagnostics.Take(8).Select(diagnostic => diagnostic.ToString()));
         }
 
         private static string FormatUnsupportedFeatures(
-            IEnumerable<LegacyXlsUnsupportedFeature> features,
-            IEnumerable<LegacyXlsPreservedFeatureRecord> preservedFeatures) {
+            IEnumerable<XlsUnsupportedFeature> features,
+            IEnumerable<XlsPreservedFeatureRecord> preservedFeatures) {
             IEnumerable<string> unsupported = features.Select(feature => {
                 string sheet = feature.SheetName == null ? string.Empty : $" [{feature.SheetName}]";
                 string record = feature.RecordType == null ? string.Empty : $" record=0x{feature.RecordType.Value:X4}";
@@ -206,8 +206,8 @@ namespace OfficeIMO.Excel.LegacyXls {
                 "OfficeIMO.Excel.LegacyXls.Reader",
                 OfficeConversionLossKind.Omission)));
             diagnostics.AddRange(CompoundFeatures
-                .Where(feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject
-                    || feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject)
+                .Where(feature => feature.Kind == XlsCompoundFeatureRecordKind.VbaProject
+                    || feature.Kind == XlsCompoundFeatureRecordKind.OleObject)
                 .Select(feature => new global::OfficeIMO.OfficeDiagnostic(
                     "XLS-COMPOUND-" + feature.Kind.ToString().ToUpperInvariant(),
                     global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
@@ -218,8 +218,8 @@ namespace OfficeIMO.Excel.LegacyXls {
             return Array.AsReadOnly(diagnostics.ToArray());
         }
 
-        private static OfficeConversionLossKind ClassifyLoss(LegacyXlsImportDiagnostic diagnostic) {
-            if (diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+        private static OfficeConversionLossKind ClassifyLoss(XlsImportDiagnostic diagnostic) {
+            if (diagnostic.Severity == XlsDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
             // Unread strings become empty cells; unread sheets and defined names are not
             // projected rather than approximately represented.
             if (diagnostic.Code is "xls-biff-sst-short" or "xls-biff-sst-string-invalid"
@@ -240,7 +240,7 @@ namespace OfficeIMO.Excel.LegacyXls {
             if (diagnostic.Code == "xls-biff-formula-tokens-unsupported"
                 && diagnostic.FormulaContext == "DefinedName")
                 return OfficeConversionLossKind.Omission;
-            return diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning
+            return diagnostic.Severity == XlsDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None;
         }
 

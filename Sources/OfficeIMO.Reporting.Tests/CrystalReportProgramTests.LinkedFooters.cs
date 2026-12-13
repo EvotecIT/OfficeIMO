@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
@@ -264,7 +265,7 @@ public sealed partial class CrystalReportProgramTests {
     public void LinkedChildPictureBudgetLeavesParentTabularExecutionAvailable() {
         var fixture = CreateLinkedParentReport("LanguageCode", width: 7000, includeChildPicture: true);
         using var report = fixture.Report;
-        var limits = new OfficeLegacyImportLimits { MaxResourceBytes = fixture.DefinitionBytes };
+        var limits = new LegacyImportLimits { MaxResourceBytes = fixture.DefinitionBytes };
         var (limited, _) = CrystalReport.LoadReport(report, [], false, 240, limits);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(double));
@@ -280,9 +281,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("crystal-print-resources", Assert.IsType<OfficeInspectionResourceLimitException>(printError.InnerException).Owner);
 
         report.Position = 0;
-        var (pixelLimited, _) = CrystalReport.LoadReport(report, [], false, 240, new OfficeLegacyImportLimits { MaxImagePixels = 1 });
+        var (pixelLimited, _) = CrystalReport.LoadReport(report, [], false, 240, new LegacyImportLimits { MaxImagePixels = 1 });
         var pixelError = Assert.Throws<ReportException>(() => pixelLimited.Compile(ReportOutputs.Pdf));
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
+        Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
             Assert.IsType<OfficeInspectionResourceLimitException>(pixelError.InnerException).LimitName);
 
         report.Position = 0;
@@ -370,7 +371,7 @@ public sealed partial class CrystalReportProgramTests {
             false, false, [Reference("?DisplayLocale", 5, 1)]);
         byte[] source = DeclarativeDefinition(additionalParameter: LanguageParameter("DisplayLocale", 21, storedName: "ParentLocale"),
             extraFormulas: expression);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var invocation = new CrystalSubreportInvocation(new ReportSubreportSite(ReportBandKind.ReportFooter, "Footer", 2, "Child"),
             1, "Child", [NumericLink(0, "LanguageCode", "LanguageCode"), NumericLink(21, "ParentLocale", "DisplayLocale")]);
@@ -445,7 +446,7 @@ public sealed partial class CrystalReportProgramTests {
             .. LinkedFooterSection("RegisterTotals", 1, 21, 0), .. LinkedFooterSection("CardTotals", 2, 22, 1)
         ];
         return CrystalSubreportReader.ReadLinkedData(report,
-            id => id == 1 ? FooterChild("Register", 21, firstAlias) : FooterChild("Card", 22, "Language"), new OfficeLegacyImportLimits(), default);
+            id => id == 1 ? FooterChild("Register", 21, firstAlias) : FooterChild("Card", 22, "Language"), new LegacyImportLimits(), default);
     }
 
     private static byte[] LinkedNumberField(string name) =>

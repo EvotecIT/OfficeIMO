@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -41,7 +42,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(OrdinaryCurrencyWithPadding)]
     public void ReadsSavedCurrencyWithAMirrorOrOrdinaryPaddingWithoutExposingAnExtraColumn(string encoded) {
         using var stream = new MemoryStream(Convert.FromBase64String(encoded));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection: true);
         using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
 
@@ -61,7 +62,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(MirrorAfterOrdinaryRow, true, "Currency mirror")]
     public void RejectsSavedCurrencyMirrorsWithUnqualifiedBindingsOrRowValues(string encoded, bool declareProjection, string reason) {
         using var stream = new MemoryStream(Convert.FromBase64String(encoded));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection);
         var error = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
         Assert.Contains(reason, error.Message);
@@ -72,7 +73,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(true)]
     public void SavedCurrencyMirrorRequiresTheDeclaredStringBoundariesAndSuffixes(bool inconsistentDirectory) {
         using var stream = new MemoryStream(Convert.FromBase64String(CurrencyMirrorWithTwoStrings));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection: true, additionalString: true,
             inconsistentDirectory: inconsistentDirectory);
         if (inconsistentDirectory) {
@@ -84,7 +85,7 @@ public sealed class CrystalSavedIndexTests {
         }
     }
 
-    private static CrystalSavedIndexCatalog CreateCurrencyMirrorCatalog(int compressedLength, OfficeLegacyImportLimits limits, bool declareProjection,
+    private static CrystalSavedIndexCatalog CreateCurrencyMirrorCatalog(int compressedLength, LegacyImportLimits limits, bool declareProjection,
         bool additionalString = false, bool inconsistentDirectory = false) {
         byte[] definition = [
             .. Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name("Amount"), [7]))),
@@ -116,7 +117,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void ReadsSecondPresenceByteNullsAndPreservesSignedIntegers() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(WideBatch));
         var catalog = CreateCatalog((int)stream.Length, limits);
         using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
@@ -137,7 +138,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void RejectsNonzeroPayloadForAnAbsentSavedInteger() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(AbsentIntegerWithPayload));
         var catalog = CreateCatalog((int)stream.Length, limits);
         var error = Assert.Throws<NotSupportedException>(() =>
@@ -147,7 +148,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void RejectsReservedBitsBeyondTheSixteenthSavedField() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(InvalidWideBatch));
         var catalog = CreateCatalog((int)stream.Length, limits);
         var error = Assert.Throws<NotSupportedException>(() =>
@@ -157,7 +158,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void ReadsUncompressedStringsOmittedFromTheColumnDirectory() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(SparseStringBatch));
         var catalog = CreateCatalog((int)stream.Length, limits, packedWidth: 67, sparseStrings: true);
         using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
@@ -173,7 +174,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void ReadsCompactedExtendedStringsAndKeepsAbsentDatesNull() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(ExtendedStringAndDateBatch));
         var catalog = CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true, extendedStringAndDate: true);
         using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
@@ -190,7 +191,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(0)]
     [InlineData(-2)]
     public void FullStringDirectoryMustMatchTheExtendedStringBoundary(int boundaryAdjustment) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(ExtendedStringAndDateBatch));
         CrystalSavedIndexCatalog Create() => CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true,
             extendedStringAndDate: true, boundaryAdjustment: boundaryAdjustment, fullStringDirectory: true);
@@ -207,7 +208,7 @@ public sealed class CrystalSavedIndexTests {
 
     [Fact]
     public void RejectsNonzeroPayloadForAnAbsentDate() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(AbsentDateWithPayload));
         var catalog = CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true, extendedStringAndDate: true);
 
@@ -221,7 +222,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(AbsentNumberWithPayload, true)]
     public void ReadsAnAbsentNumberOnlyWhenTheWholeSlotIsZero(string encoded, bool hasHiddenPayload) {
         using var stream = new MemoryStream(Convert.FromBase64String(encoded));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         const int rowWidth = 9;
         int length = (int)stream.Length;
         byte[] definition = Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name("Amount"), [6])));
@@ -248,7 +249,7 @@ public sealed class CrystalSavedIndexTests {
     [InlineData(128)]
     public void ReportsAnExtendedStringWithoutAnExplicitBoundaryAsUnsupported(int inlineWidth) {
         int length = Convert.FromBase64String(ExtendedStringAndDateBatch).Length;
-        var error = Assert.Throws<NotSupportedException>(() => CreateCatalog(length, new OfficeLegacyImportLimits(),
+        var error = Assert.Throws<NotSupportedException>(() => CreateCatalog(length, new LegacyImportLimits(),
             packedWidth: 71, sparseStrings: true, extendedStringAndDate: true, omitExtendedBoundary: true, extendedInlineWidth: inlineWidth));
         Assert.Contains("packed column metadata layout", error.Message);
     }
@@ -256,7 +257,7 @@ public sealed class CrystalSavedIndexTests {
     [Fact]
     public void RejectsACompactedStringBoundaryThatDisagreesWithItsDeclaration() {
         int length = Convert.FromBase64String(SparseStringBatch).Length;
-        var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(length, new OfficeLegacyImportLimits(),
+        var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(length, new LegacyImportLimits(),
             packedWidth: 67, sparseStrings: true, boundaryAdjustment: 2));
         Assert.Contains("packed boundaries", error.Message);
     }
@@ -264,7 +265,7 @@ public sealed class CrystalSavedIndexTests {
     [Fact]
     public void ReportsAnUnrecognizedColumnTrailerWithoutInterpretingItsMetadata() {
         int length = Convert.FromBase64String(SparseStringBatch).Length;
-        var error = Assert.Throws<NotSupportedException>(() => CreateCatalog(length, new OfficeLegacyImportLimits(),
+        var error = Assert.Throws<NotSupportedException>(() => CreateCatalog(length, new LegacyImportLimits(),
             packedWidth: 67, sparseStrings: true, boundaryAdjustment: int.MinValue, trailerMarker: 1));
         Assert.Contains("packed column metadata layout", error.Message);
     }
@@ -273,7 +274,7 @@ public sealed class CrystalSavedIndexTests {
     public void ReportsAnUnsupportedWideColumnDirectoryWithoutTreatingItsBoundsAsCorrupt() {
         int compressedLength = Convert.FromBase64String(WideBatch).Length;
         var error = Assert.Throws<NotSupportedException>(() =>
-            CreateCatalog(compressedLength, new OfficeLegacyImportLimits(), packedColumnValues: 0));
+            CreateCatalog(compressedLength, new LegacyImportLimits(), packedColumnValues: 0));
         Assert.Contains("packed column metadata layout", error.Message);
     }
 
@@ -284,12 +285,12 @@ public sealed class CrystalSavedIndexTests {
     public void RejectsMalformedWideBoundsBeforeClassifyingAnUnsupportedColumnDirectory(
         int packedColumnValues, int packedWidth, int spanAdjustment, string message) {
         int compressedLength = Convert.FromBase64String(WideBatch).Length;
-        var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(compressedLength, new OfficeLegacyImportLimits(),
+        var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(compressedLength, new LegacyImportLimits(),
             packedColumnValues, packedWidth, spanAdjustment));
         Assert.Contains(message, error.Message);
     }
 
-    private static CrystalSavedIndexCatalog CreateCatalog(int compressedLength, OfficeLegacyImportLimits limits,
+    private static CrystalSavedIndexCatalog CreateCatalog(int compressedLength, LegacyImportLimits limits,
         int packedColumnValues = 3, int? packedWidth = null, int spanAdjustment = 0, bool sparseStrings = false,
         int boundaryAdjustment = 0, byte trailerMarker = 0, bool extendedStringAndDate = false,
         bool omitExtendedBoundary = false, int extendedInlineWidth = 512, bool fullStringDirectory = false) {

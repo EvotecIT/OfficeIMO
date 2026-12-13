@@ -1,7 +1,7 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Compound;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Globalization;
 
@@ -30,7 +30,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
         _streamName = _compound.Streams.First(item => ReferenceEquals(item.Value, raw)).Key;
         if (raw.Length < 8 || BiffRecordReader.ReadUInt16(raw, 0) != 0x0809 || BiffRecordReader.ReadUInt16(raw, 4) != 0x0600)
             throw new NotSupportedException("Native record preservation requires BIFF8.");
-        var diagnostics = new List<LegacyXlsImportDiagnostic>();
+        var diagnostics = new List<XlsImportDiagnostic>();
         _records = BiffRecordReader.ReadRecords(_compound.Streams[_streamName], diagnostics, cancellationToken);
         if (diagnostics.Count != 0 || _records.Count == 0 || _records[0].Type != 0x0809 || BiffRecordReader.ReadUInt16(_records[0].Payload, 0) != 0x0600)
             throw new NotSupportedException("Native record preservation requires a complete BIFF8 workbook stream.");

@@ -1,6 +1,6 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                 sourceTable.CellBorders(PowerPointTableCellBorders.All,
                     OfficeColor.Parse("C1121F"), width: global::OfficeIMO.OfficeLength.Points(1.75D));
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite);
                 Assert.DoesNotContain(preflight.Findings, candidate =>
@@ -122,10 +122,10 @@ namespace OfficeIMO.Tests {
             PowerPointTable table = source.AddSlide().AddTable(2,2);
             table.MergeCells(0, 0, 0, 1);
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 candidate => candidate.Code == "ppt-write-table");
-            Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
+            Assert.Equal(PptFeature.Tables, finding.Feature);
             Assert.Contains("Merged", finding.Description);
             Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
@@ -149,11 +149,11 @@ namespace OfficeIMO.Tests {
             table.GetCell(0, 1).Borders(PowerPointTableCellBorders.Left,
                 OfficeColor.Parse("2563EB"), width: global::OfficeIMO.OfficeLength.Points(2D));
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 candidate => candidate.Code == "ppt-write-table");
 
-            Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
+            Assert.Equal(PptFeature.Tables, finding.Feature);
             Assert.Contains("shared vertical edge", finding.Description,
                 StringComparison.Ordinal);
             Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));

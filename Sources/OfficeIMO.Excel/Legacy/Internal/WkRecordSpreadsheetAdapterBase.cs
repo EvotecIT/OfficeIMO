@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -11,11 +12,11 @@ internal enum WkRecordLayout {
 
 internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapterBase {
     private const int MetadataSampleLimit = 16;
-    protected LegacySpreadsheetModel ParseWkRecords(byte[] data, OfficeLegacyImportLimits limits, string familyName,
+    protected LegacySpreadsheetModel ParseWkRecords(byte[] data, LegacyImportLimits limits, string familyName,
         byte expectedProduct0, byte expectedProduct1, CancellationToken cancellationToken,
         WkRecordLayout layout = WkRecordLayout.SingleSheetDos, bool translateFormulas = true) {
         ValidateBof(data, familyName, expectedProduct0, expectedProduct1);
-        var model = new LegacySpreadsheetModel { Quality = OfficeLegacyImportQuality.Structured };
+        var model = new LegacySpreadsheetModel { Quality = LegacyImportQuality.Structured };
         var sheets = new Dictionary<byte, LegacySpreadsheetSheet>();
         var occupiedCellAddresses = new HashSet<long>();
         int offset = 0;
@@ -100,7 +101,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
                     if (type == 0x002D || type == 0x002E) {
                         LegacySpreadsheetSheet chartSheet = GetSheet(model, sheets, 0);
                         if (model.Charts.Count >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured chart metadata limit.");
-                        model.Charts.Add(new LegacySpreadsheetChartMetadata(chartSheet.Name, "0x" + type.ToString("X4", CultureInfo.InvariantCulture), length));
+                        model.Charts.Add(new SpreadsheetChartMetadata(chartSheet.Name, "0x" + type.ToString("X4", CultureInfo.InvariantCulture), length));
                     } else unsupportedRecordTypes.Add(type);
                     break;
             }
@@ -141,7 +142,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
 
     private static void ParseFormulaCell(LegacySpreadsheetModel model, Dictionary<byte, LegacySpreadsheetSheet> sheets,
         HashSet<long> occupiedCellAddresses,
-        OfficeLegacyImportLimits limits, byte[] data, int payload, int length, ref int recoveredTextCharacters,
+        LegacyImportLimits limits, byte[] data, int payload, int length, ref int recoveredTextCharacters,
         ref bool reportedUnsupportedFormula, ref bool reportedUnsupportedFormat, ref bool reportedUnsupportedProtection,
         ref int formulaFallbackCount, WkRecordLayout layout, bool translateFormulas, CancellationToken cancellationToken) {
         int dataOffset = DataOffset(layout);
@@ -176,7 +177,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
     }
 
     private static void AddCell(LegacySpreadsheetModel model, Dictionary<byte, LegacySpreadsheetSheet> sheets,
-        HashSet<long> occupiedCellAddresses, OfficeLegacyImportLimits limits, byte[] data, int payload, object? value,
+        HashSet<long> occupiedCellAddresses, LegacyImportLimits limits, byte[] data, int payload, object? value,
         string? formula, OfficeIMO.Excel.ExcelHorizontalAlignment? alignment, ref bool reportedUnsupportedFormat,
         ref bool reportedUnsupportedProtection, bool isText = false, WkRecordLayout layout = WkRecordLayout.SingleSheetDos) {
         if (model.RecoveredCellCount >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured cell limit.");
@@ -213,7 +214,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
     }
 
     private static void CaptureName(LegacySpreadsheetModel model, Dictionary<byte, LegacySpreadsheetSheet> sheets,
-        byte[] data, int payload, int length, OfficeLegacyImportLimits limits, ref int recoveredTextCharacters,
+        byte[] data, int payload, int length, LegacyImportLimits limits, ref int recoveredTextCharacters,
         ref bool reportedUnsupportedNameReference, ref int unresolvedNameCount, WkRecordLayout layout) {
         if (length != 24) {
             string metadataName = length >= 16
@@ -328,7 +329,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
         return value;
     }
 
-    private static void AddTextCharacters(ref int recoveredTextCharacters, int count, OfficeLegacyImportLimits limits) {
+    private static void AddTextCharacters(ref int recoveredTextCharacters, int count, LegacyImportLimits limits) {
         if (count > limits.MaxTextCharacters - recoveredTextCharacters) throw new InvalidDataException("Legacy spreadsheet text exceeds the configured character limit.");
         recoveredTextCharacters += count;
     }

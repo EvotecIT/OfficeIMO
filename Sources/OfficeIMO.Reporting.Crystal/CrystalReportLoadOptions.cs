@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -8,7 +9,7 @@ public sealed class CrystalReportLoadOptions {
 
     /// <summary>New settings with lower limits for files from outside sources. Change them freely.</summary>
     public static CrystalReportLoadOptions UntrustedDefaults => new() {
-        Limits = new OfficeLegacyImportLimits {
+        Limits = new LegacyImportLimits {
             MaxInputBytes = 16 * 1024 * 1024,
             MaxTextCharacters = 1024 * 1024,
             MaxRecords = 250_000,
@@ -41,7 +42,7 @@ public sealed class CrystalReportLoadOptions {
     public bool UseSavedData { get; set; }
 
     /// <summary>Gets or sets the size limits for the file and its content. Null uses the defaults.</summary>
-    public OfficeLegacyImportLimits? Limits { get; set; }
+    public LegacyImportLimits? Limits { get; set; }
 
     /// <summary>Gets or sets the page margin for reports that store none. Defaults to 10 points.</summary>
     public OfficeLength DefaultMargin { get; set; } = OfficeLength.Points(10);

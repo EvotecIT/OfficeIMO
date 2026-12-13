@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -117,7 +118,7 @@ internal sealed partial class WordPerfectReader {
             SetStory(sub, occurrence, ReadStory(data + 18, data + length));
         } else if (code == 0xd6 && sub <= 1) {
             Need(4); int start = sub == 0 ? 15 + _data[data + 3] * 2 : 7;
-            Need(start); AddNote(sub == 0 ? LegacyWordNoteKind.Footnote : LegacyWordNoteKind.Endnote, ReadStory(data + start, data + length));
+            Need(start); AddNote(sub == 0 ? WordProcessorNoteKind.Footnote : WordProcessorNoteKind.Endnote, ReadStory(data + start, data + length));
             if ((_data[data] & 0x80) != 0) Loss("wordperfect-note-symbol", "Notes", "A custom source note symbol was replaced by DOCX note numbering.");
         } else if (code == 0xd2 && sub == 0x0b) {
             Need(4); int newValues = 24 + U16(_data, data + 2) * 5;
@@ -138,7 +139,7 @@ internal sealed partial class WordPerfectReader {
             BeginCell(); Justification(_data[data + 10]);
         } else if (code == 0xdc && sub == 1 || code == 0xdd && (sub == 1 || sub == 3)) BeginRow(false);
         else if ((code == 0xdc || code == 0xdd) && sub == 2) EndTable();
-        else if (code == 0xd9) Inert("wordperfect-merge-inert", OfficeLegacyInertContentKind.EmbeddedCode, "WordPerfect 5 merge functions were not executed.");
+        else if (code == 0xd9) Inert("wordperfect-merge-inert", LegacyInertContentKind.EmbeddedCode, "WordPerfect 5 merge functions were not executed.");
         else Loss("WORDPERFECT_FUNCTION_" + code.ToString("X2") + sub.ToString("X2"), "Structure", "A WordPerfect 5 function is outside the recovered profile.");
     }
 }

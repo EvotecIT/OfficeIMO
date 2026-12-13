@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
@@ -17,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(0, "03:04", "HH':'mm", true)]
     public void NativeDataRefreshFieldsUsePreparedRetrievalOffsetAndKeepExcelClockValues(
         int hourStyle, string expectedTime, string rdlFormat, bool compact = false) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] source = [.. compact ? Record(0x0064, Word(14), new byte[3]) : [], .. DeclarativeDefinition()];
         byte[] layout = Layout(hourStyle, compact: compact);
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);

@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -37,7 +38,7 @@ namespace OfficeIMO.Tests {
                         Name = "OfficeIMO Chime"
                     }) { Id = hyperlinkRelationship });
 
-                LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -144,7 +145,7 @@ namespace OfficeIMO.Tests {
                 PowerPointPackageFixture.SetSlideChild(slide, "transition", null);
                 InsertFixtureAlternateTransition(slide, alternate);
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -242,7 +243,7 @@ namespace OfficeIMO.Tests {
                 out _, out string? reason));
             Assert.Contains("inconsistent", reason,
                 StringComparison.OrdinalIgnoreCase);
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
@@ -296,7 +297,7 @@ namespace OfficeIMO.Tests {
                 out _, out string? reason));
             Assert.Contains("inconsistent", reason,
                 StringComparison.OrdinalIgnoreCase);
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
@@ -313,7 +314,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.Slides[0].Shapes[0].Left+= OfficeIMO.OfficeLength.Emus(1588);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
@@ -354,7 +355,7 @@ namespace OfficeIMO.Tests {
                 sound.SetAttribute("name", "Replacement Sound");
                 slide.PartRef.MarkEdited();
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
@@ -399,7 +400,7 @@ namespace OfficeIMO.Tests {
                 using var audio = new MemoryStream(replacement, writable: false);
                 shape.ClickSound(audio, "Replacement Click");
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
@@ -630,7 +631,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(wave, shape.GetClickSoundBytes());
                 Assert.Equal("Shared Sound", run.MouseOverSoundName);
                 Assert.Equal(wave, run.GetMouseOverSoundBytes());
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -686,7 +687,7 @@ namespace OfficeIMO.Tests {
                     BuiltIn = builtIn
                 })));
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-transition");
             Assert.Contains(expectedReason, finding.Description,

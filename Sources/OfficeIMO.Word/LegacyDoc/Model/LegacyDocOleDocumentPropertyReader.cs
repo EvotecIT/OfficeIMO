@@ -1,5 +1,5 @@
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 
 namespace OfficeIMO.Word.LegacyDoc.Model {
     internal static class LegacyDocOleDocumentPropertyReader {
@@ -101,8 +101,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                             document.DocumentProperties.SetCustomProperty(OfficeXmlCharacters.Replace(name.Value), customValue!);
                         } else {
                             document.AddUnsupportedFeature(
-                                new LegacyDocUnsupportedFeature(
-                                    LegacyDocUnsupportedFeatureKind.DocumentProperty,
+                                new DocUnsupportedFeature(
+                                    DocUnsupportedFeatureKind.DocumentProperty,
                                     "doc-ole-custom-document-property-unsupported",
                                     $"The OLE custom document property '{name.Value}' uses unsupported VARTYPE 0x{value.Type:X4}; the property is preserved in the source file but is not projected into the OfficeIMO document.",
                                     entryPath: DocumentSummaryInformationStreamName,

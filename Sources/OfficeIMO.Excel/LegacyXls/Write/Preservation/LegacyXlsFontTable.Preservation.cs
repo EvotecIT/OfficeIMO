@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Globalization;
@@ -34,9 +35,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // Opaque native features may contain palette references outside the typed style model.
             // Keep those slots rather than recoloring retained artwork or conditional formatting.
             if (source.DrawingRecords.Count != 0 || source.ChartRecords.Count != 0
-                || source.PreservedFeatureRecords.Any(feature => feature.Kind is LegacyXlsUnsupportedFeatureKind.UnsupportedRecord
-                    or LegacyXlsUnsupportedFeatureKind.StyleExtension or LegacyXlsUnsupportedFeatureKind.TableStyle
-                    or LegacyXlsUnsupportedFeatureKind.ConditionalFormatting or LegacyXlsUnsupportedFeatureKind.FeatureExtension)
+                || source.PreservedFeatureRecords.Any(feature => feature.Kind is XlsUnsupportedFeatureKind.UnsupportedRecord
+                    or XlsUnsupportedFeatureKind.StyleExtension or XlsUnsupportedFeatureKind.TableStyle
+                    or XlsUnsupportedFeatureKind.ConditionalFormatting or XlsUnsupportedFeatureKind.FeatureExtension)
                 || source.Worksheets.Any(sheet => sheet.ConditionalFormattings.Count != 0 || sheet.ConditionalFormattingExtensions.Count != 0))
                 for (int index = 0; index < table._paletteColors.Count; index++) table._reservedPaletteSlots.Add(index);
             return table;

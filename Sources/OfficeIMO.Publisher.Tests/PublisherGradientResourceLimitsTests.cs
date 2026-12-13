@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Internal;
 
 namespace OfficeIMO.Publisher.Tests;
@@ -23,7 +24,7 @@ public sealed class PublisherGradientResourceLimitsTests {
     private static PublisherEscherData Read(byte[] bytes, int maximumItems) =>
         new PublisherEscherReader(new PublisherBinaryData(bytes, "Escher/EscherStm"), null,
             new PublisherParseContext(new PublisherLoadOptions {
-                Limits = new OfficeLegacyImportLimits { MaxItems = maximumItems }
+                Limits = new LegacyImportLimits { MaxItems = maximumItems }
             }, default)).Read();
 
     private static byte[] Shapes(bool inherited) {

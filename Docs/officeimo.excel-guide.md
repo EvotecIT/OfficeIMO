@@ -715,15 +715,15 @@ This is separate from XML Spreadsheet 2003 workbook conversion above.
 
 ### Import additional legacy spreadsheet formats
 
-The `OfficeIMO.Excel` package also contains an explicit, read-only importer for selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. No additional package is required, and these formats are only processed when the application calls `LegacySpreadsheetImporter` or explicitly registers the corresponding Reader handler.
+The `OfficeIMO.Excel` package also contains an explicit, read-only importer for selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. No additional package is required, and these formats are only processed when the application calls `SpreadsheetImporter` or explicitly registers the corresponding Reader handler.
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Excel.Legacy;
 
-using LegacySpreadsheetImportResult imported = LegacySpreadsheetImporter.Import("archive.wk1");
+using SpreadsheetImportResult imported = SpreadsheetImporter.Import("archive.wk1");
 Console.WriteLine(imported.Report.Quality);
-foreach (LegacySpreadsheetCellContent cell in imported.Cells) {
+foreach (SpreadsheetCellContent cell in imported.Cells) {
     Console.WriteLine($"{cell.SheetName}!R{cell.Row}C{cell.Column}: {cell.Formula ?? cell.CachedValue}");
 }
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
@@ -754,7 +754,7 @@ The later Lotus, WB1, and Windows WKS readers use separate record and formula la
 
 Structured WK-derived profiles accept a valid BOF/EOF workbook with no cells and currently require ASCII text. Formula translation is allow-listed, bounded, charged against the import-wide text budget, and never evaluates the source expression. Unsupported tokens retain only a finite cached value with a loss diagnostic. `Structured` means the record stream passed the profile grammar, not that conversion is lossless; inspect `Report.Findings`, or call `imported.ThrowIfLoss()` when salvage recovery, inert content, or any known approximation must fail the workflow.
 
-SYLK and DIF use the same file, byte-array, and caller-owned stream overloads. Detection checks the content signature; an extension alone is insufficient. Stream import starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `LegacySpreadsheetImportOptions.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
+SYLK and DIF use the same file, byte-array, and caller-owned stream overloads. Detection checks the content signature; an extension alone is insufficient. Stream import starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `SpreadsheetImportOptions.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
 
 Text without a BOM uses Windows-1252. Set `TextEncoding` explicitly for a different source encoding; a Unicode BOM takes precedence, and invalid encoded text fails instead of being silently replaced. Quoted formula-looking text remains literal in the returned workbook. Numeric date values remain numbers because source formatting is omitted.
 
@@ -762,10 +762,10 @@ Text without a BOM uses Windows-1252. Set `TextEncoding` explicitly for a differ
 using OfficeIMO;
 using OfficeIMO.Excel.Legacy;
 
-using var imported = LegacySpreadsheetImporter.Import("archive.slk", new LegacySpreadsheetImportOptions {
+using var imported = SpreadsheetImporter.Import("archive.slk", new SpreadsheetImportOptions {
     RequireStructured = true,
     TextEncoding = System.Text.Encoding.UTF8,
-    Limits = new OfficeLegacyImportLimits { MaxInputBytes = 16 * 1024 * 1024, MaxItems = 50_000 }
+    Limits = new LegacyImportLimits { MaxInputBytes = 16 * 1024 * 1024, MaxItems = 50_000 }
 });
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
     Console.WriteLine($"{finding.Code}: {finding.Message}");

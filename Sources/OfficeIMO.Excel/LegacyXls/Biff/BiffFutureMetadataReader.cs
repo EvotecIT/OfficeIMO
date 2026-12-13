@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -5,7 +6,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static bool TryCreateWorkbookRecord(
             BiffRecord record,
             out LegacyXlsWorkbookFutureMetadataRecord? futureRecord) {
-            if (!TryGetKind(record.Type, out LegacyXlsWorkbookMetadataKind kind)) {
+            if (!TryGetKind(record.Type, out XlsWorkbookMetadataKind kind)) {
                 futureRecord = null;
                 return false;
             }
@@ -23,14 +24,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         internal static bool TryCreateWorksheetRecord(
             BiffRecord record,
-            out LegacyXlsSheetFutureMetadataRecord? futureRecord) {
-            if (!TryGetKind(record.Type, out LegacyXlsWorkbookMetadataKind kind)) {
+            out XlsSheetFutureMetadataRecord? futureRecord) {
+            if (!TryGetKind(record.Type, out XlsWorkbookMetadataKind kind)) {
                 futureRecord = null;
                 return false;
             }
 
             (ushort? headerRecordType, ushort? headerFlags) = ReadHeader(record.Payload);
-            futureRecord = new LegacyXlsSheetFutureMetadataRecord(
+            futureRecord = new XlsSheetFutureMetadataRecord(
                 kind,
                 record.Offset,
                 record.Type,
@@ -40,52 +41,52 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryGetKind(ushort recordType, out LegacyXlsWorkbookMetadataKind kind) {
+        private static bool TryGetKind(ushort recordType, out XlsWorkbookMetadataKind kind) {
             switch ((BiffRecordType)recordType) {
                 case BiffRecordType.RecalcId:
-                    kind = LegacyXlsWorkbookMetadataKind.RecalculationIdentifier;
+                    kind = XlsWorkbookMetadataKind.RecalculationIdentifier;
                     return true;
                 case BiffRecordType.EntExU2:
-                    kind = LegacyXlsWorkbookMetadataKind.ExtendedEncryption;
+                    kind = XlsWorkbookMetadataKind.ExtendedEncryption;
                     return true;
                 case BiffRecordType.ContinueFrt:
-                    kind = LegacyXlsWorkbookMetadataKind.FutureRecordContinuation;
+                    kind = XlsWorkbookMetadataKind.FutureRecordContinuation;
                     return true;
                 case BiffRecordType.Plv:
-                    kind = LegacyXlsWorkbookMetadataKind.PageLayoutView;
+                    kind = XlsWorkbookMetadataKind.PageLayoutView;
                     return true;
                 case BiffRecordType.SheetExt:
-                    kind = LegacyXlsWorkbookMetadataKind.SheetExtension;
+                    kind = XlsWorkbookMetadataKind.SheetExtension;
                     return true;
                 case BiffRecordType.Compat12:
-                    kind = LegacyXlsWorkbookMetadataKind.Compatibility12;
+                    kind = XlsWorkbookMetadataKind.Compatibility12;
                     return true;
                 case BiffRecordType.NamePublish:
-                    kind = LegacyXlsWorkbookMetadataKind.NamePublish;
+                    kind = XlsWorkbookMetadataKind.NamePublish;
                     return true;
                 case BiffRecordType.NameCmt:
-                    kind = LegacyXlsWorkbookMetadataKind.NameComment;
+                    kind = XlsWorkbookMetadataKind.NameComment;
                     return true;
                 case BiffRecordType.SortData:
-                    kind = LegacyXlsWorkbookMetadataKind.SortData;
+                    kind = XlsWorkbookMetadataKind.SortData;
                     return true;
                 case BiffRecordType.GuidTypeLib:
-                    kind = LegacyXlsWorkbookMetadataKind.TypeLibraryGuid;
+                    kind = XlsWorkbookMetadataKind.TypeLibraryGuid;
                     return true;
                 case BiffRecordType.FnGrp12:
-                    kind = LegacyXlsWorkbookMetadataKind.FunctionGroup12;
+                    kind = XlsWorkbookMetadataKind.FunctionGroup12;
                     return true;
                 case BiffRecordType.NameFnGrp12:
-                    kind = LegacyXlsWorkbookMetadataKind.NameFunctionGroup12;
+                    kind = XlsWorkbookMetadataKind.NameFunctionGroup12;
                     return true;
                 case BiffRecordType.MtrSettings:
-                    kind = LegacyXlsWorkbookMetadataKind.MultiThreadedRecalculationSettings;
+                    kind = XlsWorkbookMetadataKind.MultiThreadedRecalculationSettings;
                     return true;
                 case BiffRecordType.CompressPictures:
-                    kind = LegacyXlsWorkbookMetadataKind.CompressPictures;
+                    kind = XlsWorkbookMetadataKind.CompressPictures;
                     return true;
                 case BiffRecordType.HeaderFooter:
-                    kind = LegacyXlsWorkbookMetadataKind.HeaderFooter;
+                    kind = XlsWorkbookMetadataKind.HeaderFooter;
                     return true;
                 default:
                     kind = default;

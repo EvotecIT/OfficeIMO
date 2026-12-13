@@ -1,6 +1,6 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
     internal sealed partial class LegacyPptDocument {
@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     isMalformed = true;
                     if (options.ReportUnsupportedContent) {
                         AddDiagnostic("ppt-text-field-malformed",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             "A dynamic text-field metacharacter is malformed, overlaps another field, or points outside its text body.",
                             record.Offset);
                     }

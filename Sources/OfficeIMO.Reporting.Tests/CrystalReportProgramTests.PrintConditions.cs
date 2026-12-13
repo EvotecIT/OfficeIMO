@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
@@ -140,7 +141,7 @@ public sealed partial class CrystalReportProgramTests {
             .. PrintCondition("Object_Visibility", 22, "{Items.Label} = " + condition, [Reference("Items.Label", 0, 1)], 1, 9),
             .. color
         ];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] layout = ConditionalDetailLayout(7, 8, colorRef, fontName);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("Cutoff", 1),
             codeType: CrystalSavedFieldType.Number, extraFields: fields), .. layout];

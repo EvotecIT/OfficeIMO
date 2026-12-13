@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -45,7 +46,7 @@ public static partial class CrystalReport {
     /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
     public static async Task<ReportDocument> LoadAsync(Stream source, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        var limits = options?.Limits ?? new OfficeLegacyImportLimits();
+        var limits = options?.Limits ?? new LegacyImportLimits();
         limits.Validate();
         // One byte over the limit is enough for the loader to report the file as too large.
         byte[] bytes = await ReadBoundedAsync(source, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);

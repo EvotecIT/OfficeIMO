@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Tests;
 
@@ -80,7 +81,7 @@ public sealed class PublisherShapeAdmissionTests {
     public void Current_object_and_identifier_limits_reject_creation_without_changing_existing_artwork() {
         const int limit = 128;
         PublisherDocument full = PublisherShapeEditingFixture.Create(hiddenObjects: limit - 3,
-            options: new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = limit } });
+            options: new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = limit } });
         Assert.Equal(limit, full.ReadReport.CurrentObjectCount);
         var fullPages = full.Pages;
         var rectangle = OfficeShape.Rectangle(10, 10); rectangle.FillColor = OfficeColor.Black;
@@ -107,7 +108,7 @@ public sealed class PublisherShapeAdmissionTests {
     [Fact]
     public void Projection_failure_is_atomic_and_does_not_consume_the_next_shape_identity() {
         PublisherDocument document = PublisherShapeEditingFixture.Create(options: new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 32 }
+            Limits = new LegacyImportLimits { MaxItems = 32 }
         });
         var primitive = OfficeShape.Rectangle(10, 10); primitive.FillColor = OfficeColor.Black;
         var successful = new List<PublisherShape>();

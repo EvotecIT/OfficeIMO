@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -8,9 +8,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class LegacyBiffChartSheetScanner {
         internal static void Scan(
             byte[] workbookStream,
-            IReadOnlyList<LegacyXlsChartSheet> chartSheets,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
+            IReadOnlyList<XlsChartSheet> chartSheets,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<LegacyXlsPivotTableRecord> pivotTableRecords,
             List<LegacyXlsChartRecord> chartRecords,
             List<LegacyXlsDrawingRecord> drawingRecords,
@@ -20,10 +20,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<string?> definedNames,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
-            foreach (LegacyXlsChartSheet sheet in chartSheets) {
+            foreach (XlsChartSheet sheet in chartSheets) {
                 if (sheet.StreamOffset <= 0) {
                     continue;
                 }
@@ -34,9 +34,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static void ScanSheet(
             byte[] workbookStream,
-            LegacyXlsChartSheet sheet,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
+            XlsChartSheet sheet,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<LegacyXlsPivotTableRecord> pivotTableRecords,
             List<LegacyXlsChartRecord> chartRecords,
             List<LegacyXlsDrawingRecord> drawingRecords,
@@ -46,12 +46,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<string?> definedNames,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget) {
             if (sheet.StreamOffset >= workbookStream.Length) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-chart-sheet-offset-invalid",
                     $"Chart sheet stream offset {sheet.StreamOffset} is outside the BIFF stream.",
                     sheetName: sheet.Name,
@@ -65,8 +65,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
             while (offset < workbookStream.Length) {
                 if (offset + 4 > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-chart-sheet-truncated-header",
                         "A chart-sheet substream ended inside a record header.",
                         sheetName: sheet.Name,
@@ -79,8 +79,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort length = BiffRecordReader.ReadUInt16(workbookStream, offset + 2);
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-chart-sheet-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the chart-sheet substream ends early.",
                         sheetName: sheet.Name,
@@ -138,9 +138,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     if (!isSupportedDrawingMetadata && !isSupportedChartMetadata && !isSupportedPivotTableMetadata) {
-                        LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(type, offset, sheet.Name);
+                        XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(type, offset, sheet.Name);
                         unsupportedFeatures.Add(feature);
-                        if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, length, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                        if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, length, out XlsPreservedFeatureRecord? preservedRecord)) {
                             preservedFeatureRecords.Add(preservedRecord!);
                         }
 
@@ -156,14 +156,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadFutureMetadata(
             byte[] workbookStream,
-            LegacyXlsChartSheet sheet,
+            XlsChartSheet sheet,
             ushort type,
             int recordOffset,
             int payloadOffset,
             ushort payloadLength) {
             byte[] payload = new byte[payloadLength];
             Buffer.BlockCopy(workbookStream, payloadOffset, payload, 0, payloadLength);
-            if (!BiffFutureMetadataReader.TryCreateWorksheetRecord(new BiffRecord(type, recordOffset, payload), out LegacyXlsSheetFutureMetadataRecord? futureMetadataRecord)) {
+            if (!BiffFutureMetadataReader.TryCreateWorksheetRecord(new BiffRecord(type, recordOffset, payload), out XlsSheetFutureMetadataRecord? futureMetadataRecord)) {
                 return false;
             }
 
@@ -173,8 +173,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadChartSheetMetadata(
             byte[] workbookStream,
-            LegacyXlsChartSheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            XlsChartSheet sheet,
+            List<XlsImportDiagnostic> diagnostics,
             ushort type,
             int recordOffset,
             int payloadOffset,
@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 Buffer.BlockCopy(workbookStream, payloadOffset, payload, 0, payloadLength);
                 BiffDrawingMetadataReader.TryRead(new BiffRecord(type, recordOffset, payload), sheet.Name, drawingRecords, decodedImageBudget);
                 sheet.IncrementChartTextObjectCount();
-                sheet.AddMetadataRecord(LegacyXlsChartSheetMetadataKind.ChartTextObject, recordOffset, type);
+                sheet.AddMetadataRecord(XlsChartSheetMetadataKind.ChartTextObject, recordOffset, type);
                 return true;
             }
 
@@ -195,8 +195,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             if (payloadLength < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-chart-metadata-short",
                     "The chart sheet PrintSize record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -205,8 +205,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             } else {
                 ushort printSize = BiffRecordReader.ReadUInt16(workbookStream, payloadOffset);
                 if (printSize > 3) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-chart-printsize-unexpected",
                         $"The chart sheet PrintSize record contains unexpected value {printSize}.",
                         sheetName: sheet.Name,
@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 sheet.SetChartPrintSize(printSize);
             }
 
-            sheet.AddMetadataRecord(LegacyXlsChartSheetMetadataKind.ChartPrintSize, recordOffset, type);
+            sheet.AddMetadataRecord(XlsChartSheetMetadataKind.ChartPrintSize, recordOffset, type);
             return true;
         }
     }

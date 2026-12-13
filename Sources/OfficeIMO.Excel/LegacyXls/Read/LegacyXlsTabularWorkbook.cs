@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             var parsedSheets = new List<SheetInfo>();
             var cellFormats = new List<XfInfo>();
             var customNumberFormats = new Dictionary<ushort, string>();
-            var diagnostics = new List<LegacyXlsImportDiagnostic>();
+            var diagnostics = new List<XlsImportDiagnostic>();
             List<string>? parsedSharedStrings = null;
             int offset = 0;
             bool sawBof = false;
@@ -448,7 +448,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             RecordSlice first,
             ref int offset,
             ExcelReaderOptions options,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             var payloads = new List<byte[]> { CopyPayload(bytes, first) };
             int lookahead = offset;
             while (TryReadRecord(bytes, ref lookahead, out RecordSlice continuation)

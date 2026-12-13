@@ -1,5 +1,6 @@
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.LegacyImport.Tests;
 
@@ -9,10 +10,10 @@ public sealed class LaterSpreadsheetImportTests {
     [InlineData("QuattroPro.wb1", "quattro-pro-wb1-records", "green")]
     [InlineData("Works_Windows.wks", "microsoft-works-wks-windows-records", "a simple sheet")]
     public void ImportsIndependentLaterGenerationWorkbooks(string file, string profile, string text) {
-        using var result = LegacySpreadsheetImporter.Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Spreadsheets", file)),
-            new LegacySpreadsheetImportOptions { RequireStructured = true, SourceName = file });
+        using var result = SpreadsheetImporter.Import(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Spreadsheets", file)),
+            new SpreadsheetImportOptions { RequireStructured = true, SourceName = file });
         Assert.Equal(profile, result.Detection.ProfileId);
-        Assert.Equal(OfficeLegacyImportQuality.Structured, result.Report.Quality);
+        Assert.Equal(LegacyImportQuality.Structured, result.Report.Quality);
         Assert.Contains(result.Cells, cell => cell.CachedValue as string == text);
         using var xlsx = new MemoryStream(); result.Value.Save(xlsx); xlsx.Position = 0;
         using var loaded = ExcelDocument.Load(xlsx);
@@ -149,13 +150,13 @@ public sealed class LaterSpreadsheetImportTests {
         Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, label, Record(1))));
         byte[] truncated = Join(bof, label, Record(1)); truncated[8] = 255;
         Assert.Throws<InvalidDataException>(() => Import(truncated));
-        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new OfficeLegacyImportLimits { MaxTextCharacters = 4 }));
-        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new OfficeLegacyImportLimits { MaxRecords = 2 }));
+        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxTextCharacters = 4 }));
+        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxRecords = 2 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => LegacySpreadsheetImporter.Import(Join(bof, label, Record(1)), cancellationToken: cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => SpreadsheetImporter.Import(Join(bof, label, Record(1)), cancellationToken: cancellation.Token));
     }
-    private static LegacySpreadsheetImportResult Import(byte[] source, OfficeLegacyImportLimits? limits = null) =>
-        LegacySpreadsheetImporter.Import(source, new LegacySpreadsheetImportOptions { RequireStructured = true, Limits = limits ?? new OfficeLegacyImportLimits() });
+    private static SpreadsheetImportResult Import(byte[] source, LegacyImportLimits? limits = null) =>
+        SpreadsheetImporter.Import(source, new SpreadsheetImportOptions { RequireStructured = true, Limits = limits ?? new LegacyImportLimits() });
     private static byte[] Record(ushort type, params byte[] payload) => Join(BitConverter.GetBytes(type), BitConverter.GetBytes((ushort)payload.Length), payload);
     private static byte[] Extended80(ushort exponent, ulong significand) => Join(BitConverter.GetBytes(significand), BitConverter.GetBytes(exponent));
     private static byte[] Join(params byte[][] chunks) => chunks.SelectMany(chunk => chunk).ToArray();

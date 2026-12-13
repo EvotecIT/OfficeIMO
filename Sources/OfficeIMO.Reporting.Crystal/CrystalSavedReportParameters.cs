@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -12,7 +13,7 @@ internal static class CrystalSavedReportParameters {
     private static readonly XNamespace InstanceNamespace = "http://www.w3.org/2001/XMLSchema-instance";
 
     internal static IReadOnlyList<ReportParameter> Read(byte[] data, IReadOnlyList<ReportParameter> parameters,
-        IReadOnlyList<CrystalParameterBinding> bindings, OfficeLegacyImportLimits limits, CancellationToken token,
+        IReadOnlyList<CrystalParameterBinding> bindings, LegacyImportLimits limits, CancellationToken token,
         bool singleCommandProfile = false, IReadOnlyList<int>? emptyChildScopes = null,
         ReportRecordSelection.NumberAtLeastParameter? fixedSelection = null,
         IReadOnlyList<CrystalSubreportInvocation>? invocations = null, bool displayPair = false) {
@@ -170,7 +171,7 @@ internal static class CrystalSavedReportParameters {
         int length = value.ReadInt32();
         Require(length > 0 && length <= MaxPromptMirrorBytes, "The saved parameter prompt metadata exceeds the supported size.");
         if (length > remainingCharacters) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(OfficeLegacyImportLimits.MaxTextCharacters),
+            throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(LegacyImportLimits.MaxTextCharacters),
                 characterLimit);
         }
         remainingCharacters -= length;

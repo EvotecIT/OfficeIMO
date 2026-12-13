@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.Word;
@@ -87,10 +88,10 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
     public async Task LegacyReaderQuotaRemainsTerminalAcrossImportProbeAndAggregate(string format, string route) {
         // A recognized foreign Office root makes PreferContent exercise the legacy extension validator.
         byte[] bytes = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream(format == "word" ? "Workbook" : "WordDocument", new byte[] { 1 }) });
-        var limits = new OfficeLegacyImportLimits { MaxCompoundStreams = 3 };
+        var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
         var builder = new OfficeDocumentReaderBuilder();
-        if (format == "word") builder.AddLegacyWordHandler(new global::OfficeIMO.Word.Legacy.LegacyWordImportOptions { Limits = limits });
-        else builder.AddLegacySpreadsheetHandler(new global::OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions { Limits = limits });
+        if (format == "word") builder.AddLegacyWordHandler(new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions { Limits = limits });
+        else builder.AddLegacySpreadsheetHandler(new global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions { Limits = limits });
         OfficeDocumentReader reader = builder.Build();
         var options = new ReaderOptions { DetectionMode = route == "probe" ? ReaderDetectionMode.PreferContent : ReaderDetectionMode.ContentWhenUnknown };
         string extension = format == "word" ? ".lwp" : ".qpw";
@@ -130,7 +131,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
     [Fact]
     public void CoreLegacyDirectoryHelperPreservesQuotaAndMalformedBehavior() {
         byte[] bytes = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("Payload", Array.Empty<byte>()) });
-        var limits = new OfficeLegacyImportLimits { MaxCompoundStreams = 3 };
+        var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             OfficeLegacyCompoundInspector.IsValidCompound(bytes, limits));
         Assert.NotEmpty(error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Maximum);

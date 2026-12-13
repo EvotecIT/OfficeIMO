@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         || _activeXControlsById.ContainsKey(media.Id)
                         || _mediaById.ContainsKey(media.Id)) {
                         AddDiagnostic("ppt-media-id-duplicate",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             $"Media identifier {media.Id} occurs more than once or collides with another external object; later definitions remain preserve-only.",
                             container.Offset);
                         continue;
@@ -170,13 +170,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptSound? sound = FindSound(soundId);
             if (sound == null) {
                 AddDiagnostic("ppt-media-sound-missing",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Embedded WAV media {fields.Id} references unavailable sound {soundId} and remains preserve-only.",
                     atoms[0].Offset);
             } else if (!string.Equals(sound.ContentType, "audio/wav",
                            StringComparison.OrdinalIgnoreCase)) {
                 AddDiagnostic("ppt-media-sound-format",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Embedded WAV media {fields.Id} references sound {soundId}, whose payload is not recognizable WAV audio.",
                     atoms[0].Offset);
             }
@@ -211,7 +211,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
             if ((flags & 0xFFF8) != 0) {
                 AddDiagnostic("ppt-media-flags-reserved",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Media {id} has nonzero reserved playback flags that remain preserved only.",
                     atom.Offset);
             }
@@ -219,7 +219,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (narration && kind is LegacyPptMediaKind.AviMovie
                     or LegacyPptMediaKind.MciMovie) {
                 AddDiagnostic("ppt-media-video-narration",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Video media {id} sets the audio-only narration flag and remains preserve-only.",
                     atom.Offset);
             }
@@ -251,14 +251,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !container.Children.Any(child =>
                     !knownTypes.Contains(child.Type))) return;
             AddDiagnostic("ppt-media-unknown",
-                LegacyPptDiagnosticSeverity.Warning,
+                PptDiagnosticSeverity.Warning,
                 $"Media {id} contains unknown records that remain preserved only.",
                 container.Offset);
         }
 
         private void AddMalformedMediaDiagnostic(LegacyPptRecord record,
             string field) => AddDiagnostic("ppt-media-malformed",
-            LegacyPptDiagnosticSeverity.Warning,
+            PptDiagnosticSeverity.Warning,
             $"A binary media object has a malformed {field} and remains preserve-only.",
             record.Offset);
 

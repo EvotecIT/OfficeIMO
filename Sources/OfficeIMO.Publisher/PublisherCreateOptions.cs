@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher;
 
@@ -10,7 +11,7 @@ public sealed class PublisherCreateOptions {
     /// <summary>Height of the initial page. Defaults to A4 portrait, 297 millimeters.</summary>
     public OfficeLength Height { get; set; } = OfficeLength.Millimeters(297);
     /// <summary>Text, record, object, compound-stream and image resource limits used by the model and projection.</summary>
-    public OfficeLegacyImportLimits Limits { get; set; } = new OfficeLegacyImportLimits();
+    public LegacyImportLimits Limits { get; set; } = new LegacyImportLimits();
     /// <summary>Maximum number of document and master pages combined.</summary>
     public int MaxPages { get; set; } = 1024;
     /// <summary>Maximum nesting of publication containers and drawing groups.</summary>

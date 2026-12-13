@@ -1,10 +1,12 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Excel.Legacy;
 
 internal sealed class MultiplanAdapter : LegacySpreadsheetAdapterBase {
-    public override LegacySpreadsheetFormat Format => LegacySpreadsheetFormat.Multiplan;
+    public override SpreadsheetFormat Format => SpreadsheetFormat.Multiplan;
     public override string ProfileId => "microsoft-multiplan-dos-1-3-salvage";
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         if (OfficeLegacyImportBuffer.StartsWith(data, 0x08, 0xE7) || OfficeLegacyImportBuffer.StartsWith(data, 0x0C, 0xEC) || OfficeLegacyImportBuffer.StartsWith(data, 0x0C, 0xED)) {
             if (ExtensionIs(sourceName, ".mp", ".mp1", ".mp2", ".mp3")) {
@@ -22,7 +24,7 @@ internal sealed class MultiplanAdapter : LegacySpreadsheetAdapterBase {
         return 0;
     }
 
-    public override LegacySpreadsheetModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
+    public override LegacySpreadsheetModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
         ParseDelimitedSalvage(data, limits,
             "Multiplan text and tabular runs were salvaged; cell addresses, cached values, formulas, names, formatting, comments, and charts were not reconstructed.", cancellationToken);
 }

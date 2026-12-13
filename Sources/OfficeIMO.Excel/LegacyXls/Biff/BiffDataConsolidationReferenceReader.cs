@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffDataConsolidationReferenceReader {
         internal static bool TryRead(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsDataConsolidationReference? reference) {
             reference = null;
             if (record.Type != (ushort)BiffRecordType.DConRef) {
@@ -85,11 +85,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private static void AddInvalidDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             BiffRecord record,
             string message) {
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Warning,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Warning,
                 "xls-biff-dconref-invalid",
                 "The DConRef external data source record could not be decoded. " + message,
                 recordOffset: record.Offset,

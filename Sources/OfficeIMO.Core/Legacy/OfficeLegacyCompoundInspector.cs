@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO;
 
@@ -6,37 +7,37 @@ namespace OfficeIMO;
 internal static class OfficeLegacyCompoundInspector {
     private static readonly byte[] CompoundSignature = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
 
-    internal static bool IsValidCompound(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken = default) {
+    internal static bool IsValidCompound(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         return TryInspectDirectory(data, limits, cancellationToken, out _);
     }
 
-    internal static OfficeLegacyInertContentKind Inspect(byte[] data, OfficeLegacyImportLimits limits, out bool inspectionIncomplete, CancellationToken cancellationToken = default) {
+    internal static LegacyInertContentKind Inspect(byte[] data, LegacyImportLimits limits, out bool inspectionIncomplete, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         inspectionIncomplete = HasCompoundSignature(data);
         if (!TryInspectDirectory(data, limits, cancellationToken, out var entries)) {
-            return OfficeLegacyInertContentKind.None;
+            return LegacyInertContentKind.None;
         }
         inspectionIncomplete = false;
 
-        OfficeLegacyInertContentKind result = OfficeLegacyInertContentKind.None;
+        LegacyInertContentKind result = LegacyInertContentKind.None;
         foreach (OfficeCompoundFileEntry entry in entries) {
             cancellationToken.ThrowIfCancellationRequested();
             string path = entry.Path;
             if (Contains(path, "VBA") || Contains(path, "MACRO") || Contains(path, "SCRIPT")) {
-                result |= OfficeLegacyInertContentKind.Macros | OfficeLegacyInertContentKind.EmbeddedCode;
+                result |= LegacyInertContentKind.Macros | LegacyInertContentKind.EmbeddedCode;
             }
             if (Contains(path, "OBJECTPOOL") || Contains(path, "EMBEDDING") || Contains(path, "OLE10NATIVE")) {
-                result |= OfficeLegacyInertContentKind.EmbeddedObjects;
+                result |= LegacyInertContentKind.EmbeddedObjects;
             }
             if (Contains(path, "EXTERNALLINK") || Contains(path, "CONNECTION") || Contains(path, "LINKINFO") || Contains(path, "DDE")) {
-                result |= OfficeLegacyInertContentKind.ExternalLinks;
+                result |= LegacyInertContentKind.ExternalLinks;
             }
         }
         return result;
     }
 
-    private static bool TryInspectDirectory(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out IReadOnlyList<OfficeCompoundFileEntry> entries) {
+    private static bool TryInspectDirectory(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken, out IReadOnlyList<OfficeCompoundFileEntry> entries) {
         entries = Array.Empty<OfficeCompoundFileEntry>();
         if (!HasCompoundSignature(data) || data.LongLength > limits.MaxInputBytes) return false;
         using var stream = new MemoryStream(data, writable: false);

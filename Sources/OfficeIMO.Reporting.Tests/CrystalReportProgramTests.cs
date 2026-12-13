@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -76,7 +77,7 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void ThePrinterFormNameLimitAppliesBeforeConsumingTheReportTextBudget() {
-        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 16 };
+        var limits = new LegacyImportLimits { MaxTextCharacters = 16 };
         var input = Definition(PrinterSettings(formName: true, formLabel: new string('A', 32)));
         var error = Assert.Throws<ReportException>(() => Compile(input, limits));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
@@ -135,8 +136,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Formula attributes", error.Message);
     }
 
-    private static CrystalCompiledDefinition Compile(byte[] definition, OfficeLegacyImportLimits? limits = null, long promptLength = 0) {
-        limits ??= new OfficeLegacyImportLimits();
+    private static CrystalCompiledDefinition Compile(byte[] definition, LegacyImportLimits? limits = null, long promptLength = 0) {
+        limits ??= new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
         return CrystalReportProgram.Read(definition, fields, promptLength, limits, default);
     }

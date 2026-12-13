@@ -1,20 +1,20 @@
 using OfficeIMO.Core.Internal;
 using System.Threading;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 
 namespace OfficeIMO.Word.LegacyDoc.Model {
     /// <summary>
     /// Neutral legacy binary Word document model for the supported import subset.
     /// </summary>
     internal sealed partial class LegacyDocDocument {
-        private readonly List<LegacyDocImportDiagnostic> _diagnostics = new();
+        private readonly List<DocImportDiagnostic> _diagnostics = new();
         private readonly List<string> _paragraphs = new();
         private readonly List<IReadOnlyList<LegacyDocTextRun>> _paragraphTextRuns = new();
         private readonly List<LegacyDocParagraphFormat> _paragraphFormats = new();
         private readonly List<LegacyDocBodyBlock> _bodyBlocks = new();
-        private readonly List<LegacyDocPreservedFeature> _preservedFeatures = new();
-        private readonly List<LegacyDocCompoundFeature> _compoundFeatures = new();
-        private readonly List<LegacyDocUnsupportedFeature> _unsupportedFeatures = new();
+        private readonly List<DocPreservedFeature> _preservedFeatures = new();
+        private readonly List<DocCompoundFeature> _compoundFeatures = new();
+        private readonly List<DocUnsupportedFeature> _unsupportedFeatures = new();
 
         private LegacyDocDocument() {
         }
@@ -71,16 +71,16 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         internal OfficeCompoundFile? SourceCompoundFile { get; private set; }
 
         /// <summary>Gets diagnostics produced while reading the legacy document.</summary>
-        public IReadOnlyList<LegacyDocImportDiagnostic> Diagnostics => _diagnostics;
+        public IReadOnlyList<DocImportDiagnostic> Diagnostics => _diagnostics;
 
         /// <summary>Gets unsupported or preserve-only features discovered while reading the legacy document.</summary>
-        public IReadOnlyList<LegacyDocUnsupportedFeature> UnsupportedFeatures => _unsupportedFeatures;
+        public IReadOnlyList<DocUnsupportedFeature> UnsupportedFeatures => _unsupportedFeatures;
 
         /// <summary>Gets preserve-only non-compound feature metadata discovered while reading the legacy document.</summary>
-        public IReadOnlyList<LegacyDocPreservedFeature> PreservedFeatures => _preservedFeatures;
+        public IReadOnlyList<DocPreservedFeature> PreservedFeatures => _preservedFeatures;
 
         /// <summary>Gets preserve-only compound storage discovered while reading the legacy document.</summary>
-        public IReadOnlyList<LegacyDocCompoundFeature> CompoundFeatures => _compoundFeatures;
+        public IReadOnlyList<DocCompoundFeature> CompoundFeatures => _compoundFeatures;
 
         /// <summary>
         /// Loads a legacy DOC model from a file path.
@@ -205,7 +205,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 AddWarning("doc-stylesheet-invalid", styleSheetWarning);
             }
             if (StyleSheet.ParagraphStyles.Any(style => style.CharacterFormat.IsSpecified(LegacyDocCharacterFormatProperties.Highlight))) {
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Formatting,
+                AddUnsupportedFeature(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Formatting,
                     "doc-style-highlight-unsupported",
                     "Prohibited paragraph-style highlight was omitted. Other supported style formatting was retained.",
                     detailCode: "ParagraphStyleHighlight"), reportDiagnostic: false);
@@ -213,13 +213,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             Numbering = LegacyDocNumberingReader.Read(tableStream, fib, fontFamilies, out string? numberingWarning);
             if (numberingWarning != null) {
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Numbering,
+                AddUnsupportedFeature(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Numbering,
                     "doc-numbering-invalid", numberingWarning, detailCode: "PlfLst/PlfLfo"), options.ReportUnsupportedContent);
             }
             if (Numbering.Definitions.Any(definition => definition.Levels.Any(level => level.CharacterFormat.IsSpecified(LegacyDocCharacterFormatProperties.Highlight)))
                 || Numbering.Instances.Any(instance => instance.Overrides.Any(item => item.Formatting?.CharacterFormat.IsSpecified(LegacyDocCharacterFormatProperties.Highlight) == true))) {
                 // This retained source formatting is an omission, not a list-table parse warning.
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Numbering,
+                AddUnsupportedFeature(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Numbering,
                     "doc-numbering-marker-format-unsupported",
                     "Native list marker highlight cannot be represented in Word numbering properties. Other supported list formatting was retained.",
                     detailCode: "MarkerHighlight"), reportDiagnostic: false);
@@ -258,7 +258,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (numberingWarning == null && paragraphFormattingRanges.Select(item => item.Format)
                 .Concat(StyleSheet.ParagraphStyles.Select(item => item.ParagraphFormat))
                 .Any(format => !Numbering.ContainsReference(format))) {
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Numbering,
+                AddUnsupportedFeature(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Numbering,
                     "doc-numbering-reference-invalid", "A paragraph or style references a missing native list instance or level.",
                     detailCode: "sprmPIlfo/sprmPIlvl"), options.ReportUnsupportedContent);
             }
@@ -316,8 +316,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             HeaderFooterStories = LegacyDocHeaderFooterReader.Read(tableStream, textContent, fib, formattingRanges, paragraphFormattingRanges, bookmarkProjection, pictures.PicturesByCharacterPosition, out string? headerFooterWarning, fieldMetadata);
             if (headerFooterWarning != null) {
                 AddWarning("doc-plcfhdd-invalid", headerFooterWarning);
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(
-                    LegacyDocUnsupportedFeatureKind.HeaderFooter,
+                AddUnsupportedFeature(new DocUnsupportedFeature(
+                    DocUnsupportedFeatureKind.HeaderFooter,
                     "doc-header-footer-stories-present",
                     "The legacy DOC contains header or footer story text with an unsupported header/footer story PLC. Headers and footers are preserved in the source file but are not projected into the OfficeIMO document.",
                     detailCode: "Fib:PlcfHdd"),
@@ -347,7 +347,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (fib.CcpHdd > 0 && fib.LcbPlcfHdd == 0) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpHdd,
-                    LegacyDocUnsupportedFeatureKind.HeaderFooter,
+                    DocUnsupportedFeatureKind.HeaderFooter,
                     "doc-header-footer-stories-present",
                     "The legacy DOC contains header or footer story text without a supported header/footer story PLC. Headers and footers are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpHdd",
@@ -356,7 +356,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (!LegacyDocFootnoteReader.HasReadableFootnoteTables(tableStream, fib)) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpFtn,
-                    LegacyDocUnsupportedFeatureKind.Footnote,
+                    DocUnsupportedFeatureKind.Footnote,
                     "doc-footnote-stories-present",
                     "The legacy DOC contains footnote story text. Footnotes are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpFtn",
@@ -365,7 +365,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (!LegacyDocFootnoteReader.HasReadableEndnoteTables(tableStream, fib)) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpEdn,
-                    LegacyDocUnsupportedFeatureKind.Endnote,
+                    DocUnsupportedFeatureKind.Endnote,
                     "doc-endnote-stories-present",
                     "The legacy DOC contains endnote story text. Endnotes are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpEdn",
@@ -374,7 +374,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (!LegacyDocCommentReader.HasReadableCommentTables(tableStream, fib)) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpAtn,
-                    LegacyDocUnsupportedFeatureKind.Comment,
+                    DocUnsupportedFeatureKind.Comment,
                     "doc-comment-stories-present",
                     "The legacy DOC contains comment or annotation story text. Comments are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpAtn",
@@ -384,7 +384,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (fib.CcpTxbx > 0 && !TextBoxStories.Any(story => !story.IsHeaderFooterTextBox)) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpTxbx,
-                    LegacyDocUnsupportedFeatureKind.TextBox,
+                    DocUnsupportedFeatureKind.TextBox,
                     "doc-textbox-stories-present",
                     "The legacy DOC contains text box story text that could not be read from the piece table. Text boxes are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpTxbx",
@@ -394,7 +394,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (fib.CcpHdrTxbx > 0) {
                 AddUnsupportedStoryFeatureIfPresent(
                     fib.CcpHdrTxbx,
-                    LegacyDocUnsupportedFeatureKind.TextBox,
+                    DocUnsupportedFeatureKind.TextBox,
                     "doc-header-textbox-stories-present",
                     "The legacy DOC contains header or footer text box story text that could not be read from the piece table. Header and footer text boxes are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:CcpHdrTxbx",
@@ -408,7 +408,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 entry => entry.Path.StartsWith("_VBA_PROJECT_CUR", StringComparison.OrdinalIgnoreCase)
                     || entry.Path.StartsWith("Macros", StringComparison.OrdinalIgnoreCase)
                     || entry.Path.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0,
-                LegacyDocCompoundFeatureKind.VbaProject,
+                DocCompoundFeatureKind.VbaProject,
                 "doc-macros-present",
                 "The legacy DOC contains VBA project storage. Macros are preserved in the source file but are not projected into the OfficeIMO document.",
                 "Compound:VbaProjectStorage");
@@ -416,7 +416,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             AddCompoundFeatureIfPresent(
                 compoundFile,
                 entry => entry.Path.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0,
-                LegacyDocCompoundFeatureKind.OleObject,
+                DocCompoundFeatureKind.OleObject,
                 "doc-ole-objects-present",
                 "The legacy DOC contains embedded OLE object storage. Embedded objects are preserved in the source file but are not projected into the OfficeIMO document.",
                 "Compound:OleObjectStorage");
@@ -425,7 +425,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 compoundFile,
                 entry => entry.Path.IndexOf("ActiveX", StringComparison.OrdinalIgnoreCase) >= 0
                     || entry.Path.IndexOf("OCX", StringComparison.OrdinalIgnoreCase) >= 0,
-                LegacyDocCompoundFeatureKind.ActiveXControl,
+                DocCompoundFeatureKind.ActiveXControl,
                 "doc-activex-controls-present",
                 "The legacy DOC contains ActiveX control storage. ActiveX controls are preserved in the source file but are not projected into the OfficeIMO document.",
                 "Compound:ActiveXControlStorage");
@@ -435,7 +435,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 entry => string.Equals(entry.Name.TrimStart('\u0001'), "Ole10Native", StringComparison.OrdinalIgnoreCase)
                     || entry.Path.IndexOf("Ole10Native", StringComparison.OrdinalIgnoreCase) >= 0
                     || entry.Path.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0,
-                LegacyDocCompoundFeatureKind.EmbeddedPackage,
+                DocCompoundFeatureKind.EmbeddedPackage,
                 "doc-embedded-packages-present",
                 "The legacy DOC contains embedded package payload storage. Embedded packages are preserved in the source file but are not projected into the OfficeIMO document.",
                 "Compound:EmbeddedPackageStorage");
@@ -445,14 +445,14 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             AddCompoundFeatureIfPresent(
                 compoundFile,
                 IsDigitalSignatureEntry,
-                LegacyDocCompoundFeatureKind.DigitalSignature,
+                DocCompoundFeatureKind.DigitalSignature,
                 "doc-digital-signature-present",
                 "The legacy DOC contains digital-signature storage. Rewriting the document invalidates the existing signature.",
                 "Compound:DigitalSignature");
             AddUnsupportedCompoundEntryIfPresent(
                 compoundFile,
                 IsDigitalSignatureEntry,
-                LegacyDocUnsupportedFeatureKind.DigitalSignature,
+                DocUnsupportedFeatureKind.DigitalSignature,
                 "doc-digital-signature-present",
                 "The legacy DOC contains digital-signature storage. Saving is blocked by default because rewriting the document invalidates the existing signature.",
                 "Compound:DigitalSignature",
@@ -462,7 +462,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         private void AddCompoundFeatureIfPresent(
             OfficeCompoundFile compoundFile,
             Func<OfficeCompoundFileEntry, bool> predicate,
-            LegacyDocCompoundFeatureKind kind,
+            DocCompoundFeatureKind kind,
             string code,
             string description,
             string detailCode) {
@@ -474,7 +474,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return;
             }
 
-            _compoundFeatures.Add(new LegacyDocCompoundFeature(
+            _compoundFeatures.Add(new DocCompoundFeature(
                 kind,
                 code,
                 description,
@@ -487,7 +487,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         private void AddUnsupportedCompoundEntryIfPresent(
             OfficeCompoundFile compoundFile,
             Func<OfficeCompoundFileEntry, bool> predicate,
-            LegacyDocUnsupportedFeatureKind kind,
+            DocUnsupportedFeatureKind kind,
             string code,
             string description,
             string detailCode,
@@ -497,13 +497,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return;
             }
 
-            AddUnsupportedFeature(new LegacyDocUnsupportedFeature(kind, code, description, entry.Path, detailCode), reportDiagnostic);
+            AddUnsupportedFeature(new DocUnsupportedFeature(kind, code, description, entry.Path, detailCode), reportDiagnostic);
         }
 
         private void AddUnsupportedFibFlagFeatures(LegacyDocFib fib, bool pictureDataFullyProjected, bool reportDiagnostic) {
             if (fib.IsFastSaved) {
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(
-                    LegacyDocUnsupportedFeatureKind.FastSave,
+                AddUnsupportedFeature(new DocUnsupportedFeature(
+                    DocUnsupportedFeatureKind.FastSave,
                     "doc-fast-save-present",
                     "The legacy DOC is marked as fast-saved or complex. Fast-save deltas are preserved in the source file but are not projected into the OfficeIMO document.",
                     detailCode: "Fib:FComplex"),
@@ -521,8 +521,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     "doc-pictures-projected",
                     "Supported inline picture payloads were projected from the legacy DOC Data stream into editable Open XML images.");
             } else if (fib.HasPictures) {
-                _preservedFeatures.Add(new LegacyDocPreservedFeature(
-                    LegacyDocPreservedFeatureKind.Picture,
+                _preservedFeatures.Add(new DocPreservedFeature(
+                    DocPreservedFeatureKind.Picture,
                     "doc-pictures-present",
                     "The legacy DOC FIB indicates picture payloads. Pictures are preserved in the source file but are not projected into the OfficeIMO document.",
                     "Fib:FHasPic"));
@@ -549,8 +549,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return;
             }
 
-            _compoundFeatures.Add(new LegacyDocCompoundFeature(
-                LegacyDocCompoundFeatureKind.BinaryData,
+            _compoundFeatures.Add(new DocCompoundFeature(
+                DocCompoundFeatureKind.BinaryData,
                 "doc-binary-data-stream-present",
                 "The legacy DOC contains a binary Data stream used by pictures, drawings, form fields, or other payloads. These payloads are preserved in the source file but are not projected into the OfficeIMO document.",
                 entry.Path,
@@ -639,7 +639,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         private void AddUnsupportedStoryFeatureIfPresent(
             int characterCount,
-            LegacyDocUnsupportedFeatureKind kind,
+            DocUnsupportedFeatureKind kind,
             string code,
             string description,
             string detailCode,
@@ -648,7 +648,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return;
             }
 
-            AddUnsupportedFeature(new LegacyDocUnsupportedFeature(kind, code, description, detailCode: detailCode), reportDiagnostic);
+            AddUnsupportedFeature(new DocUnsupportedFeature(kind, code, description, detailCode: detailCode), reportDiagnostic);
         }
 
         private void AddUnsupportedParagraphFormattingFeaturesIfPresent(IReadOnlyList<LegacyDocParagraphFormatRange> paragraphFormattingRanges, bool reportUnsupportedFeatures) {
@@ -656,8 +656,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             for (int index = 0; index < paragraphFormattingRanges.Count; index++) {
                 LegacyDocParagraphFormat format = paragraphFormattingRanges[index].Format;
                 if (!reportedNestedTable && format.MaximumTableDepth > 2) {
-                    AddUnsupportedFeature(new LegacyDocUnsupportedFeature(
-                        LegacyDocUnsupportedFeatureKind.NestedTable,
+                    AddUnsupportedFeature(new DocUnsupportedFeature(
+                        DocUnsupportedFeatureKind.NestedTable,
                         "doc-nested-tables-present",
                         BuildNestedTableDescription(format),
                         detailCode: "PAPX:sprmPItap"),
@@ -666,8 +666,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 }
 
                 if (format.HasMergedTableCells) {
-                    AddUnsupportedFeature(new LegacyDocUnsupportedFeature(
-                        LegacyDocUnsupportedFeatureKind.MergedTableCell,
+                    AddUnsupportedFeature(new DocUnsupportedFeature(
+                        DocUnsupportedFeatureKind.MergedTableCell,
                         "doc-merged-table-cells-present",
                         "The legacy DOC contains unsupported or conflicting merged table cell descriptors. That table structure is preserved in the source file but cannot be safely projected into the OfficeIMO table model yet.",
                         detailCode: "PAPX:sprmTDefTable"),
@@ -702,26 +702,26 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return;
             }
 
-            _preservedFeatures.Add(new LegacyDocPreservedFeature(
-                LegacyDocPreservedFeatureKind.Bookmark,
+            _preservedFeatures.Add(new DocPreservedFeature(
+                DocPreservedFeatureKind.Bookmark,
                 "doc-bookmark-range-present",
                 $"The legacy DOC contains bookmark '{bookmark.Name}' at character range {bookmark.StartCharacter}-{bookmark.EndCharacter} outside the currently supported body, table-cell, header/footer, footnote, and endnote paragraph bookmark projection. The bookmark is preserved in the source file but is not projected into the OfficeIMO document.",
                 "Fib:PlcfBkf"));
         }
 
         internal void AddInfo(string code, string message) {
-            _diagnostics.Add(new LegacyDocImportDiagnostic(code, LegacyDocDiagnosticSeverity.Info, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Info, message));
         }
 
         private void AddError(string code, string message) {
-            _diagnostics.Add(new LegacyDocImportDiagnostic(code, LegacyDocDiagnosticSeverity.Error, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Error, message));
         }
 
         internal void AddWarning(string code, string message) {
-            _diagnostics.Add(new LegacyDocImportDiagnostic(code, LegacyDocDiagnosticSeverity.Warning, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Warning, message));
         }
 
-        internal void AddUnsupportedFeature(LegacyDocUnsupportedFeature feature, bool reportDiagnostic = true) {
+        internal void AddUnsupportedFeature(DocUnsupportedFeature feature, bool reportDiagnostic = true) {
             _unsupportedFeatures.Add(feature);
             if (reportDiagnostic) {
                 AddWarning(feature.Code, feature.Description);

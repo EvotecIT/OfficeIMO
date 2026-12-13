@@ -1,7 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Xlsb;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -329,8 +329,8 @@ namespace OfficeIMO.Excel {
 
             LegacyXlsWorkbook workbook = LegacyXlsWorkbook.Load(bytes, effectiveOptions);
             effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
-            LegacyXlsImportDiagnostic[] errors = workbook.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error)
+            XlsImportDiagnostic[] errors = workbook.Diagnostics
+                .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy XLS import failed: " + FormatLegacyXlsDiagnostics(errors));
@@ -344,9 +344,9 @@ namespace OfficeIMO.Excel {
                 effectiveOptions.CancellationToken);
         }
 
-        private static string FormatLegacyXlsDiagnostics(IEnumerable<LegacyXlsImportDiagnostic> diagnostics) {
+        private static string FormatLegacyXlsDiagnostics(IEnumerable<XlsImportDiagnostic> diagnostics) {
             const int maxDiagnostics = 6;
-            LegacyXlsImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
+            XlsImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
             string message = string.Join("; ", selected.Take(maxDiagnostics).Select(diagnostic => diagnostic.ToString()));
             if (selected.Length > maxDiagnostics) {
                 message += $"; +{selected.Length - maxDiagnostics} more";

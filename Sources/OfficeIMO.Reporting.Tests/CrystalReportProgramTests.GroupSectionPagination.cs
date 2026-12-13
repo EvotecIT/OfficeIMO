@@ -1,5 +1,6 @@
 using System.Data;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -101,7 +102,7 @@ public sealed partial class CrystalReportProgramTests {
     private static ReportDocument ReadGroupSectionPagination(bool restart, int boxWidth = 10467, int boxEndSection = 2,
         string formName = "crPaperSizeDefault", int setupOption = 4, bool groupPageBreak = true, bool standalone = false) {
         byte[] source = Definition(standalone ? Record(0x0064, Word(14), new byte[3]) : []);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
         var unset = Reference(string.Empty, 0, 0xffff);

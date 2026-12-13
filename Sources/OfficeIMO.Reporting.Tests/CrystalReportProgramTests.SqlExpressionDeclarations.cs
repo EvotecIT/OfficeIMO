@@ -1,6 +1,7 @@
 using System.Data;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
@@ -90,7 +91,7 @@ public sealed partial class CrystalReportProgramTests {
             .. SqlExpressionDeclaration("Empty", "", emptyString: true),
             .. Record(0x0081, Record(0x0071, Name("Days"), [4, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
                 Name(source), Word(1), Word(2), Reference("Items.End", 0, reorderedCatalog ? 2 : endIndex), Reference("Items.Start", 0, reorderedCatalog ? 3 : 2))];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         IReadOnlyList<CrystalDatabaseField> fields = reorderedCatalog
             ? ReadReorderedDates(data, limits).Fields : CrystalDatabaseField.ReadPushedFields(data, limits, default);
         var compiled = CrystalReportProgram.Read(data, fields, 16, limits, default);
@@ -101,7 +102,7 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
     }
 
-    private static CrystalSavedIndexCatalog ReadReorderedDates(byte[] data, OfficeLegacyImportLimits limits) {
+    private static CrystalSavedIndexCatalog ReadReorderedDates(byte[] data, LegacyImportLimits limits) {
         static byte[] Column(string name, int ordinal, int offset) => Saved(7, Saved(0x41,
             Saved(0x40, Reference(name, 0, ordinal), Word(ordinal)), Word(0), Word(offset)));
         byte[] directory = Saved(0x2d, Word(25), new byte[4], Dword(1), new byte[12], Dword(3),

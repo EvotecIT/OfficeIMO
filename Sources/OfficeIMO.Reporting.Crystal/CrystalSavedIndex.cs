@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -32,7 +33,7 @@ internal static partial class CrystalSavedIndex {
     }
 
     internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[]? formatKey,
-        OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null) {
+        LegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null) {
         // The catalog requires at least one batch; keep the reader safe for any other catalog source.
         if (catalog.Batches.Count == 0) throw new InvalidDataException("The Crystal saved index has no record batches.");
         var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
@@ -170,7 +171,7 @@ internal static partial class CrystalSavedIndex {
     private static long DecodedBatchLength(CrystalSavedIndexCatalog.Batch batch) => BatchHeaderLength(batch) + (long)batch.Rows * batch.Width;
 
     private static OfficeInspectionResourceLimitException ResourceLimit(int maximum) =>
-        new("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxResourceBytes), maximum);
+        new("crystal-saved-data", nameof(LegacyImportLimits.MaxResourceBytes), maximum);
 
     private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog,
         CrystalSavedIndexCatalog.Batch batch, bool hasCurrencyMirror) {
@@ -283,7 +284,7 @@ internal static partial class CrystalSavedIndex {
                 while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;
                 int characters = length / 2;
                 if (characters > remainingCharacters) {
-                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
+                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
                 }
                 remainingCharacters -= characters;
                 return ReadText(bytes, offset, length);

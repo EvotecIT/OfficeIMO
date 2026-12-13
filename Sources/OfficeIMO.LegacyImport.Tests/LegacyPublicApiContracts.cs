@@ -1,5 +1,6 @@
 using System.Reflection;
 using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reader.Excel;
 using OfficeIMO.Word.Legacy;
 
@@ -8,12 +9,12 @@ namespace OfficeIMO.LegacyImport.Tests;
 public sealed class LegacyPublicApiContracts {
     [Fact]
     public void LegacyReportsAndResultsUseTheSharedLossContract() {
-        Assert.True(typeof(OfficeConversionReport).IsAssignableFrom(typeof(OfficeLegacyImportReport)));
-        Assert.NotNull(typeof(OfficeLegacyImportReport).GetMethod("ThrowIfLoss", Type.EmptyTypes));
-        Assert.Null(typeof(OfficeLegacyImportReport).GetMethod("RequireStructuredNoLoss", Type.EmptyTypes));
+        Assert.True(typeof(OfficeConversionReport).IsAssignableFrom(typeof(LegacyImportReport)));
+        Assert.NotNull(typeof(LegacyImportReport).GetMethod("ThrowIfLoss", Type.EmptyTypes));
+        Assert.Null(typeof(LegacyImportReport).GetMethod("RequireStructuredNoLoss", Type.EmptyTypes));
 
-        AssertImportResult(typeof(LegacyWordImportResult));
-        AssertImportResult(typeof(LegacySpreadsheetImportResult));
+        AssertImportResult(typeof(WordProcessorImportResult));
+        AssertImportResult(typeof(SpreadsheetImportResult));
     }
 
     [Theory]
@@ -30,9 +31,9 @@ public sealed class LegacyPublicApiContracts {
             "The source feature requires a lossy projection.",
             state,
             representsLoss: false);
-        var report = new OfficeLegacyImportReport(
+        var report = new LegacyImportReport(
             "legacy-test",
-            OfficeLegacyImportQuality.Structured,
+            LegacyImportQuality.Structured,
             new[] { finding });
 
         OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics);
@@ -43,8 +44,8 @@ public sealed class LegacyPublicApiContracts {
 
     [Fact]
     public void LegacyDetectionAndImportSupportTheSameInputKinds() {
-        AssertImporterInputMatrix(typeof(LegacyWordImporter));
-        AssertImporterInputMatrix(typeof(LegacySpreadsheetImporter));
+        AssertImporterInputMatrix(typeof(WordProcessorImporter));
+        AssertImporterInputMatrix(typeof(SpreadsheetImporter));
         Assert.NotNull(typeof(OfficeDocumentReaderBuilderExcelExtensions)
             .GetMethod("AddExcelAndLegacyHandlers", BindingFlags.Public | BindingFlags.Static));
     }

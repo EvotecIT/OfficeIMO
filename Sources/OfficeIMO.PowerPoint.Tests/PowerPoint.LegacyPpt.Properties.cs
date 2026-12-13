@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.CustomProperties;
 using DocumentFormat.OpenXml.Packaging;
@@ -41,7 +42,7 @@ namespace OfficeIMO.Tests {
             presentation.ApplicationProperties.Manager = "Automation";
             AddCustomTextProperty(presentation, "ReleaseStatus", "Ready");
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -168,7 +169,7 @@ namespace OfficeIMO.Tests {
             propertyPart.Root.Child(OfficeXmlNamespaces.CustomProperties, "property").FirstChild.SetInnerText("Ready");
             propertyPart.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -254,7 +255,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Load(input)) {
                 imported.Slides[0].TextBoxes.Single(textBox =>
                     textBox.Text == "Property guard").Left+= OfficeIMO.OfficeLength.Emus(15875L);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -269,7 +270,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(guardedInput);
             metadataEdit.Properties.Title = "Would lose data";
 
-            LegacyPptWritePreflightReport blocked = metadataEdit
+            PptWritePreflightReport blocked = metadataEdit
                 .AnalyzeLegacyPptWrite();
             Assert.False(blocked.CanWrite);
             Assert.Contains(blocked.Findings, finding =>

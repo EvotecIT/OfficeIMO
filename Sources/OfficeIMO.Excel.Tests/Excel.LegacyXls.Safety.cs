@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -131,7 +132,7 @@ namespace OfficeIMO.Tests {
 
             typeof(ExcelDocument)
                 .GetField("_legacyXlsUnsupportedFeatures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .SetValue(document, Array.Empty<LegacyXlsUnsupportedFeature>());
+                .SetValue(document, Array.Empty<XlsUnsupportedFeature>());
 
             ExcelFeatureReport report = document.InspectFeatures();
             ExcelFeatureFinding finding = Assert.Single(

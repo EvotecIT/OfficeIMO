@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 using OfficeIMO.TestSupport;
@@ -287,7 +288,7 @@ public sealed class PublisherTableEditingTests {
     [Fact]
     public void Table_creation_and_text_enforce_model_and_projection_budgets_without_partial_commit() {
         PublisherDocument document = PublisherShapeEditingFixture.Create(options: new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 30, MaxTextCharacters = 100 }
+            Limits = new LegacyImportLimits { MaxItems = 30, MaxTextCharacters = 100 }
         });
         PublisherTable first = document.AddTable(10, OfficeLength.Points(20), OfficeLength.Points(120), new OfficeLength[] { OfficeLength.Points(80D) }, new OfficeLength[] { OfficeLength.Points(30D) });
         var pages = document.Pages; var stories = document.TextStories; var report = document.ReadReport;
@@ -319,7 +320,7 @@ public sealed class PublisherTableEditingTests {
         Assert.Equal(uint.MaxValue, last.Id);
 
         PublisherDocument full = PublisherShapeEditingFixture.Create(hiddenObjects: 125, options: new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 128 }
+            Limits = new LegacyImportLimits { MaxItems = 128 }
         });
         Assert.Equal(128, full.ReadReport.CurrentObjectCount);
         pages = full.Pages;

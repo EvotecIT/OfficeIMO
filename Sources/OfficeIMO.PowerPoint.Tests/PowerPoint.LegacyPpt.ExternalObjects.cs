@@ -1,6 +1,6 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeFeatureSupportLevel.Preserved,
                     finding.SupportLevel);
                 Assert.Equal(1, finding.Count);
-                LegacyPptWritePreflightReport exactPreflight = imported
+                PptWritePreflightReport exactPreflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, item =>
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeFeatureSupportLevel.Preserved,
                     finding.SupportLevel);
                 Assert.Equal(1, finding.Count);
-                LegacyPptWritePreflightReport exactPreflight = imported
+                PptWritePreflightReport exactPreflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, item =>
@@ -172,27 +172,27 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsLinkedOleAndActiveXPreservation() {
-            LegacyPptCapability linked = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.LinkedOle);
-            LegacyPptCapability activeX = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.ActiveX);
+            PptCapability linked = PptCapabilityCatalog.Get(
+                PptFeature.LinkedOle);
+            PptCapability activeX = PptCapabilityCatalog.Get(
+                PptFeature.ActiveX);
 
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 linked.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 linked.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 linked.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 linked.PptxToBinary);
             Assert.Contains("exact compound-storage bytes", linked.Note);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 activeX.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 activeX.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 activeX.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 activeX.PptxToBinary);
             Assert.Contains("exact Office Forms storage bytes",
                 activeX.Note);
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(projected.LegacyPptImportDiagnostics,
                 diagnostic => diagnostic.Code ==
                     "ppt-ole-link-identity");
-            LegacyPptWritePreflightReport preflight = projected
+            PptWritePreflightReport preflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>

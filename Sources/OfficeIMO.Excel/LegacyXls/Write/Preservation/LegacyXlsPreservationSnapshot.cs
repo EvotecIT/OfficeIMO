@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Utilities;
@@ -40,7 +41,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
 
     internal static LegacyXlsPreservationSnapshot? Capture(ExcelDocument document, LegacyXlsWorkbook workbook, CancellationToken cancellationToken) {
         if (workbook.SourceCompoundFile == null
-            || workbook.CompoundFeatureRecords.Any(item => item.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature)
+            || workbook.CompoundFeatureRecords.Any(item => item.Kind == XlsCompoundFeatureRecordKind.DigitalSignature)
             || workbook.ExternalReferences.Any(reference =>
                 reference.Kind is LegacyXlsExternalReferenceKind.AddIn or LegacyXlsExternalReferenceKind.DdeOrOle
                 || reference.Kind == LegacyXlsExternalReferenceKind.ExternalWorkbook && !workbook.PreserveExternalWorkbookLinks)) return null;
