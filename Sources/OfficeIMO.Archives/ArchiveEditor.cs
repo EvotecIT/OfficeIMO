@@ -34,6 +34,8 @@ public static class ArchiveEditor {
         if (settings.VolumeSize != null) throw new ArgumentException("An edited archive is written as one file, so VolumeSize must stay null.", nameof(options));
         if (settings.FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("An edit replaces the archive it was given, so FileConflict must stay Replace.", nameof(options));
+        EditProgress? progress = settings.Progress == null ? null : new EditProgress(settings.Progress);
+        settings.Progress = progress;
         readerOptions ??= new ArchiveReaderOptions();
         ArchiveLimits limits = ArchiveReader.CreateLimits(readerOptions);
         string temporaryPath = string.Empty;
@@ -69,8 +71,24 @@ public static class ArchiveEditor {
                 return Hash(original, CancellationToken.None).SequenceEqual(originalHash);
             });
             if (!installed) throw new IOException("The archive changed while it was being edited. Reopen it and retry the update.");
+            progress?.ReportCompleted(target);
         } finally {
             if (temporaryPath.Length != 0) OfficeFileCommit.DeleteIfExists(temporaryPath);
+        }
+    }
+
+    /// <summary>Holds back the writer's completion report, because an edit is complete only once it replaced the archive.</summary>
+    private sealed class EditProgress(IProgress<OfficeProgress> target) : IProgress<OfficeProgress> {
+        private OfficeProgress? _completed;
+
+        public void Report(OfficeProgress value) {
+            if (value.Stage == OfficeProgressStage.Completed) _completed = value;
+            else target.Report(value);
+        }
+
+        internal void ReportCompleted(string path) {
+            if (_completed != null) target.Report(new OfficeProgress(OfficeProgressStage.Completed, _completed.CompletedCount,
+                _completed.TotalCount, destinationPath: path, completedBytes: _completed.CompletedBytes));
         }
     }
 

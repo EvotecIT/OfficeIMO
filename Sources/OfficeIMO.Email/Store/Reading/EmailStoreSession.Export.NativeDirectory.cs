@@ -28,7 +28,9 @@ public sealed partial class EmailStoreSession {
         // Skipped search-folder references must not use up the one-past-the-limit probe that detects truncation.
         EmailStoreEnumerationOptions enumeration = effective.Selection.ToEnumeration(unlimited: effective.SkipSearchFolders);
         bool truncated = false;
-        bool maildirFlagsCouldNotBeWritten = false;
+        var maildirItemsWithoutFlags = new List<string>();
+        bool keepsManifest = CanWriteManifest(effective.Output.WriteManifest, root,
+            MailboxDirectoryStoreSessionBackend.ExportManifestName, effective.FileConflict);
         var maildirInfoSuffixSupport = new Dictionary<string, bool>(StringComparer.Ordinal);
         int attempted = 0;
         HashSet<string>? searchFolders = effective.SkipSearchFolders
@@ -41,9 +43,9 @@ public sealed partial class EmailStoreSession {
             if (attempted >= effective.Selection.MaxItems) { truncated = true; break; }
             attempted++;
             EmailStoreExportEntry entry = effective.Format == EmailStoreNativeDirectoryFormat.Maildir
-                ? ExportMaildirItem(reference, effective.Output.WriteManifest, conflict, effective.LossPolicy, budget, messageWriter, paths, maildirInfoSuffixSupport,
-                    ref maildirFlagsCouldNotBeWritten, cancellationToken)
-                : ExportEmlxItem(reference, effective.Output.WriteManifest, conflict, effective.LossPolicy, budget, emlxWriter, effective.IncludeEmlxMetadata, paths, cancellationToken);
+                ? ExportMaildirItem(reference, keepsManifest, conflict, effective.LossPolicy, budget, messageWriter, paths, maildirInfoSuffixSupport,
+                    maildirItemsWithoutFlags, cancellationToken)
+                : ExportEmlxItem(reference, keepsManifest, conflict, effective.LossPolicy, budget, emlxWriter, effective.IncludeEmlxMetadata, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
             if (budget.Exceeded) { truncated = true; break; }
@@ -68,13 +70,14 @@ public sealed partial class EmailStoreSession {
                     exception.Message, EmailStoreDiagnosticSeverity.Error, candidate));
             }
         }
-        if (maildirFlagsCouldNotBeWritten) {
+        if (maildirItemsWithoutFlags.Count > 0) {
             // The reader restores the state from the manifest, so it is only lost when no manifest was written.
             exportDiagnostics.Add(manifestPath != null
                 ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY",
                     "The destination file system does not permit the Maildir ':2,' suffix, so read, flagged, answered and other message state is in the export manifest. OfficeIMO restores it from there; other Maildir programs show these messages as new.",
                     EmailStoreDiagnosticSeverity.Information, root)
-                : MaildirFlagsNotWritten(root));
+                : MaildirFlagsNotWritten(root, "Messages affected: " + string.Join(", ", maildirItemsWithoutFlags.Take(20)) +
+                    (maildirItemsWithoutFlags.Count > 20 ? " and " + (maildirItemsWithoutFlags.Count - 20).ToString(CultureInfo.InvariantCulture) + " more." : ".")));
         }
         // A conversion still has to move this staged tree into place and reports completion itself.
         if (!effective.SkipSearchFolders) budget.ReportCompleted(effective, entries.Count, root);
@@ -85,7 +88,7 @@ public sealed partial class EmailStoreSession {
     private EmailStoreExportEntry ExportMaildirItem(EmailStoreItemReference reference,
         bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, OfficeLossPolicy lossPolicy, EmailStoreExportBudget budget, EmailDocumentWriter writer,
         EmailStoreExportPathBuilder paths, IDictionary<string, bool> infoSuffixSupport,
-        ref bool flagsCouldNotBeWritten,
+        List<string> itemsWithoutFlags,
         CancellationToken cancellationToken) {
         var diagnostics = new List<EmailStoreDiagnostic>();
         string? destinationPath = null;
@@ -135,7 +138,7 @@ public sealed partial class EmailStoreSession {
                 destinationPath = candidate;
                 bytesWritten = result.BytesWritten;
                 budget.Add(bytesWritten);
-                if (writesManifest && flags.Length > 0 && !supportsInfoSuffix) flagsCouldNotBeWritten = true;
+                if (writesManifest && flags.Length > 0 && !supportsInfoSuffix) itemsWithoutFlags.Add(reference.Id);
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException ||
                                              exception is IOException || exception is UnauthorizedAccessException ||
@@ -149,9 +152,10 @@ public sealed partial class EmailStoreSession {
         return new EmailStoreExportEntry(reference, destinationPath, bytesWritten, diagnostics, maildirFlags, receivedAt);
     }
 
-    private static EmailStoreDiagnostic MaildirFlagsNotWritten(string location) =>
+    private static EmailStoreDiagnostic MaildirFlagsNotWritten(string location, string? messages = null) =>
         new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_NOT_WRITTEN",
-            "The destination file system does not permit the Maildir ':2,' suffix and no export manifest was written, so read, flagged, answered and other message state is not in the output.",
+            "The destination file system does not permit the Maildir ':2,' suffix and no export manifest was written, so read, flagged, answered and other message state is not in the output." +
+            (messages == null ? string.Empty : " " + messages),
             EmailStoreDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
             actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
             suggestedAction: "Write the manifest, or export to a file system that permits ':' in file names.");

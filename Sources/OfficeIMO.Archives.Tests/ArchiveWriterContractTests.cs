@@ -84,10 +84,24 @@ public sealed class ArchiveWriterContractTests {
 
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.DoesNotContain(OfficeProgressStage.Completed, stages);
+
+        // Cancelling after the last entry still comes before the archive is replaced.
+        using var cancellation = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { Progress = new StageRecorder(stages, cancellation.Cancel) }, cancellationToken: cancellation.Token));
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.DoesNotContain(OfficeProgressStage.Completed, stages);
+
+        ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { Progress = new StageRecorder(stages) });
+        Assert.Single(stages, stage => stage == OfficeProgressStage.Completed);
     }
 
-    private sealed class StageRecorder(List<OfficeProgressStage> stages) : IProgress<OfficeProgress> {
-        public void Report(OfficeProgress value) => stages.Add(value.Stage);
+    private sealed class StageRecorder(List<OfficeProgressStage> stages, Action? report = null) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) {
+            stages.Add(value.Stage);
+            report?.Invoke();
+        }
     }
 
     [Fact]
