@@ -85,9 +85,21 @@ internal sealed class PrintInput {
         long maximum = limits.MaximumContentBytes;
         if (maximum is <= 0 or > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(limits), "MaximumContentBytes must be positive and below 2 GiB.");
         var load = new PdfLoadOptions { Password = password, PermissionPolicy = permissions };
-        byte[]? content = _stream is null ? null : await ReadAsync(_stream, Math.Min(maximum, AlwaysConvert ? MaximumConversionBytes : load.Limits.MaxInputBytes), token).ConfigureAwait(false);
-        byte[] header = content ?? ReadHeader(_path!);
-        InputKind kind = AlwaysConvert ? InputKind.Other : Identify(header, Converter is null || Path.GetExtension(Name)?.Equals(".pdf", StringComparison.OrdinalIgnoreCase) == true);
+        bool anywhere = Converter is null || Path.GetExtension(Name)?.Equals(".pdf", StringComparison.OrdinalIgnoreCase) == true;
+        // The first bytes decide the limit, so a stream that cannot be rewound is not read further than its kind allows.
+        byte[]? content = _stream is null ? null : AlwaysConvert
+            ? await ReadAsync(_stream, Math.Min(maximum, MaximumConversionBytes), token).ConfigureAwait(false)
+            : await OfficeStreamReader.ReadAllBytesAsync(_stream, token, maximum, HeaderBytes, (prefix, count) => {
+                Array.Resize(ref prefix, count);
+                return Identify(prefix, anywhere) switch {
+                    InputKind.Pdf => load.Limits.MaxInputBytes,
+                    InputKind.Image => new PdfImageImportOptions().MaxEncodedImageBytes,
+                    _ when Converter is not null => MaximumConversionBytes,
+                    InputKind.Package => maximum,
+                    _ => load.Limits.MaxInputBytes
+                };
+            }).ConfigureAwait(false);
+        InputKind kind = AlwaysConvert ? InputKind.Other : Identify(content ?? ReadHeader(_path!), anywhere);
         if (kind == InputKind.Pdf) {
             if (content is null) return new Opened(await PdfDocument.LoadAsync(_path!, load, token).ConfigureAwait(false));
             using var pdf = new MemoryStream(content, writable: false);
@@ -99,7 +111,6 @@ internal sealed class PrintInput {
             return new Opened(ImagePage(content, limits.MaximumPixelsPerImage, token));
         }
         if (Converter is not null) {
-            if (content is not null && content.LongLength > MaximumConversionBytes) throw TooLarge(MaximumConversionBytes);
             (PdfDocument converted, OfficeConversionReport? report) = await Converter(_path, content, token).ConfigureAwait(false);
             return new Opened(converted, report);
         }
