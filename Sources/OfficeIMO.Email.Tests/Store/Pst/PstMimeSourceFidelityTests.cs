@@ -22,6 +22,9 @@ public sealed class PstMimeSourceFidelityTests {
         "Content-Disposition: inline; filename=\"logo.png\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
         System.Convert.ToBase64String(Png) + "\r\n--rel--\r\n";
 
+    // Windows has no ':' in file names, so a Maildir there cannot carry the flags these tests start from.
+    private static readonly bool MaildirFlagsFitFileNames = Array.IndexOf(Path.GetInvalidFileNameChars(), ':') < 0;
+
     private static readonly string AppleMetadata = PropertyList("<key>flags</key><integer>1</integer>" +
         "<key>date-sent</key><integer>1640991601</integer><key>subject</key><string>Plain</string>");
 
@@ -49,12 +52,29 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.Emlx, "", "<key>conversation-id</key><integer>1</integer><key>vendor-value</key><string>only here</string>")]
     public void Mailbox_state_a_pst_drops_blocks_the_default_conversion(EmailStoreFormat format, string flags,
         string metadata) => WithRoot(root => {
+            if (format == EmailStoreFormat.MailboxDirectory && !MaildirFlagsFitFileNames) return;
             string destination = Path.Combine(root, "converted.pst");
             string source = CreateStore(root, format, flags, PropertyList(metadata));
 
             Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(source, destination));
             Assert.False(File.Exists(destination));
         });
+
+    [Fact]
+    public void Deeply_nested_attached_messages_convert_under_the_default_settings() => WithRoot(root => {
+        const int depth = 15;
+        string message = "Subject: Innermost\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nText\r\n";
+        for (int level = 0; level < depth; level++) {
+            string boundary = "level-" + level.ToString(CultureInfo.InvariantCulture);
+            message = "Subject: " + boundary + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=" + boundary +
+                "\r\n\r\n--" + boundary + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nText\r\n--" + boundary +
+                "\r\nContent-Type: message/rfc822\r\n\r\n" + message + "\r\n--" + boundary + "--\r\n";
+        }
+        EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Mbox, "", "", message));
+
+        for (int level = 0; level < depth; level++) document = Assert.Single(document.Attachments).EmbeddedDocument!;
+        Assert.Equal("Innermost", document.Subject);
+    });
 
     [Fact]
     public void Html_mail_with_an_inline_image_keeps_the_link_between_body_and_image() => WithRoot(root => {
@@ -76,6 +96,7 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData("FRS", true, 102)]
     [InlineData("PS", false, 104)]
     public void Maildir_state_becomes_outlook_state_and_returns(string flags, bool flagged, int verb) => WithRoot(root => {
+        if (!MaildirFlagsFitFileNames) return;
         EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.MailboxDirectory, flags, ""));
 
         AssertState(document, flagged, verb);
@@ -216,7 +237,7 @@ public sealed class PstMimeSourceFidelityTests {
             format == EmailStoreFormat.Mbox ? ".mbox" : string.Empty));
         if (format == EmailStoreFormat.MailboxDirectory) {
             foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(path, name));
-            File.WriteAllText(Path.Combine(path, "cur", "1.host:2," + maildirFlags), message);
+            File.WriteAllText(Path.Combine(path, "cur", "1.host" + (MaildirFlagsFitFileNames ? ":2," + maildirFlags : string.Empty)), message);
         } else {
             File.WriteAllText(path, format == EmailStoreFormat.Emlx
                 ? message.Length.ToString(CultureInfo.InvariantCulture) + "\n" + message + appleMetadata

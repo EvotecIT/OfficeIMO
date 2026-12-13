@@ -35,6 +35,31 @@ public sealed class PstMigrationCompletionTests {
     }
 
     [Fact]
+    public void Cancelling_when_saving_starts_keeps_the_checkpoint() {
+        using var sandbox = new MigrationSandbox();
+        string source = sandbox.PathFor("source.pst");
+        string destination = sandbox.PathFor("destination.pst");
+        string checkpoint = sandbox.PathFor("migration.checkpoint");
+        CreatePst(source);
+
+        using (var cancellation = new CancellationTokenSource()) {
+            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.ConvertToPst(
+                source, destination, conversionOptions: new EmailStorePstConversionOptions {
+                    CheckpointPath = checkpoint,
+                    Progress = new InlineProgress(status => {
+                        if (status.Stage == OfficeProgressStage.Saving) cancellation.Cancel();
+                    })
+                }, cancellationToken: cancellation.Token));
+        }
+        Assert.False(File.Exists(destination));
+
+        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination,
+            conversionOptions: new EmailStorePstConversionOptions { CheckpointPath = checkpoint });
+        Assert.True(report.WasResumed);
+        Assert.True(report.Verification?.IsSuccessful);
+    }
+
+    [Fact]
     public void Resumed_migration_reports_uninspected_source_items_even_when_all_written_items_verify() {
         using var sandbox = new MigrationSandbox();
         string source = sandbox.PathFor("source.pst");

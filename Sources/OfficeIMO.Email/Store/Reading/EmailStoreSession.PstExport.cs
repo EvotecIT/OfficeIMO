@@ -121,7 +121,7 @@ public sealed partial class EmailStoreSession {
                 if (sourceOrdinal <= state.InspectedItems) continue;
                 EmailStoreFolderInfo? sourceFolder = Folders.FirstOrDefault(item => item.Id == reference.FolderId);
                 if (sourceFolder?.IsSearchFolder == true && !effective.IncludeSearchFolders) {
-                    state.SkippedItems++;
+                    // A search folder only lists messages its other folders hold, so leaving it out loses nothing.
                     state.InspectedItems++;
                     ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                     CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
@@ -187,8 +187,10 @@ public sealed partial class EmailStoreSession {
             cancellationToken.ThrowIfCancellationRequested();
             using FileStream? directPublication = stagingPath == null
                 ? AcquirePstPublicationLock(destination, cancellationToken) : null;
-            completionStarted = true;
+            // A cancellation from this report still leaves a checkpoint that can be resumed.
             ReportConversionProgress(effective, state, OfficeProgressStage.Saving, destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            completionStarted = true;
             EmailStorePstWriteReport writeReport = writer.Complete(cancellationToken);
             writerCompleted = true;
             diagnostics.AddRange(writeReport.NativeDiagnostics);

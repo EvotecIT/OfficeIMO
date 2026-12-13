@@ -103,6 +103,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                 EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                     sourcePath, destinationPath, readerOptions,
                     new EmailStorePstConversionOptions {
+                        LossPolicy = OfficeLossPolicy.Report,
                         ContinueOnError = true,
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true,

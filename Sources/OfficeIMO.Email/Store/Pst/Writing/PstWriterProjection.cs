@@ -7,6 +7,8 @@ namespace OfficeIMO.Email.Store;
 /// written item is verified. The writer and the comparison share these definitions, so they cannot drift apart.
 /// </summary>
 internal static class PstWriterProjection {
+    private const string Root = "document";
+
     /// <summary>Adds the recipient-table properties a newly composed recipient needs and its source does not have.</summary>
     internal static void AddRecipientDefaults(MsgPropertyBuilder properties, EmailRecipient recipient) {
         // Existing Table Context rows are sparse. Supply defaults only for newly composed recipients.
@@ -41,7 +43,7 @@ internal static class PstWriterProjection {
         EmailSemanticComparisonOptions options, CancellationToken cancellationToken) =>
         EmailSemanticComparer.Compare(source, destination, options, () => {
             var accepted = new HashSet<string>(StringComparer.Ordinal);
-            AcceptDocument(accepted, source, destination, "document", options, cancellationToken);
+            AcceptDocument(accepted, source, destination, Root, options, cancellationToken);
             return accepted;
         }, cancellationToken);
 
@@ -89,8 +91,13 @@ internal static class PstWriterProjection {
                 written[index].MapiProperties);
             if (attachments[index].EmbeddedDocument is EmailDocument embedded &&
                 written[index].EmbeddedDocument is EmailDocument writtenEmbedded) {
-                AcceptDocument(accepted, embedded, writtenEmbedded, path + "/embedded", options, cancellationToken);
-                AcceptParsedMessage(attachments[index], embedded, writtenEmbedded, path);
+                cancellationToken.ThrowIfCancellationRequested();
+                // Found once and used for this document and for the attached message on its own. Looking again for
+                // the second use would double the work at every nesting level.
+                var embeddedAccepted = new HashSet<string>(StringComparer.Ordinal);
+                AcceptDocument(embeddedAccepted, embedded, writtenEmbedded, Root, options, cancellationToken);
+                foreach (string item in embeddedAccepted) accepted.Add(path + "/embedded" + item.Substring(Root.Length));
+                AcceptParsedMessage(attachments[index], embedded, writtenEmbedded, embeddedAccepted, path);
             }
             if (attachments[index].IsMimeRelated && IsReferencedByBody(written[index])) accepted.Add(path + "/mime-related");
         }
@@ -98,9 +105,9 @@ internal static class PstWriterProjection {
         // A PST stores an attached message as an item, not as its original bytes. A signature covers those bytes, so a
         // protected message is never accepted without them.
         void AcceptParsedMessage(EmailAttachment attachment, EmailDocument embedded, EmailDocument writtenEmbedded,
-            string path) {
+            ISet<string> embeddedAccepted, string path) {
             if (attachment.MimeDecodingWasAmbiguous || embedded.Protection.IsProtected ||
-                !Compare(embedded, writtenEmbedded, options, cancellationToken).IsMatch) return;
+                !EmailSemanticComparer.Compare(embedded, writtenEmbedded, options, () => embeddedAccepted, cancellationToken).IsMatch) return;
             accepted.Add(path + "/content");
             accepted.Add(path + "/content-unavailable");
             if (!Has(attachment.MapiProperties, MapiKnownProperties.PidTag.AttachSize)) {

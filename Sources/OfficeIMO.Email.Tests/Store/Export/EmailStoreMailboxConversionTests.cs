@@ -45,13 +45,12 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.True(first.MessageMetadata.IsRead);
             Assert.False(second.MessageMetadata.IsRead == true);
             if (format == EmailStoreMailboxFormat.Maildir && Array.IndexOf(Path.GetInvalidFileNameChars(), ':') >= 0) {
-                // Without the ':2,' suffix the flags live in the export manifest, and the report says so.
+                // Without the ':2,' suffix the flags travel in the export manifest, and the report says so.
                 Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY");
                 Assert.Contains(File.ReadLines(Path.Combine(destination, "officeimo-email-store-export.tsv")),
                     line => line.Split('\t')[7] == "FS");
-            } else {
-                Assert.True(first.Properties["Emlx:Flag:Flagged"] is true);
             }
+            Assert.True(first.Properties["Emlx:Flag:Flagged"] is true);
             Assert.Contains(reopened.Folders, folder => folder.Name.StartsWith("Empty", StringComparison.Ordinal));
 
             string childFolder = FolderPath(reopened, reopened.EnumerateItems()
@@ -93,21 +92,25 @@ public sealed class EmailStoreMailboxConversionTests {
                     .Select(Path.GetFileName).Where(name => name!.Contains(":2,", StringComparison.Ordinal)).ToArray()!;
                 Assert.Contains(names, name => name.EndsWith(":2,FRS", StringComparison.Ordinal));
                 Assert.Contains(names, name => name.EndsWith(":2,T", StringComparison.Ordinal));
+            } else {
+                // Without the manifest nothing holds the flags, so the default policy refuses the conversion.
+                EmailStoreMailboxConversionReport refused = EmailStoreConverter.ConvertMailbox(mbox, Path.Combine(root, "no-manifest"),
+                    EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions { WriteMaildirManifest = false });
+                Assert.False(refused.Committed);
+                Assert.True(refused.HasLoss);
             }
             AssertCommitted(EmailStoreConverter.ConvertMailbox(maildir, back, EmailStoreMailboxFormat.Mbox));
 
             using EmailStoreSession reopened = EmailStoreSession.Open(back);
             Dictionary<string, EmailDocument> documents = ReadAll(reopened);
             Assert.Equal(2, documents.Count);
-            if (Array.IndexOf(Path.GetInvalidFileNameChars(), ':') < 0) {
-                EmailDocument answered = documents["Answered"];
-                Assert.True(answered.MessageMetadata.IsRead);
-                Assert.True(answered.Properties["Emlx:Flag:Answered"] is true);
-                Assert.True(answered.Properties["Emlx:Flag:Flagged"] is true);
-                EmailDocument deleted = documents["Deleted"];
-                Assert.False(deleted.MessageMetadata.IsRead == true);
-                Assert.True(deleted.Properties["Emlx:Flag:Deleted"] is true);
-            }
+            EmailDocument answered = documents["Answered"];
+            Assert.True(answered.MessageMetadata.IsRead);
+            Assert.True(answered.Properties["Emlx:Flag:Answered"] is true);
+            Assert.True(answered.Properties["Emlx:Flag:Flagged"] is true);
+            EmailDocument deleted = documents["Deleted"];
+            Assert.False(deleted.MessageMetadata.IsRead == true);
+            Assert.True(deleted.Properties["Emlx:Flag:Deleted"] is true);
             Assert.Equal(new DateTimeOffset(2026, 1, 6, 10, 0, 0, TimeSpan.Zero), documents["Deleted"].Date);
         } finally {
             Directory.Delete(root, recursive: true);
@@ -349,6 +352,31 @@ public sealed class EmailStoreMailboxConversionTests {
         }
     }
 
+    [Theory]
+    [InlineData("new", true)]
+    [InlineData("cur", false)]
+    public void MaildirWithoutNameSuffixesReadsItsStateFromTheExportManifest(string directory, bool restored) {
+        string root = CreateRoot();
+        try {
+            foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, "Inbox", name));
+            const string message = "item.0123.officeimo";
+            File.WriteAllText(Path.Combine(root, "Inbox", directory, message), "Subject: Kept\r\n\r\nBody");
+            // The layout Windows gets: backslashes in the path, and the flags only in their own column.
+            File.WriteAllText(Path.Combine(root, "officeimo-email-store-export.tsv"),
+                "ItemId\tFolderId\tAssociated\tRecovered\tSucceeded\tBytes\tRelativePath\tMaildirFlags\tDiagnosticCount\tReceivedAtUtc\r\n" +
+                "1\tinbox\tfalse\tfalse\ttrue\t20\tInbox\\new\\" + message + "\tFRS\t0\t\r\n");
+
+            using EmailStoreSession session = EmailStoreSession.Open(root);
+            EmailDocument document = ReadAll(session)["Kept"];
+
+            // Another program moves a message to cur when it takes it over, and its own state counts from then on.
+            Assert.Equal(restored, document.MessageMetadata.IsRead == true);
+            Assert.Equal(restored, document.Properties.TryGetValue("Emlx:Flag:Answered", out object? answered) && answered is true);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void MaildirConversionSkipsSearchFolderReferences() {
         string root = CreateRoot();
@@ -361,6 +389,23 @@ public sealed class EmailStoreMailboxConversionTests {
             AssertCommitted(report);
             Assert.Equal(1, report.SucceededCount);
             Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId == "search-folder");
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PstConversionDoesNotCountSearchFolderCopiesAsLoss() {
+        string root = CreateRoot();
+        try {
+            using EmailStoreSession session = CreateSession(new SearchFolderBackend());
+
+            EmailStorePstConversionReport report = session.ExportToPst(Path.Combine(root, "out.pst"));
+
+            Assert.Equal(2, report.InspectedItems);
+            Assert.Equal(1, report.ConvertedItems);
+            Assert.Equal(0, report.SkippedItems);
+            Assert.False(report.HasLoss);
         } finally {
             Directory.Delete(root, recursive: true);
         }

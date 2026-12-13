@@ -33,6 +33,9 @@ Set item, attachment, total attachment, and input limits for untrusted or unusua
 Conversion writes a new PST. It does not repair or rewrite the source store in place.
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Email.Store;
+
 using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
 
 EmailStorePstConversionReport report = source.ExportToPst(

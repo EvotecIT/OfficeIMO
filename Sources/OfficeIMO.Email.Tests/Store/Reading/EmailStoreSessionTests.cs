@@ -370,7 +370,7 @@ public sealed class EmailStoreSessionTests {
     }
 
     [Fact]
-    public void Mbox_export_refuses_existing_destination_by_default() {
+    public void Mbox_export_keeps_an_existing_destination_when_asked() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-store-mbox-" + Guid.NewGuid().ToString("N"));
         string destination = Path.Combine(directory, "archive.mbox");
         try {
@@ -379,10 +379,11 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+            EmailStoreMboxExportReport report = session.ExportToMbox(destination,
+                new EmailStoreMboxExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 
             Assert.Null(report.DestinationPath);
-            Assert.True(report.HasErrors);
+            Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_DESTINATION_EXISTS");
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);

@@ -30,7 +30,7 @@ public sealed partial class EmailStoreSession {
         foreach (EmailStoreItemReference reference in discovery.RecoveredItems) {
             cancellationToken.ThrowIfCancellationRequested();
             EmailStoreExportEntry entry = ExportItem(
-                reference, effective.Format, effective.Output.WriteManifest, conflict, writer, budget, paths, cancellationToken);
+                reference, effective.Format, effective.Output.WriteManifest, conflict, effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
             // The failed entry names the size limit; the report keeps the discovered items that were not attempted.

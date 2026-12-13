@@ -97,30 +97,35 @@ public static class ArchiveEditor {
         using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
         using var output = new ArchiveOutputStream(destination, leaveOpen: true, options.MaxOutputBytes);
         using var writer = new ZipArchiveWriter(output, ArchiveWriter.Specific<ZipArchiveWriterOptions>(options, ArchiveFormat.Zip), leaveOpen: true);
-        writer.SetArchiveComment(ZipArchiveWriter.ReadAt(source, directory.CommentOffset, directory.CommentLength, cancellationToken));
-        long[] localOffsets = records.Select(record => record.LocalHeaderOffset).OrderBy(offset => offset).ToArray();
-        for (int ordinal = 0; ordinal < records.Count; ordinal++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (edits.Changes.TryGetValue(ordinal, out var edit)) {
-                if (edit.Remove) continue;
-                if (edit.Replacement != null) {
-                    writer.Add(edit.Replacement, cancellationToken);
-                    continue;
+        try {
+            writer.SetArchiveComment(ZipArchiveWriter.ReadAt(source, directory.CommentOffset, directory.CommentLength, cancellationToken));
+            long[] localOffsets = records.Select(record => record.LocalHeaderOffset).OrderBy(offset => offset).ToArray();
+            for (int ordinal = 0; ordinal < records.Count; ordinal++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (edits.Changes.TryGetValue(ordinal, out var edit)) {
+                    if (edit.Remove) continue;
+                    if (edit.Replacement != null) {
+                        writer.Add(edit.Replacement, cancellationToken);
+                        continue;
+                    }
                 }
+                var record = records[ordinal];
+                int localIndex = Array.BinarySearch(localOffsets, record.LocalHeaderOffset);
+                if ((localIndex > 0 && localOffsets[localIndex - 1] == record.LocalHeaderOffset)
+                    || (localIndex + 1 < localOffsets.Length && localOffsets[localIndex + 1] == record.LocalHeaderOffset))
+                    throw new ArchiveCorruptionException("Several ZIP records reference the same local header.");
+                long upperBound = localIndex + 1 < localOffsets.Length ? localOffsets[localIndex + 1] : record.PayloadUpperBound;
+                writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, limits.ZipLegacyCodePage, cancellationToken);
             }
-            var record = records[ordinal];
-            int localIndex = Array.BinarySearch(localOffsets, record.LocalHeaderOffset);
-            if ((localIndex > 0 && localOffsets[localIndex - 1] == record.LocalHeaderOffset)
-                || (localIndex + 1 < localOffsets.Length && localOffsets[localIndex + 1] == record.LocalHeaderOffset))
-                throw new ArchiveCorruptionException("Several ZIP records reference the same local header.");
-            long upperBound = localIndex + 1 < localOffsets.Length ? localOffsets[localIndex + 1] : record.PayloadUpperBound;
-            writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, limits.ZipLegacyCodePage, cancellationToken);
+            foreach (ArchiveWriteEntry addition in edits.Additions) {
+                cancellationToken.ThrowIfCancellationRequested();
+                writer.Add(addition, cancellationToken);
+            }
+            writer.Finish();
+        } catch {
+            writer.Abandon();
+            throw;
         }
-        foreach (ArchiveWriteEntry addition in edits.Additions) {
-            cancellationToken.ThrowIfCancellationRequested();
-            writer.Add(addition, cancellationToken);
-        }
-        writer.Finish();
         return true;
     }
 
@@ -147,31 +152,36 @@ public static class ArchiveEditor {
 
         using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
         using (ArchiveWriter writer = ArchiveWriter.Create(destination, format, options, leaveOpen: true)) {
-            for (int ordinal = 0; ordinal < entries.Count; ordinal++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                ArchiveEntry entry = entries[ordinal];
-                edits.Changes.TryGetValue(ordinal, out var edit);
-                if (edit.Remove) continue;
-                if (edit.Replacement != null) {
-                    writer.Add(edit.Replacement, cancellationToken);
-                    continue;
+            try {
+                for (int ordinal = 0; ordinal < entries.Count; ordinal++) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ArchiveEntry entry = entries[ordinal];
+                    edits.Changes.TryGetValue(ordinal, out var edit);
+                    if (edit.Remove) continue;
+                    if (edit.Replacement != null) {
+                        writer.Add(edit.Replacement, cancellationToken);
+                        continue;
+                    }
+                    string path = edit.NewName ?? entry.Path;
+                    int? mode = entry.UnixMode & 0xFFF;
+                    if (entry.Kind == ArchiveEntryKind.Directory) {
+                        writer.Add(ArchiveWriteEntry.Directory(path, entry.LastWriteTime, mode), cancellationToken);
+                    } else if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
+                        writer.Add(ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
+                    } else if (entry.Kind == ArchiveEntryKind.HardLink) {
+                        writer.Add(ArchiveWriteEntry.HardLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
+                    } else {
+                        int ordinalCopy = entry.Ordinal;
+                        writer.Add(ArchiveWriteEntry.File(path, () => reader.OpenRead(ordinalCopy, cancellationToken), entry.LastWriteTime,
+                            mode), cancellationToken);
+                    }
                 }
-                string path = edit.NewName ?? entry.Path;
-                int? mode = entry.UnixMode & 0xFFF;
-                if (entry.Kind == ArchiveEntryKind.Directory) {
-                    writer.Add(ArchiveWriteEntry.Directory(path, entry.LastWriteTime, mode), cancellationToken);
-                } else if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
-                    writer.Add(ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
-                } else if (entry.Kind == ArchiveEntryKind.HardLink) {
-                    writer.Add(ArchiveWriteEntry.HardLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
-                } else {
-                    int ordinalCopy = entry.Ordinal;
-                    writer.Add(ArchiveWriteEntry.File(path, () => reader.OpenRead(ordinalCopy, cancellationToken), entry.LastWriteTime,
-                        mode), cancellationToken);
-                }
+                foreach (ArchiveWriteEntry addition in edits.Additions) writer.Add(addition, cancellationToken);
+                writer.Finish();
+            } catch {
+                writer.Abandon();
+                throw;
             }
-            foreach (ArchiveWriteEntry addition in edits.Additions) writer.Add(addition, cancellationToken);
-            writer.Finish();
         }
         return true;
     }
