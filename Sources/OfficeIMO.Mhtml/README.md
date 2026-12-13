@@ -26,8 +26,8 @@ For editable HTML imports, prepare an independent document with direct `img src`
 ```csharp
 MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
 HtmlConversionDocument editable = prepared.RequireValue();
-foreach (HtmlDiagnostic diagnostic in prepared.Report.Diagnostics) {
-    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Source}");
+foreach (OfficeIMO.OfficeDiagnostic diagnostic in prepared.Report.Diagnostics) {
+    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Location}");
 }
 ```
 

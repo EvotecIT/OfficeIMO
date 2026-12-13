@@ -517,9 +517,9 @@ For a two-page publication whose ordinary story starts on the first page:
 ```csharp
 var continued = PublisherDocument.Load("two-page.pub");
 var start = continued.Pages[0].TextFrames[0];
-continued.SetTextFrameBounds(start.Id, 54, 108, 228, 120);
+continued.SetTextFrameBounds(start.Id, OfficeLength.Points(54), OfficeLength.Points(108), OfficeLength.Points(228), OfficeLength.Points(120));
 var continuation = continued.AddLinkedTextFrame(
-    start.Id, continued.Pages[1].Id, 54, 72, 468, 600);
+    start.Id, continued.Pages[1].Id, OfficeLength.Points(54), OfficeLength.Points(72), OfficeLength.Points(468), OfficeLength.Points(600));
 Console.WriteLine($"Frame {continuation.Id}, range {continuation.TextStart}+{continuation.TextLength}");
 File.WriteAllBytes("continued-page.svg", continued.ToImages(new PublisherImageExportOptions {
     Format = OfficeImageExportFormat.Svg,

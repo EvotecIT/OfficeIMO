@@ -82,7 +82,7 @@ Loading and converting both accept cancellation:
 ```csharp
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
-    "source.numbers", IWorkDocumentKind.Numbers, null, cancellation.Token);
+    "source.numbers", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token);
 using NumbersToExcelResult cancellable = cancellableSource.ToExcel(options, cancellation.Token);
 ```
 

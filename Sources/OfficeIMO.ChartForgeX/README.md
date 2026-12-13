@@ -166,7 +166,7 @@ OfficeVisioVisualConversionResult visio = artifact.ToOfficeVisio(
 visio.Document.Save("service-topology.vsdx");
 
 if (visio.Report.HasSemanticLoss) {
-    foreach (OfficeVisioVisualDiagnostic diagnostic in visio.Report.Diagnostics) {
+    foreach (OfficeIMO.OfficeDiagnostic diagnostic in visio.Report.Diagnostics) {
         Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
     }
 }

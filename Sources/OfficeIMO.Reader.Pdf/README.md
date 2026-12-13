@@ -22,8 +22,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 IReadOnlyList<ReaderChunk> chunks = reader
-    .Read("invoice.pdf")
-    .ToList();
+    .ReadDocument("invoice.pdf")
+    .Chunks;
 ```
 
 ## Examples

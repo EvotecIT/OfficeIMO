@@ -578,6 +578,7 @@ IOfficeAesCryptographyProvider aes = OfficeManagedAesCryptographyProvider.Defaul
 ### Colors and vector intent
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 OfficeColor accent = OfficeColor.Parse("#336699");
@@ -594,6 +595,7 @@ Use `OfficeIccColorProfile` when an application already has embedded ICC profile
 same bounded, dependency-free conversion used by OfficeIMO renderers:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] profileBytes = File.ReadAllBytes("display.icc");
@@ -850,10 +852,12 @@ or returns decoded instructions. `IsComplete` reports budget coverage, not safet
 signal identifiers for callers that only need a bounded heuristic list. Source text remains unchanged.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Word;
 
-OfficeContentSafetyReport report = WordDocument.InspectContentSafety("candidate.docx");
+OfficeContentSafetyReport report = OfficeDocument.Inspect("candidate.docx",
+    new OfficeInspectOptions { ContentSafety = new OfficeContentSafetyOptions() }).ContentSafety!;
 foreach (OfficeContentSafetyFinding finding in report.Findings) {
     Console.WriteLine($"{finding.Risk}: {finding.Kind} at {finding.Location}");
 }
@@ -911,6 +915,7 @@ The [provenance support matrix](../Docs/officeimo.provenance-support-matrix.md) 
 ### Encode common raster formats
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var image = new OfficeRasterImage(320, 180, OfficeColor.White);
@@ -1261,6 +1266,7 @@ notices are retained in [the third-party notices](../Sources/OfficeIMO.Core/THIR
 ### Reusable ink
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var stroke = new OfficeInkStroke {
@@ -1412,6 +1418,7 @@ language override when a replacement leaves its language unspecified.
 `AddRichTextParagraphs` keeps paragraph alignment, margins, indentation and line spacing in one text frame. SVG, raster and PDF measure the paragraphs at render time with the drawing's configured fonts.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var drawing = new OfficeDrawing(300, 160).AddRichTextParagraphs(new[] {
@@ -1495,6 +1502,7 @@ of their temporary rendering buffers. Empty groups do not create overflow findin
 ### Render a chart snapshot to drawing primitives
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var snapshot = new OfficeChartSnapshot(
@@ -1507,8 +1515,8 @@ var snapshot = new OfficeChartSnapshot(
             new OfficeSeries("Revenue", new[] { 10d, 18d, 24d, 30d }),
             new OfficeSeries("Forecast", new[] { 12d, 19d, 25d, 33d })
         }),
-    widthPoints: 420,
-    heightPoints: 260);
+    width: OfficeLength.Points(420),
+    height: OfficeLength.Points(260));
 
 OfficeChartRenderingResult rendered = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
 OfficeDrawing chartDrawing = rendered.Drawing;
@@ -1527,7 +1535,7 @@ var framedStyle = new OfficeChartStyle(
     legendBorderColor: OfficeColor.Parse("#375A7F"),
     legendBorderWidth: 1);
 var framedSnapshot = new OfficeChartSnapshot("RevenueChart", "Revenue by quarter",
-    OfficeChartType.ColumnClustered, snapshot.Data, 420, 260, style: framedStyle);
+    OfficeChartType.ColumnClustered, snapshot.Data, OfficeLength.Points(420), OfficeLength.Points(260), style: framedStyle);
 OfficeDrawing framedChart = OfficeChartDrawingRenderer.Render(framedSnapshot);
 ```
 
@@ -1588,7 +1596,7 @@ var series = new OfficeSeries("Status", new[] { 7d, 3d })
 var data = new OfficeChartData(new[] { "Complete", "Pending" }, new[] { series });
 var radial = new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70);
 var snapshot = new OfficeChartSnapshot("Status", null, OfficeChartType.Doughnut,
-    data, 400, 300, null, new OfficeChartLayout(showLegend: false), radial);
+    data, OfficeLength.Points(400), OfficeLength.Points(300), null, new OfficeChartLayout(showLegend: false), radial);
 OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
 ```
 

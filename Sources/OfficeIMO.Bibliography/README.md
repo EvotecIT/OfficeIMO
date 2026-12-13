@@ -21,7 +21,7 @@ BibliographyItem item = read.Document.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyWriteResult saved = read.Document.Save(
+BibliographyConversionReport saved = read.Document.Save(
     "library-edited.bib",
     new BibliographySaveOptions {
         Format = BibliographyFormat.BibLatex,

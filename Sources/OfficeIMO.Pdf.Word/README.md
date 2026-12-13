@@ -75,7 +75,7 @@ using OfficeIMO.Pdf.Word;
 
 var pdf = PdfDocument.Load("source.pdf");
 var options = PdfWordExportOptions.CreateVisualPages();
-options.Dpi = 144;
+options.PageImages.Scale = 1.5; // 144 DPI
 options.ReadOptions = new PdfLoadOptions {
     PageSelection = PdfPageSelection.Parse("1-3,5")
 };

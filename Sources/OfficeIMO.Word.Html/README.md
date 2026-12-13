@@ -179,7 +179,7 @@ Imported tables use a default column grid that fits the section text area or con
 ```csharp
 using OfficeIMO.Html;
 var safeOptions = HtmlWordExportOptions.UntrustedDefaults;
-safeOptions.MaxHtmlNodes = 5000;
+safeOptions.Limits.MaxHtmlNodes = 5000;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 using WordDocument safeDocument = source.ToWord(safeOptions);

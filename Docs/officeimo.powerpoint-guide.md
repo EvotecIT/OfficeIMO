@@ -704,7 +704,7 @@ var sharedData = new OfficeChartData(
             showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
         new OfficeSeries("Margin", new[] { 22d, 26d, 31d, 35d },
             xValues: null, color: OfficeColor.Parse("#E85D04"), pointColors: null,
-            showMarkers: true, markerSize: 8, renderKind: OfficeChartType.Line,
+            showMarkers: true, markerSize: OfficeLength.Points(8), renderKind: OfficeChartType.Line,
             axisGroup: OfficeChartAxisGroup.Secondary)
     });
 
@@ -1031,6 +1031,7 @@ pictures, shapes, and connectors rather than flattened artwork. Oversized append
 and the rhythm report can be evaluated before the deck is created.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var chartStory = new PowerPointChartStoryContent(
@@ -1145,7 +1146,7 @@ OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
 
 `OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions.Content` (`PowerPointSlideImageContent` flags) selects backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts, hidden shapes and hidden slides. `PageSelector` selects slides by one-based number. `CreateVisualSnapshot().TextSpans` exposes text geometry.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics or use `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics; `ToImageAsync(options)` uses it too. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
 
 ## Content provenance
 

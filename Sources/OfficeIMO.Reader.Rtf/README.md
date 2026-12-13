@@ -23,8 +23,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 IReadOnlyList<ReaderChunk> chunks = reader
-    .Read("clinical-note.rtf")
-    .ToList();
+    .ReadDocument("clinical-note.rtf")
+    .Chunks;
 ```
 
 ## Examples
@@ -57,13 +57,14 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 using var stream = File.OpenRead("large-note.rtf");
-RtfConversionResult<IReadOnlyList<ReaderChunk>> result =
-    RtfReaderAdapter.Read(stream, "large-note.rtf", new ReaderOptions {
+OfficeDocumentReadResult result = reader.ReadDocument(stream, "large-note.rtf", new ReaderOptions {
     MaxChars = 12_000,
     MaxInputBytes = 100L * 1024L * 1024L
-}, rtfOptions);
+});
 
-IReadOnlyList<ReaderChunk> chunks = result.ThrowIfLoss();
+IReadOnlyList<ReaderChunk> chunks = result.Chunks;
+foreach (OfficeDocumentDiagnostic diagnostic in result.Diagnostics)
+    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
 
 ### Read the semantic RTF envelope

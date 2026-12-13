@@ -42,7 +42,7 @@ foreach (WordChart chart in document.AllCharts) {
 }
 
 document.Charts[0].SaveAsImage("first.svg", new OfficeChartImageExportOptions {
-    Format = OfficeImageExportFormat.Svg, Width = OfficeLength.Inches(6), Height = OfficeLength.Inches(3.5)
+    Format = OfficeImageExportFormat.Svg, Width = 576, Height = 336
 });
 ```
 
@@ -1293,7 +1293,7 @@ using WordDocument document = WordDocument.Create();
 var data = new OfficeChartData(new[] { "Pass", "Could not evaluate", "Fail" }, new[] {
     new OfficeSeries("Status", new[] { 8d, 2d, 1d }).WithPointStyles(new OfficeChartPointStyle?[] {
         new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#008000")),
-        new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: 2),
+        new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(2)),
         new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#C00000"))
     })
 });
@@ -1392,7 +1392,7 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new WordChar
 });
 chart.SetDataPointStyle(0, 1,
     new OfficeIMO.Drawing.OfficeChartPointStyle(noFill: true,
-        outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: 2));
+        outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: OfficeIMO.OfficeLength.Points(2)));
 ```
 
 ## Individual chart point styles

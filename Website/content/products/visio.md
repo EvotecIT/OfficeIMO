@@ -58,7 +58,7 @@ using OfficeIMO.Visio.Diagrams;
 
 VisioDocument.Create("Architecture.vsdx")
     .ArchitectureDiagram("System Overview", diagram => diagram
-        .AddTitle()
+        .Title()
         .Legend()
         .Theme(VisioStyleTheme.Technical())
         .Region("vnet", "Virtual Network", 1, 0, 3, 2)

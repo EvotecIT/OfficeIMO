@@ -219,10 +219,6 @@ string text = pdf.ExtractText(new PdfTextLayoutOptions());
 
 On `PdfTableStyle`, `ColumnWidths`, `ColumnMinWidths`, `ColumnMaxWidths`, `ColumnWidthWeights`, `Alignments`, `VerticalAlignments`, `BodyColumnFills`, `RowMinHeights`, `FixedRowHeights` and `RowAllowBreakAcrossPages` are `IReadOnlyList<T>`, and `CellFills`, `CellDataBars`, `CellIcons`, `CellBorders`, `CellPaddings`, `CellAlignments`, `CellVerticalAlignments` and `CellHeaderScopes` are `IReadOnlyDictionary<(int Row, int Column), T>`. The setters validate and copy what you assign, so adding to the returned collection used to skip that check. Build the list or dictionary first and assign it: `style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(1, 2)] = color };`. To change one cell, call `SetCellFill(row, column, color)`, `SetCellBorder`, `SetCellPadding`, `SetCellAlignment`, `SetCellVerticalAlignment`, `SetCellDataBar`, `SetCellIcon` or `SetCellHeaderScope`; pass `null` to clear the cell. The fluent `ColumnWidth(...)`, `Alignment(...)` and similar single-item methods are gone; call `ColumnWidths(...)`, `Alignments(...)` and so on with the whole list. These take `IReadOnlyList<T>` instead of `IEnumerable<T>`, so materialize a query first: `style.ColumnWidths(widths.ToList())`. `PdfCellBorder.HiddenLeftRowSegments`, `HiddenRightRowSegments`, `HiddenTopColumnSegments` and `HiddenBottomColumnSegments` are `ISet<int>`, and `PdfTablePageSummary.Aggregates`, `PageFooterRows` and `ContinuationHeaderRows` are `IList<T>`.
 
-## PDF page images at a target DPI
-
-`PdfPageRenderOptions.TargetDpi` now counts PDF points (72 per inch), like `Dpi`, so `TargetDpi = 144` renders at 144 DPI instead of 108. Drop any scaling added to compensate.
-
 ## Nested PDF page setup
 
 A page size or margins set on the nested `PdfOptions` property (a `PdfCreateOptions`) of the Word, PowerPoint and HTML PDF options are no longer ignored:

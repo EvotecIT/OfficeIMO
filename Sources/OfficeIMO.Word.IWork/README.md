@@ -70,7 +70,7 @@ Loading and converting both accept cancellation:
 ```csharp
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
-    "source.pages", IWorkDocumentKind.Pages, null, cancellation.Token);
+    "source.pages", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Pages }, cancellation.Token);
 using PagesToWordResult cancellable = cancellableSource.ToWord(options, cancellation.Token);
 ```
 

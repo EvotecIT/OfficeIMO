@@ -17,7 +17,7 @@ using OfficeIMO.Html;
 using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Html;
 
-OneNoteSection section = OneNoteSectionReader.Read("Section.one");
+OneNoteSection section = OneNoteSection.Load("Section.one");
 OfficeConversionReport report = null!;
 string html = section.ToHtml(new() { OnReport = r => report = r });
 section.SaveAsHtml("Section.html");

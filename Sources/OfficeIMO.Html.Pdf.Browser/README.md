@@ -28,13 +28,13 @@ var request = new HtmlBrowserPdfRequest(
 PdfDocumentConversionResult result =
     await renderer.ToPdfAsync(request);
 
-PdfDocumentPreflight preflight = result.Value.Preflight();
+PdfDocumentPreflight preflight = result.Value.Analyze().Preflight;
 PdfMutationPlan stamping = result.Value.PlanMutation(
     PdfMutationOperation.ModifyPageContent);
 string text = result.Value.Read().Text;
 ```
 
-Use `tagged: false` when later full-rewrite operations are important. Use `tagged: true` when Chromium-generated accessibility structure is required. In both cases, treat `PdfDocument.Preflight()` and `PdfDocument.PlanMutation(...)` as authoritative: a valid, readable PDF can still have operation-specific rewrite blockers.
+Use `tagged: false` when later full-rewrite operations are important. Use `tagged: true` when Chromium-generated accessibility structure is required. In both cases, treat `PdfDocument.Analyze().Preflight` and `PdfDocument.PlanMutation(...)` as authoritative: a valid, readable PDF can still have operation-specific rewrite blockers.
 
 Browser capture is a separate contract from the OfficeIMO converters: it drives an external browser process and returns the captured `PdfDocumentConversionResult` instead of the `ToPdf`/`SaveAsPdf` converter shape. The bridge never falls back from managed rendering to Chromium automatically. Browser capture executes page code and may access network resources, so callers must opt in and configure HtmlTinkerX security policy explicitly.
 

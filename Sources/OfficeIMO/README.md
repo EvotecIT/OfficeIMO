@@ -45,10 +45,8 @@ The common `Theme` option supports Word to PDF, HTML and native Word formats; Wo
 using OfficeIMO;
 
 OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 4, ResumeFrom = "Pdf/.officeimo-batch.json" });
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 4, ResumeFrom = "Pdf/.officeimo-batch.json" });
 
 Console.WriteLine($"{batch.Summary.Completed} converted, {batch.Summary.Reused} already done, {batch.Summary.Failed} failed");
 foreach (OfficeBatchItemReport item in batch.Items) {

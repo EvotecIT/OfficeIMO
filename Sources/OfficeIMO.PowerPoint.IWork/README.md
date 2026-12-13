@@ -66,7 +66,7 @@ Loading and converting both accept cancellation:
 ```csharp
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
-    "source.key", IWorkDocumentKind.Keynote, null, cancellation.Token);
+    "source.key", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token);
 using KeynoteToPowerPointResult cancellable = cancellableSource.ToPowerPoint(options, cancellation.Token);
 ```
 

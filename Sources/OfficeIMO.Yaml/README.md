@@ -288,7 +288,7 @@ A type the built-in mapping does not fit gets a converter. `Read` receives the v
 
 ```csharp
 sealed class VersionConverter : YamlConverter<Version> {
-    public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(((YamlScalar)node).Value);
+    public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(node.AsString());
     public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => writer.WriteScalar(value.ToString());
 }
 

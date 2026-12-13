@@ -1596,15 +1596,18 @@ sheet.Cell(4, 3).Value("Q2");
 sheet.Cell(4, 4).Value(141000);
 sheet.AddTable("A1:D4", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
 
-sheet.Pivot("A1:D4")
-    .Rows("Region")
-    .Columns("Quarter")
-    .Filters("Product")
-    .Sum("Revenue", "Total revenue", "#,##0")
-    .Layout(ExcelPivotLayout.Tabular)
-    .Style("PivotStyleMedium9")
-    .Captions(rowHeader: "Region", columnHeader: "Quarter", grandTotal: "Total")
-    .At("F2", "SalesPivot");
+sheet.AddPivotTable("A1:D4", "F2", new ExcelPivotTableOptions {
+    Name = "SalesPivot",
+    RowFields = ["Region"],
+    ColumnFields = ["Quarter"],
+    PageFields = ["Product"],
+    DataFields = [new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, "Total revenue", numberFormat: "#,##0")],
+    Layout = ExcelPivotLayout.Tabular,
+    PivotStyleName = "PivotStyleMedium9",
+    RowHeaderCaption = "Region",
+    ColumnHeaderCaption = "Quarter",
+    GrandTotalCaption = "Total"
+});
 
 sheet.Cell(5, 1).Value("APAC");
 sheet.Cell(5, 2).Value("Beta");
@@ -1620,10 +1623,9 @@ document.AddSlicer(
 var pivot = sheet.GetPivotTables().Single(p => p.Name == "SalesPivot");
 Console.WriteLine($"{pivot.Name}: {string.Join(", ", pivot.RowFields)}");
 
-var chart = sheet.ChartFromTable("SalesTable")
-    .VarianceColumns("Revenue by region")
-    .At(row: 12, column: 1);
-chart.PivotSource("SalesPivot");
+sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "SalesTable", new ExcelChartOptions {
+    Title = "Revenue by region", Row = 12, Column = 1, PivotTableName = "SalesPivot"
+});
 
 document.Save();
 ```
@@ -1680,9 +1682,13 @@ Console.WriteLine(result.OutputRange);
 For a typed `OrderDate` column, build and populate a year/month view in the same workbook:
 
 ```csharp
-sheet.Pivot("A1:B6").Rows("OrderDate").Sum("Sales", "Metric")
-    .DateHierarchy("OrderDate", ExcelPivotGroupBy.Years, ExcelPivotGroupBy.Months)
-    .Layout(ExcelPivotLayout.Tabular).At("D4", "SalesByMonth");
+sheet.AddPivotTable("A1:B6", "D4", new ExcelPivotTableOptions {
+    Name = "SalesByMonth",
+    RowFields = ["OrderDate"],
+    DataFields = [new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Metric")],
+    Groupings = [ExcelPivotGrouping.DateHierarchy("OrderDate", ExcelPivotGroupBy.Years, ExcelPivotGroupBy.Months)],
+    Layout = ExcelPivotLayout.Tabular
+});
 sheet.MaterializePivotTable("SalesByMonth");
 ```
 
@@ -1690,8 +1696,12 @@ For a text `Product` column, create a named manual group in a derived field and
 materialize the resulting two-level row view:
 
 ```csharp
-sheet.Pivot("A1:B6").Rows("Product").Sum("Sales", "Metric")
-    .Layout(ExcelPivotLayout.Tabular).At("E4", "SalesByProductGroup");
+sheet.AddPivotTable("A1:B6", "E4", new ExcelPivotTableOptions {
+    Name = "SalesByProductGroup",
+    RowFields = ["Product"],
+    DataFields = [new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Metric")],
+    Layout = ExcelPivotLayout.Tabular
+});
 sheet.AddPivotManualGrouping("SalesByProductGroup", "Product", "Product2",
     new Dictionary<string, string[]> { ["Fruit"] = new[] { "Apple", "Pear" } },
     hiddenGroupItems: new[] { "Carrot" });
@@ -2427,8 +2437,8 @@ var sheet = document["Data"];
 sheet.SetComment("A1", "Review total", author: "Alice", initials: "AA");
 sheet.UpdateComments(new ExcelCommentFilter { TextContains = "total" }, "Total reviewed", author: "Carol", initials: "CC");
 
-sheet.Range("C2:C100").ConditionalFormat().ColorScale("#FFF0F0", "#70AD47");
-sheet.Range("D2:D100").ConditionalFormat().DataBar("#5B9BD5");
+sheet.Range("C2:C100").ConditionalFormat().ColorScale(OfficeColor.Parse("#FFF0F0"), OfficeColor.Parse("#70AD47"));
+sheet.Range("D2:D100").ConditionalFormat().DataBar(OfficeColor.Parse("#5B9BD5"));
 
 // The same lifecycle covers imported classic and Office extension rules.
 var rules = sheet.GetConditionalFormattingRules("C2:D100");
@@ -2601,35 +2611,35 @@ The callback consumes the bytes during the call, escapes XML markup, preserves
 whitespace and carriage returns, and rejects invalid UTF-8 or text longer than
 Excel's 32,767-character limit.
 
-### Fluent compose
+### Report builder
 
 ```csharp
 using var document = ExcelDocument.Create("composed-report.xlsx");
 
-document.Compose("Report", composer => {
-    composer.Title("Demo Report", "Generated with OfficeIMO.Excel");
-    composer.Callout("info", "Heads up", "Generated via the fluent API");
-    composer.Section("Summary");
-    composer.PropertiesGrid(new (string, object?)[] {
-        ("Author", "OfficeIMO"),
-        ("Date", DateTime.Today.ToString("yyyy-MM-dd"))
-    });
-
-    var items = new[] {
-        new { Name = "Alice", Score = 90, Status = "OK" },
-        new { Name = "Bob", Score = 80, Status = "Warning" }
-    };
-
-    composer.TableFrom(items, title: "Scores", visuals: visuals => {
-        visuals.NumericColumnDecimals["Score"] = 0;
-        visuals.TextBackgrounds["Status"] = new Dictionary<string, string> {
-            ["Warning"] = "#FFF3CD"
-        };
-    });
-
-    composer.HeaderFooter(header => header.Center("Demo Report").FooterRight("Page &P of &N"));
-    composer.Finish(autoFitColumns: true);
+ExcelReportBuilder composer = document.AddSheet("Report").Report();
+composer.Title("Demo Report", "Generated with OfficeIMO.Excel");
+composer.Callout(OfficeIMO.OfficeCalloutKind.Info, "Heads up", "Generated via the fluent API");
+composer.Section("Summary");
+composer.PropertiesGrid(new (string, object?)[] {
+    ("Author", "OfficeIMO"),
+    ("Date", DateTime.Today.ToString("yyyy-MM-dd"))
 });
+
+var items = new[] {
+    new { Name = "Alice", Score = 90, Status = "OK" },
+    new { Name = "Bob", Score = 80, Status = "Warning" }
+};
+
+composer.AddTable(items, title: "Scores", visuals: visuals => {
+    visuals.NumericColumnDecimals["Score"] = 0;
+    visuals.TextBackgrounds["Status"] = new Dictionary<string, OfficeColor> {
+        ["Warning"] = OfficeColor.Parse("#FFF3CD")
+    };
+});
+
+composer.Sheet.PageSetup.Header.Center.Text = "Demo Report";
+composer.Sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
+composer.Finish(autoFitColumns: true);
 
 document.Save();
 ```
@@ -2652,13 +2662,12 @@ rows.Rows.Add(true, "Enabled");
 rows.Rows.Add(false, "Disabled");
 
 using var document = ExcelDocument.Create("members.xlsx");
-document.Compose("Members", composer => {
-    composer.TableFrom(
-        rows,
-        title: "Members",
-        configure: options => options.Columns = new[] { "Enabled", "AD State" });
-    composer.Finish(autoFitColumns: true);
-});
+ExcelReportBuilder composer = document.AddSheet("Members").Report();
+composer.AddTable(
+    rows,
+    title: "Members",
+    configure: options => options.Columns = new[] { "Enabled", "AD State" });
+composer.Finish(autoFitColumns: true);
 document.Save();
 ```
 
@@ -2723,8 +2732,8 @@ Excel layout, print-title, page-setup, and header/footer composition stays in `O
 Charts use the same managed image contract and preserve their anchored dimensions:
 
 ```csharp
-ExcelChart chart = sheet.AddChartFromTable("RevenueTable", row: 1, column: 5,
-    title: "Revenue trend");
+ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "RevenueTable",
+    new ExcelChartOptions { Row = 1, Column = 5, Title = "Revenue trend" });
 
 chart.SaveAsImage("revenue-chart.png", new OfficeChartImageExportOptions {
     BackgroundColor = OfficeIMO.OfficeColor.White
@@ -2736,7 +2745,7 @@ chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` uses it too. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
 
 ## Content provenance
 

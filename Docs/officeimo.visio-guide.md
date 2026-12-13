@@ -59,6 +59,7 @@ stencil, place a recovered master on a drawing page first.
 The PDF adapter draws imported pages by default:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio.Pdf;
 
 OfficeConversionReport pdfReport = imported.Value.SaveAsPdf("floorplan.pdf");
@@ -495,7 +496,7 @@ using OfficeIMO.Visio.Diagrams;
 
 VisioDocument.Create("flowchart.vsdx")
     .Flowchart("Property buying flowchart", flow => flow
-        .AddTitle()
+        .Title()
         .Layout(VisioFlowchartLayout.TwoColumnContinuation)
         .RouteBranches(laneSpacing: 0.5)
         .Start("start", "Start with an agent\nyou trust")
@@ -517,7 +518,7 @@ using OfficeIMO.Visio.Diagrams;
 
 VisioDocument.Create("network-topology.vsdx")
     .NetworkTopologyDiagram("Branch topology", topology => topology
-        .AddTitle()
+        .Title()
         .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
         .Firewall("firewall", "Firewall")
         .Switch("core", "Core Switch")
@@ -543,7 +544,7 @@ using OfficeIMO.Visio.Diagrams;
 
 VisioDocument.Create("sequence.vsdx")
     .SequenceDiagram("Checkout sequence", sequence => sequence
-        .AddTitle()
+        .Title()
         .Theme(VisioStyleTheme.Fluent())
         .Actor("customer", "Customer")
         .Participant("web", "Web App")
@@ -565,7 +566,7 @@ using OfficeIMO.Visio.Diagrams;
 
 VisioDocument.Create("roadmap.vsdx")
     .TimelineDiagram("Product roadmap", timeline => timeline
-        .AddTitle()
+        .Title()
         .Theme(VisioStyleTheme.Modern())
         .Range(new DateTime(2026, 1, 1), new DateTime(2026, 6, 30))
         .Span("discovery", new DateTime(2026, 1, 8), new DateTime(2026, 2, 20), "Discovery")

@@ -67,7 +67,7 @@ options.ReadOptions = new PdfLoadOptions {
 options.MaxRows = 400;
 options.MaxRowsPerSlide = 18;
 options.MaxColumnsPerSlide = 6;
-options.MergePageContinuations = true;
+options.TableContinuation = new PdfLogicalTableContinuationOptions { MergePageContinuations = true };
 
 OfficeConversionReport report = pdf.SaveAsPowerPoint(
     "financial-statement-tables.pptx",

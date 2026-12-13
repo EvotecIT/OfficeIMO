@@ -13,8 +13,8 @@ using OfficeIMO;
 using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Markdown;
 
-OneNoteSection section = OneNoteSectionReader.Read("Notes.one");
-string markdown = section.ToMarkdown();
+OneNoteSection section = OneNoteSection.Load("Notes.one");
+string markdown = section.ToMarkdown().ToMarkdown();
 ```
 
 Current pages are projected by default. Conflict copies and historical page versions are explicit because including them can duplicate or expose superseded content:
@@ -25,7 +25,7 @@ var options = new OneNoteMarkdownExportOptions {
     IncludeVersionHistory = true
 };
 
-string markdownWithHistory = section.ToMarkdown(options);
+string markdownWithHistory = section.ToMarkdown(options).ToMarkdown();
 ```
 
 To Do tags become GitHub task-list items (`- [ ] Call back`, `- [x] Sent`), other tags show their symbol (`⭐ Important`), and highlight tags use `<mark>`. Each tagged line in a table cell stays on its own line. Pictures and ink are placeholders such as `\[Ink: Hello World\]` unless `AssetUriResolver` places them or `ImageExportMode = OfficeImageExportMode.Embedded` embeds them as data URIs; ink is drawn as SVG. `OneNoteFileExtractor.CreateAssetResolver` writes attachments and pictures to a folder, named by SHA-256, and links to them. Links to pages and sections in the same export point at anchors placed before their headings (`<a id="onenote-page-1"></a>`); set `LinkPagesWithinExport = false` to keep the `onenote:` addresses.

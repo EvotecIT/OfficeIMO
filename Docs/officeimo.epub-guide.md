@@ -300,7 +300,8 @@ var source = HtmlConversionDocument.Parse(
     "<h1 id='closing'>Closing</h1><p><a href='#opening'>Return</a></p>");
 EpubManuscriptResult imported = EpubManuscript.ImportHtml(source,
     new EpubManuscriptOptions { Language = "en", Creator = "A writer" });
-imported.ThrowIfLoss().Save("book.epub");
+imported.ThrowIfLoss();
+imported.Publication.Save("book.epub");
 ```
 
 Set `ChapterHeadingLevel` to 0 for one chapter, or 1–6 for the proposed split threshold.

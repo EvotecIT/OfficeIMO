@@ -16,7 +16,7 @@ The semantic path projects OneNote through `OfficeIMO.OneNote.Markdown`, then us
 using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Pdf;
 
-OneNoteSection section = OneNoteSectionReader.Read("Section.one");
+OneNoteSection section = OneNoteSection.Load("Section.one");
 OfficeConversionReport report = section.SaveAsPdf("Section.pdf");
 using PdfDocument pdf = section.ToPdf();
 ```
