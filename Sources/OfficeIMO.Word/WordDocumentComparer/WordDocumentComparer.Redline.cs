@@ -203,7 +203,8 @@ namespace OfficeIMO.Word {
                     if (group.Count() == 1 && paragraphPlaces.BoxAnchor(group.First().Source, group.Key) == group.Key && ReuseMark(group.Key) &&
                         (!paragraph.Child(W, "pPr").Child(W, "sectPr").Exists || !HasFollowingParagraph(group.Key))) shared.Add(paragraph);
                 }
-                stories.Boxes.Prepare(sourceTables, targetTables, result, options, stories, shared.Contains, TargetForSourceParagraph);
+                stories.Boxes.Prepare(sourceTables, targetTables, result, options, stories, shared.Contains, TargetForSourceParagraph,
+                    source, targetOwnRemovals, deletedParagraphCopies);
             }
             stories.Boxes.IncludeDeletedParagraphs(deletedParagraphCopies.Keys);
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
@@ -426,6 +427,7 @@ namespace OfficeIMO.Word {
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             OfficeXmlNode cell = cells[cellIndex];
+                            if (moves.PictureCells.Contains(cell)) continue;
                             if (!TryTrackCellWords(sourceTables, tableIndex, cell, finding, result, options)) {
                                 RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
                                 if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&

@@ -108,7 +108,8 @@ namespace OfficeIMO.Word {
 
             internal void Prepare(IReadOnlyList<RedlineTableEntry> sources, IReadOnlyList<RedlineTableEntry> targets,
                 WordComparisonResult result, WordComparisonOptions options, RedlineStories stories,
-                Func<OfficeXmlNode, bool> sharesMark, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+                Func<OfficeXmlNode, bool> sharesMark, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+                WordPackageView source, HashSet<OfficeXmlNode> ownRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> copies) {
                 foreach (var target in targets) {
                     if (RestorationAnchor(target.Table).IsNone) BoxedTables.Add(target.Table);
                 }
@@ -138,6 +139,7 @@ namespace OfficeIMO.Word {
                         }
                     }
                 }
+                PreparePictureParagraphs(source, stories.Target, result, options, ownRemovals, copies, targetForSourceParagraph);
                 if (_originals.Count == 0) return;
                 // Either edited endpoint can be in an unmatched paragraph, even
                 // outside a table. Search the complete target stories once.
@@ -147,6 +149,78 @@ namespace OfficeIMO.Word {
                 stories.ReleaseBoxNotes(boxes);
                 PreparePermissions(stories.Target.Main);
                 RestoreOutsideMarkers(targetForSourceParagraph, options);
+            }
+
+            internal HashSet<OfficeXmlNode> PictureCells { get; } = new();
+
+            // Picture-only lines have no paragraph finding. Restore their marks once,
+            // unless some of the pictures still occupy the original paragraph.
+            private void PreparePictureParagraphs(WordPackageView source, WordPackageView target, WordComparisonResult result,
+                WordComparisonOptions options, HashSet<OfficeXmlNode> ownRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> copies,
+                Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+                var originals = GetRedlineImageEntries(source);
+                if (originals.Count == 0) return;
+                var edited = GetRedlineImageEntries(target, ownRemovals);
+                var pairs = RedlinePairs(result, WordComparisonScope.Image, originals.Count, edited.Count);
+                var cells = new HashSet<OfficeXmlNode>();
+                var finalMarks = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+                foreach (var group in pairs.GroupBy(pair => AncestorW(originals[pair.SourceIndex].Run, "p"))) {
+                    var paragraph = group.Key;
+                    var container = BlockContainer(paragraph);
+                    if (originals[group.First().SourceIndex].PartKey != BodyPartKey || Restores(paragraph) || copies.ContainsKey(paragraph) ||
+                        (!container.Is(W, "body") && !container.Is(W, "tc")) || GetParagraphText(paragraph).Length != 0 ||
+                        group.Any(pair => InsertedBoxHolder(edited[pair.TargetIndex].Run, Runs).IsNone)) continue;
+                    var run = edited[group.First().TargetIndex].Run;
+                    var holder = InsertedBoxHolder(run, Runs);
+                    if (container.Is(W, "tc")) cells.Add(container);
+                    else if (!HasFollowingParagraph(paragraph) && !HasFollowingParagraph(holder) && GetParagraphText(holder).Length == 0) {
+                        finalMarks[paragraph] = holder;
+                    }
+                    Add(paragraph, run);
+                    StandaloneHolders.Add(holder);
+                    PendingPictures.Add((paragraph, () => {
+                        var restored = Restore(paragraph, holder);
+                        copies[paragraph] = restored;
+                        TrackMarkers(restored, options);
+                    }));
+                }
+
+                // When only picture paragraphs left the cell, the text rewrite
+                // would manufacture a second set of empty paragraph marks.
+                foreach (var cell in cells) {
+                    if (!_survivors.TryGetValue(cell, out var retained)) continue;
+                    var remaining = BlocksIn(cell, "p").Where(p => !Restores(p)).ToList();
+                    var lines = BlocksIn(retained, "p").ToList();
+                    if (remaining.Count == 0 && lines.Count == 1 && GetParagraphText(lines[0]).Length == 0 && !HasPictures(lines[0])) {
+                        finalMarks[BlocksIn(cell, "p").Last()] = lines[0];
+                    } else if (!remaining.Select(GetParagraphText).SequenceEqual(lines.Select(GetParagraphText))) continue;
+                    PictureCells.Add(retained);
+                }
+
+                OfficeXmlNode Restore(OfficeXmlNode paragraph, OfficeXmlNode holder) {
+                    // A final mark has no following paragraph to join. Keep
+                    // it and record the original formatting on that mark.
+                    if (finalMarks.TryGetValue(paragraph, out var last) && last.IsAttached && !copies.ContainsValue(last)) {
+                        RestoreTextBoxAnchor(paragraph, last, options);
+                        return last;
+                    }
+                    var destination = NearestContainer(paragraph, BodyOf(target.Main));
+                    var copy = CreateDeletedParagraph(holder, paragraph, string.Empty, options);
+                    CopyDeletedParagraphProperties(target, copy, paragraph);
+                    var previous = Neighbour(paragraph.PreviousSibling);
+                    var next = Neighbour(paragraph.NextSibling);
+                    if (previous.Exists) return previous.InsertAfterSelf(copy);
+                    if (next.Exists) return next.Parent.InsertBefore(copy, next);
+                    if (destination.Is(W, "tc")) return destination.InsertBefore(copy, destination.Child(W, "p"));
+                    if (destination.Is(W, "tbl")) return destination.InsertAfterSelf(copy);
+                    return holder.Parent.InsertBefore(copy, holder);
+
+                    OfficeXmlNode Neighbour(OfficeXmlNode sibling) {
+                        if (!sibling.Is(W, "p")) return default;
+                        var match = RestorationAnchor(targetForSourceParagraph(sibling));
+                        return match.Exists && match.IsAttached && BlockContainer(match) == destination ? match : default;
+                    }
+                }
             }
 
             // The paragraph matcher excludes cells. Keep the corresponding

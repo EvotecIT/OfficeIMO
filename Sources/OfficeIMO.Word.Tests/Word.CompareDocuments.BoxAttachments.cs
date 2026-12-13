@@ -12,6 +12,11 @@ namespace OfficeIMO.Tests {
         public static IEnumerable<object[]> BoxAttachmentCases() {
             yield return new object[] { "body", "picture", "deletedFirst" };
             yield return new object[] { "body", "picture", "deletedLast" };
+            foreach (string layout in new[] { "twoParagraphs", "betweenText", "oneParagraph", "betweenBlank" }) {
+                yield return new object[] { "body", "picture", layout };
+            }
+            yield return new object[] { "cell", "picture", "twoParagraphs" };
+            yield return new object[] { "cell", "picture", "betweenText" };
             foreach (string wrapper in new[] { "customXml", "blockControl" }) {
                 yield return new object[] { "body", "sourceWrapper", wrapper };
                 yield return new object[] { "body", "wrapper", wrapper };
@@ -55,19 +60,20 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             string otherImage = Path.Combine(_directoryWithImages, "Kulek.jpg");
             bool retainedText = extent == "mergedRun" || extent.StartsWith("keptCell", System.StringComparison.Ordinal);
+            bool pictureLayout = extent is "twoParagraphs" or "betweenText" or "oneParagraph" or "betweenBlank";
             bool picturesOnly = extent is "deletedFirst" or "deletedLast";
             const string address = "https://example.org/address";
             foreach (string file in new[] { source, target }) {
                 bool edited = file == target;
                 using (var document = WordDocument.Create(file)) {
-                    var paragraph = picturesOnly ? document.AddParagraph() : document.AddParagraph("Address");
+                    var paragraph = picturesOnly || pictureLayout ? document.AddParagraph() : document.AddParagraph("Address");
                     if (!edited && extent == "deletedFirst") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (kind == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
                     if (kind == "picture" && (!edited || extent != "removed")) {
                         string path = edited && extent is "replaced" or "keptCellReplacement" ? otherImage : imagePath;
                         paragraph.AddImage(path, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     }
-                    if (!edited && extent == "deletedLast") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    if ((!edited && extent == "deletedLast") || (pictureLayout && extent != "betweenText")) paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (!edited && kind == "footnote") paragraph.AddFootNote("Source note");
                     if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
                     if (extent == "keptCellHeading") {
@@ -88,6 +94,39 @@ namespace OfficeIMO.Tests {
                     var cell = new TableCell(block);
                     if (block is Table) cell.Append(new Paragraph());
                     block = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }), new TableRow(cell));
+                }
+                if (pictureLayout) {
+                    var drawings = first.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToArray();
+                    foreach (var drawing in drawings) drawing.Remove();
+                    var lines = new List<Paragraph>();
+                    if (extent == "betweenText") lines.Add(new Paragraph(new Run(new Text("Before"))));
+                    var line = new Paragraph(new Run(drawings[0]));
+                    lines.Add(line);
+                    if (extent == "betweenText") lines.Add(new Paragraph(new Run(new Text("After"))));
+                    else if (edited || extent == "oneParagraph") line.Append(new Run(drawings[1]));
+                    else {
+                        if (extent == "betweenBlank") lines.Add(new Paragraph());
+                        lines.Add(new Paragraph(new ParagraphProperties(new SpacingBetweenLines { After = "240" }), new Run(drawings[1])));
+                    }
+                    if (!edited) line.PrependChild(new ParagraphProperties(new Justification { Val = JustificationValues.Center }));
+                    if (place == "cell") {
+                        body.PrependChild(block);
+                        if (!edited) first.Remove();
+                        else if (extent == "betweenText") {
+                            first.InsertBeforeSelf(lines.First());
+                            first.InsertBeforeSelf(lines.Last());
+                            first.Remove();
+                            lines = new List<Paragraph> { line };
+                        }
+                    }
+                    if (edited) {
+                        var box = body.Descendants<TextBoxContent>().Single();
+                        box.RemoveAllChildren();
+                        box.Append(lines);
+                    } else if (place == "cell") block.Descendants<TableCell>().Single().Append(lines);
+                    else foreach (var item in lines) tail.InsertBeforeSelf(item);
+                    if (place == "body" && extent == "twoParagraphs") tail.Remove();
+                    continue;
                 }
                 if (retainedText) {
                     if (extent == "keptCellMiddle") body.PrependChild(new CustomXmlBlock(block) { Element = "item" });
@@ -241,6 +280,7 @@ namespace OfficeIMO.Tests {
                 if (kind == "picture") {
                     var pictures = body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().ToArray();
                     var expected = (accept, extent) switch {
+                        (_, "twoParagraphs" or "oneParagraph" or "betweenBlank") => new[] { imagePath, otherImage },
                         (true, "removed") => System.Array.Empty<string>(),
                         (true, "replaced" or "keptCellReplacement") => new[] { otherImage },
                         (false, "deletedFirst") => new[] { otherImage, imagePath },
@@ -254,6 +294,14 @@ namespace OfficeIMO.Tests {
                         using var bytes = new MemoryStream();
                         stream.CopyTo(bytes);
                         Assert.Equal(File.ReadAllBytes(expected[i]), bytes.ToArray());
+                    }
+                    if (pictureLayout) {
+                        using var input = WordprocessingDocument.Open(accept ? target : source, false);
+                        static IEnumerable<string> Layout(Body root) => root.Descendants<Paragraph>().Select(p =>
+                            $"{p.Ancestors<TableCell>().Any()}|{p.InnerText}|{p.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Count()}|" +
+                            $"{p.ParagraphProperties?.Justification?.Val?.InnerText}|{p.ParagraphProperties?.SpacingBetweenLines?.After?.Value}");
+                        Assert.Equal(Layout(input.MainDocumentPart!.Document.Body!), Layout(body));
+                        continue;
                     }
                     if (picturesOnly) continue;
                     if (extent == "keptCellChanged") {
