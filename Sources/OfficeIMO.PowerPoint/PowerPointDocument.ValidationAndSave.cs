@@ -193,7 +193,8 @@ namespace OfficeIMO.PowerPoint {
             // With no requested type a projection can infer a macro subtype from a VBA project.
             string? destinationContentType = destinationType.HasValue || !preserveVbaProject
                 ? PresentationContentTypeForSave(destinationType ?? PowerPointPackageType.Presentation) : null;
-            if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes)) {
+            if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes,
+                    maxOutputBytes: (options ?? DefaultSaveOptions).MaxOutputBytes)) {
                 return unchangedPackageBytes;
             }
             throw new InvalidDataException("The presentation could not be saved safely.");

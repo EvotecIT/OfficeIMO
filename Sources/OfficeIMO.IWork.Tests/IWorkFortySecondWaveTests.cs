@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
         });
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(
-            new() { AllowPartialEditableReconstruction = formula });
+            new() { KeepPartialEditableContent = formula });
         double expected = seconds / 86_400d;
 
         Assert.False(result.IsVisualFallback);

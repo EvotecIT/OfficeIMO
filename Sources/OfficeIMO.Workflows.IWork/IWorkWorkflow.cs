@@ -18,7 +18,7 @@ public static partial class IWorkWorkflow {
     public static IReadOnlyList<OfficeWorkflowConversionRegistration> CreateRegistrations(IWorkLoadOptions? readOptions = null,
         IWorkConversionOptions? conversionOptions = null) {
         IWorkLoadOptions reading = (readOptions ?? new IWorkLoadOptions { PreserveSourceRecords = false }).Snapshot();
-        IWorkConversionOptions conversion = (conversionOptions ?? new IWorkConversionOptions { RequireCompleteVisualCoverage = true }).Snapshot();
+        IWorkConversionOptions conversion = IWorkWorkflowOptions.SnapshotConversion(conversionOptions);
         var registrations = new List<OfficeWorkflowConversionRegistration> {
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("pages-docx", (input, output, limits, settings, token) => {
                 using PagesToWordResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(settings?.ConversionOptions ?? conversion, cancellationToken: token);

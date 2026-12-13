@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
         });
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(
-            new() { AllowPartialEditableReconstruction = true });
+            new() { KeepPartialEditableContent = true });
         IWorkTableCell cell = Assert.Single(Assert.Single(Assert.Single(result.Projection.Sheets).Tables).Cells);
 
         Assert.Equal(IWorkCellKind.Formula, cell.Kind);

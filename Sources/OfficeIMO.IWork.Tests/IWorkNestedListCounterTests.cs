@@ -40,7 +40,7 @@ public sealed partial class IWorkBoundaryTests {
         if (kind == IWorkDocumentKind.Keynote) {
             package.Position = 0;
             using var result = IWorkSourceDocument.Load(package).ToPowerPoint(new() {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
             using var reopened = PowerPointDocument.Load(saved);
             var paragraphs = Assert.Single(Assert.Single(reopened.Slides).Tables).GetCell(0, 0).Paragraphs;

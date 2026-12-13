@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkTextParagraph sourceParagraph = Assert.Single(Assert.Single(
             ReadSelectedRichTable(source, kind).Item1.Cells).RichText!.Paragraphs);
         Assert.Equal("Courier New", sourceParagraph.ListFontName);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy);

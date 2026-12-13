@@ -60,7 +60,7 @@ public sealed class IWorkNumericFormatNativeExportTests {
         using var output = new MemoryStream();
         if (kind == IWorkDocumentKind.Numbers) {
             using var converted = source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
             Assert.Contains(converted.Report.Diagnostics, item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
             converted.Value.Save(output); output.Position = 0;
             using var saved = SpreadsheetDocument.Open(output, false); Assert.Empty(new OpenXmlValidator().Validate(saved));

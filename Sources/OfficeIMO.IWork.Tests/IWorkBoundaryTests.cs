@@ -130,7 +130,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Formula", 1, 1, 42d, hasFormula: true)
         });
         using var result = IWorkSourceDocument.Load(ownerPackage, IWorkDocumentKind.Numbers).ToExcel(
-            new() { AllowPartialEditableReconstruction = true });
+            new() { KeepPartialEditableContent = true });
         Assert.Equal(42d, result.Value.Sheets[0].Cell(1, 1).GetValue<double>(), 10);
     }
 

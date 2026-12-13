@@ -15,7 +15,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.True(IWorkSourceDocument.Load(files.Input).ReadNumbers().HasEditableContent);
         var request = files.Request("numbers-xlsx");
         request.RouteOptions = allowPartial ? new IWorkWorkflowOptions {
-            ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }
+            ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true }
         } : null;
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

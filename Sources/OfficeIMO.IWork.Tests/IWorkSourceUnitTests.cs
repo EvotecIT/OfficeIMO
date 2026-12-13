@@ -40,7 +40,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(new[] {
             new TableSpec("Recovered", 1, 1, 42d), new TableSpec("Missing", 1, 1, 0d, missingModel: true)
         }, includePreview: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         IWorkSourceUnitCount tables = Count(result.Report, IWorkSourceUnitKind.Table);
         Assert.Equal(2, tables.TotalCount);
@@ -58,7 +58,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Independent_keynote_slides_retain_their_native_identities() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("nim-iwork/simple.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("nim-iwork/simple.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.Equal(2, Count(result.Report, IWorkSourceUnitKind.Slide).ReconstructedCount);
         Assert.Equal(2, result.Projection.Slides.Select(slide => slide.SourceIdentity!.RecordIdentifier).Distinct().Count());

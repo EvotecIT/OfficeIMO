@@ -25,7 +25,7 @@ public sealed partial class IWorkBoundaryTests {
         using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(fallback.IsVisualFallback);
         package.Position = 0;
-        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         using var saved = new MemoryStream(); partial.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);

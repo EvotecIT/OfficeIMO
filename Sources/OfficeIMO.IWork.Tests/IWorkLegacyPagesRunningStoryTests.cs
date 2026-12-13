@@ -160,7 +160,7 @@ public sealed class IWorkLegacyPagesRunningStoryTests {
 
     private static IWorkConversionOptions PartialConversion() => new() {
         Mode = IWorkConversionMode.EditableOnly,
-        AllowPartialEditableReconstruction = true
+        KeepPartialEditableContent = true
     };
 
     private static MemoryStream DerivedInput(Action<XElement> change) {

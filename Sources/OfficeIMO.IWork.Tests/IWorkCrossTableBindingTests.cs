@@ -34,7 +34,7 @@ public sealed partial class IWorkBoundaryTests {
         var sourcePackage = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
         var settings = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, NormalizeWorksheetNames = true };
         Assert.Contains("expressions", Assert.Throws<InvalidDataException>(() => sourcePackage.ToExcel(settings)).Message);
-        settings.AllowPartialEditableReconstruction = true;
+        settings.KeepPartialEditableContent = true;
         using var result = sourcePackage.ToExcel(settings);
         IWorkTableCell source = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.False(source.FormulaIsComplete);
@@ -158,7 +158,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Ambiguous_target_body_metadata_retains_cache_without_guessing_header_exclusions() {
         using MemoryStream package = CrossBindingPackage(shortNames: true, bodyReference: 1, ambiguousBodyMetadata: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.Null(result.Value.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(13d, result.Value.Sheets[0].Cell(1, 1).GetValue<double>());
@@ -175,7 +175,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Empty(result.WorksheetMappings);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED");
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED");
-        using var partial = source.ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         Assert.Equal(13d, partial.Value.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.Null(partial.Value.Sheets[0].GetFormulaText(1, 1));

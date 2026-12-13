@@ -87,7 +87,7 @@ public sealed partial class AgentIWorkConversionTests {
         Assert.Contains("sourceSha256", AgentJson.Serialize(result));
         var tools = new OfficeImoMcpTools(service);
         var response = await tools.ConvertAsync(files.Input, files.Output("pdf"), "pdf", overwrite: true,
-            iworkOptions: new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
+            iworkOptions: new AgentIWorkOptions { Mode = IWorkConversionMode.EditableOnly });
         Assert.False(response.IsError);
         Assert.NotNull(response.StructuredContent);
         Assert.Contains("hello pages", PdfReadDocument.Open(File.ReadAllBytes(files.Output("pdf"))).ExtractText());

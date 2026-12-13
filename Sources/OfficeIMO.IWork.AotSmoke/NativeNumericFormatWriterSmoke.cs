@@ -75,7 +75,7 @@ internal static class NativeNumericFormatWriterSmoke {
         }
         using var output = new MemoryStream();
         if (kind == "Numbers") {
-            using var result = source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            using var result = source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
             result.Value.Save(output); output.Position = 0;
             using var saved = SpreadsheetDocument.Open(output, false);
             Require(!new OpenXmlValidator().Validate(saved).Any(), "Saved numeric XLSX is invalid.");

@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Independent_Pages_sizing_declarations_become_minimum_DOCX_heights() {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-table-sizing.json")));
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         var expected = manifest.RootElement.GetProperty("tables").EnumerateArray().ToArray();
         Assert.Equal(expected.Length, result.Projection.Tables.Count);

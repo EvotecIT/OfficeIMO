@@ -22,7 +22,7 @@ public sealed partial class IWorkBoundaryTests {
         if (kind == IWorkDocumentKind.Numbers) return;
         package.Position = 0;
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy);

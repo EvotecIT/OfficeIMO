@@ -203,7 +203,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = DimensionPackage(kind, firstRowHeader: DimensionHeader(0, -1),
             firstBucketPayload: unknownIndex ? new byte[] { 0x80 } : null);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });

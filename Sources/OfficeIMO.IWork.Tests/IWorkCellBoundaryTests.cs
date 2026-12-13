@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = TableDependencyPackage(kind, Message(), tilePayload:
             BytesField(5, CrossingTrailingCellRow(wide: true, formula: true)));
         var source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         const string marker = "Truncated cell value field.";
         if (kind == IWorkDocumentKind.Pages) {
