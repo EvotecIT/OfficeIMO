@@ -16,6 +16,19 @@ internal static class OfficeConversionOutput {
         return value;
     }
 
+    /// <summary>Applies the call's loss policy and returns the value; a rejected disposable value is disposed.</summary>
+    internal static T Complete<T>(T value, OfficeConversionReport source, OfficeOutputOptions options, out OfficeConversionReport report) =>
+        Complete(value, source, options.LossPolicy == OfficeLossPolicy.Fail, out report);
+
+    /// <summary>Applies the loss policy and the output limit to converted text.</summary>
+    internal static string CompleteText(string value, OfficeConversionReport source, OfficeOutputOptions options, Encoding? encoding,
+        out OfficeConversionReport report) {
+        report = source;
+        if (options.LossPolicy == OfficeLossPolicy.Fail) source.ThrowIfLoss();
+        OfficeConversionFailures.Run(source, () => OfficeOutputBytes.Check(value, encoding, options));
+        return value;
+    }
+
     /// <summary>Encodes a converted value; when the writer refuses it, the exception keeps the conversion's own report.</summary>
     internal static byte[] Encode(OfficeConversionReport report, Func<byte[]> encode) {
         byte[] bytes = Array.Empty<byte>();
