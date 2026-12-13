@@ -129,6 +129,8 @@ Use `AccessFileFormat.Mdb` or an `.mdb` path for Jet 4 output. Saving checks pri
 Rows are selected by an ascending Int32 or AutoNumber primary key. Related tables can change together in one `BeginUpdate` scope, which checks the final keys and relationships when you commit.
 
 ```csharp
+using OfficeIMO.Access;
+
 using AccessDocument database = AccessDocument.Load("contacts.accdb");
 database.Tables["Contacts"].EditRows(new[] {
     AccessRowEdit.Insert(2, new AccessRowValues { ["Name"] = "Grace" }),
@@ -186,6 +188,9 @@ database.Save("stock.accdb");
 Edit a saved form or report through the same objects.
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Access;
+
 using AccessDocument database = AccessDocument.Load("stock.accdb");
 AccessDesigner report = database.Reports["StockReport"];
 report.Caption = "Stock by item";
@@ -246,6 +251,9 @@ foreach (AccessAuditRowChange row in changes.RowChanges)
 The file extension selects the target. A save refuses to drop content unless you accept it.
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Access;
+
 using AccessDocument database = AccessDocument.Load("sales.mdb");
 AccessOperationReport assessment = database.AssessSave("sales.accdb");
 foreach (OfficeDiagnostic diagnostic in assessment.Diagnostics)
@@ -259,6 +267,8 @@ database.Save("sales.accdb");
 `AccessLoadOptions.UntrustedDefaults` opens a database read-only with lower limits for file size, rows, catalog objects and field sizes.
 
 ```csharp
+using OfficeIMO.Access;
+
 using AccessDocument database = AccessDocument.Load("incoming.accdb", AccessLoadOptions.UntrustedDefaults);
 Console.WriteLine($"{database.Tables.Count} tables, {database.Macros.Count} macros");
 ```
