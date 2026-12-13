@@ -629,7 +629,9 @@ namespace OfficeIMO.Word {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
             if (deletedKind == SdtKind.Block && entry.ContentControl.NextSibling is { Exists: true } next && next.Is(W, "p")) {
                 OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
-                if (anchor.Exists && anchor.IsAttached && anchor.Parent.Is(W, "body")) return InsertRedlineCopy(anchor.Parent, deletedControl, anchor);
+                if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container && container.Is(W, "body")) {
+                    return InsertRedlineCopy(container, deletedControl, TopLevelChild(container, anchor));
+                }
             }
             if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, out OfficeXmlNode placed)) {
                 return placed;

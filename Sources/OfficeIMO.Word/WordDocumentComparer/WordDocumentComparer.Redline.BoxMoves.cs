@@ -2,6 +2,32 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
+        // Block wrappers do not start a new story. Stop at a cell, box or
+        // other structural boundary even when the body is also an ancestor.
+        private static OfficeXmlNode BlockContainer(OfficeXmlNode block, bool throughWrappers = true) {
+            var parent = block.Parent;
+            if (!throughWrappers) return parent;
+            while (parent.Is(W, "customXml") || parent.Is(W, "sdtContent") || parent.Is(W, "sdt")) parent = parent.Parent;
+            return parent;
+        }
+
+        // Sibling-based placement must not move a paragraph mark or a table
+        // across the boundary of its containing control.
+        private static bool IsBodySibling(OfficeXmlNode block) =>
+            BlockContainer(block, throughWrappers: false).Is(W, "body");
+
+        private static IEnumerable<OfficeXmlNode> BlocksIn(OfficeXmlNode container, string name) =>
+            container.DescendantElements(W, name).Where(block => BlockContainer(block) == container);
+
+        // Only transfer a wrapper owned by this paragraph. A shared
+        // wrapper can also contain blocks that remain in the edited body.
+        private static OfficeXmlNode SingleBlockWrapper(OfficeXmlNode paragraph) {
+            var content = paragraph.Parent;
+            if (!content.Is(W, "sdtContent") && !content.Is(W, "customXml")) return default;
+            if (content.Children().ToList().Any(child => child != paragraph && !child.Is(W, "customXmlPr"))) return default;
+            return content.Is(W, "sdtContent") ? content.Parent : content;
+        }
+
         // The insertion owns the whole drawing. Collect the source blocks before any
         // are restored, including the cell paragraphs that the text matcher skips.
         private sealed class BoxMoves {
@@ -13,12 +39,14 @@ namespace OfficeIMO.Word {
             internal void IncludeDeletedParagraphs(IEnumerable<OfficeXmlNode> paragraphs) => _paragraphs.UnionWith(paragraphs);
 
             internal bool Restores(OfficeXmlNode node) {
+                if (node.Is(W, "sdt") && Wrappers.Contains(node)) return true;
                 for (; node.Exists; node = node.Parent) {
                     if (node.Is(W, "p") && _paragraphs.Contains(node)) return true;
                 }
                 return false;
             }
 
+            internal HashSet<OfficeXmlNode> Wrappers { get; } = new();
             internal HashSet<OfficeXmlNode> StandaloneHolders { get; } = new();
 
             // A table or a picture restored in its original cell has no body
@@ -28,7 +56,7 @@ namespace OfficeIMO.Word {
                 foreach (var holder in StandaloneHolders) {
                     if (holder.Child(W, "pPr").Child(W, "sectPr").Exists ||
                         !holder.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || IsEmptyRun(child)) ||
-                        body.Children(W, "p").ToList().Any(p => targetForSourceParagraph(p) == holder)) continue;
+                        BlocksIn(body, "p").Any(p => targetForSourceParagraph(p) == holder)) continue;
                     if (holder.Child(W, "r").Exists) {
                         WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now, run => run.Parent == holder);
                     }
@@ -65,7 +93,7 @@ namespace OfficeIMO.Word {
                     foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {
                         var original = sources[pair.SourceIndex].Table;
                         var edited = targets[pair.TargetIndex].Table;
-                        if (original.Parent.Is(W, "body")) {
+                        if (BlockContainer(original).Is(W, "body")) {
                             if (BoxedTables.Count != 0) TablePairs.Add(pair);
                             if (BoxedTables.Contains(edited)) Add(original, edited);
                         }
@@ -121,7 +149,7 @@ namespace OfficeIMO.Word {
             // rejected range only, just like the markers in the restored copy.
             private void RestoreOutsideMarkers(Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, WordComparisonOptions options) {
                 if ((_comments == null || _comments.Count == 0) && Permissions.Count == 0) return;
-                foreach (var paragraph in _originals[0].Parent.Children(W, "p").ToList().Concat(KeptCells.Keys)) {
+                foreach (var paragraph in BlocksIn(BlockContainer(_originals[0]), "p").ToList().Concat(KeptCells.Keys)) {
                     if (Restores(paragraph)) continue;
                     var target = targetForSourceParagraph(paragraph);
                     if (!target.Exists) continue;

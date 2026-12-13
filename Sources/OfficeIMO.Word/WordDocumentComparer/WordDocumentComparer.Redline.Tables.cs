@@ -37,7 +37,7 @@ namespace OfficeIMO.Word {
                 foreach (var pair in moves.TablePairs) {
                     var original = sourceTables[pair.SourceIndex].Table;
                     var edited = targetTables[pair.TargetIndex].Table;
-                    if (edited.Parent.Is(W, "body")) {
+                    if (BlockContainer(edited).Is(W, "body")) {
                         paragraphAnchors.KeptTables[original] = edited;
                         continue;
                     }

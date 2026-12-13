@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
                 entry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists);
             // Keep a replacement together when inserted sections or a final blank separate
             // the two blocks. An equation paragraph also needs its own deleted copy.
-            bool replacedTail = bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+            bool replacedTail = bodyEnd != null && targetEnd != null && IsBodySibling(bodyEnd.Paragraph) &&
                 !HasFollowingParagraph(bodyEnd.Paragraph) && firstReplacement.HasValue &&
                 (bodyEnd.Paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists ||
                  (bodyReplacements.Any(pair => sourceEntries[pair.SourceIndex!.Value] == bodyEnd &&
@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
                       targetEntries[pair.TargetIndex.Value].Paragraph.DescendantElements(W, "br").Any(br => GetBreakType(br) == "page")))));
             // A new list followed by blank paragraphs has a place for the removed
             // text, even when a floating picture follows the last source text.
-            replacedTail |= bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+            replacedTail |= bodyEnd != null && targetEnd != null && IsBodySibling(bodyEnd.Paragraph) &&
                 HasTrailingBlank(targetEnd, bodyEnd) &&
                 bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value] == targetEnd) &&
                 bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value].Paragraph.Child(W, "pPr").Child(W, "numPr").Exists);
@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
                 pair.SourceIndex.Value > 0 && pair.TargetIndex.Value > 0 &&
                 deletedParagraphPlaces!.Matched(sourceEntries[pair.SourceIndex.Value - 1]) < 0 &&
                 !deletedParagraphPlaces.IsMatched(targetEntries[pair.TargetIndex.Value - 1]));
-            bool replacedBlock = firstReplacement is > 0 && bodyEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+            bool replacedBlock = firstReplacement is > 0 && bodyEnd != null && IsBodySibling(bodyEnd.Paragraph) &&
                 IsEmptyBodyParagraph(bodyEnd) && !HasFollowingParagraph(bodyEnd.Paragraph) &&
                 sourceEntries[firstReplacement.Value].Paragraph.PreviousSibling.Is(W, "p") &&
                 deletedParagraphPlaces!.Matched(sourceEntries[firstReplacement.Value - 1]) < 0;
@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
                 if (lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry)) return true;
                 // When a removed block ends with an empty paragraph, its final mark can survive.
                 // Keep the new text ahead of the block instead of pairing it with a paragraph inside it.
-                return (replacedBlock || replacedTail) && sourceEntry.Paragraph.Parent.Is(W, "body") && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
+                return (replacedBlock || replacedTail) && IsBodySibling(sourceEntry.Paragraph) && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
             }
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
@@ -343,7 +343,7 @@ namespace OfficeIMO.Word {
             if (kept.Count != matched.Count) return pairs;
             for (int index = 0; index < kept.Count; index++) {
                 if (string.Equals(kept[index].PartKey, BodyPartKey, StringComparison.Ordinal) && string.Equals(matched[index].PartKey, BodyPartKey, StringComparison.Ordinal) &&
-                    kept[index].Table.Parent.Is(W, "body") && matched[index].Table.Parent.Is(W, "body")) {
+                    IsBodySibling(kept[index].Table) && IsBodySibling(matched[index].Table)) {
                     pairs.Add((kept[index].Table, matched[index].Table));
                 }
             }
@@ -465,9 +465,9 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceHolder = OutsideTextBoxesOf(source, default);
             OfficeXmlNode targetHolder = OutsideTextBoxesOf(target, default);
             if ((sourceHolder == source) == (targetHolder == target)) return false;
-            OfficeXmlNode box = sourceHolder != source ? source.Parent : target.Parent;
-            if (!box.Is(W, "txbxContent") || ChildrenW(box, "p").Count != 1 || box.Child(W, "tbl").Exists) return false;
-            if (sourceHolder != source && target.Parent.Is(W, "body") && GetParagraphText(sourceHolder).Length == 0) {
+            OfficeXmlNode box = BlockContainer(sourceHolder != source ? source : target);
+            if (!box.Is(W, "txbxContent") || BlocksIn(box, "p").Take(2).Count() != 1 || BlocksIn(box, "tbl").Any()) return false;
+            if (sourceHolder != source && BlockContainer(target).Is(W, "body") && GetParagraphText(sourceHolder).Length == 0) {
                 TrackInsertedParagraphContent(target, options);
                 // A holder listed as its own paragraph is already copied by the paragraph deletion pass.
                 // A run can hold several drawings. Copy just this one, including both representations
@@ -492,7 +492,7 @@ namespace OfficeIMO.Word {
                 }
                 return true;
             }
-            if (targetHolder != target && source.Parent.Is(W, "body") && GetParagraphText(source).Length == 0 &&
+            if (targetHolder != target && BlockContainer(source).Is(W, "body") && GetParagraphText(source).Length == 0 &&
                 GetParagraphText(targetHolder).Length == 0 && HasImageContent(targetHolder)) {
                 // Track only the inserted shape. Other drawings may share its run.
                 OfficeXmlNode run = box.AncestorOrSelf(W, "r");
@@ -561,7 +561,7 @@ namespace OfficeIMO.Word {
 
         private static bool IsSingleDisplay(OfficeXmlNode paragraph, out OfficeXmlNode display) {
             display = paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara");
-            if (display.IsNone || !paragraph.Parent.Is(W, "body")) return false;
+            if (display.IsNone || !BlockContainer(paragraph).Is(W, "body")) return false;
             foreach (var child in paragraph.Children()) {
                 if (child != display && !child.Is(W, "pPr")) return false;
             }
@@ -663,7 +663,7 @@ namespace OfficeIMO.Word {
                 var (sourceStart, sourceEnd, targetStart, targetEnd) = _gaps[gap];
                 return sourceIndex == sourceEnd - 1 && targetIndex == targetEnd - 1 &&
                     sourceIndex > sourceStart && targetIndex > targetStart &&
-                    _source[sourceIndex].Paragraph.Parent.Is(W, "body") && _target[targetIndex].Paragraph.Parent.Is(W, "body") &&
+                    IsBodySibling(_source[sourceIndex].Paragraph) && IsBodySibling(_target[targetIndex].Paragraph) &&
                     PlainText(_source, sourceStart, sourceEnd, _sourceLists) && PlainText(_target, targetStart, targetEnd, _targetLists) &&
                     CanMoveMark(_source[sourceIndex - 1]) && CanMoveMark(_source[sourceIndex]) &&
                     CanMoveMark(_target[targetIndex - 1]) && CanMoveMark(_target[targetIndex]);
@@ -1340,6 +1340,13 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode targetRun = targetRuns[runIndex];
+            // A drawing between two text runs can be paired with the coalesced
+            // text. Its run properties are not the previous formatting of the words.
+            if (sourceRunIndex > 0 && sourceRunIndex + 1 < sourceRuns.Count &&
+                HasPicture(sourceRuns[sourceRunIndex]) && !sourceRuns[sourceRunIndex].Child(W, "t").Exists &&
+                sourceRuns[sourceRunIndex - 1].Child(W, "t").Exists && sourceRuns[sourceRunIndex + 1].Child(W, "t").Exists &&
+                targetRun.Child(W, "t").Exists && !HasPicture(targetRun) &&
+                GetParagraphText(sourceParagraphs[sourceParagraphIndex].Paragraph) == GetParagraphText(targetParagraph)) return;
             OfficeXmlNode properties = targetRun.Child(W, "rPr");
             if (properties.IsNone) {
                 properties = targetRun.InsertOrdered(targetRun.CreateElement(W, "rPr"), WRView.Order);
@@ -1527,7 +1534,7 @@ namespace OfficeIMO.Word {
         private static void KeepDeletedSectionBreak(OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
             OfficeXmlNode section = properties.Child(W, "sectPr");
             if (section.IsNone) return;
-            if (!sourceParagraph.Parent.Is(W, "body")) {
+            if (!BlockContainer(sourceParagraph).Is(W, "body")) {
                 section.Remove();
                 return;
             }
@@ -1705,7 +1712,7 @@ namespace OfficeIMO.Word {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
             private static bool IsBlankMark(OfficeXmlNode paragraph) =>
-                paragraph.Parent.Is(W, "body") && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                IsBodySibling(paragraph) && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
                 paragraph.Children().ToList().All(child => child.Is(W, "pPr"));
 
             internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result,
@@ -1723,8 +1730,8 @@ namespace OfficeIMO.Word {
                     // A separator between removed tables or the final blank after a table
                     // doesn't share the start of the story with an opening blank line.
                     OfficeXmlNode first = sourcePart.First().Paragraph;
-                    bool startsAfterRemovedTables = first.Parent.Is(W, "body") && targetPart.Count > 0 &&
-                        targetPart[0].Paragraph.Parent.Is(W, "body") &&
+                    bool startsAfterRemovedTables = IsBodySibling(first) && targetPart.Count > 0 &&
+                        IsBodySibling(targetPart[0].Paragraph) &&
                         !targetPart[0].Paragraph.Parent.Child(W, "tbl").Exists &&
                         !targetPart[0].Paragraph.Parent.Child(W, "sdt").Exists &&
                         (first.Parent.Children(W, "tbl").ToList().Count > 1 ||

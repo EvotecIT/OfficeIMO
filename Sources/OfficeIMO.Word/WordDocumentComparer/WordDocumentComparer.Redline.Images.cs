@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         /// since then aren't part of the target the comparison numbered, so they're left out of its image indices.
         /// Pictures carried by whole source paragraphs are restored with their owning block.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
@@ -30,16 +30,19 @@ namespace OfficeIMO.Word {
                     var holder = InsertedBoxHolder(edited.Run, moves.Runs);
                     if (!holder.Exists || moves.Restores(original.Run)) continue;
                     var source = AncestorW(original.Run, "p");
-                    bool inCell = moves.KeptCells.TryGetValue(source, out var paragraph);
-                    if (!inCell) {
-                        if (!source.Parent.Is(W, "body")) continue;
+                    var paragraph = targetForSourceParagraph(source);
+                    bool retained = moves.KeptCells.ContainsKey(source) ||
+                        paragraph.Exists && BlockContainer(paragraph).Is(W, "body") &&
+                        GetParagraphText(source).Length != 0 && GetParagraphText(source) == GetParagraphText(paragraph);
+                    if (!retained) {
+                        if (!BlockContainer(source).Is(W, "body")) continue;
                         paragraph = holder;
                     }
                     var copy = CloneImageRunForPart(paragraph, original, edited.Part, targetDocument);
                     if (!copy.Exists) continue;
                     var deletion = WrapRunAsDeleted(paragraph, copy, options);
-                    if (inCell) moves.StandaloneHolders.Add(holder);
-                    var before = inCell ? CellPictureAnchor(original, source, paragraph) : default;
+                    if (retained) moves.StandaloneHolders.Add(holder);
+                    var before = retained ? RetainedPictureAnchor(original, source, paragraph) : default;
                     edited.Restored = before.Exists ? paragraph.InsertBefore(deletion, before) : paragraph.Append(deletion);
                     rewrittenTargetImages.Add(pair.TargetIndex);
                     insertedSourceImages.Add(pair.SourceIndex);
@@ -118,17 +121,28 @@ namespace OfficeIMO.Word {
             }
         }
 
-        // The text of these paired cell paragraphs is unchanged. Use the text
+        // The text of these paired paragraphs is unchanged. Use the text
         // preceding the source drawing to find its position among the edited runs.
-        private static OfficeXmlNode CellPictureAnchor(RedlineImageEntry picture, OfficeXmlNode source, OfficeXmlNode target) {
+        private static OfficeXmlNode RetainedPictureAnchor(RedlineImageEntry picture, OfficeXmlNode source, OfficeXmlNode target) {
             int offset = source.DescendantElements(excludeUnknownContent: false)
                 .TakeWhile(node => node != picture.ImageElement).Where(node => node.Is(W, "t")).Sum(node => node.InnerText.Length);
+            // The editor can coalesce the text on both sides of the drawing.
+            var atom = WordTextMap.Build(target).AtomAt(offset);
+            if (atom != null && atom.Hazard == WordTextHazard.None && atom.Run.Parent == target && atom.Element.Is(W, "t")) {
+                WordRange.SplitAt(target, offset);
+            }
             foreach (var child in target.Children()) {
                 if (child.Is(W, "pPr") || child.Is(W, "del")) continue;
                 if (offset <= 0) return child;
                 offset -= child.DescendantElements(W, "t").Sum(text => text.InnerText.Length);
             }
             return default;
+        }
+
+        private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
+            var start = control.Parent.InsertBefore(control.CreateElement(W, "customXmlDelRangeStart"), control);
+            SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            control.InsertAfterSelf(control.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
         }
 
         private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {
@@ -144,9 +158,7 @@ namespace OfficeIMO.Word {
                     // markup too, so acceptance leaves no empty control.
                     var outer = holder.Append(child);
                     foreach (var control in outer.DescendantElements(W, "sdt").Prepend(outer).ToList()) {
-                        var start = control.Parent.InsertBefore(holder.CreateElement(W, "customXmlDelRangeStart"), control);
-                        SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
-                        control.InsertAfterSelf(holder.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+                        TrackDeletedMarkup(control, options);
                     }
                     shape = default;
                 } else {
@@ -170,9 +182,9 @@ namespace OfficeIMO.Word {
             OfficeXmlNode body = BodyOf(target.Main);
             OfficeXmlNode original = BodyOf(source.Main);
             if (!body.DescendantElements(W, "txbxContent").Any() || original.DescendantElements(W, "txbxContent").Any()) return;
-            bool tableOnly = original.Child(W, "tbl").Exists && !original.Child(W, "p").Exists;
+            bool tableOnly = BlocksIn(original, "tbl").Any() && !BlocksIn(original, "p").Any();
 
-            foreach (OfficeXmlNode paragraph in body.Children(W, "p")) {
+            foreach (OfficeXmlNode paragraph in BlocksIn(body, "p").ToList()) {
                 foreach (OfficeXmlNode run in paragraph.Children(W, "r").ToList()) {
                     foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
                         // The word diff may already have revised text inside the new
@@ -483,13 +495,13 @@ namespace OfficeIMO.Word {
 
             // A leading picture on its own line and the blank paragraph after it
             // need separate marks when the whole opening is replaced.
-            if (sourceParagraphIndex == 0 && sourceParagraph.Parent.Is(W, "body") &&
+            if (sourceParagraphIndex == 0 && IsBodySibling(sourceParagraph) &&
                 targetParagraphs[0].Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists &&
                 sourceParagraph.NextSibling.Is(W, "p") && GetParagraphText(sourceParagraph.NextSibling).Length == 0 &&
                 GetParagraphText(sourceParagraph).Length == 0 && sourceParagraph.Descendants(W, "drawing").Count == 1) {
                 OfficeXmlNode firstRemoved = targetParagraphs.FirstOrDefault(p =>
                     !p.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists);
-                if (firstRemoved.Exists && firstRemoved.Parent.Is(W, "body") && firstRemoved.Child(W, "ins").Exists &&
+                if (firstRemoved.Exists && IsBodySibling(firstRemoved) && firstRemoved.Child(W, "ins").Exists &&
                     firstRemoved.Child(W, "del").IsNone &&
                     firstRemoved.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists) {
                     OfficeXmlNode copy = firstRemoved.Parent.InsertBefore(firstRemoved.CreateElement(W, "p"), firstRemoved);

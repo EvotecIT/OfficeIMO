@@ -178,11 +178,12 @@ namespace OfficeIMO.Word {
             var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
             if (insertedBoxRuns.Count != 0) {
                 foreach (var entry in sourceParagraphs) {
-                    if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
+                    if (BlockContainer(entry.Paragraph).Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
                         MatchedTarget(entry) is { } match &&
                         InsertedBoxHolder(AncestorW(match.Paragraph, "txbxContent"), insertedBoxRuns) is { Exists: true } holder) {
                         stories.Boxes.Add(entry.Paragraph, match.Paragraph);
                         moves.Add((entry, holder));
+                        if (SingleBlockWrapper(entry.Paragraph) is { Exists: true } wrapper) stories.Boxes.Wrappers.Add(wrapper);
                     }
                 }
             }
@@ -203,6 +204,7 @@ namespace OfficeIMO.Word {
             }
             stories.Boxes.IncludeDeletedParagraphs(deletedParagraphCopies.Keys);
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
+            moves.RemoveAll(move => stories.IsInDeletedBlockControl(move.Source.Paragraph));
             if (moves.Count != 0) {
                 foreach (var group in moves.GroupBy(move => move.Holder)) {
                     var holder = group.Key;
@@ -242,10 +244,19 @@ namespace OfficeIMO.Word {
                     }
                 }
                 OrderDeletedCopies(sourceParagraphs, deletedParagraphCopies, null, options);
+                foreach (var wrapper in stories.Boxes.Wrappers) {
+                    var paragraph = wrapper.DescendantElements(W, "p").First();
+                    if (!deletedParagraphCopies.TryGetValue(paragraph, out var restored)) continue;
+                    var copy = restored.Parent.InsertBefore(ImportWordDiffElement(restored, wrapper), restored);
+                    var placeholder = copy.DescendantElements(W, "p").First();
+                    restored.Tree!.MoveWithLeadingMarkup(restored.Node, placeholder.Parent.Node, placeholder.Node);
+                    placeholder.RemoveKeepingLeadingMarkup();
+                    TrackDeletedMarkup(copy, options);
+                }
             }
 
             var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, rowObjects, stories.Boxes);
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, rowObjects, stories.Boxes, TargetForSourceParagraph);
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);

@@ -988,7 +988,7 @@ namespace OfficeIMO.Word {
         /// <summary>The section properties of a document in order: each section break's, then the body's last.</summary>
         private static List<OfficeXmlNode> GetSections(WordPartView mainPart) =>
             DescendantsW(DocumentRoot(mainPart), "sectPr")
-                .Where(section => section.Parent.Is(W, "body") || section.Parent.Is(W, "pPr") && section.Parent.Parent.Is(W, "p"))
+                .Where(section => IsBodySibling(section) || section.Parent.Is(W, "pPr") && section.Parent.Parent.Is(W, "p"))
                 .ToList();
 
         /// <summary>The header or footer part of a type that a section references itself, or null when it shows an earlier section's.</summary>

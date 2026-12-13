@@ -13,6 +13,7 @@ namespace OfficeIMO.Tests {
             yield return new object[] { "body", "picture", "deletedFirst" };
             yield return new object[] { "body", "picture", "deletedLast" };
             foreach (string wrapper in new[] { "customXml", "blockControl" }) {
+                yield return new object[] { "body", "sourceWrapper", wrapper };
                 yield return new object[] { "body", "wrapper", wrapper };
                 yield return new object[] { "body", "bookmark", wrapper };
             }
@@ -26,6 +27,7 @@ namespace OfficeIMO.Tests {
             yield return new object[] { "body", "table", "between" };
             yield return new object[] { "body", "control", "nested" };
             foreach (string place in new[] { "body", "cell", "nested" }) {
+                yield return new object[] { place, "picture", "mergedRun" };
                 yield return new object[] { place, "picture", "replaced" };
                 foreach (string kind in new[] { "picture", "link", "field", "control" }) {
                     yield return new object[] { place, kind, "removed" };
@@ -48,7 +50,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             string otherImage = Path.Combine(_directoryWithImages, "Kulek.jpg");
-            bool retainedCell = extent.StartsWith("keptCell", System.StringComparison.Ordinal);
+            bool retainedText = extent == "mergedRun" || extent.StartsWith("keptCell", System.StringComparison.Ordinal);
             bool picturesOnly = extent is "deletedFirst" or "deletedLast";
             const string address = "https://example.org/address";
             foreach (string file in new[] { source, target }) {
@@ -83,18 +85,23 @@ namespace OfficeIMO.Tests {
                     if (block is Table) cell.Append(new Paragraph());
                     block = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }), new TableRow(cell));
                 }
-                if (retainedCell) {
+                if (retainedText) {
                     if (extent == "keptCellMiddle") body.PrependChild(new CustomXmlBlock(block) { Element = "item" });
                     else body.PrependChild(block);
                     var picture = first.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single();
                     picture.Remove();
                     var runWithPicture = new Run(picture);
+                    if (extent == "mergedRun") {
+                        first.RemoveAllChildren<Run>();
+                        first.Append(new Run(new RunProperties(new Bold()), new Text(edited ? "BeforeAfter" : "Before")));
+                    }
                     if (edited) {
                         var box = body.Descendants<TextBoxContent>().Single();
                         box.RemoveAllChildren();
                         box.Append(new Paragraph(runWithPicture));
                     } else if (extent == "keptCellReplacement") first.Elements<Run>().First().InsertBeforeSelf(runWithPicture);
                     else first.Append(runWithPicture);
+                    if (!edited && extent == "mergedRun") first.Append(new Run(new RunProperties(new Bold()), new Text("After")));
                     if (extent == "keptCellMiddle") first.Append(new Run(new Text("City")));
                     continue;
                 }
@@ -102,7 +109,8 @@ namespace OfficeIMO.Tests {
                 if (edited) {
                     var box = body.Descendants<TextBoxContent>().Single();
                     box.RemoveAllChildren();
-                    if (extent == "customXml") box.Append(new CustomXmlBlock(block) { Element = "item" });
+                    if (kind == "sourceWrapper") box.Append(block);
+                    else if (extent == "customXml") box.Append(new CustomXmlBlock(block) { Element = "item" });
                     else if (extent == "blockControl") box.Append(new SdtBlock(new SdtProperties(new Tag { Val = "Group" }), new SdtContentBlock(block)));
                     else box.Append(block);
                     if (extent == "deletedFirst") {
@@ -119,7 +127,10 @@ namespace OfficeIMO.Tests {
                     if (extent == "extra") box.Append(last = new Paragraph(new Run(new Text("Extra"))));
                     else if (block is Table) box.Append(new Paragraph());
                 } else {
-                    body.PrependChild(block);
+                    if (kind == "sourceWrapper") {
+                        if (extent == "customXml") body.PrependChild(new CustomXmlBlock(block) { Element = "item" });
+                        else body.PrependChild(new SdtBlock(new SdtProperties(new Tag { Val = "Group" }), new SdtContentBlock(block)));
+                    } else body.PrependChild(block);
                     if (extent == "outside") last = tail;
                 }
 
@@ -222,12 +233,29 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(File.ReadAllBytes(expected[i]), bytes.ToArray());
                     }
                     if (picturesOnly) continue;
+                    if (extent == "mergedRun") {
+                        var paragraph = Assert.Single(body.Descendants<Paragraph>(), p => p.InnerText == "BeforeAfter");
+                        Assert.Equal(place == "body" ? 0 : place == "cell" ? 1 : 2, paragraph.Ancestors<Table>().Count());
+                        Assert.All(paragraph.Descendants<Text>(), t => Assert.NotNull(t.Ancestors<Run>().First().RunProperties?.Bold));
+                        if (!accept) {
+                            Assert.Same(paragraph, pictures[0].Ancestors<Paragraph>().First());
+                            Assert.Equal("Before", string.Concat(paragraph.Descendants().TakeWhile(n => n != pictures[0]).OfType<Text>().Select(t => t.Text)));
+                            Assert.Empty(body.Descendants<TextBoxContent>());
+                        }
+                        continue;
+                    }
                 }
                 var text = Assert.Single(body.Descendants<Text>(), t => t.Text == "Address");
-                Assert.Equal(accept && !retainedCell, text.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept && !retainedText, text.Ancestors<TextBoxContent>().Any());
                 if (extent is "customXml" or "blockControl") {
-                    Assert.Equal(accept && extent == "customXml", text.Ancestors<CustomXmlBlock>().Any());
-                    Assert.Equal(accept && extent == "blockControl", text.Ancestors<SdtBlock>().Any());
+                    if (kind == "sourceWrapper") {
+                        Assert.Equal(new[] { "Address", "Tail" }, body.Elements()
+                            .Where(e => e is Paragraph or CustomXmlBlock or SdtBlock).Select(e => string.Concat(e.Descendants<Text>().Select(t => t.Text))));
+                        if (accept) Assert.Empty(body.Elements<SdtBlock>());
+                    }
+                    bool wrapped = kind == "sourceWrapper" ? !accept : accept;
+                    Assert.Equal(wrapped && extent == "customXml", text.Ancestors<CustomXmlBlock>().Any());
+                    Assert.Equal(wrapped && extent == "blockControl", text.Ancestors<SdtBlock>().Any());
                     if (!accept) Assert.Empty(body.Descendants<TextBoxContent>());
                 }
                 Assert.Equal(place == "body" ? 0 : place == "cell" ? 1 : 2, text.Ancestors<Table>().Count());
@@ -281,9 +309,9 @@ namespace OfficeIMO.Tests {
                         break;
                     case "picture":
                         var blip = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
-                        if (retainedCell && accept) Assert.Empty(blip.Ancestors<TableCell>());
+                        if (retainedText && accept) Assert.Empty(blip.Ancestors<TableCell>());
                         else Assert.Equal(text.Parent!.Parent, blip.Ancestors<Paragraph>().First());
-                        if (retainedCell && !accept) {
+                        if (retainedText && !accept) {
                             Assert.Empty(body.Descendants<TextBoxContent>());
                             Assert.Equal(extent == "keptCellHeading" ? new[] { "Heading", "Tail" } : new[] { "Tail" },
                                 body.Elements<Paragraph>().Select(p => p.InnerText));
