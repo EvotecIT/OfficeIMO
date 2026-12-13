@@ -69,7 +69,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             try {
                 saved = await document.SaveImageFilesAsync(stagingDirectory, options, cancellationToken)
                     .ConfigureAwait(false);
-            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
                 failureStage = WorkflowFailureStage.Output;
                 throw;
             }

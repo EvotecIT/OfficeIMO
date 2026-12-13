@@ -32,10 +32,10 @@ internal sealed class PdfUnderstandingWorkBudget {
         try {
             next = checked(_consumed + units);
         } catch (OverflowException) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingWork, _maximum, long.MaxValue);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, _maximum, long.MaxValue);
         }
         if (next > _maximum) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingWork, _maximum, next);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, _maximum, next);
         }
         _consumed = next;
     }

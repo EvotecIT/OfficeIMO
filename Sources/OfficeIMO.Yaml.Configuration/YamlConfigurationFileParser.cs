@@ -19,6 +19,10 @@ internal sealed class YamlConfigurationFileParser {
         } catch (YamlException exception) {
             throw new FormatException(string.Format(CultureInfo.InvariantCulture,
                 "Could not parse the YAML configuration at line {0}, column {1}: {2}", exception.Line, exception.Column, exception.Message), exception);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
+            throw new FormatException(string.Format(CultureInfo.InvariantCulture,
+                "Could not parse the YAML configuration at line {0}, column {1}: {2}", exception.Position?.Line ?? 0, exception.Position?.Column ?? 0,
+                exception.Message), exception);
         }
 
         using (document) {

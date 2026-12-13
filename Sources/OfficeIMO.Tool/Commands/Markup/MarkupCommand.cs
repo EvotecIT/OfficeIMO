@@ -69,7 +69,7 @@ internal static class MarkupCommand {
         } catch (MarkupInputException ex) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
-        } catch (IOException ex) {
+        } catch (IOException ex) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(ex)) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
         } catch (UnauthorizedAccessException ex) {
@@ -78,7 +78,7 @@ internal static class MarkupCommand {
         } catch (JsonException ex) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
-        } catch (InvalidOperationException ex) {
+        } catch (Exception ex) when (ex is InvalidOperationException || OfficeIMO.Core.Internal.OfficeContentLimit.Is(ex)) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         } catch (NotSupportedException ex) {

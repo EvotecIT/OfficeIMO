@@ -35,7 +35,7 @@ public sealed class TarWrapperTests {
         ]);
         var options = new ArchiveReaderOptions { MaxEntryBytes = 2, MaxExpandedBytes = 7 };
 
-        var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
+        var strict = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
 
         options.DeferTarEntrySizeLimitUntilRead = true;
@@ -48,14 +48,14 @@ public sealed class TarWrapperTests {
         Assert.Equal(2, selected.ReadByte());
         Assert.Equal(-1, selected.ReadByte());
 
-        var selectedLimit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var selectedLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             inspection.PlanRead(new[] { otherEntry.Ordinal }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), selectedLimit.LimitName);
-        var readLimit = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(otherEntry.Ordinal));
+        var readLimit = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(otherEntry.Ordinal));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), readLimit.LimitName);
 
         options.MaxExpandedBytes = 6;
-        var aggregate = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
+        var aggregate = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes), aggregate.LimitName);
     }
 
@@ -72,7 +72,7 @@ public sealed class TarWrapperTests {
             OperationBudget = operation
         };
 
-        var aggregate = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
+        var aggregate = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
 
         Assert.Equal("Operation." + nameof(ArchiveReaderOptions.MaxExpandedBytes), aggregate.LimitName);
         Assert.Equal(0, operation.Usage.SelectedBytes);
@@ -80,7 +80,7 @@ public sealed class TarWrapperTests {
 
     [Fact]
     public void DeclaredWindowsAboveTheLimitAreRefused() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadTar(ReadFixture("archive-window128m.tar.zst")));
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxWindowBytes), error.LimitName);
 
@@ -91,7 +91,7 @@ public sealed class TarWrapperTests {
         using var output = new ArchiveFixtures();
         string package = Path.Combine(output.Root, "archive.tar.zst");
         File.WriteAllBytes(package, ReadFixture("archive-window128m.tar.zst"));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package, output.Destination));
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package, output.Destination));
         ArchiveExtractionResult result = ArchiveReader.Extract(package, output.Destination,
             new ArchiveExtractionOptions { MaxWindowBytes = 128L * 1024 * 1024, IncludeFile = name => !name.Contains("link") });
         Assert.Equal(ArchiveFormat.TarZstandard, result.Format);
@@ -102,7 +102,7 @@ public sealed class TarWrapperTests {
     [InlineData("archive.tar.xz")]
     [InlineData("archive.tar.lz")]
     public void DecompressedTarIsBoundedByTheExpansionLimit(string fixture) {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadTar(ReadFixture(fixture), new ArchiveMemberReadOptions { MaxExpandedBytes = 64 * 1024, MaxEntryCount = 4 }));
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxExpandedBytes), error.LimitName);
     }
@@ -196,7 +196,7 @@ public sealed class TarWrapperTests {
         string package = Path.Combine(output.Root, "large.bin.xz");
         File.WriteAllBytes(package, XzLzipArchiveTests.UncompressedChunksStream(0x16, content));
         var budget = new ArchiveOperationBudget();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package,
             output.Destination, new ArchiveExtractionOptions { MaxEntryBytes = 1024, OperationBudget = budget }));
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxEntryBytes), error.LimitName);
         Assert.True(budget.Usage.ExpandedBytes < 1024 * 1024, $"Decoded {budget.Usage.ExpandedBytes} bytes before stopping.");
@@ -220,7 +220,7 @@ public sealed class TarWrapperTests {
         using var output = new ArchiveFixtures();
         string package = Path.Combine(output.Root, "archive.tar.zst");
         File.WriteAllBytes(package, ReadFixture("archive-window128m.tar.zst"));
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package,
             output.Destination, new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarZstandard } }));
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxWindowBytes), error.LimitName);
     }
@@ -247,7 +247,7 @@ public sealed class TarWrapperTests {
         var classifier = new TarSource.ClassifyingStream(staged, limits);
         var chunk = new byte[4096];
         for (int written = 0; written < zeros; written += chunk.Length) classifier.Write(chunk, 0, Math.Min(chunk.Length, zeros - written));
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (nonzeroAfter) classifier.Write(new byte[] { 1 }, 0, 1);
             classifier.Complete();
         });

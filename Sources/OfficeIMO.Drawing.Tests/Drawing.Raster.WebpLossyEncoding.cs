@@ -89,7 +89,7 @@ public sealed class DrawingWebpLossyEncodingTests {
     [Fact]
     public void OutputBudgetStopsWritesBeforeCrossingTheCallersLimit() {
         using var stream = new MemoryStream();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeRasterImageEncoder.EncodeTo(
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeTo(
             CreateImage(33, 25, withAlpha: true), OfficeImageExportFormat.Webp, stream,
             new OfficeRasterEncodingOptions { Webp = Lossy(85) }, 32));
         Assert.InRange(stream.Length, 0L, 32L);

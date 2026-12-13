@@ -38,7 +38,7 @@ public sealed class PdfScanPreviewTests {
             new() { ReadOptions = new() { PageSelection = PdfPageSelection.From(2) } }));
         await Assert.ThrowsAsync<ArgumentException>(() => document.PreviewScanAsync(1,
             new() { Regions = new[] { new PdfOcrPageRegion(3, 0, 0, 1, 1) } }));
-        await Assert.ThrowsAsync<OfficeImageExportLimitException>(() => document.PreviewScanAsync(1,
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.PreviewScanAsync(1,
             new() { Dpi = 72, MaxPixelsPerPage = 1 }));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

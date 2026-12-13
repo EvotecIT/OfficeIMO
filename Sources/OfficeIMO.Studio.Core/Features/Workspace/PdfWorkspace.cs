@@ -176,7 +176,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
         (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis;
         try {
             analysis = await Task.Run(() => Analyze(bytes, readOptions), cancellationToken).ConfigureAwait(false);
-        } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
             throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
         }
         PdfWorkspaceRecoveryStore store = recoveryStore ?? new PdfWorkspaceRecoveryStore();

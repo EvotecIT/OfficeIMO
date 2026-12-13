@@ -100,16 +100,3 @@ public sealed class HtmlCssSyntaxOptions {
         if (MaxSyntaxNodes <= 0) throw new ArgumentOutOfRangeException(nameof(MaxSyntaxNodes));
     }
 }
-
-/// <summary>A CSS syntax operation exceeded a requested resource bound.</summary>
-public sealed class HtmlCssSyntaxLimitException : InvalidOperationException {
-    /// <summary>Creates a failure describing the exhausted budget.</summary>
-    public HtmlCssSyntaxLimitException(string limitName, long actual, long maximum)
-        : base($"CSS syntax {limitName} limit exceeded ({actual} > {maximum}).") { LimitName = limitName; Actual = actual; Maximum = maximum; }
-    /// <summary>The exhausted option.</summary>
-    public string LimitName { get; }
-    /// <summary>The observed amount of work.</summary>
-    public long Actual { get; }
-    /// <summary>The configured ceiling.</summary>
-    public long Maximum { get; }
-}

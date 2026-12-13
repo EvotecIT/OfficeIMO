@@ -106,13 +106,13 @@ public class PdfRedactionImageCoverageTests {
             "/ColorSpace [/Indexed /DeviceRGB 1 <FF000000FF00>] /BitsPerComponent 8 /Filter /FlateDecode",
             Compress(new byte[] { 0, 1, 0, 1, 1, 0, 1, 0 }));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfRedactionApplier.Apply(
                 source,
                 new[] { LeftHalfArea(source) },
                 new PdfRedactionApplyOptions { MaxDecodedImageBytes = 7 }));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 

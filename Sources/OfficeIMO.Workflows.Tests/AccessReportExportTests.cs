@@ -238,7 +238,7 @@ public sealed class AccessReportExportTests {
         Assert.Throws<InvalidOperationException>(() => pages.ToImages(options));
         options.Fonts.Add("Report Face", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
         var accepted = new List<OfficeImageExportResult>();
-        var error = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             pages.ToImages(accepted.Add, options));
         Assert.Equal(nameof(options.MaxTotalRasterPixels), error.LimitName);
         Assert.Equal("Page 1", Assert.Single(accepted).Name);

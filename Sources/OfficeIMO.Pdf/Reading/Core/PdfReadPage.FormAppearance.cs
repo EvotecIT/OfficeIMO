@@ -143,7 +143,7 @@ public sealed partial class PdfReadPage {
             return false;
         } catch (NotSupportedException) {
             return false;
-        } catch (OfficeImageExportLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExport) {
             return false;
         }
     }

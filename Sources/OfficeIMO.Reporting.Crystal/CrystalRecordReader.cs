@@ -152,7 +152,7 @@ internal sealed class CrystalRecordReader {
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
         if (count - 1 > remainingCharacters) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
         }
         remainingCharacters -= count - 1;
         if (allowFormulaWhitespace) return ReadFormulaText(count - 1);

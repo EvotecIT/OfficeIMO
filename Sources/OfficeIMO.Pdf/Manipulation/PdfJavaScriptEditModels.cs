@@ -26,7 +26,7 @@ public sealed class PdfJavaScriptEditSession {
         byte[] encodedScript = PdfJavaScriptStringEncoding.EncodeUnicode(script, nameof(script));
         int byteCount = encodedScript.Length;
         if (byteCount > _maxJavaScriptBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, _maxJavaScriptBytes, byteCount);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, _maxJavaScriptBytes, byteCount);
         }
         EnsureCommandBudget(byteCount);
         _commands.Add(new EditCommand(EditKind.AddOrReplace, name, script, encodedName, encodedScript));
@@ -59,11 +59,11 @@ public sealed class PdfJavaScriptEditSession {
     private void EnsureCommandBudget(long additionalBytes) {
         int nextCount = checked(_commands.Count + 1);
         if (nextCount > _maxJavaScripts) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.JavaScripts, _maxJavaScripts, nextCount);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, _maxJavaScripts, nextCount);
         }
         long nextBytes = checked(_commandJavaScriptBytes + additionalBytes);
         if (nextBytes > _maxTotalJavaScriptBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.JavaScriptBytes, _maxTotalJavaScriptBytes, nextBytes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScriptBytes, _maxTotalJavaScriptBytes, nextBytes);
         }
         _commandJavaScriptBytes = nextBytes;
     }

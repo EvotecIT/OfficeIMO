@@ -96,7 +96,7 @@ public sealed class ArchiveReaderStreamingTests {
     [Fact]
     public async Task AsyncStagingHonoursTheInputLimit() {
         byte[] archive = Archive(ArchiveFormat.Zip, ArchiveWriteEntry.File("a.bin", Pattern(10_000, 8)));
-        await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             ArchiveReader.OpenAsync(new ZipArchiveWriterTests.NonSeekableStream(archive), new ArchiveReaderOptions { MaxInputBytes = 1000 }));
     }
 

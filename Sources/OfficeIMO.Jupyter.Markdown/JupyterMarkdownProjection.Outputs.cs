@@ -157,7 +157,7 @@ internal sealed partial class JupyterMarkdownProjection {
             }
             _blocks.AddRange(converted.Blocks);
             return true;
-        } catch (HtmlDomLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             return false;
         }
     }

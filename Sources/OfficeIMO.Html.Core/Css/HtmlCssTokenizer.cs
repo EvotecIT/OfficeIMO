@@ -13,11 +13,11 @@ internal static class HtmlCssTokenizer {
         effective.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (effective.MaxInputCharacters.HasValue && source.Length > effective.MaxInputCharacters.Value)
-            throw new HtmlCssTokenizationLimitException(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters.Value);
+            throw HtmlCssTokenLimit.Exceeded(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters.Value);
         var tokens = new List<HtmlCssToken>();
         foreach (HtmlCssToken token in Enumerate(source, cancellationToken)) {
             if (token.Kind != HtmlCssTokenKind.EndOfFile && effective.MaxTokens.HasValue && tokens.Count >= effective.MaxTokens.Value)
-                throw new HtmlCssTokenizationLimitException(nameof(effective.MaxTokens), (long)tokens.Count + 1, effective.MaxTokens.Value);
+                throw HtmlCssTokenLimit.Exceeded(nameof(effective.MaxTokens), (long)tokens.Count + 1, effective.MaxTokens.Value);
             tokens.Add(token);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -66,21 +66,4 @@ public sealed class HtmlCssTokenizationOptions {
         if (MaxInputCharacters <= 0) throw new ArgumentOutOfRangeException(nameof(MaxInputCharacters));
         if (MaxTokens <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTokens));
     }
-}
-
-/// <summary>A CSS lexical operation exceeded a requested resource bound.</summary>
-public sealed class HtmlCssTokenizationLimitException : InvalidOperationException {
-    /// <summary>Creates a failure describing the exhausted budget.</summary>
-    public HtmlCssTokenizationLimitException(string limitName, long actual, long maximum)
-        : base($"CSS {limitName} limit exceeded ({actual} > {maximum}).") {
-        LimitName = limitName;
-        Actual = actual;
-        Maximum = maximum;
-    }
-    /// <summary>The exhausted option.</summary>
-    public string LimitName { get; }
-    /// <summary>The observed input length or token count.</summary>
-    public long Actual { get; }
-    /// <summary>The configured ceiling.</summary>
-    public long Maximum { get; }
 }

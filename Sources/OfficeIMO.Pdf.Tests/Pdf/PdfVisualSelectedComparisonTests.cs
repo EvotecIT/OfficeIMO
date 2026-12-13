@@ -58,7 +58,7 @@ public sealed class PdfVisualSelectedComparisonTests {
         var report = PdfVisualComparer.Compare(bytes, bytes);
         Assert.Throws<InvalidOperationException>(() => report.ToHtmlGallery(null, 256));
         Assert.Throws<OperationCanceledException>(() => report.ToHtmlGallery(null, 100_000, cancelled));
-        Assert.Throws<PdfReadLimitException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() { MaxTotalPixels = 100 }));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() { MaxTotalPixels = 100 }));
     }
 
     private static byte[] Pages(int count) => PdfDocument.Create(document => {

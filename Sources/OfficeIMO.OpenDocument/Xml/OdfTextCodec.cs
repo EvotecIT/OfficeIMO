@@ -4,7 +4,7 @@ internal static partial class OdfTextCodec {
     internal const int MaximumDecodedCharacters = 16 * 1024 * 1024;
 
     /// <summary>Classifies native text admission separately from malformed XML and unsupported text syntax.</summary>
-    internal static OfficeInspectionResourceLimitException Limit(string name, long maximum) =>
+    internal static OfficeLimitExceededException Limit(string name, long maximum) =>
         new("opendocument", name, maximum);
 
     internal static string Read(XElement element) {

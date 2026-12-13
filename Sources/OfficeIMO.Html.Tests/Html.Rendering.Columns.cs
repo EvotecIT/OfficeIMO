@@ -248,10 +248,10 @@ public sealed partial class HtmlRenderingTests {
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(column-rule:wavy)"));
 
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120D, Margins = HtmlRenderMargins.All(0D), MaxColumns = 2 };
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render("<div style='column-count:3'>Text</div>", options));
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxColumns), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxColumns), exception.LimitName);
         Assert.Equal(3L, exception.Actual);
         Assert.Equal(2L, exception.Limit);
     }

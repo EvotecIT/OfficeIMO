@@ -3,7 +3,7 @@ namespace OfficeIMO.DjVu;
 internal static class DjVuPageSelection {
     internal static DjVuPage[] Select(DjVuDocument document, IReadOnlyList<int>? numbers, int maximum, CancellationToken token) {
         int count = numbers?.Count ?? document.Pages.Count;
-        if (count > maximum) throw new DjVuResourceLimitException("MaxSelectedPages");
+        if (count > maximum) throw DjVuLimit.Exceeded("MaxSelectedPages", maximum, count);
         var pages = new DjVuPage[count];
         var seen = new HashSet<int>();
         for (int i = 0; i < count; i++) {

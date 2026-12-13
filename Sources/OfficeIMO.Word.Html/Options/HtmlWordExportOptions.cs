@@ -355,7 +355,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional maximum number of Word table cells allowed for a single imported HTML table.
         /// Defaults to 50,000 cells. Spans are resolved before the limit is checked. When exceeded, conversion stops with
-        /// <see cref="HtmlConversionLimitException"/> and an error diagnostic.
+        /// <see cref="OfficeLimitExceededException"/> and an error diagnostic.
         /// </summary>
         public long? MaxTableCells { get; set; } = 50000;
 
@@ -642,53 +642,6 @@ namespace OfficeIMO.Word.Html {
         /// Unsupported CSS declarations produce error diagnostics and stop conversion.
         /// </summary>
         Error
-    }
-
-    /// <summary>
-    /// Thrown when HTML conversion input exceeds a configured safety or resource limit.
-    /// </summary>
-    public sealed class HtmlConversionLimitException : InvalidOperationException {
-        /// <summary>
-        /// Creates a conversion limit exception.
-        /// </summary>
-        /// <param name="code">Stable diagnostic code associated with the limit.</param>
-        /// <param name="message">Human-readable message.</param>
-        /// <param name="source">Configured limit or resource source that was exceeded.</param>
-        /// <param name="actual">Observed value.</param>
-        /// <param name="limit">Configured limit.</param>
-        /// <param name="detail">Optional formatted detail.</param>
-        public HtmlConversionLimitException(string code, string message, string source, long actual, long limit, string? detail = null) : base(message) {
-            Code = code ?? throw new ArgumentNullException(nameof(code));
-            LimitSource = source ?? throw new ArgumentNullException(nameof(source));
-            Actual = actual;
-            Limit = limit;
-            Detail = detail;
-        }
-
-        /// <summary>
-        /// Stable diagnostic code associated with the limit.
-        /// </summary>
-        public string Code { get; }
-
-        /// <summary>
-        /// Configured limit or resource source that was exceeded.
-        /// </summary>
-        public string LimitSource { get; }
-
-        /// <summary>
-        /// Observed value.
-        /// </summary>
-        public long Actual { get; }
-
-        /// <summary>
-        /// Configured limit.
-        /// </summary>
-        public long Limit { get; }
-
-        /// <summary>
-        /// Optional formatted detail.
-        /// </summary>
-        public string? Detail { get; }
     }
 
     /// <summary>

@@ -63,7 +63,7 @@ public class HtmlSvgPresentationAttributes {
         var options = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Untrusted };
         options.Limits.MaxCssDeclarations = 1;
         var document = HtmlConversionDocument.Parse("<svg font-family='Arial' font-weight='600'></svg>", options);
-        var exception = Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(document));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(document));
         Assert.Equal(HtmlConversionDiagnosticCodes.CssDeclarationLimitExceeded, exception.Code);
     }
 

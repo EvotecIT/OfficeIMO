@@ -162,7 +162,7 @@ public sealed class SevenZipArchiveTests {
             Assert.Equal(descriptor, data.Skip(start + 19).Take(descriptor.Length).ToArray());
             data[start + 25] = 32;
         });
-        var exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = "Orbit!Fixture" }));
         Assert.Equal("MaxSevenZipAesKdfPower", exception.LimitName);
     }
@@ -183,7 +183,7 @@ public sealed class SevenZipArchiveTests {
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1024 * 1024; break;
             case "MaxDecompressionWorkBytes": options.MaxDecompressionWorkBytes = 1024 * 1024; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(data, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadSevenZip(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -204,7 +204,7 @@ public sealed class SevenZipArchiveTests {
     [Fact]
     public void ExtractionBoundsTheRetainedPathIndexBeforePublishingFiles() {
         using var fixture = new ArchiveFixtures();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(
             fixture.Package(ReadFixture("copy.7z")), fixture.Destination,
             new ArchiveExtractionOptions { MaxMetadataBytes = 100 }));
 

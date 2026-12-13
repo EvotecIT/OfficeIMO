@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Html {
             Exception? exception = null,
             HtmlDiagnosticSeverity severity = HtmlDiagnosticSeverity.Warning,
             OfficeConversionLossKind? lossKind = null) {
-            var detail = exception is HtmlConversionLimitException limitException && !string.IsNullOrEmpty(limitException.Detail)
+            var detail = exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.HtmlWord } limitException && !string.IsNullOrEmpty(limitException.Detail)
                 ? $"{exception.GetType().Name}: {limitException.Detail}"
                 : exception is HtmlUnsupportedCssException cssException && !string.IsNullOrEmpty(cssException.Detail)
                     ? $"{exception.GetType().Name}: {cssException.Detail}"

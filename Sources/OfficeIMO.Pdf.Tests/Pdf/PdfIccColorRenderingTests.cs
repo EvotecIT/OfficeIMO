@@ -1369,9 +1369,9 @@ public class PdfIccColorRenderingTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 50 }
         });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.ExtractImages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.ExtractImages());
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(50, exception.Limit);
         Assert.Equal(60, exception.Actual);
     }
@@ -2440,14 +2440,14 @@ public class PdfIccColorRenderingTests {
         colorSpace.Items.Add(new PdfNumber(255));
         colorSpace.Items.Add(new PdfStream(lookupDictionary, Compress(new byte[768])));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIndexedImageNormalizer.CanNormalizeColorSpace(
                 colorSpace,
                 bitsPerComponent: 8,
                 new Dictionary<int, PdfIndirectObject>(),
                 maxDecodedStreamBytes: 100));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(100, exception.Limit);
     }
 
@@ -2652,10 +2652,10 @@ public class PdfIccColorRenderingTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = profile.Length - 1 }
         });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfImageExtractor.ExtractImages(document));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(profile.Length - 1, exception.Limit);
     }
 
@@ -2929,7 +2929,7 @@ public class PdfIccColorRenderingTests {
         var objects = new Dictionary<int, PdfIndirectObject>();
 
         Assert.False(ResourceResolver.CanProjectImageColorSpace(dictionary, null, objects, maxDecodedStreamBytes: 7));
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             ResourceResolver.BuildExtractedImage(
                 pageNumber: 1,
                 resourceName: "Im1",
@@ -2939,7 +2939,7 @@ public class PdfIccColorRenderingTests {
                 objects,
                 maxDecodedStreamBytes: 7));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 
@@ -3003,7 +3003,7 @@ public class PdfIccColorRenderingTests {
         var objects = new Dictionary<int, PdfIndirectObject>();
 
         Assert.False(ResourceResolver.CanProjectImageColorSpace(dictionary, null, objects, maxDecodedStreamBytes: 7));
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIndexedImageNormalizer.TryBuildPngFile(
                 colorSpace,
                 width: 8,
@@ -3014,7 +3014,7 @@ public class PdfIccColorRenderingTests {
                 maxDecodedStreamBytes: 7,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 
@@ -3046,7 +3046,7 @@ public class PdfIccColorRenderingTests {
         dictionary.Items["ColorSpace"] = colorSpace;
         var stream = new PdfStream(dictionary, Compress(new byte[] { 0 }));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIndexedImageNormalizer.TryBuildPngFile(
                 colorSpace,
                 width: 8,
@@ -3057,7 +3057,7 @@ public class PdfIccColorRenderingTests {
                 maxDecodedStreamBytes: 7,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 

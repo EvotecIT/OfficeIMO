@@ -32,7 +32,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
     public void PublicLoadRoutesRetainCanonicalDirectoryQuota(string route, string owner) {
         byte[] bytes = DirectoryQuota.Value;
         using var source = new MemoryStream(bytes, writable: false);
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             switch (route) {
                 case "word-model": LegacyDocDocument.Load(bytes); break;
                 case "word-native": using (WordDocument.Load(source)) { } break;
@@ -50,10 +50,10 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
             }
         });
         if (route.EndsWith("-native", StringComparison.Ordinal)) Assert.True(source.CanRead);
-        Assert.Equal(owner, error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(65536, error.Maximum);
+        Assert.Equal(owner, error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(65536, error.Limit);
         Assert.NotNull(error.InnerException);
         Assert.Equal("OfficeCompoundStreamLimitExceededException", error.InnerException!.GetType().Name);
-        Assert.Equal(typeof(OfficeInspectionResourceLimitException).Assembly, error.InnerException.GetType().Assembly);
+        Assert.Equal(typeof(OfficeLimitExceededException).Assembly, error.InnerException.GetType().Assembly);
     }
 
     [Theory]
@@ -65,13 +65,13 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         source.AddSlide().AddTextBox("Ordinary binary content",global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(500000));
         var options = new LegacyPptImportOptions { MaxRecordCount = 3 };
         byte[] bytes = route == "encrypted" ? source.ToBytes(new OfficeIMO.PowerPoint.PowerPointSaveOptions{Password="fixture-password",Format=PowerPointFileFormat.Ppt}): source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (route == "model") { LegacyPptDocument.Load(bytes, options); return; }
             using var input = new MemoryStream(bytes, writable: false);
             var load = new PowerPointLoadOptions { MaxRecordCount = options.MaxRecordCount, Password = route == "encrypted" ? "fixture-password" : null };
             using PowerPointDocument loaded = PowerPointDocument.Load(input, load);
         });
-        Assert.Equal("powerpoint", error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Maximum);
+        Assert.Equal("powerpoint", error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Limit);
         Assert.Equal("OfficeCompoundStreamLimitExceededException", error.InnerException!.GetType().Name);
         Assert.Equal(3, options.MaxRecordCount);
     }
@@ -95,7 +95,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         OfficeDocumentReader reader = builder.Build();
         var options = new ReaderOptions { DetectionMode = route == "probe" ? ReaderDetectionMode.PreferContent : ReaderDetectionMode.ContentWhenUnknown };
         string extension = format == "word" ? ".lwp" : ".qpw";
-        ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
             if (route == "stream" || route == "probe") { reader.ReadDocument(bytes, "source" + extension, options); return; }
             string directory = Path.Combine(Path.GetTempPath(), "native-reader-quota-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory); string path = Path.Combine(directory, "source" + extension);
@@ -105,9 +105,9 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             } finally { File.Delete(path); Directory.Delete(directory); }
         });
-        Assert.EndsWith(".MaxDirectoryEntries", error.LimitName, StringComparison.Ordinal); Assert.Equal(3, error.Maximum);
-        OfficeInspectionResourceLimitException native = Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
-        Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.Maximum); Assert.NotNull(native.InnerException);
+        Assert.EndsWith(".MaxDirectoryEntries", error.LimitName, StringComparison.Ordinal); Assert.Equal(3, error.Limit);
+        OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+        Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.Limit); Assert.NotNull(native.InnerException);
         Assert.Equal(3, limits.MaxCompoundStreams);
     }
 
@@ -132,11 +132,11 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
     public void CoreLegacyDirectoryHelperPreservesQuotaAndMalformedBehavior() {
         byte[] bytes = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("Payload", Array.Empty<byte>()) });
         var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeLegacyCompoundInspector.IsValidCompound(bytes, limits));
-        Assert.NotEmpty(error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Maximum);
+        Assert.NotEmpty(error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Limit);
         Assert.Equal("OfficeCompoundStreamLimitExceededException", error.InnerException!.GetType().Name);
-        Assert.Equal(typeof(OfficeInspectionResourceLimitException).Assembly, error.InnerException.GetType().Assembly);
+        Assert.Equal(typeof(OfficeLimitExceededException).Assembly, error.InnerException.GetType().Assembly);
         Assert.False(OfficeLegacyCompoundInspector.IsValidCompound(new byte[1024], limits));
     }
 

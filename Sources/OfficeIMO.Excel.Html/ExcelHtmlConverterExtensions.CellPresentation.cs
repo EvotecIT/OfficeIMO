@@ -35,7 +35,7 @@ public static partial class ExcelHtmlConverterExtensions {
             ExcelRangeVisualInfo snapshot;
             try {
                 snapshot = ExcelRangeVisualSnapshotBuilder.Build(sheet, range, options);
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 return null;
             } catch (ArgumentException) {
                 return null;

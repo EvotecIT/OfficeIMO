@@ -22,7 +22,7 @@ internal sealed partial class PdfAConverter {
             PdfDrawingFontProgram? drawing;
             try {
                 drawing = ResourceResolver.CreateFontResource(use.ResourceName, use.Font, _objects).ForDrawing(_cancellationToken).DrawingProgram;
-            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or PdfReadLimitException) {
+            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location, "The embedded font program cannot be read: " + exception.Message, use.Font);
                 return;
             }

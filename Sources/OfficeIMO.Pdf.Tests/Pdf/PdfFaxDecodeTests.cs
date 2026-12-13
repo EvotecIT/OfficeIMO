@@ -62,7 +62,7 @@ public class PdfFaxDecodeTests {
         Assert.Equal(expected, decoded);
         ((PdfDictionary)dictionary.Items["DecodeParms"]).Items["BlackIs1"] = new PdfBoolean(false);
         Assert.Equal(expected.Select(value => (byte)~value), StreamDecoder.DecodeRequired(dictionary, encoded));
-        Assert.Throws<PdfReadLimitException>(() => StreamDecoder.DecodeRequired(dictionary, encoded, maxOutputBytes: expected.Length - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => StreamDecoder.DecodeRequired(dictionary, encoded, maxOutputBytes: expected.Length - 1));
     }
 
     [Theory]

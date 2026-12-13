@@ -151,7 +151,7 @@ public static class EmailAddressBookEntryReader {
                 (exception is InvalidDataException ||
                  exception is NotSupportedException ||
                  exception is KeyNotFoundException ||
-                 exception is OfflineAddressBookLimitExceededException)) {
+                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook })) {
                 EmailDiagnostic diagnostic = EmailAddressBookReaderProjection.ProjectionError(
                     exception, reference.Id);
                 result = new ReaderEmailAddressBookEntryResult(

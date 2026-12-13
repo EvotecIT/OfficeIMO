@@ -54,7 +54,7 @@ internal static class LegacySpreadsheetReaderAdapter {
             throw;
         } catch (InvalidDataException) {
             return false;
-        } catch (OfficeInspectionResourceLimitException exception) {
+        } catch (OfficeLimitExceededException exception) {
             throw NativeReaderAdmission.TranslateLimit(exception);
         } catch (IOException) {
             return false;

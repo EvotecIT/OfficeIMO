@@ -59,7 +59,7 @@ officeimo reader read note.rtf --format markdown --output note.md
 
 ## Read uploaded RTF safely
 
-The untrusted profile caps input size, group depth, tokens, text, pictures and objects. It does not materialize embedded objects or file references and keeps only web and mail hyperlinks. A breached limit throws `RtfReadLimitException` with the limit that was hit.
+The untrusted profile caps input size, group depth, tokens, text, pictures and objects. It does not materialize embedded objects or file references and keeps only web and mail hyperlinks. A breached limit throws `OfficeLimitExceededException` with the limit that was hit.
 
 ### C#
 

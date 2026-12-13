@@ -275,7 +275,7 @@ public sealed class HtmlRenderConsumerTests {
         HtmlRenderArchiveResult archive = result.ExportArchive();
 
         Assert.Equal("image/png", Assert.Single(archive.Manifest.Pages).MimeType);
-        Assert.Throws<HtmlRenderArchiveLimitException>(() => result.ExportArchive(
+        Assert.Throws<OfficeLimitExceededException>(() => result.ExportArchive(
             new HtmlRenderArchiveOptions { MaximumArchiveBytes = 32 }));
         Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Execute(
                 HtmlConversionDocument.Parse("<p>display list</p>"),

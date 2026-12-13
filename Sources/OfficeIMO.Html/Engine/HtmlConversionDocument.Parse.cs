@@ -29,17 +29,17 @@ public sealed partial class HtmlConversionDocument {
                     MaxNodes = resolved.Limits.MaxHtmlNodes,
                     MaxDepth = resolved.Limits.MaxHtmlDepth
                 }, cancellationToken) ?? throw new InvalidOperationException("The HTML parser provider returned no document.");
-            } catch (Dom.HtmlParseLimitException exception) when (
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.HtmlParser && (
                 exception.LimitName == nameof(Dom.HtmlParseOptions.MaxInputCharacters)
                 || exception.LimitName == nameof(Dom.HtmlParseOptions.MaxNodes)
-                || exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth)) {
+                || exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth))) {
                 string source = exception.LimitName == nameof(Dom.HtmlParseOptions.MaxNodes) ? nameof(HtmlConversionLimits.MaxHtmlNodes)
                     : exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth) ? nameof(HtmlConversionLimits.MaxHtmlDepth)
                     : nameof(HtmlConversionLimits.MaxInputCharacters);
                 string code = exception.LimitName == nameof(Dom.HtmlParseOptions.MaxNodes) ? HtmlRenderDiagnosticCodes.NodeLimitExceeded
                     : exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth) ? HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded
                     : HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded;
-                throw new HtmlDomLimitException(code, "The HTML parser exceeded a shared conversion limit.", source, exception.Actual, exception.Maximum, exception);
+                throw HtmlDomLimit.Exceeded(code, "The HTML parser exceeded a shared conversion limit.", source, exception.Actual, exception.Limit, exception);
             }
             sourceSnapshot = HtmlConversionInputGuard.CaptureOwnedTree(sourceSnapshot, resolved.Limits, cancellationToken);
             document = NativeDomBridge.GetNativeDocument(sourceSnapshot, cancellationToken);

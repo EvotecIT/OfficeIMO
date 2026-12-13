@@ -24,11 +24,11 @@ namespace OfficeIMO.Tests {
                 IncludeEndnotes = true
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.StartsWith(footnote ? "Footnote:" : "Endnote:", exception.LimitSource, StringComparison.Ordinal);
+            Assert.StartsWith(footnote ? "Footnote:" : "Endnote:", exception.LimitName, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -85,11 +85,11 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 512
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("GeneratedElement:p", exception.LimitSource);
+            Assert.Equal("GeneratedElement:p", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -105,11 +105,11 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 4096
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.StartsWith("GeneratedElement:", exception.LimitSource, StringComparison.Ordinal);
+            Assert.StartsWith("GeneratedElement:", exception.LimitName, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -122,11 +122,11 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 4500
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("document.xml", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("document.xml", exception.LimitName, StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -141,14 +141,14 @@ namespace OfficeIMO.Tests {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = expected.Length - 1
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("RunFormatting:font-size", exception.LimitSource);
+            Assert.Equal("RunFormatting:font-size", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeParagraphClasses = false,
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("CodeBlockSeparators", exception.LimitSource);
+            Assert.Equal("CodeBlockSeparators", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -205,14 +205,14 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = new string('&', 1024);
             document.AddParagraph("Visible content");
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4500
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("DocumentMetadata:title", exception.LimitSource);
+            Assert.Equal("DocumentMetadata:title", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -226,11 +226,11 @@ namespace OfficeIMO.Tests {
             };
             options.AdditionalMetaTags.Add((new string('x', 4096), string.Empty));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("AdditionalMeta:name", exception.LimitSource);
+            Assert.Equal("AdditionalMeta:name", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
             }).RequireValue();
             long limit = withoutMetadata.Length + ((withMetadata.Length - withoutMetadata.Length) / 2L);
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeSectionMetadata = true,
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.StartsWith("SectionMetadata:", exception.LimitSource, StringComparison.Ordinal);
+            Assert.StartsWith("SectionMetadata:", exception.LimitName, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
                 }));
             document.AddParagraph("Styled content").StyleId(styleId);
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeParagraphClasses = true,
@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("GeneratedStyleCss", exception.LimitSource);
+            Assert.Equal("GeneratedStyleCss", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -303,14 +303,14 @@ namespace OfficeIMO.Tests {
                 "bounded link",
                 new Uri("https://example.test/" + new string('a', 8192), UriKind.Absolute));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("Hyperlink:href", exception.LimitSource);
+            Assert.Equal("Hyperlink:href", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -329,11 +329,11 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = imageDataUriCharacters + 4096L
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.StartsWith("GeneratedElement:", exception.LimitSource, StringComparison.Ordinal);
+            Assert.StartsWith("GeneratedElement:", exception.LimitName, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 4096
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
@@ -364,14 +364,14 @@ namespace OfficeIMO.Tests {
             item.SetAttribute(WordXml.W, "value", "short");
             item.SetAttribute(WordXml.W, "displayText", new string('&', 1024));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("DropDownOption:display-text", exception.LimitSource);
+            Assert.Equal("DropDownOption:display-text", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -407,7 +407,7 @@ namespace OfficeIMO.Tests {
                 IncludeListDefinitions = true
             }).RequireValue();
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeListDefinitions = true,
@@ -415,7 +415,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("GeneratedListDefinitionCss", exception.LimitSource);
+            Assert.Equal("GeneratedListDefinitionCss", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -429,14 +429,14 @@ namespace OfficeIMO.Tests {
             item.SetAttribute(WordXml.W, "value", "short");
             item.SetAttribute(WordXml.W, "displayText", new string('&', 1024));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
             }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("ComboBoxOption:value", exception.LimitSource);
+            Assert.Equal("ComboBoxOption:value", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -447,14 +447,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().AddImage(new Uri("https://example.test/" + new string ('a', 8192) + "/image." + extension), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 6_000
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("Image:src", exception.LimitSource);
+            Assert.Equal("Image:src", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -468,7 +468,7 @@ namespace OfficeIMO.Tests {
                 paragraph.Edit(xml => xml.Append(new Run(new CommentReference { Id = comment.Id })));
             }
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     IncludeComments = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("CommentReference:title", exception.LimitSource);
+            Assert.Equal("CommentReference:title", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -555,11 +555,11 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 4096
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => document.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("RunFontStyle", exception.LimitSource);
+            Assert.Equal("RunFontStyle", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -582,7 +582,7 @@ namespace OfficeIMO.Tests {
                 section.AddParagraph("Section " + index);
             }
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     IncludeHeadersAndFooters = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -590,7 +590,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.StartsWith("HeaderFooter:header:default:section-", exception.LimitSource, StringComparison.Ordinal);
+            Assert.StartsWith("HeaderFooter:header:default:section-", exception.LimitName, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -617,7 +617,7 @@ namespace OfficeIMO.Tests {
                 section.AddParagraph("Section " + index);
             }
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     IncludeHeadersAndFooters = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -626,7 +626,7 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("RunFontStyle", exception.LimitSource);
+            Assert.Equal("RunFontStyle", exception.LimitName);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -636,14 +636,14 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().Edit(xml => xml.Append(
                 new M.OfficeMath(new M.Run(new M.Text(new string('&', 4096))))));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("EquationAriaLabel", exception.LimitSource);
+            Assert.Equal("EquationAriaLabel", exception.LimitName);
             Assert.Equal(4096, exception.Limit);
             Assert.True(exception.Actual > exception.Limit);
             Assert.Equal($"Actual={exception.Actual}; Limit={exception.Limit}", exception.Detail);
@@ -684,7 +684,7 @@ namespace OfficeIMO.Tests {
                 paragraph.Edit(xml => xml.Append(reference.RunXml()!.CloneNode(true)));
             }
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     IncludeFootnotes = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -693,9 +693,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
             Assert.True(
-                exception.LimitSource.StartsWith("FootnoteReference:", StringComparison.Ordinal) ||
-                exception.LimitSource is "GeneratedElement:sup" or "GeneratedElement:a",
-                "The repeated footnote output exceeded the budget at " + exception.LimitSource + ".");
+                exception.LimitName.StartsWith("FootnoteReference:", StringComparison.Ordinal) ||
+                exception.LimitName is "GeneratedElement:sup" or "GeneratedElement:a",
+                "The repeated footnote output exceeded the budget at " + exception.LimitName + ".");
             Assert.True(exception.Actual > exception.Limit);
         }
     }

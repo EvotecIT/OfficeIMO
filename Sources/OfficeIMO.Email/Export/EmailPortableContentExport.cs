@@ -153,8 +153,8 @@ public static class EmailPortableContentExport {
                 ? !string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase)
                 : !VCardCodec.IsVCardContentType(attachment.ContentType,
                     attachment.ContentTypeParameters.TryGetValue("profile", out string? profile) ? profile : null))) continue;
-            if (++count > 1000) throw new EmailLimitExceededException("MaxSemanticParts", count, 1000);
-            if (bytes == policy.MaxSourceBytes) throw new EmailLimitExceededException(nameof(policy.MaxSourceBytes), bytes + 1, policy.MaxSourceBytes);
+            if (++count > 1000) throw EmailLimit.Exceeded("MaxSemanticParts", count, 1000);
+            if (bytes == policy.MaxSourceBytes) throw EmailLimit.Exceeded(nameof(policy.MaxSourceBytes), bytes + 1, policy.MaxSourceBytes);
             EmailAttachmentTextResult text = EmailAttachmentTextReader.Read(attachment, policy.MaxSourceBytes - bytes, cancellationToken);
             bytes += text.BytesRead;
             yield return (text, attachment);

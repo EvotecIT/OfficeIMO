@@ -17,7 +17,7 @@ public sealed partial class ArchiveReader {
     /// <param name="maxSelectedBytes">Finite maximum aggregate selected payload bytes retained in this batch; zero permits only empty members.</param>
     /// <param name="storage">Where the selected members are held.</param>
     /// <param name="cancellationToken">Cancellation for preflight, folder decoding and selected payload copies.</param>
-    /// <exception cref="OfficeInspectionResourceLimitException">The selected payload or remaining expansion/work allowance is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">The selected payload or remaining expansion/work allowance is exhausted.</exception>
     /// <exception cref="ArgumentException">An ordinal is repeated or the request exceeds the inventory count.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A size limit is negative or an ordinal is outside the inventory.</exception>
     /// <exception cref="NotSupportedException">A selected source or compression cannot be read.</exception>

@@ -82,7 +82,7 @@ public partial class WordRtfConverterTests {
         var options = RtfLoadOptions.UntrustedDefaults;
         options.Limits.MaxInputCharacters = 4;
 
-        Assert.Throws<RtfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             RtfDocument.Parse(@"{\rtf1 Too large}", options).ConvertToWordWithEvidence("string"));
     }
 

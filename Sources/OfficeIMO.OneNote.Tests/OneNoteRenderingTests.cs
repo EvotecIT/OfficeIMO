@@ -14,7 +14,7 @@ public sealed partial class OneNoteRenderingTests {
             MaxOutputBytes = 8L
         };
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             page.ToImage(options));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);

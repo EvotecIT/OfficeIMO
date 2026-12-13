@@ -541,11 +541,11 @@ public sealed partial class OfficeWorkflowRunner {
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
+                } catch (OfficeLimitExceededException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
                         $"Archive '{archiveName}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
+                } catch (OfficeLimitExceededException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }
             }

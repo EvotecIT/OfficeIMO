@@ -26,7 +26,7 @@ internal static class MsgReader {
                 return false;
             }
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new EmailLimitExceededException(exception.LimitName, exception.ActualValue, exception.MaximumValue);
+            throw EmailLimit.Exceeded(exception.LimitName, exception.ActualValue, exception.MaximumValue);
         }
         if (!compound.Streams.ContainsKey("__properties_version1.0")) {
             document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };

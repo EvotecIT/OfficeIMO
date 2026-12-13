@@ -112,7 +112,7 @@ public sealed class BrotliArchiveTests {
         Check(new() { MaxDecompressionWorkBytes = 3 }, "MaxDecompressionWorkBytes");
         Check(new() { OperationBudget = new(new() { MaxSelectedBytes = 10 }) }, "Operation.MaxSelectedBytes");
         using var metadata = new MemoryStream(encoded);
-        var metadataError = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var metadataError = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(metadata, new() { MaxMetadataBytes = 3 }, default, "member.txt.br"));
         Assert.Equal("MaxMetadataBytes", metadataError.LimitName);
 
@@ -129,7 +129,7 @@ public sealed class BrotliArchiveTests {
         void Check(ArchiveDecompressionOptions options, string limit) {
             using var input = new MemoryStream(encoded);
             using var sink = new MemoryStream();
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => BrotliArchive.Decompress(input, sink, options));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => BrotliArchive.Decompress(input, sink, options));
             Assert.Equal(limit, error.LimitName);
             Assert.Equal(0, sink.Length);
         }

@@ -21,17 +21,17 @@ public class YamlReaderLimitTests {
             ? string.Concat(Enumerable.Range(0, 20).Select(i => new string(' ', i * 2) + open + "\n")) + new string(' ', 40) + "x\n"
             : string.Concat(Enumerable.Repeat(open, 20)) + "x" + string.Concat(Enumerable.Repeat(close, 20));
         ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxDepth = 20 }));
-        YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxDepth = 19 })));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxDepth = 19 })));
         Assert.Equal(nameof(YamlReaderOptions.MaxDepth), error.LimitName);
         Assert.Equal(YamlErrorCodes.LimitExceeded, error.Code);
-        Assert.True(error.Line >= 1);
+        Assert.True(error.Position!.Value.Line >= 1);
     }
 
     // A one-line flow nest far deeper than the limit must fail without scanning the whole line or recursing.
     [Fact]
     public void DeepFlowNestingFailsFast() {
         string yaml = new string('[', 1_000_000);
-        Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(yaml)));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(yaml)));
     }
 
     [Theory]
@@ -41,25 +41,25 @@ public class YamlReaderLimitTests {
     public void ScalarLongerThanTheLimitThrows(string template) {
         string yaml = string.Format(CultureInfo.InvariantCulture, template, new string('x', 5000));
         ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxScalarLength = 6000 }));
-        YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxScalarLength = 1000 })));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(yaml, new YamlReaderOptions { MaxScalarLength = 1000 })));
         Assert.Equal(nameof(YamlReaderOptions.MaxScalarLength), error.LimitName);
-        Assert.Equal(1, error.Line);
+        Assert.Equal(1, error.Position!.Value.Line);
     }
 
     [Fact]
     public void BufferedScalarLongerThanTheLimitStopsGrowingTheWindow() {
         string yaml = "key: " + new string('x', 4_000_000) + "\n";
         var options = new YamlReaderOptions { MaxScalarLength = 10_000 };
-        Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(new TrickleReader(yaml, 8192), options)));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(new TrickleReader(yaml, 8192), options)));
     }
 
     [Fact]
     public void InputLargerThanTheLimitThrowsForEveryInputKind() {
         string yaml = "a: " + new string('b', 200) + "\n";
         var options = new YamlReaderOptions { MaxInputBytes = 100 };
-        Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(yaml, options)));
-        Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(new StringReader(yaml), options)));
-        Assert.Throws<YamlLimitExceededException>(() => ReadAll(new YamlReader(new MemoryStream(Encoding.UTF8.GetBytes(yaml)), options)));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(yaml, options)));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(new StringReader(yaml), options)));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadAll(new YamlReader(new MemoryStream(Encoding.UTF8.GetBytes(yaml)), options)));
     }
 
     [Fact]

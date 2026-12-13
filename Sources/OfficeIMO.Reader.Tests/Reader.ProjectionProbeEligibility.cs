@@ -24,7 +24,7 @@ public sealed class ReaderProjectionProbeEligibilityTests {
         ReaderHandlerRegistration extension = Handler("extension", ReaderInputKind.Text, ".txt", ".allowed");
         extension.SupportsTextAndMetadata = subset;
         extension.TextAndMetadataExtensions = subset ? new[] { ".allowed" } : Array.Empty<string>();
-        extension.ExtensionValidationProbeStream = (_, _, _, _) => { probes++; throw new ReaderResourceLimitException("unqualified-native-probe", 1); };
+        extension.ExtensionValidationProbeStream = (_, _, _, _) => { probes++; throw ReaderLimit.Exceeded("unqualified-native-probe", 1); };
         ReaderHandlerRegistration fallback = Handler("detected", ReaderInputKind.Markdown, ".md");
         fallback.SupportsTextAndMetadata = true;
         var reader = new OfficeDocumentReaderBuilder().AddHandler(extension).AddHandler(fallback).Build();
@@ -45,7 +45,7 @@ public sealed class ReaderProjectionProbeEligibilityTests {
         ReaderHandlerRegistration rejected = Handler("a-ineligible", ReaderInputKind.Excel, ".bad");
         rejected.SupportsTextAndMetadata = subset;
         rejected.TextAndMetadataExtensions = subset ? new[] { ".bad" } : Array.Empty<string>();
-        rejected.ProbeStream = (_, _, _, _) => { rejectedProbes++; throw new ReaderResourceLimitException("unqualified-native-probe", 1); };
+        rejected.ProbeStream = (_, _, _, _) => { rejectedProbes++; throw ReaderLimit.Exceeded("unqualified-native-probe", 1); };
         ReaderHandlerRegistration eligible = Handler("z-eligible", ReaderInputKind.Word, ".docx");
         eligible.SupportsTextAndMetadata = true;
         eligible.ProbeStream = (_, _, _, _) => { eligibleProbes++; return true; };
@@ -109,9 +109,9 @@ public sealed class ReaderProjectionProbeEligibilityTests {
             Projection = ReaderProjection.TextAndMetadata, DetectionMode = ReaderDetectionMode.PreferContent,
             OpenPassword = Password, OpenXmlMaxPartUncompressedBytes = 1
         };
-        ReaderResourceLimitException exception = Assert.Throws<ReaderResourceLimitException>(() => Read(reader, EncryptedWord.Value, "payload.docx", options, pathInput));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(reader, EncryptedWord.Value, "payload.docx", options, pathInput));
         Assert.Equal(nameof(ReaderOptions.OpenXmlMaxPartUncompressedBytes), exception.LimitName);
-        Assert.Equal(1, exception.Maximum);
+        Assert.Equal(1, exception.Limit);
         options.OpenXmlMaxPartUncompressedBytes = null;
         Assert.Contains(Read(reader, EncryptedWord.Value, "payload.docx", options, pathInput).Chunks,
             chunk => chunk.Text!.Contains("Eligible encrypted source", StringComparison.Ordinal));

@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                     static (name, _) => IsWorkbookStreamName(name), leaveOpen: false,
                     cancellationToken, out workbookStream, out error);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("excel", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("excel", exception.LimitName, exception.MaximumValue, exception);
             }
             if (!read) {
                 throw new InvalidDataException(error ?? "The input is not a supported OLE compound XLS file.");

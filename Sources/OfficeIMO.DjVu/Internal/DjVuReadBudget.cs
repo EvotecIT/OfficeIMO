@@ -18,29 +18,29 @@ internal sealed class DjVuReadBudget {
     }
 
     internal void Expanded(int count) {
-        if (count < 0 || count > Options.MaxExpandedBytes - _expanded) throw new DjVuResourceLimitException(nameof(Options.MaxExpandedBytes));
+        if (count < 0 || count > Options.MaxExpandedBytes - _expanded) throw DjVuLimit.Exceeded(nameof(Options.MaxExpandedBytes), Options.MaxExpandedBytes, (long)_expanded + count);
         _expanded += count;
     }
 
     internal void Chunk(int depth) {
         Cancellation.ThrowIfCancellationRequested();
-        if (depth > Options.MaxDepth) throw new DjVuResourceLimitException(nameof(Options.MaxDepth));
-        if (++_chunks > Options.MaxChunks) throw new DjVuResourceLimitException(nameof(Options.MaxChunks));
+        if (depth > Options.MaxDepth) throw DjVuLimit.Exceeded(nameof(Options.MaxDepth), Options.MaxDepth, depth);
+        if (++_chunks > Options.MaxChunks) throw DjVuLimit.Exceeded(nameof(Options.MaxChunks), Options.MaxChunks, _chunks);
     }
 
     internal void TextCharacters(int count) {
-        if (count < 0 || count > Options.MaxTextCharacters - _textCharacters) throw new DjVuResourceLimitException(nameof(Options.MaxTextCharacters));
+        if (count < 0 || count > Options.MaxTextCharacters - _textCharacters) throw DjVuLimit.Exceeded(nameof(Options.MaxTextCharacters), Options.MaxTextCharacters, (long)_textCharacters + count);
         _textCharacters += count;
     }
 
     internal void TextZone(int depth) {
         Cancellation.ThrowIfCancellationRequested();
-        if (depth > Options.MaxTextZoneDepth) throw new DjVuResourceLimitException(nameof(Options.MaxTextZoneDepth));
-        if (++_textZones > Options.MaxTextZones) throw new DjVuResourceLimitException(nameof(Options.MaxTextZones));
+        if (depth > Options.MaxTextZoneDepth) throw DjVuLimit.Exceeded(nameof(Options.MaxTextZoneDepth), Options.MaxTextZoneDepth, depth);
+        if (++_textZones > Options.MaxTextZones) throw DjVuLimit.Exceeded(nameof(Options.MaxTextZones), Options.MaxTextZones, _textZones);
     }
 
     internal void WorkingBytes(long bytes) {
-        if (bytes < 0 || bytes > Options.MaxCodecBytes - _retainedBytes) throw new DjVuResourceLimitException(nameof(Options.MaxCodecBytes));
+        if (bytes < 0 || bytes > Options.MaxCodecBytes - _retainedBytes) throw DjVuLimit.Exceeded(nameof(Options.MaxCodecBytes), Options.MaxCodecBytes, (long)_retainedBytes + bytes);
     }
 
     internal void RetainBytes(long bytes) { WorkingBytes(bytes); _retainedBytes += bytes; }
@@ -52,19 +52,19 @@ internal sealed class DjVuReadBudget {
 
     internal void Iw44CoefficientSamples(long count) {
         if (count < 0 || count > Options.MaxIw44CoefficientSamples - _iw44CoefficientSamples)
-            throw new DjVuResourceLimitException(nameof(Options.MaxIw44CoefficientSamples));
+            throw DjVuLimit.Exceeded(nameof(Options.MaxIw44CoefficientSamples), Options.MaxIw44CoefficientSamples, (long)_iw44CoefficientSamples + count);
         _iw44CoefficientSamples += count;
     }
 
     internal void Jb2DecodedSamples(long count) {
         if (count < 0 || count > Options.MaxJb2DecodedSamples - _jb2DecodedSamples)
-            throw new DjVuResourceLimitException(nameof(Options.MaxJb2DecodedSamples));
+            throw DjVuLimit.Exceeded(nameof(Options.MaxJb2DecodedSamples), Options.MaxJb2DecodedSamples, (long)_jb2DecodedSamples + count);
         _jb2DecodedSamples += count;
     }
 
     internal void Jb2CommentBytes(long count) {
         if (count < 0 || count > Options.MaxJb2CommentBytes - _jb2CommentBytes)
-            throw new DjVuResourceLimitException(nameof(Options.MaxJb2CommentBytes));
+            throw DjVuLimit.Exceeded(nameof(Options.MaxJb2CommentBytes), Options.MaxJb2CommentBytes, (long)_jb2CommentBytes + count);
         _jb2CommentBytes += count;
     }
 }

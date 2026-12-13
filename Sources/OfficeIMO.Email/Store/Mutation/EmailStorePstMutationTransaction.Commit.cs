@@ -494,8 +494,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 } catch (Exception exception) when (
                     exception is InvalidDataException || exception is IOException ||
                     exception is NotSupportedException || exception is KeyNotFoundException ||
-                    exception is EmailStoreLimitExceededException ||
-                    exception is EmailLimitExceededException) {
+                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                     failedItems++;
                     AddIssue(issues, ref issuesTruncated,
                         new EmailStorePstMutationVerificationIssue(

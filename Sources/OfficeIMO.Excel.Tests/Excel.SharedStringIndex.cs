@@ -120,10 +120,10 @@ public sealed partial class SharedStringIndexTests {
             MaxSharedStringCharacters = limit == "AggregateCharacters" ? 5 : 20
         };
         using SharedStringCache cache = SharedStringCache.Build(() => stream, options);
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => cache.EnsureLoaded());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => cache.EnsureLoaded());
         string limitName = limit == "Items" ? nameof(ExcelReaderOptions.MaxSharedStringItems) : limit == "ItemCharacters" ? nameof(ExcelReaderOptions.MaxSharedStringItemCharacters) : nameof(ExcelReaderOptions.MaxSharedStringCharacters);
         long maximum = limit == "Items" ? options.MaxSharedStringItems : limit == "ItemCharacters" ? options.MaxSharedStringItemCharacters : options.MaxSharedStringCharacters;
-        Assert.Equal("excel", error.Owner); Assert.Equal(limitName, error.LimitName); Assert.Equal(maximum, error.Maximum);
+        Assert.Equal("excel", error.Owner); Assert.Equal(limitName, error.LimitName); Assert.Equal(maximum, error.Limit);
         Assert.False(stream.CanRead);
     }
 
@@ -145,7 +145,7 @@ public sealed partial class SharedStringIndexTests {
             "<si><t>first</t></si><si><r><t>abc</t></r><r><t>def</t></r></si>");
         using SharedStringCache cache = SharedStringCache.Build(() => stream,
             new ExcelReaderOptions { MaxSharedStringItemCharacters = 5 });
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => cache.EnsureLoaded());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => cache.EnsureLoaded());
         Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), error.LimitName);
         Assert.False(stream.CanRead);
     }

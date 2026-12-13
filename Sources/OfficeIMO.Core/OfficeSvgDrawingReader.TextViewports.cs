@@ -58,7 +58,7 @@ public static partial class OfficeSvgDrawingReader {
             ((OfficeDrawingEffectGroup)drawing.Elements[drawing.Elements.Count - 1]).HasCompleteLocalPaintBounds = true;
         } catch (InvalidDataException) {
             unsupported++;
-        } catch (InvalidOperationException) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             unsupported++;
         } catch (ArgumentException) {
             unsupported++;

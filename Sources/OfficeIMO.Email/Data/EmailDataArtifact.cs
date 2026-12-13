@@ -52,7 +52,7 @@ public static class EmailDataArtifact {
         try {
             discovery = OfflineAddressBookInspector.Inspect(
                 path, options.AddressBook, cancellationToken);
-        } catch (OfflineAddressBookLimitExceededException exception) when (
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.OfflineAddressBook &&
             string.Equals(
                 exception.LimitName,
                 nameof(OfflineAddressBookReaderOptions.MaxDirectoryEntries),

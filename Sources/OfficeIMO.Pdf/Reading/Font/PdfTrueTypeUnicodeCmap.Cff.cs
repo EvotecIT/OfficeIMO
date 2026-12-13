@@ -64,7 +64,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
             string text;
             try {
                 text = decodeText(new[] { (byte)code }, 8);
-            } catch (Exception exception) when (exception is PdfReadLimitException or PdfUnsupportedTextMappingException) {
+            } catch (Exception exception) when (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or PdfUnsupportedTextMappingException) {
                 continue;
             }
             if (!TryGetSingleScalar(text, out int scalar) || mappings.ContainsKey(scalar) ||

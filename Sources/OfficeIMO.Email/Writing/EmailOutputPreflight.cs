@@ -6,7 +6,7 @@ internal static class EmailOutputPreflight {
         var visited = new HashSet<EmailDocument>(ReferenceEqualityComparer<EmailDocument>.Instance);
         long retainedBytes = CountRetainedPayloadBytes(document, format, visited, maxOutputBytes);
         if (retainedBytes > maxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), retainedBytes, maxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), retainedBytes, maxOutputBytes);
         }
     }
 
@@ -42,7 +42,7 @@ internal static class EmailOutputPreflight {
     private static long Add(long current, long value, long maxOutputBytes) {
         long total = checked(current + value);
         if (total > maxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), total, maxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), total, maxOutputBytes);
         }
         return total;
     }

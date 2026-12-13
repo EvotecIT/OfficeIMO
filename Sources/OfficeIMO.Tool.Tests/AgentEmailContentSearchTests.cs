@@ -111,7 +111,7 @@ public sealed class AgentEmailContentSearchTests {
                 var page = await service.SearchEmailContentAsync(input, "body needle", fields: "TextBody", maxDecodedBytes: 1);
                 Assert.Empty(page.Results);
                 Assert.True(page.ItemsSkipped > 0 || page.DiagnosticCount > 0);
-            } catch (EmailStoreLimitExceededException) { /* Eager store opening rejects before any response is produced. */ }
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore) { /* Eager store opening rejects before any response is produced. */ }
         } finally { Directory.Delete(root, recursive: true); }
     }
     [Fact]

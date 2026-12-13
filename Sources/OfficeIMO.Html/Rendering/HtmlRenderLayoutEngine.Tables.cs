@@ -25,7 +25,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ReportUnsupportedTableValues(table, style);
         IReadOnlyList<TableFormattingRow> sourceRows = formatting.Rows;
         if (sourceRows.Count > _options.MaxTableRows) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.TableLimitExceeded,
                 "HTML table row count exceeded the configured maximum.",
                 nameof(HtmlRenderOptions.MaxTableRows), sourceRows.Count, _options.MaxTableRows);
@@ -605,7 +605,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void EnsureTableColumnLimit(long count) {
         if (count <= _options.MaxTableColumns) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.TableLimitExceeded,
             "HTML table column count exceeded the configured maximum.",
             nameof(HtmlRenderOptions.MaxTableColumns),

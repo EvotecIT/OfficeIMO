@@ -145,17 +145,17 @@ public class PdfVisualComparerTests {
     public void Compare_EnforcesPagePixelOutputAndCancellationBudgets() {
         byte[] pdf = BuildPdf("Bounded visual comparison");
 
-        PdfReadLimitException pixels = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException pixels = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, options: new PdfVisualComparisonOptions {
                 MaxPixelsPerImage = 1
             }));
-        Assert.Equal(PdfReadLimitKind.RenderPixels, pixels.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), pixels.LimitName);
 
-        PdfReadLimitException output = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException output = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, options: new PdfVisualComparisonOptions {
                 MaxTotalOutputBytes = 1
             }));
-        Assert.Equal(PdfReadLimitKind.RenderBytes, output.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RenderBytes), output.LimitName);
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -174,10 +174,10 @@ public class PdfVisualComparerTests {
             options.IgnoredRegions.Add(new PdfPixelRegion(0, 0, 240, 180));
         }
 
-        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, options: options));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, failure.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
     }
 
     [Fact]
@@ -195,10 +195,10 @@ public class PdfVisualComparerTests {
         var options = new PdfVisualComparisonOptions();
         for (int index = 0; index < 4096; index++) options.IgnoredRegions.Add(new PdfPixelRegion(0, 0, 1, 1));
 
-        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(wide, tall, options: options));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, failure.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
     }
 
     [Fact]
@@ -252,9 +252,9 @@ public class PdfVisualComparerTests {
         oversized[16] = 0; oversized[17] = 0; oversized[18] = 0xEA; oversized[19] = 0x60;
         oversized[20] = 0; oversized[21] = 0; oversized[22] = 0xEA; oversized[23] = 0x60;
 
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.CompareImages(new[] { oversized }, new[] { oversized }));
-        Assert.Equal(PdfReadLimitKind.RenderPixels, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), limit.LimitName);
     }
 
     private static byte[] Block(byte edge, bool extraStroke) {

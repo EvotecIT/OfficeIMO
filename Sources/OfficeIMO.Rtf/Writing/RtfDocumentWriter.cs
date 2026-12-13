@@ -12,7 +12,7 @@ internal static partial class RtfDocumentWriter {
         } catch (ArgumentOutOfRangeException ex) when (maximumCharacters != int.MaxValue
             && ex.ParamName is "requiredLength" or "capacity" or "valueCount" or "repeatCount") {
             // The bounded builder refuses to grow past the limit before CheckOutput sees the length.
-            throw new RtfWriteLimitException(maximumCharacters, ex);
+            throw RtfLimit.WriteExceeded(maximumCharacters, ex);
         }
     }
 

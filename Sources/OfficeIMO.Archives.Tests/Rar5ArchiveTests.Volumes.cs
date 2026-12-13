@@ -39,7 +39,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(first));
         foreach (Stream volume in set) volume.Position = 0;
         var aggregate = new ArchiveMemberReadOptions { MaxInputBytes = original.Sum(volume => volume.Length) - 1 };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadRar5Volumes(set, aggregate));
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadRar5Volumes(set, aggregate));
 
         byte[] piece = Piece();
         int firstData = Find(original[0], piece.Take(32).ToArray());

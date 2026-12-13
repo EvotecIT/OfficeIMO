@@ -10,7 +10,7 @@ internal static class TnefMapiCodec {
             if (recipientTable) {
                 uint rowCount = cursor.ReadUInt32();
                 if (rowCount > state.Options.MaxPartCount) {
-                    throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxPartCount),
+                    throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount),
                         rowCount, state.Options.MaxPartCount);
                 }
                 for (uint rowIndex = 0; rowIndex < rowCount; rowIndex++) {
@@ -35,7 +35,7 @@ internal static class TnefMapiCodec {
         ref long decodedPropertyBytes, ref long attachmentPayloadLength) {
         uint propertyCount = cursor.ReadUInt32();
         if (propertyCount > state.Options.MaxMapiPropertyCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMapiPropertyCount),
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMapiPropertyCount),
                 propertyCount, state.Options.MaxMapiPropertyCount);
         }
 
@@ -57,7 +57,7 @@ internal static class TnefMapiCodec {
 
             uint valueCount = cursor.ReadUInt32();
             if (valueCount > state.Options.MaxMapiPropertyCount) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMapiPropertyCount),
+                throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMapiPropertyCount),
                     valueCount, state.Options.MaxMapiPropertyCount);
             }
             MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
@@ -87,7 +87,7 @@ internal static class TnefMapiCodec {
         }
         uint rawCount = cursor.ReadUInt32();
         if (rawCount > state.Options.MaxPartCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxPartCount), rawCount, state.Options.MaxPartCount);
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount), rawCount, state.Options.MaxPartCount);
         }
         var rows = new List<List<MapiProperty>>((int)rawCount);
         for (int index = 0; index < rawCount; index++) {
@@ -155,7 +155,7 @@ internal static class TnefMapiCodec {
         }
         uint rawCount = cursor.ReadUInt32();
         if (rawCount > state.Options.MaxMapiPropertyCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMapiPropertyCount),
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMapiPropertyCount),
                 rawCount, state.Options.MaxMapiPropertyCount);
         }
         var properties = new List<MapiProperty>((int)rawCount);
@@ -173,7 +173,7 @@ internal static class TnefMapiCodec {
                 if (variable) {
                     uint valueCount = cursor.ReadUInt32();
                     if (valueCount > state.Options.MaxMapiPropertyCount) {
-                        throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMapiPropertyCount),
+                        throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMapiPropertyCount),
                             valueCount, state.Options.MaxMapiPropertyCount);
                     }
                     var decoded = new object[valueCount];

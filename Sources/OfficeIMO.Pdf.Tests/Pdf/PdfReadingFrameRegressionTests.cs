@@ -28,7 +28,7 @@ public sealed class PdfReadingFrameRegressionTests {
         Assert.ThrowsAny<OperationCanceledException>(() => Run(pipeline, cancellation.Token));
         options.MaxWorkUnitsPerPage = 1;
         var limited = new PdfUnderstandingPipeline(new PdfTextLayoutOptions(), options);
-        Assert.Throws<PdfReadLimitException>(() => Run(limited, default));
+        Assert.Throws<OfficeLimitExceededException>(() => Run(limited, default));
 
         PdfUnderstandingPageResult Run(PdfUnderstandingPipeline selected, System.Threading.CancellationToken token) =>
             selected.RunPositionedPage(page, 1, Array.Empty<PdfTextSpan>(), new[] { word }, new[] { line },

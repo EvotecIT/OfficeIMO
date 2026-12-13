@@ -146,7 +146,7 @@ public sealed partial class ReportInventory {
             inspection = format.Inspect(source, token);
         } catch (ReportException exception) {
             return Failure(exception.Code, exception.Code == "REPORT_INVENTORY_LINK" ? ReportInventoryStatus.Unknown : ReportInventoryStatus.Blocked);
-        } catch (OfficeInspectionResourceLimitException) {
+        } catch (OfficeLimitExceededException) {
             return Failure("REPORT_INVENTORY_INSPECTION_LIMIT", ReportInventoryStatus.Blocked);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             return Failure("REPORT_INVENTORY_FILE_LIMIT", ReportInventoryStatus.Blocked);

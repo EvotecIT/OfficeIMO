@@ -27,7 +27,7 @@ internal static class CrystalParameterReader {
             }
             if (tag != 0x007a) continue;
             Require(schema == 0x0701, "Parameter record schema");
-            if (items <= 0) throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            if (items <= 0) throw OfficeInspectionLimit.Exceeded("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
             items--;
             var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
                 out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
@@ -90,7 +90,7 @@ internal static class CrystalParameterReader {
         int choiceCount = record.ReadUInt16();
         Require(choiceCount == 0 || type is 6 or 11, "Parameter choices");
         if (choiceCount > remainingItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
         remainingItems -= choiceCount;
         var choices = new object[choiceCount];

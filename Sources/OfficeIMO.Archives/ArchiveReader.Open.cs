@@ -33,7 +33,7 @@ public sealed partial class ArchiveReader {
 
     /// <summary>Snapshots one package and indexes its authored members. A .lzma path selects LZMA-alone.
     /// A .br or .tar.br path selects Brotli. ZIP input above 64 MiB uses private temporary storage.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveReader Open(string packagePath, ArchiveReaderOptions? options = null,
@@ -49,7 +49,7 @@ public sealed partial class ArchiveReader {
     /// and leaves it open. Nonseekable streams are consumed from their current position through EOF under the input limit.
     /// Later reads use the immutable snapshot and their own cancellation tokens. <see cref="ArchiveReaderOptions.SourceName"/>
     /// names a stream whose format or member name depends on its file name.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveReader Open(Stream source, ArchiveReaderOptions? options = null,

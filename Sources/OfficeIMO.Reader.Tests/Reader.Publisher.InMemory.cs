@@ -115,7 +115,7 @@ public sealed class ReaderPublisherInMemoryTests {
     [Fact]
     public void InMemoryPublisherProjectionEnforcesSharedOutputBudgets() {
         PublisherDocument document = PublisherDocument.Load(NewsletterPath());
-        Assert.Throws<ReaderResourceLimitException>(() => document.ToOfficeDocumentReadResult(readerOptions:
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToOfficeDocumentReadResult(readerOptions:
             new ReaderOptions { MaxChars = 256, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 } }));
     }
 

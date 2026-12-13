@@ -90,7 +90,7 @@ public sealed class PdfEditCancellationTests {
         }
         options.SourceReadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = source.Length - 1 } };
         using (var input = new TrackingInput(prefixed, start: 3)) {
-            Assert.Throws<PdfReadLimitException>(() => {
+            Assert.Throws<OfficeLimitExceededException>(() => {
                 if (underlay) target.Stamp.UnderlayPage(input, options); else target.Stamp.OverlayPage(input, options);
             });
             Assert.True(input.CanRead);

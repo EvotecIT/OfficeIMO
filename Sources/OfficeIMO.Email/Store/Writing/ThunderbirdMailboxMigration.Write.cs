@@ -102,7 +102,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             evidence = ThunderbirdMigrationContentEvidence.ReadSource(item.Document, cancellationToken);
         } catch (Exception exception) when ((item == null && exception is KeyNotFoundException) ||
             exception is InvalidDataException or IOException or
-            UnauthorizedAccessException or NotSupportedException or EmailStoreLimitExceededException or EmailLimitExceededException) {
+            UnauthorizedAccessException or NotSupportedException or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED",
                 exception.Message);
         }
@@ -132,7 +132,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         try {
             write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,
                 cancellationToken, out rawFingerprint);
-        } catch (Exception exception) when (exception is EmailLimitExceededException or EmailStoreLimitExceededException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
                 exception.Message);
         } catch (InvalidDataException exception) {

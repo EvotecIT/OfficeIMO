@@ -18,7 +18,7 @@ internal static class CrystalSavedReportParameters {
         ReportRecordSelection.NumberAtLeastParameter? fixedSelection = null,
         IReadOnlyList<CrystalSubreportInvocation>? invocations = null, bool displayPair = false) {
         if (parameters.Count > limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
         if (fixedSelection is not null) {
             Require(parameters.Count == 1 && parameters[0].Name == fixedSelection.Parameter && parameters[0].ValueType == typeof(double),
@@ -171,7 +171,7 @@ internal static class CrystalSavedReportParameters {
         int length = value.ReadInt32();
         Require(length > 0 && length <= MaxPromptMirrorBytes, "The saved parameter prompt metadata exceeds the supported size.");
         if (length > remainingCharacters) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(LegacyImportLimits.MaxTextCharacters),
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-parameters", nameof(LegacyImportLimits.MaxTextCharacters),
                 characterLimit);
         }
         remainingCharacters -= length;

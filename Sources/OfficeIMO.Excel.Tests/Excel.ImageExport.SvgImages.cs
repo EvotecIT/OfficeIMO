@@ -78,7 +78,7 @@ public sealed class ExcelSvgImageExportTests {
             Name = "Third probe"
         });
 
-        Assert.Throws<OfficeImageExportLimitException>(() => document.Sheets[0].Range("A1:A1")
+        Assert.Throws<OfficeLimitExceededException>(() => document.Sheets[0].Range("A1:A1")
             .ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 

@@ -97,7 +97,7 @@ internal static partial class ResourceResolver {
                 objects,
                 maxDecodedStreamBytes);
             return OfficeJpegCodec.IsJpeg(jpegBytes);
-        } catch (PdfReadLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             throw;
         } catch (InvalidDataException) {
             jpegBytes = Array.Empty<byte>();
@@ -160,7 +160,7 @@ internal static partial class ResourceResolver {
 
         long expectedDecodedBytes = (long)width * height * expectedColorCount;
         if (expectedDecodedBytes > maxDecodedStreamBytes) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.DecodedStreamBytes,
                 maxDecodedStreamBytes,
                 expectedDecodedBytes);

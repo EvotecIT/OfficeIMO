@@ -118,7 +118,7 @@ public sealed partial class Rar5ArchiveTests {
             case "MaxPathDepth": options.MaxPathDepth = 1; break;
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1279; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadRar5(data, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadRar5(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -128,7 +128,7 @@ public sealed partial class Rar5ArchiveTests {
         var options = new ArchiveMemberReadOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 1024 })
         };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ListRar5(input, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ListRar5(input, options));
         Assert.Equal("Operation.MaxDecompressionWorkBytes", error.LimitName);
         Assert.Contains("byte offset 8", error.Message, StringComparison.Ordinal);
     }

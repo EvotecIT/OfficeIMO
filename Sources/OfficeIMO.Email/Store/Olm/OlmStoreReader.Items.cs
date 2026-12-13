@@ -231,7 +231,7 @@ internal sealed partial class OlmStoreReader {
     private void AddAttachment(EmailDocument document, string? sourcePath, string? fileName,
         string? contentType, string? contentId, string location) {
         if (document.Attachments.Count >= _options.MaxAttachmentsPerItem) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
                 document.Attachments.Count + 1L, _options.MaxAttachmentsPerItem);
         }
 
@@ -271,7 +271,7 @@ internal sealed partial class OlmStoreReader {
 
         attachment.Length = entry.Length;
         if (attachment.Length > _options.MaxAttachmentBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 attachment.Length, _options.MaxAttachmentBytes);
         }
         _totalAttachmentBytes = AddBounded(_totalAttachmentBytes, attachment.Length,
@@ -307,7 +307,7 @@ internal sealed partial class OlmStoreReader {
     private byte[] ReadEntryBytes(ZipArchiveEntry entry) {
         long maximumBytes = Math.Min(_options.MaxAttachmentBytes, int.MaxValue);
         if (entry.Length > maximumBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 entry.Length, maximumBytes);
         }
         using (Stream stream = OpenDecodedEntry(entry, maximumBytes,

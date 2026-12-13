@@ -104,7 +104,7 @@ Native parser limits remain separate from Reader's aggregate result budgets.
 `OpenXmlMaxPartUncompressedBytes` and `OpenXmlMaxTotalUncompressedBytes` apply
 native declared part/aggregate expansion admission before model loading, even
 when `Inspection` is null. Configured ceilings produce terminal
-`ReaderResourceLimitException` with the native failure retained; they are not
+`OfficeLimitExceededException` with the native failure retained; they are not
 retried as password failures. These are package admission bounds, not a hard
 limit on process memory or every decoder's actual work.
 
@@ -139,7 +139,7 @@ Repeated header text in later chunks comes from that first row.
 Reader table extraction admits at most 1,000,000 projected cell positions across
 the selected sheets and ranges. Sparse sources still occupy their full rectangular
 range when projected, so a wider range can fail with
-`ReaderResourceLimitException` (`excel.MaxProjectedCells`) before table rows are
+`OfficeLimitExceededException` (`excel.MaxProjectedCells`) before table rows are
 allocated. Select a smaller `ReaderExcelOptions.A1Range` for a targeted read.
 
 ## Incremental path reads
@@ -153,7 +153,7 @@ Registration snapshots `ReaderExcelOptions.ReadOptions`, its culture and executi
 Caller-supplied delegates remain caller-owned and must be safe for concurrent use.
 
 Applicable native Excel read ceilings, including shared-string limits during
-loaded-model projection, become terminal `ReaderResourceLimitException` values
+loaded-model projection, become terminal `OfficeLimitExceededException` values
 with the native owner, limit, effective maximum and inner exception preserved.
 Lazy enumeration, batch, folder and nested ZIP reads retain that classification.
 Input and metadata read limits do not retroactively admit an already-loaded

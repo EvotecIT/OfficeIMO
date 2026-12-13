@@ -40,7 +40,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             knownTitles ??= CollectKnownTitles(document, elements, budget);
             if (pageIndex > 0 && pageNumbers[pageIndex - 1] != pageNumber - 1) continuation = null;
             AddPatternContentsEntries(document, readPage, pageNumber, lines, taggedRoles, knownTitles, entries, claimed, ref continuation, budget);
-            if (entries.Count > maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, entries.Count);
+            if (entries.Count > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, entries.Count);
             // Columns painted by one text operation share a source run, so neither entry owns its text alone.
             // Leave such lines as they were read rather than assign the run to one of them.
             var runOwners = new Dictionary<PdfTextSpan, int>();

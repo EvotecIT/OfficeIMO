@@ -21,7 +21,7 @@ public static class EmailAttachmentTextReader {
             int count = source.Read(buffer, 0, remaining >= buffer.Length ? buffer.Length : (int)remaining + 1);
             if (count == 0) break;
             if (count > maxBytes - output.Length)
-                throw new EmailLimitExceededException(nameof(maxBytes), output.Length + count, maxBytes);
+                throw EmailLimit.Exceeded(nameof(maxBytes), output.Length + count, maxBytes);
             output.Write(buffer, 0, count);
         }
         cancellationToken.ThrowIfCancellationRequested();

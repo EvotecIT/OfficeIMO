@@ -30,7 +30,7 @@ internal static class MimeHeaderParser {
             cancellationToken.ThrowIfCancellationRequested();
             int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
             if (allowed == 0)
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes),
+                throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxHeaderBytes),
                     options.MaxHeaderBytes + 1L, options.MaxHeaderBytes);
             int read = input.Read(buffer, 0, allowed);
             if (read == 0) break;
@@ -196,7 +196,7 @@ internal static class MimeHeaderParser {
         int headerEnd = FindHeaderEnd(data, offset, end, out int separatorLength);
         int headerBytes = headerEnd - offset;
         if (headerBytes > options.MaxHeaderBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
         }
 
         string block;
@@ -228,7 +228,7 @@ internal static class MimeHeaderParser {
         void Flush() {
             if (currentName == null) return;
             if (headers.Count >= options.MaxHeaderCount) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
+                throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
             }
             string rawValue = currentValue.ToString().Trim();
             if (MimeTextCodec.ContainsEncodedWord(rawValue) && IsSingletonContentHeader(currentName)) {

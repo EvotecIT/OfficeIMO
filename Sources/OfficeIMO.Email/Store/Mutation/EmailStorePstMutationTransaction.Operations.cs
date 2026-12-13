@@ -15,7 +15,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         }
         int activeFolders = _folders.Values.Count(folder => !folder.Deleted);
         if (activeFolders >= _options.MaxFolderCount) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStorePstMutationOptions.MaxFolderCount),
                 activeFolders + 1L, _options.MaxFolderCount);
         }
@@ -121,7 +121,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         EnsureItemsIndexed(cancellationToken);
         int activeItems = _items!.Values.Count(item => !item.Deleted);
         if (activeItems >= _options.MaxItemCount) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStorePstMutationOptions.MaxItemCount),
                 activeItems + 1L, _options.MaxItemCount);
         }
@@ -206,10 +206,10 @@ public sealed partial class EmailStorePstMutationTransaction {
             sourceFolders.Any(folder => string.Equals(folder.Id, item.FolderId, StringComparison.Ordinal)));
         int prospectiveItems = _items.Values.Count(item => !item.Deleted) + sourceItemCount;
         if (prospectiveFolders > _options.MaxFolderCount)
-            throw new EmailStoreLimitExceededException(nameof(EmailStorePstMutationOptions.MaxFolderCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxFolderCount),
                 prospectiveFolders, _options.MaxFolderCount);
         if (prospectiveItems > _options.MaxItemCount)
-            throw new EmailStoreLimitExceededException(nameof(EmailStorePstMutationOptions.MaxItemCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStorePstMutationOptions.MaxItemCount),
                 prospectiveItems, _options.MaxItemCount);
 
         var folderMap = new Dictionary<string, string>(StringComparer.Ordinal);

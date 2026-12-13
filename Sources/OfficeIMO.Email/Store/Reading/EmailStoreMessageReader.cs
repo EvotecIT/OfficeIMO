@@ -9,7 +9,7 @@ internal static class EmailStoreMessageReader {
         try {
             return new EmailDocumentReader(CreateOptions(options, includeAttachmentContent, maxDecodedPropertyBytes, includeEmbeddedMessages))
                 .ReadDocument(bytes, cancellationToken);
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
     }
@@ -22,7 +22,7 @@ internal static class EmailStoreMessageReader {
             return preferStreamingAttachmentContent || !(includeAttachmentContent ?? options.RetainAttachmentContent)
                 ? reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, cancellationToken: cancellationToken)
                 : reader.ReadDocument(stream, cancellationToken);
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
     }
@@ -42,7 +42,7 @@ internal static class EmailStoreMessageReader {
             maxAttachmentCount: options.MaxAttachmentsPerItem,
             includeEmbeddedMessages: includeEmbeddedMessages);
 
-    internal static EmailStoreLimitExceededException ConvertLimit(EmailLimitExceededException exception) {
+    internal static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
         string name = exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)
             ? nameof(EmailStoreReaderOptions.MaxMessageBytes)
             : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentBytes)
@@ -56,6 +56,6 @@ internal static class EmailStoreMessageReader {
                             : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentCount)
                                 ? nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem)
                             : exception.LimitName;
-        return new EmailStoreLimitExceededException(name, exception.ActualValue, exception.MaximumValue);
+        return EmailStoreLimit.Exceeded(name, exception.Actual, exception.Limit);
     }
 }

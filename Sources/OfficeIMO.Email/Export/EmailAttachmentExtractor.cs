@@ -97,13 +97,13 @@ public static class EmailAttachmentExtractor {
                                 if (attachment.EmbeddedDocument != null) {
                                     int remainingDepth = effective.MaxDepth - depth - 1;
                                     if (remainingDepth < 0 && attachment.EmbeddedDocument.Attachments.Count > 0)
-                                        throw new EmailLimitExceededException(nameof(effective.MaxDepth), depth + 1, effective.MaxDepth);
+                                        throw EmailLimit.Exceeded(nameof(effective.MaxDepth), depth + 1, effective.MaxDepth);
                                     remainingDepth = Math.Max(0, remainingDepth);
                                     int stagingLimit = effective.MaxAttachments - visitedAttachments;
                                     ReserveEmbeddedVisits(attachment.EmbeddedDocument, depth + 1, effective.MaxDepth, () => {
                                         cancellationToken.ThrowIfCancellationRequested();
                                         if (visitedAttachments >= effective.MaxAttachments)
-                                            throw new EmailLimitExceededException(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
+                                            throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
                                         visitedAttachments++;
                                     });
                                     var preflightWriter = new EmailDocumentWriter(new EmailSaveOptions {
@@ -118,7 +118,7 @@ public static class EmailAttachmentExtractor {
                                         cancellationToken, count => consumed += count, remainingDepth, stagingLimit).ConfigureAwait(false);
                                     using var scope = staging.EnterScope();
                                     long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
-                                    if (outputMaximum <= 0) throw new EmailLimitExceededException(nameof(effective.MaxTotalBytes), consumed + 1, effective.MaxTotalBytes);
+                                    if (outputMaximum <= 0) throw EmailLimit.Exceeded(nameof(effective.MaxTotalBytes), consumed + 1, effective.MaxTotalBytes);
                                     var writer = new EmailDocumentWriter(new EmailSaveOptions {
                                         PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = outputMaximum
                                     });
@@ -139,7 +139,7 @@ public static class EmailAttachmentExtractor {
                                         if (read == 0) break;
                                         consumed += read;
                                         cancellationToken.ThrowIfCancellationRequested();
-                                        if (read > remaining) throw new EmailLimitExceededException(nameof(effective.MaxAttachmentBytes), written + read, maximum);
+                                        if (read > remaining) throw EmailLimit.Exceeded(nameof(effective.MaxAttachmentBytes), written + read, maximum);
                                         await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
                                         hash.AppendData(buffer, 0, read);
                                         written += read;
@@ -153,8 +153,8 @@ public static class EmailAttachmentExtractor {
                         }
                     } catch (Exception exception) when (exception is IOException || exception is InvalidDataException || exception is UnauthorizedAccessException || exception is InvalidOperationException) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (exception is EmailLimitExceededException) truncated = true;
-                        itemDiagnostics.Add(exception is EmailLimitExceededException limit
+                        if (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) truncated = true;
+                        itemDiagnostics.Add(exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } limit
                             ? EmailDiagnostic.FromLimit(limit, "Attachment extraction", sourcePath)
                             : new EmailDiagnostic("EMAIL_EXTRACTION_FAILED", exception.Message, EmailDiagnosticSeverity.Error, sourcePath));
                     }
@@ -179,7 +179,7 @@ public static class EmailAttachmentExtractor {
             try {
                 foreach (EmailAttachment attachment in current.Attachments) {
                     if (currentDepth > maxDepth)
-                        throw new EmailLimitExceededException("MaxDepth", currentDepth, maxDepth);
+                        throw EmailLimit.Exceeded("MaxDepth", currentDepth, maxDepth);
                     visit();
                     if (attachment.EmbeddedDocument != null) Reserve(attachment.EmbeddedDocument, currentDepth + 1);
                 }

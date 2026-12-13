@@ -236,6 +236,24 @@
         "before": "document.Save(\"shapes.vssx\", VisioPackageType.Stencil);",
         "after": "document.Save(\"shapes.vssx\");"
       }
+    },
+    {
+      "id": "legacy-visio-import-options",
+      "title": "`VisioLegacyBinaryImportOptions` is `VsdImportOptions`",
+      "action": "move",
+      "old": [
+        "VisioLegacyBinaryImportOptions"
+      ],
+      "new": [
+        "VsdImportOptions"
+      ],
+      "replacement": "Add `using OfficeIMO.Visio.Legacy;`. The options are unchanged.",
+      "renames": [
+        {
+          "old": "VisioLegacyBinaryImportOptions",
+          "new": "VsdImportOptions"
+        }
+      ]
     }
   ]
 }

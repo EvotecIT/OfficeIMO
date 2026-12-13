@@ -426,7 +426,7 @@ internal sealed class ToUnicodeCMap {
             int appendLength = mapped?.Length ?? 1;
             long nextLength = (long)(sb?.Length ?? 0) + appendLength;
             if (nextLength > maxOutputCharacters) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, nextLength);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, nextLength);
             }
 
             if (i == 0 && mapped is not null && used == bytes.Length) return mapped;

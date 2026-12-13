@@ -108,21 +108,21 @@ public sealed class TabularCommandTests {
                 document.Save(workbookPath);
             }
 
-            OfficeInspectionResourceLimitException countError = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException countError = Assert.Throws<OfficeLimitExceededException>(() =>
                 SheetNames(
                     workbookPath,
                     new ExcelReaderOptions { MaxWorksheets = 1 }));
             Assert.Equal("excel", countError.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxWorksheets), countError.LimitName);
-            Assert.Equal(1, countError.Maximum);
+            Assert.Equal(1, countError.Limit);
 
-            OfficeInspectionResourceLimitException partError = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException partError = Assert.Throws<OfficeLimitExceededException>(() =>
                 SheetNames(
                     workbookPath,
                     new ExcelReaderOptions { MaxMetadataPartBytes = 32 }));
             Assert.Equal("excel", partError.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxMetadataPartBytes), partError.LimitName);
-            Assert.Equal(32, partError.Maximum);
+            Assert.Equal(32, partError.Limit);
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();

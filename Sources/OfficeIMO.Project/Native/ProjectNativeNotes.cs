@@ -59,7 +59,7 @@ internal sealed class ProjectNativeNotes {
             using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
             if (!EditParagraphs(document, text.Split('\n'), token)) return false;
             return Encode(document, text, token, out bytes, out saved);
-        } catch (Exception ex) when (ex is InvalidDataException or RtfReadLimitException or NotSupportedException) {
+        } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.RtfRead } or NotSupportedException) {
             return false;
         }
     }
@@ -201,7 +201,7 @@ internal sealed class ProjectNativeNotes {
             bool rich = HasRichFeatures(result);
             owner.Notes = text;
             owner.Note.Native = new ProjectNativeNotes(source, text, rich);
-        } catch (Exception exception) when (exception is InvalidDataException or RtfReadLimitException or NotSupportedException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.RtfRead } or NotSupportedException) {
             owner.Note.Unreadable = true;
             document.AddReadDiagnostic(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                 "The note is retained in the native source because its RTF could not be decoded.", Location(owner)));

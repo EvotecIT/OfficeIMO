@@ -65,7 +65,7 @@ public sealed partial class CrystalReportProgramTests {
         var source = SavedParameters(SavedNumber(0, 4, mirror), SavedNumber(1, 4, mirror));
         var limits = new LegacyImportLimits { MaxTextCharacters = Encoding.UTF8.GetByteCount(mirror) };
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedParameters(source, limits));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => ReadSavedParameters(source, limits));
         Assert.Equal(nameof(LegacyImportLimits.MaxTextCharacters), failure.LimitName);
     }
 

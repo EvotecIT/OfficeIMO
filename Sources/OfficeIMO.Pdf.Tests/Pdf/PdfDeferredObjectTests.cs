@@ -76,9 +76,9 @@ public class PdfDeferredObjectTests {
         byte[] pdf = BuildXrefStreamPdf((6, "<< /Deep [[[[[[1]]]]]] >>"));
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxObjectNestingDepth = 3 } };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.ObjectNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
     }
 
     [Fact]

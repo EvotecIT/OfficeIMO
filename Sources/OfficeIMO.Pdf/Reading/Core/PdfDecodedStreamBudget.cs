@@ -11,7 +11,7 @@ internal sealed class PdfDecodedStreamBudget {
         _maximumPerStream = limits.MaxDecodedStreamBytes;
         _maximumTotal = limits.MaxTotalDecodedStreamBytes;
         if (initialUsedBytes < 0 || initialUsedBytes > _maximumTotal) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, initialUsedBytes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, initialUsedBytes);
         }
         _used = initialUsedBytes;
     }
@@ -46,7 +46,7 @@ internal sealed class PdfDecodedStreamBudget {
         cancellationToken.ThrowIfCancellationRequested();
         long remaining = _maximumTotal - _used;
         if (remaining <= 0L) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1L);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1L);
         }
         int maximumOutput = (int)Math.Min(_maximumPerStream,
             Math.Min(maximumRequestedBytes, Math.Min(remaining, int.MaxValue)));
@@ -54,15 +54,15 @@ internal sealed class PdfDecodedStreamBudget {
         try {
             decoded = Filters.StreamDecoder.DecodeRequired(
                 stream, objects, maximumOutput, cancellationToken);
-        } catch (PdfReadLimitException exception) when (
-            exception.Kind == PdfReadLimitKind.DecodedStreamBytes &&
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+            exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
             remaining < Math.Min(_maximumPerStream, (long)maximumRequestedBytes)) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1L);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1L);
         }
         cancellationToken.ThrowIfCancellationRequested();
         _used = checked(_used + decoded.LongLength);
         if (_used > _maximumTotal) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used);
         }
         return decoded;
     }
@@ -76,12 +76,12 @@ internal sealed class PdfDecodedStreamBudget {
         cancellationToken.ThrowIfCancellationRequested();
         if (_decoded.TryGetValue(stream, out DecodedEntry? cached)) {
             if (cached.Bytes.Length > maximumRequestedBytes) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, maximumRequestedBytes, cached.Bytes.Length);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximumRequestedBytes, cached.Bytes.Length);
             }
             if (!requireSupportedFilters || cached.RequiredValidated) return cached.Bytes;
             long revalidationRemaining = _maximumTotal - _used;
             if (revalidationRemaining <= 0) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1);
             }
             int revalidationMaximum = (int)Math.Min(
                 _maximumPerStream,
@@ -90,14 +90,14 @@ internal sealed class PdfDecodedStreamBudget {
             try {
                 ThrowCachedRequiredFailure(stream, revalidationMaximum);
                 required = DecodeRequiredAndCacheFailure(stream, objects, revalidationMaximum, cancellationToken);
-            } catch (PdfReadLimitException exception) when (
-                exception.Kind == PdfReadLimitKind.DecodedStreamBytes &&
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+                exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
                 revalidationRemaining < Math.Min(_maximumPerStream, (long)maximumRequestedBytes)) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1);
             }
             long revisedUsed = checked(_used + required.LongLength);
             if (revisedUsed > _maximumTotal) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, revisedUsed);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, revisedUsed);
             }
             _used = revisedUsed;
             _decoded[stream] = new DecodedEntry(required, requiredValidated: true);
@@ -105,7 +105,7 @@ internal sealed class PdfDecodedStreamBudget {
         }
         long remaining = _maximumTotal - _used;
         if (remaining <= 0) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used + 1);
         }
         int maximumOutput = (int)Math.Min(_maximumPerStream, Math.Min(maximumRequestedBytes, Math.Min(remaining, int.MaxValue)));
         byte[] decoded;
@@ -114,15 +114,15 @@ internal sealed class PdfDecodedStreamBudget {
             decoded = requireSupportedFilters
                 ? DecodeRequiredAndCacheFailure(stream, objects, maximumOutput, cancellationToken)
                 : Filters.StreamDecoder.Decode(stream, objects, maximumOutput, cancellationToken);
-        } catch (PdfReadLimitException exception) when (
-            exception.Kind == PdfReadLimitKind.DecodedStreamBytes &&
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+            exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
             remaining < Math.Min(_maximumPerStream, (long)maximumRequestedBytes)) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _maximumTotal + 1);
         }
         cancellationToken.ThrowIfCancellationRequested();
         _used = checked(_used + decoded.LongLength);
         if (_used > _maximumTotal) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, _maximumTotal, _used);
         }
         bool requiredValidated = requireSupportedFilters ||
             Filters.StreamDecoder.HasNoEffectiveFilters(stream.Dictionary, objects);
@@ -143,7 +143,7 @@ internal sealed class PdfDecodedStreamBudget {
                 cancellationToken);
             _requiredFailures.Remove(stream);
             return decoded;
-        } catch (PdfReadLimitException exception) when (exception.Kind == PdfReadLimitKind.DecodedStreamBytes) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes)) {
             _requiredFailures[stream] = RequiredDecodeFailure.ForLimit(maximumOutput, exception.Actual);
             throw;
         } catch (InvalidDataException exception) {
@@ -156,7 +156,7 @@ internal sealed class PdfDecodedStreamBudget {
         if (!_requiredFailures.TryGetValue(stream, out RequiredDecodeFailure? failure)) return;
         if (failure.Message != null) throw new InvalidDataException(failure.Message);
         if (maximumOutput <= failure.MaximumOutput) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.DecodedStreamBytes,
                 maximumOutput,
                 Math.Max(failure.Actual, (long)maximumOutput + 1L));
@@ -184,8 +184,8 @@ internal sealed class PdfDecodedStreamBudget {
         internal long Actual { get; }
         internal string? Message { get; }
 
-        internal static RequiredDecodeFailure ForLimit(int maximumOutput, long actual) =>
-            new(maximumOutput, actual, message: null);
+        internal static RequiredDecodeFailure ForLimit(int maximumOutput, long? actual) =>
+            new(maximumOutput, actual ?? maximumOutput, message: null);
 
         internal static RequiredDecodeFailure ForInvalidData(string message) =>
             new(0, 0, message);

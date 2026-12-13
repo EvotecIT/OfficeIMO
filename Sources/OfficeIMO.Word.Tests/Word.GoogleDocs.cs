@@ -257,8 +257,8 @@ namespace OfficeIMO.Tests {
                 options.UnsupportedFeatures.ContentControls =
                     UnsupportedFeatureMode.Rasterize;
 
-                OfficeImageExportBatchLimitException exception =
-                    Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+                OfficeLimitExceededException exception =
+                    Assert.Throws<OfficeLimitExceededException>(() =>
                         document.BuildGoogleDocsBatch(options));
 
                 Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs),

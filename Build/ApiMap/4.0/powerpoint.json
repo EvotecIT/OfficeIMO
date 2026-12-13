@@ -423,6 +423,78 @@
           "new": "MermaidDiagramsAsImages"
         }
       ]
+    },
+    {
+      "id": "legacy-powerpoint-types",
+      "title": "Legacy PowerPoint types move to `OfficeIMO.PowerPoint.Legacy`",
+      "action": "move",
+      "old": [
+        "LegacyPptFeature",
+        "LegacyPptRepresentability",
+        "LegacyPptCapabilityState",
+        "LegacyPptCapabilityLane",
+        "LegacyPptCapability",
+        "LegacyPptCapabilityCatalog",
+        "LegacyPptDiagnosticSeverity",
+        "LegacyPptImportDiagnostic",
+        "LegacyPptWriteFinding",
+        "LegacyPptWritePreflightReport"
+      ],
+      "new": [
+        "PptFeature",
+        "PptRepresentability",
+        "PptCapabilityState",
+        "PptCapabilityLane",
+        "PptCapability",
+        "PptCapabilityCatalog",
+        "PptDiagnosticSeverity",
+        "PptImportDiagnostic",
+        "PptWriteFinding",
+        "PptWritePreflightReport"
+      ],
+      "replacement": "Add `using OfficeIMO.PowerPoint.Legacy;`. Types for the binary PowerPoint format start with `Ppt`. Members are unchanged.",
+      "renames": [
+        {
+          "old": "LegacyPptFeature",
+          "new": "PptFeature"
+        },
+        {
+          "old": "LegacyPptRepresentability",
+          "new": "PptRepresentability"
+        },
+        {
+          "old": "LegacyPptCapabilityState",
+          "new": "PptCapabilityState"
+        },
+        {
+          "old": "LegacyPptCapabilityLane",
+          "new": "PptCapabilityLane"
+        },
+        {
+          "old": "LegacyPptCapability",
+          "new": "PptCapability"
+        },
+        {
+          "old": "LegacyPptCapabilityCatalog",
+          "new": "PptCapabilityCatalog"
+        },
+        {
+          "old": "LegacyPptDiagnosticSeverity",
+          "new": "PptDiagnosticSeverity"
+        },
+        {
+          "old": "LegacyPptImportDiagnostic",
+          "new": "PptImportDiagnostic"
+        },
+        {
+          "old": "LegacyPptWriteFinding",
+          "new": "PptWriteFinding"
+        },
+        {
+          "old": "LegacyPptWritePreflightReport",
+          "new": "PptWritePreflightReport"
+        }
+      ]
     }
   ]
 }

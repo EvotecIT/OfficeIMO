@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
                     return _owner.ReadXmlCellValue(_reader, ReadXmlCellTypeAttribute(_reader),
                         preserveDateSerial: true, textBudget: _xmlTextBudget!,
                         storedValues: _trackStoredValues ? presence : null, ordinal: ordinal);
-                } catch (OfficeInspectionResourceLimitException) when (_xmlTextBudget!.WasExceeded) {
+                } catch (OfficeLimitExceededException) when (_xmlTextBudget!.WasExceeded) {
                     _xmlTextBufferingFailed = true;
                     ReleaseCurrentValueReferences();
                     ReleaseBufferedValueReferences();

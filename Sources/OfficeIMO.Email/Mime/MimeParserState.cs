@@ -39,7 +39,7 @@ internal sealed class MimeParserState {
         ThrowIfCancellationRequested();
         if (!_lookaheadEntities.Add((bodyOffset, bodyCount))) return;
         if (_lookaheadEntities.Count > Options.MaxPartCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxPartCount),
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount),
                 _lookaheadEntities.Count, Options.MaxPartCount);
         }
     }

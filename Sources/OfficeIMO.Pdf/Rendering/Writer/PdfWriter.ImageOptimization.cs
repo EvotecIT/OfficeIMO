@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
             } catch (Exception exception) when (
                 exception is ArgumentException ||
                 exception is FormatException ||
-                exception is InvalidOperationException ||
+                exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } ||
                 exception is OverflowException) {
                 ReportImageOptimization(documentOptions, image, "image-optimization-failed", "Original image retained because optimization failed: " + exception.Message);
                 return;

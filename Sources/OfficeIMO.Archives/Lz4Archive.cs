@@ -29,7 +29,7 @@ internal static partial class Lz4Archive {
     /// A failure can leave partial output. Use archive extraction or inspection for verified publication.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not a complete valid LZ4 stream.</exception>
     /// <exception cref="NotSupportedException">The frame declares a preset dictionary or unsupported version.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static Lz4ReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         CompressedStreams.Run(source, destination, options, cancellationToken, Lz4FrameDecoder.FormatName, Lz4FrameDecoder.Decode);

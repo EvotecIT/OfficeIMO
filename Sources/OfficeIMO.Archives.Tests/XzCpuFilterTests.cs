@@ -79,7 +79,7 @@ public sealed class XzCpuFilterTests {
         // The three CPU-filter passes are additional work.
         var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 73760 };
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => XzArchive.Decompress(source, output, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => XzArchive.Decompress(source, output, options));
 
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
         Assert.Equal(0, output.Length);

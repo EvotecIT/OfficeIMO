@@ -40,9 +40,9 @@ public sealed class HtmlNormalizedResourceCharacterLimitTests {
         // At the actual serialized boundary the same page fits. The overlapping
         // CSS import/url discoveries must not be charged as two emitted values.
         Assert.Equal(expected, HtmlNormalizer.Normalize(source, Options(expected.Length)));
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlNormalizer.Normalize(source, Options(expected.Length - 1)));
-        Assert.Equal(nameof(HtmlConversionLimits.MaxInputCharacters), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxInputCharacters), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -166,7 +166,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         Assert.Equal("region", converted.GetAttribute(region));
         Assert.Equal("image", converted.GetAttribute(image));
         Assert.Equal("live", converted.FormState!.Value);
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum - 1 }
         }));
     }
@@ -232,9 +232,9 @@ public sealed class HtmlNormalizationElementCorrelationTests {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => bounded.CreateDocumentForConversion());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.CreateDocumentForConversion());
 
-        Assert.Equal(nameof(HtmlConversionLimits.MaxInputCharacters), error.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxInputCharacters), error.LimitName);
         Assert.True(error.Actual > error.Limit);
         Assert.Equal("live", authored.QuerySelector("input")!.FormState!.Value);
     }

@@ -321,9 +321,9 @@ public sealed class PdfHtmlPageAppearanceTests {
         int appearanceStart = complete.IndexOf(prefix, StringComparison.Ordinal);
         int appearanceEnd = complete.IndexOf(suffix, appearanceStart, StringComparison.Ordinal);
         options.MaxOutputCharacters = appearanceEnd + suffix.Length - 4;
-        var exception = Assert.Throws<OfficeImageExportBatchLimitException>(() => pdf.ToHtmlResult(options));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => pdf.ToHtmlResult(options));
         long remaining = options.MaxOutputCharacters.Value - appearanceStart;
-        Assert.InRange(exception.Maximum, 1L,
+        Assert.InRange(exception.Limit!.Value, 1L,
             (remaining - prefix.Length - suffix.Length) / 4L * 3L);
     }
 

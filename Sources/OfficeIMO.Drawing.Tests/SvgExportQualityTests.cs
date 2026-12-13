@@ -275,7 +275,7 @@ public sealed class SvgExportQualityTests {
         var drawing = new OfficeDrawing(10, 10);
         drawing.AddImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)), "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 10, 10)), interpolate: false);
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeDrawingSvgExporter.ToSvgBytes(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingSvgExporter.ToSvgBytes(drawing,
             1, OfficeSvgSizeUnit.Pixel, null, null, maximumUtf8Bytes: 100, CancellationToken.None));
     }
 }

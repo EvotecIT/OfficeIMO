@@ -38,8 +38,8 @@ namespace OfficeIMO.Archives.Tests {
             using var inspection = ArchiveReader.Open(new MemoryStream(input), options);
             options.MaxTemporaryBytes = long.MaxValue;
             using var destination = new MemoryStream(); destination.WriteByte(42);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(0, destination));
-            Assert.Equal("MaxTemporaryBytes", error.LimitName); Assert.Equal(0, error.Maximum);
+            var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.CopyTo(0, destination));
+            Assert.Equal("MaxTemporaryBytes", error.LimitName); Assert.Equal(0, error.Limit);
             Assert.Equal(new byte[] { 42 }, destination.ToArray());
             Assert.Equal(0, inspection.ReadBytes); Assert.Equal(0, inspection.DecompressionWorkBytes);
             Assert.Equal(0, inspection.ResourceUsage.SelectedBytes);

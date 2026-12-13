@@ -10,7 +10,7 @@ namespace OfficeIMO.Yaml.Benchmarks.LargeCorpus;
 /// Hostile-input run over mutated large-corpus files:
 /// <c>--mutations [--cache dir] [--output-dir dir] [--seed n] [--files n] [--per-kind n] [--timeout seconds] [--file source:path] [--kind name]</c>.
 /// Each mutant goes through the forward-only reader and the document model (load, unchanged save, resolved view). A
-/// mutant passes when only <see cref="YamlException"/> (including <see cref="YamlLimitExceededException"/>) or
+/// mutant passes when only <see cref="YamlException"/>, <see cref="OfficeLimitExceededException"/> or
 /// <see cref="OperationCanceledException"/> escapes, nothing hangs past the timeout, and allocation stays bounded.
 /// Mutants derive from the seed, file name, kind and variant number only, so a filtered run reproduces the same bytes;
 /// failing mutants are also saved under <c>mutants</c> in the output folder.
@@ -163,12 +163,12 @@ internal static class YamlMutationRun {
         if (task.IsFaulted) {
             Exception exception = task.Exception!.InnerExceptions.Count == 1 ? task.Exception.InnerExceptions[0] : task.Exception;
             Verdict verdict = exception switch {
-                YamlLimitExceededException => Verdict.LimitExceeded,
+                OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml } => Verdict.LimitExceeded,
                 YamlException => Verdict.Rejected,
                 OperationCanceledException => Verdict.Canceled,
                 _ => Verdict.Crash
             };
-            string detail = exception is YamlException yaml ? yaml.Code + (exception is YamlLimitExceededException limit ? " " + limit.LimitName : string.Empty) : exception.GetType().FullName + ": " + FirstLine(exception.Message) + " at " + TopFrame(exception);
+            string detail = exception is YamlException yaml ? yaml.Code : exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml } limit ? limit.Code + " " + limit.LimitName : exception.GetType().FullName + ": " + FirstLine(exception.Message) + " at " + TopFrame(exception);
             return Bounded(new StageResult(verdict, detail, watch.Elapsed, allocated, null), inputLength);
         }
 
@@ -367,7 +367,7 @@ internal static class YamlMutationRun {
         text.AppendLine("- Seed " + seed + ", " + files + " corpus files, " + perKind + " variants per kind, " + results.Count + " mutants, " + YamlLargeCorpus.Format(results.Sum(r => (long)r.Length)) + " bytes in total");
         text.AppendLine("- Per-stage timeout " + timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture) + " s; allocation budget per stage max(" + YamlLargeCorpus.Format(AllocationFloor) + " bytes, " + AllocationFactor + " x input); " + RuntimeInformation.FrameworkDescription + ", " + RuntimeInformation.OSDescription);
         text.AppendLine("- Finished in " + elapsed.TotalSeconds.ToString("F0", CultureInfo.InvariantCulture) + " s; largest working set seen after a stage " + YamlLargeCorpus.Format(PeakWorkingSet) + " bytes");
-        text.AppendLine("- Pass: only YamlException/YamlLimitExceededException or OperationCanceledException escape, no hang, allocation within budget. Crash, Hang and Memory are failures.");
+        text.AppendLine("- Pass: only YamlException/OfficeLimitExceededException or OperationCanceledException escape, no hang, allocation within budget. Crash, Hang and Memory are failures.");
         text.AppendLine();
         foreach (bool reader in new[] { true, false }) {
             text.AppendLine(reader ? "## Reader (YamlReader over a stream, every value read)" : "## Model (LoadAsync, unchanged Save, resolved view)");

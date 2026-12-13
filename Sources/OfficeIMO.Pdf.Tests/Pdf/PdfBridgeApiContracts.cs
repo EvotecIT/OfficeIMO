@@ -26,19 +26,19 @@ public sealed class PdfBridgeApiContracts {
             Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 1 }
         };
 
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToWord(new PdfWordExportOptions { ReadOptions = readOptions }));
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToExcel(new PdfExcelExportOptions { ReadOptions = readOptions }));
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToHtml(new PdfHtmlExportOptions { ReadOptions = readOptions }));
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToPowerPoint(new PdfPowerPointExportOptions { ReadOptions = readOptions }));
         using var stream = new MemoryStream(pdf, writable: false);
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { LoadOptions = readOptions }));
-        Assert.Equal(PdfReadLimitKind.Pages, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
-        Assert.Equal(1, error.Maximum); Assert.Equal(2, error.Actual);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(1, error.Limit); Assert.Equal(2, error.Actual);
     }
 
     [Fact]

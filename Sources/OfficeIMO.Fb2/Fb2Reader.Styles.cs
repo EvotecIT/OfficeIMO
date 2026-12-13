@@ -32,7 +32,7 @@ public static partial class Fb2Reader {
                                 _styles[name] = properties = new Dictionary<string, string>();
                             omitted |= ReadFormatting(rule.Contents, properties);
                         }
-                    } catch (HtmlCssSyntaxLimitException) {
+                    } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
                         omitted = true;
                     }
                 }
@@ -74,7 +74,7 @@ public static partial class Fb2Reader {
                 try {
                     var block = HtmlCssSyntaxParser.ParseStyleBlock(inline, cancellationToken: token);
                     omitted = ReadFormatting(block.Contents, properties) || block.Diagnostics.Count != 0;
-                } catch (HtmlCssSyntaxLimitException) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
                     omitted = true;
                 }
                 if (omitted) Report("FB2_STYLE_OMITTED", "Some inline formatting was omitted.", source.Name.LocalName + "/@style");

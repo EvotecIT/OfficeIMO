@@ -25,7 +25,7 @@ public sealed class ProjectImageQualityTests {
         var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Table }, project.CalculateSchedule());
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => view.ToImages(cancellationToken: cancellation.Token));
-        Assert.Throws<OfficeImageExportLimitException>(() => view.ToImages(options: new ProjectImageExportOptions { MaxRasterPixels = 1, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
+        Assert.Throws<OfficeLimitExceededException>(() => view.ToImages(options: new ProjectImageExportOptions { MaxRasterPixels = 1, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
     }
 
     [Fact]

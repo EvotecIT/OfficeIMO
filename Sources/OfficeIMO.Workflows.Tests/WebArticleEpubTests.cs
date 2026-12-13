@@ -222,8 +222,8 @@ public sealed class WebArticleEpubTests {
         string html = "<article>" + string.Concat(Enumerable.Repeat("<p>Notes from the ridge.</p>", paragraphs)) + "</article>";
         var sources = Enumerable.Range(1, articleCount).Select(index => ArticleSnapshot(html, "/field-notes/" + index)).ToArray();
         if (!fits) {
-            var error = await Assert.ThrowsAsync<HtmlDomLimitException>(() => WebArticleEpubCapture.CaptureAsync(sources));
-            Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlNodes), error.LimitSource);
+            var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => WebArticleEpubCapture.CaptureAsync(sources));
+            Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlNodes), error.LimitName);
             Assert.Equal(200_000L, error.Limit);
             return;
         }

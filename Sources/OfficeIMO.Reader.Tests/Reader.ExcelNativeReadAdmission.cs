@@ -19,11 +19,11 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     public void NativeDataReaderPreservesConfiguredAdmission(string name, long maximum) {
         byte[] bytes = Workbook();
         ExcelReaderOptions options = Configure(name, maximum);
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             using DbDataReader reader = ExcelDocument.OpenReader(new MemoryStream(bytes, writable: false), options);
             do { while (reader.Read()) _ = reader.GetValue(0); } while (reader.NextResult());
         });
-        Assert.Equal("excel", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Maximum);
+        Assert.Equal("excel", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Limit);
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).AddArchiveHandler().Build();
         string directory = Path.Combine(Path.GetTempPath(), "excel-admission-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         try {
-            ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+            OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "loaded" || route == "loaded-editable") {
                     using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes), new ExcelLoadOptions { AccessMode = route == "loaded" ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite });
                     document.ReadDocument("source.xlsx", options, format);
@@ -56,9 +56,9 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
                     else reader.EnumerateFolder(directory, options: options).ToArray();
                 }
             });
-            Assert.Equal("excel." + name, error.LimitName); Assert.Equal(maximum, error.Maximum);
-            OfficeInspectionResourceLimitException native = Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
-            Assert.Equal(name, native.LimitName); Assert.Equal(maximum, native.Maximum);
+            Assert.Equal("excel." + name, error.LimitName); Assert.Equal(maximum, error.Limit);
+            OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+            Assert.Equal(name, native.LimitName); Assert.Equal(maximum, native.Limit);
         } finally { Directory.Delete(directory, true); }
     }
 
@@ -68,7 +68,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         try {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             ReaderDocumentReadOutcome outcome = Assert.Single(await new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadDocumentsDetailedAsync(new[] { path }));
-            Assert.NotNull(outcome.Error); Assert.IsNotType<ReaderResourceLimitException>(outcome.Error); Assert.Null(outcome.Document);
+            Assert.NotNull(outcome.Error); Assert.IsNotType<OfficeLimitExceededException>(outcome.Error); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 
@@ -87,10 +87,10 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         using var stream = new MemoryStream(Workbook(), writable: false);
         stream.Position = 7;
         var options = new ExcelReaderOptions { MaxInputBytes = 64 };
-        OfficeInspectionResourceLimitException error = asynchronous
-            ? await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(async () => { using var reader = await ExcelDocument.OpenReaderAsync(stream, options); _ = reader.FieldCount; })
-            : Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(stream, options); _ = reader.FieldCount; });
-        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(64, error.Maximum);
+        OfficeLimitExceededException error = asynchronous
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => { using var reader = await ExcelDocument.OpenReaderAsync(stream, options); _ = reader.FieldCount; })
+            : Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(stream, options); _ = reader.FieldCount; });
+        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(64, error.Limit);
         Assert.Equal(7, stream.Position); Assert.True(stream.CanRead);
     }
 
@@ -101,8 +101,8 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsm");
         try {
             File.WriteAllBytes(path, Workbook());
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(path, Configure(name, maximum)); _ = reader.FieldCount; });
-            Assert.Equal("excel", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Maximum);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(path, Configure(name, maximum)); _ = reader.FieldCount; });
+            Assert.Equal("excel", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Limit);
         } finally { File.Delete(path); }
     }
 
@@ -113,10 +113,10 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         var options = new ExcelReaderOptions { HasHeaderRow = false, A1Range = "A1:B2", MaxDataReaderChunkRows = 1 };
         if (columns) options.MaxDataReaderColumns = 1;
         else options.MaxDataReaderBufferedCells = 1;
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(new MemoryStream(Workbook(), writable: false), options); _ = reader.FieldCount; });
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(new MemoryStream(Workbook(), writable: false), options); _ = reader.FieldCount; });
         Assert.Equal("excel", error.Owner);
         Assert.Equal(columns ? nameof(ExcelReaderOptions.MaxDataReaderColumns) : nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), error.LimitName);
-        Assert.Equal(1, error.Maximum);
+        Assert.Equal(1, error.Limit);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [Fact]
     public void NativeProjectionFailurePreservesLoadedOwnerAndReadScope() {
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(Workbook()));
-        Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument("source.xlsx",
+        Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument("source.xlsx",
             new ReaderOptions { Projection = ReaderProjection.TextAndMetadata },
             new ReaderExcelOptions { HeadersInFirstRow = false, ReadOptions = Configure(nameof(ExcelReaderOptions.MaxSharedStringItems), 1) }));
         Assert.Equal(2, document.Sheets.Count); Assert.NotEmpty(document.ToBytes());

@@ -83,7 +83,7 @@ public sealed class RarLegacyLiteralTests {
         var options = new ArchiveReaderOptions { MaxDecompressionWorkBytes = probeWork + plan.DecompressionWorkBytes - 1 };
         using var limited = ArchiveReader.Open(Fixture(LiteralReference), options);
         using var destination = new MemoryStream();
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, destination));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => limited.CopyTo(0, destination));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
         Assert.Equal(0, destination.Length);
 

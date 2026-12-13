@@ -108,7 +108,7 @@ public sealed class Rar5AesTests {
         });
         var entry = Assert.Single(inspection.Entries);
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(new[] { entry.Ordinal }));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify(new[] { entry.Ordinal }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
     }
 

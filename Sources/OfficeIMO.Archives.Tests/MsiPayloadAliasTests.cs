@@ -80,7 +80,7 @@ public sealed class MsiPayloadAliasTests {
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 32768 },
             new ArchiveExtractionOptions { IncludeFile = _ => false, MaxExpandedBytes = 9 }
         }) {
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
             AssertNoOutput(fixture);
         }
     }

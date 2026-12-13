@@ -49,7 +49,7 @@ public sealed class ArchiveMetadataLimitsTests {
         };
 
         if (exceedsLimit) {
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 ArchiveReader.Extract(fixture.Package(package), fixture.Destination, options));
             Assert.Equal("MaxStringPoolEntries", exception.LimitName);
             Assert.False(Directory.Exists(fixture.Destination));
@@ -61,7 +61,7 @@ public sealed class ArchiveMetadataLimitsTests {
     [Fact]
     public void TableRowLimitStillRejectsAnOversizedTable() {
         using var fixture = new ArchiveFixtures();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.Msi()), fixture.Destination, new ArchiveExtractionOptions { MaxTableRows = 22 }));
         Assert.Equal("MaxTableRows", error.LimitName);
         Assert.False(Directory.Exists(fixture.Destination));

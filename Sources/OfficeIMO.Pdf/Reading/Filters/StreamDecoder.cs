@@ -93,7 +93,7 @@ internal static partial class StreamDecoder {
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfDecodedLimitExceeded(current.LongLength, maxOutputBytes);
-            } catch (PdfReadLimitException) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
                 throw;
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
                 throw;
@@ -115,7 +115,7 @@ internal static partial class StreamDecoder {
             throw new ArgumentOutOfRangeException(nameof(maxOutputBytes), maxOutputBytes, "Maximum decoded stream bytes must be positive.");
         }
 
-        if (TryDecodeCore(stream, maxOutputBytes, out byte[] decoded, out PdfReadLimitException? limitException, objects, cancellationToken)) {
+        if (TryDecodeCore(stream, maxOutputBytes, out byte[] decoded, out OfficeLimitExceededException? limitException, objects, cancellationToken)) {
             return decoded;
         }
         if (limitException is not null) throw limitException;
@@ -141,7 +141,7 @@ internal static partial class StreamDecoder {
         out byte[] decoded,
         out bool decodedLimitExceeded,
         Dictionary<int, PdfIndirectObject>? objects = null) {
-        bool succeeded = TryDecodeCore(dict, data, maxOutputBytes, out decoded, out PdfReadLimitException? limitException, objects);
+        bool succeeded = TryDecodeCore(dict, data, maxOutputBytes, out decoded, out OfficeLimitExceededException? limitException, objects);
         decodedLimitExceeded = limitException is not null;
         return succeeded;
     }
@@ -156,7 +156,7 @@ internal static partial class StreamDecoder {
             stream,
             maxOutputBytes,
             out decoded,
-            out PdfReadLimitException? limitException,
+            out OfficeLimitExceededException? limitException,
             objects,
             CancellationToken.None);
         decodedLimitExceeded = limitException is not null;
@@ -174,7 +174,7 @@ internal static partial class StreamDecoder {
             throw new ArgumentOutOfRangeException(nameof(maxOutputBytes), maxOutputBytes, "Maximum decoded stream bytes must be positive.");
         }
 
-        if (TryDecodeCore(dict, data, maxOutputBytes, out byte[] decoded, out PdfReadLimitException? limitException, objects, cancellationToken)) {
+        if (TryDecodeCore(dict, data, maxOutputBytes, out byte[] decoded, out OfficeLimitExceededException? limitException, objects, cancellationToken)) {
             return decoded;
         }
 
@@ -195,7 +195,7 @@ internal static partial class StreamDecoder {
             throw new ArgumentOutOfRangeException(nameof(maxOutputBytes), maxOutputBytes, "Maximum decoded stream bytes must be positive.");
         }
 
-        if (TryDecodeCore(stream, maxOutputBytes, out byte[] decoded, out PdfReadLimitException? limitException, objects, cancellationToken)) {
+        if (TryDecodeCore(stream, maxOutputBytes, out byte[] decoded, out OfficeLimitExceededException? limitException, objects, cancellationToken)) {
             return decoded;
         }
 
@@ -260,7 +260,7 @@ internal static partial class StreamDecoder {
         byte[] data,
         int maxOutputBytes,
         out byte[] decoded,
-        out PdfReadLimitException? limitException,
+        out OfficeLimitExceededException? limitException,
         Dictionary<int, PdfIndirectObject>? objects,
         CancellationToken cancellationToken = default) =>
         TryDecodeCore(dict, data, 0, data?.Length ?? 0, maxOutputBytes, out decoded, out limitException, objects, cancellationToken);
@@ -269,7 +269,7 @@ internal static partial class StreamDecoder {
         PdfStream stream,
         int maxOutputBytes,
         out byte[] decoded,
-        out PdfReadLimitException? limitException,
+        out OfficeLimitExceededException? limitException,
         Dictionary<int, PdfIndirectObject>? objects,
         CancellationToken cancellationToken, int stopBeforeFilter = int.MaxValue,
         Func<int, byte[]?, byte[], int, int, bool>? beforeFilter = null) {
@@ -284,7 +284,7 @@ internal static partial class StreamDecoder {
         int dataLength,
         int maxOutputBytes,
         out byte[] decoded,
-        out PdfReadLimitException? limitException,
+        out OfficeLimitExceededException? limitException,
         Dictionary<int, PdfIndirectObject>? objects,
         CancellationToken cancellationToken, int stopBeforeFilter = int.MaxValue,
         Func<int, byte[]?, byte[], int, int, bool>? beforeFilter = null) {
@@ -394,7 +394,7 @@ internal static partial class StreamDecoder {
                     default:
                         return false;
                 }
-            } catch (PdfReadLimitException ex) {
+            } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Pdf) {
                 limitException = ex;
                 return false;
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
@@ -591,8 +591,8 @@ internal static partial class StreamDecoder {
         }
     }
 
-    private static PdfReadLimitException CreateDecodedLimitException(int maximum, long actual) =>
-        PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
+    private static OfficeLimitExceededException CreateDecodedLimitException(int maximum, long actual) =>
+        PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
 
     private static byte[] ReturnWithinDecodedLimit(byte[] data, int maximum) {
         ThrowIfDecodedLimitExceeded(data.LongLength, maximum);

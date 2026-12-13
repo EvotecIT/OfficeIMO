@@ -27,26 +27,6 @@ public sealed class HtmlRenderArchiveOptions {
     }
 }
 
-/// <summary>Thrown when page archive packaging exceeds a caller-controlled byte limit.</summary>
-public sealed class HtmlRenderArchiveLimitException : InvalidOperationException {
-    internal HtmlRenderArchiveLimitException(string limitName, long attemptedBytes, long maximumBytes)
-        : base("HTML render archive " + limitName + " requires at least " +
-               attemptedBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) +
-               " bytes, exceeding the configured limit of " +
-               maximumBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " bytes.") {
-        LimitName = limitName;
-        AttemptedBytes = attemptedBytes;
-        MaximumBytes = maximumBytes;
-    }
-
-    /// <summary>Name of the exceeded limit.</summary>
-    public string LimitName { get; }
-    /// <summary>First observed size beyond the limit.</summary>
-    public long AttemptedBytes { get; }
-    /// <summary>Configured maximum size.</summary>
-    public long MaximumBytes { get; }
-}
-
 /// <summary>One separately encoded page described by an HTML render archive manifest.</summary>
 public sealed class HtmlRenderArchivePage {
     private readonly ReadOnlyCollection<HtmlRenderSourcePlacement> _sourcePlacements;

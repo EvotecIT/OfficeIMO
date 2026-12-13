@@ -22,7 +22,7 @@ public sealed class ArchiveGroupedReadTests {
         // The original single-member API still consumes the folder for every request.
         using ArchiveReader separate = ArchiveReader.Open(source, options);
         using Stream first = separate.OpenRead(1);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => separate.OpenRead(0));
+        Assert.Throws<OfficeLimitExceededException>(() => separate.OpenRead(0));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class ArchiveGroupedReadTests {
         using ArchiveReader inspection = ArchiveReader.Open(source);
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         switch (refusal) {
-            case "selected": Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1, 0 }, 3)); break;
+            case "selected": Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 1, 0 }, 3)); break;
             case "duplicate": Assert.Throws<ArgumentException>(() => inspection.ReadMembers(new[] { 0, 0 }, 4)); break;
             case "ordinal": Assert.Throws<ArgumentOutOfRangeException>(() => inspection.ReadMembers(new[] { 0, -1 }, 4)); break;
             case "canceled": Assert.Throws<OperationCanceledException>(() => inspection.ReadMembers(new[] { 0 }, 4, cancellationToken: canceled.Token)); break;
@@ -96,7 +96,7 @@ public sealed class ArchiveGroupedReadTests {
         using var source = new MemoryStream(ArchiveFixtures.StoredCab(("first", new byte[] { 1 }), ("second", new byte[] { 2 })));
         using ArchiveReader inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxExpandedBytes = 2 });
         using Stream first = inspection.OpenRead(0);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 0, 1 }, 2));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 0, 1 }, 2));
         Assert.Equal(2, inspection.ReadBytes); Assert.Equal(32768, inspection.DecompressionWorkBytes);
     }
 
@@ -105,7 +105,7 @@ public sealed class ArchiveGroupedReadTests {
         using var source = new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true));
         using ArchiveReader inspection = ArchiveReader.Open(source,
             new ArchiveReaderOptions { MaxExpandedBytes = 10, MaxDecompressionWorkBytes = 32768 });
-        Assert.Equal("MaxDecompressionWorkBytes", Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 0, 1 }, 10)).LimitName);
+        Assert.Equal("MaxDecompressionWorkBytes", Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 0, 1 }, 10)).LimitName);
         Assert.Equal(10, inspection.ReadBytes); Assert.Equal(32768, inspection.DecompressionWorkBytes);
     }
 

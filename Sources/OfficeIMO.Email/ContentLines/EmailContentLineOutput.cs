@@ -17,7 +17,7 @@ internal sealed class EmailContentLineOutput {
         _cancellationToken.ThrowIfCancellationRequested();
         int count = Encoding.UTF8.GetByteCount(value);
         if (count > _maximum - _bytes)
-            throw new EmailLimitExceededException("MaxOutputBytes", _bytes + count, _maximum);
+            throw EmailLimit.Exceeded("MaxOutputBytes", _bytes + count, _maximum);
         _output.Append(value); _bytes += count;
         return this;
     }

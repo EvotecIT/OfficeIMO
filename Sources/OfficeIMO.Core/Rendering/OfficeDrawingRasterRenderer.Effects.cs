@@ -30,7 +30,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (!double.IsInfinity(width) && !double.IsInfinity(height) &&
             !canvas.IntersectsVisibleSurface(pixelTransform, width, height, includePartialCoverage: layerPlan.Interpolate)) return;
         if (width > long.MaxValue || height > long.MaxValue || width * height > long.MaxValue) {
-            throw new OfficeImageExportLimitException(layerScale, long.MaxValue, maximumRasterPixels,
+            throw OfficeImageRasterLimit.Exceeded(layerScale, long.MaxValue, maximumRasterPixels,
                 OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));
         }
         bool bounded = TryBoundPostCompositionLayer(canvas, effectGroup, ref layerPlan, ref pixelTransform,

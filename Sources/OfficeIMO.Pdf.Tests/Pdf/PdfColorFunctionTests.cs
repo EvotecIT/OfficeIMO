@@ -264,7 +264,7 @@ public sealed partial class PdfColorFunctionTests {
     public void Type0_PreservesDecodedStreamBudgetFailure() {
         PdfStream functionObject = SampledFunction(1, 1, new[] { 100 }, 8, new byte[100]);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfColorSpaceFunctionResolver.TryCreateFunction(
                 functionObject,
                 1,
@@ -273,7 +273,7 @@ public sealed partial class PdfColorFunctionTests {
                 16,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(100, exception.Actual);
     }
@@ -289,7 +289,7 @@ public sealed partial class PdfColorFunctionTests {
             ("Bounds", Numbers(0.5D)),
             ("Encode", Numbers(0D, 1D, 0D, 1D)));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfColorSpaceFunctionResolver.TryCreateFunction(
                 stitching,
                 1,
@@ -298,7 +298,7 @@ public sealed partial class PdfColorFunctionTests {
                 16,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(20, exception.Actual);
     }
 
@@ -313,7 +313,7 @@ public sealed partial class PdfColorFunctionTests {
             ("Bounds", Numbers(0.5D)),
             ("Encode", Numbers(0D, 1D, 0D, 1D)));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfColorSpaceFunctionResolver.TryCreateFunction(
                 stitching,
                 1,
@@ -322,7 +322,7 @@ public sealed partial class PdfColorFunctionTests {
                 11,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(12, exception.Actual);
     }
 
@@ -604,7 +604,7 @@ public sealed partial class PdfColorFunctionTests {
         Assert.True(PdfColorSpaceFunctionResolver.TryCreateFunction(first, 1, 1, objects, 1024, context, out PdfColorFunction cached));
         Assert.True(PdfColorSpaceFunctionResolver.TryCreateFunction(first, 1, 1, objects, 1024, context, out PdfColorFunction alias));
         Assert.Same(cached, alias);
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             PdfColorSpaceFunctionResolver.TryCreateFunction(second, 1, 1, objects, 1024, context, out _));
     }
 
@@ -842,8 +842,8 @@ public sealed partial class PdfColorFunctionTests {
         Assert.Equal(2, read.Count);
         Assert.Equal("image/png", read[1].SourceImage.MimeType);
         Assert.NotEmpty(read[1].SourceImage.Bytes);
-        Assert.Throws<PdfReadLimitException>(() => read[0].SourceImage.Bytes);
-        Assert.Throws<PdfReadLimitException>(() => read[0].SourceImage.IsImageFile);
+        Assert.Throws<OfficeLimitExceededException>(() => read[0].SourceImage.Bytes);
+        Assert.Throws<OfficeLimitExceededException>(() => read[0].SourceImage.IsImageFile);
     }
 
     [Fact]

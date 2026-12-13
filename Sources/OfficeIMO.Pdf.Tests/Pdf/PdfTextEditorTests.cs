@@ -81,13 +81,13 @@ public partial class PdfTextEditorTests {
         byte[] source = BuildRawTextPdf("BT /F1 12 Tf 50 700 Td (aaaa) Tj ET\n");
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTextSearchMatches = 2 } };
 
-        PdfReadLimitException findException = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException findException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Text.Find("a", new PdfTextSearchOptions { MatchCase = true }, options));
-        PdfReadLimitException replaceException = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException replaceException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Text.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }, readOptions: options));
 
-        Assert.Equal(PdfReadLimitKind.TextSearchMatches, findException.Kind);
-        Assert.Equal(PdfReadLimitKind.TextSearchMatches, replaceException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), findException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), replaceException.LimitName);
         Assert.Equal(2, findException.Limit);
     }
 
@@ -749,14 +749,14 @@ public partial class PdfTextEditorTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 256 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Text.ReplaceAll(
                 "cat",
                 new string('x', 300),
                 new PdfTextSearchOptions { MatchCase = true },
                 readOptions: readOptions));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 

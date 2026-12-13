@@ -90,7 +90,7 @@ internal static class EmailAddressBookReaderProjection {
         new EmailDiagnostic(
             "OAB_READER_ENTRY_SKIPPED",
             exception.Message,
-            exception is OfflineAddressBookLimitExceededException
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
                 ? EmailDiagnosticSeverity.Warning
                 : EmailDiagnosticSeverity.Error,
             location);

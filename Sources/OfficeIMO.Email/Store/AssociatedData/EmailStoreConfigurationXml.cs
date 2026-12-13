@@ -8,7 +8,7 @@ internal static class EmailStoreConfigurationXml {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
         if (bytes.Length > maximumBytes) {
-            throw new EmailStoreLimitExceededException(nameof(maximumBytes), bytes.Length, maximumBytes);
+            throw EmailStoreLimit.Exceeded(nameof(maximumBytes), bytes.Length, maximumBytes);
         }
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,

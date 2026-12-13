@@ -130,7 +130,7 @@ public sealed class EmlxStoreWriterTests {
         document.Body.Text = new string('x', 2048);
         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { IncludeMetadata = false, MaxOutputBytes = 128 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             writer.ToBytes(document));
 
         Assert.Equal(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), exception.LimitName);
@@ -141,11 +141,11 @@ public sealed class EmlxStoreWriterTests {
         var document = new EmailDocument { Subject = new string('x', 2048) };
         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxOutputBytes = 128 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             writer.ToBytes(document));
 
         Assert.Equal(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), exception.LimitName);
-        Assert.True(exception.ActualValue > exception.MaximumValue);
+        Assert.True(exception.Actual > exception.Limit);
     }
 
     [Fact]
@@ -202,11 +202,11 @@ public sealed class EmlxStoreWriterTests {
         }
 
         var overflowingWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxMetadataProperties = 4 });
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             overflowingWriter.ToBytes(document));
         Assert.Equal(nameof(EmailStoreEmlxWriterOptions.MaxMetadataProperties), exception.LimitName);
         Assert.Equal(5, exception.Actual);
-        Assert.Equal(4, exception.Maximum);
+        Assert.Equal(4, exception.Limit);
     }
 
     private static object CreateNestedMetadata(int dictionaryDepth) {

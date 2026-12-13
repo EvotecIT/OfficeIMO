@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             OfficeDrawing inner = Content(kind);
             OfficeDrawing drawing = new OfficeDrawing(1000D, 1D).AddEffectDrawing(inner, OfficeTransform.Scale(1000D, .001D));
 
-            Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1000L }));
         }
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
 
             for (int x = 0; x < 100; x++) Assert.Equal((reflected ? x < 25 : x >= 75) ? OfficeColor.Black : OfficeColor.White,
                 image.GetPixel(x, 0));
-            Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 199L }));
         }
 
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
             var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10L };
 
             if (visible) {
-                Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
+                Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
             } else {
                 OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, options);
                 for (int x = 0; x < image.Width; x++) Assert.Equal(0, image.GetPixel(x, 0).A);
@@ -366,7 +366,7 @@ namespace OfficeIMO.Tests {
             var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = maximumPixels };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(7, 0));
-            else Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
+            else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
         }
 
         [Theory]
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
             var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = maximumPixels };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(5, 0));
-            else Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
+            else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
         }
 
         private static OfficeDrawing VerticalFrame(bool vertical) {

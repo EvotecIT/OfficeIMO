@@ -90,7 +90,7 @@ public static class ThunderbirdSummaryReader {
         if (stream.CanSeek) {
             long remaining = stream.Length - stream.Position;
             if (remaining > maxBytes) {
-                throw new EmailStoreLimitExceededException(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
                     remaining, maxBytes);
             }
         }
@@ -101,7 +101,7 @@ public static class ThunderbirdSummaryReader {
             int read = stream.Read(chunk, 0, chunk.Length);
             if (read == 0) break;
             if (buffer.Length + read > maxBytes) {
-                throw new EmailStoreLimitExceededException(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
                     buffer.Length + read, maxBytes);
             }
             buffer.Write(chunk, 0, read);

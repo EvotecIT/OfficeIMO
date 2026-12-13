@@ -27,7 +27,7 @@ internal sealed class OfficeImageExportEncodingBudget {
             long used = Volatile.Read(ref _usedBytes);
             long remaining = MaximumBytes - used;
             if (remaining < 1L) {
-                throw new OfficeImageExportBatchLimitException(
+                throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     used == long.MaxValue ? long.MaxValue : used + 1L,
                     MaximumBytes);
@@ -35,11 +35,10 @@ internal sealed class OfficeImageExportEncodingBudget {
             byte[] bytes;
             try {
                 bytes = encoder(remaining);
-            } catch (OfficeImageExportBatchLimitException exception) {
-                long actual = used > long.MaxValue - exception.Actual
-                    ? long.MaxValue
-                    : used + exception.Actual;
-                throw new OfficeImageExportBatchLimitException(
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
+                long attempted = exception.Actual ?? remaining;
+                long actual = used > long.MaxValue - attempted ? long.MaxValue : used + attempted;
+                throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
                     MaximumBytes);
@@ -62,7 +61,7 @@ internal sealed class OfficeImageExportEncodingBudget {
                 ? long.MaxValue
                 : current + byteCount;
             if (actual > MaximumBytes) {
-                throw new OfficeImageExportBatchLimitException(
+                throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
                     MaximumBytes);

@@ -23,12 +23,12 @@ namespace OfficeIMO.Tests.Pdf
             Assert.Equal(new string('N', 31), result.Inspect().FormFieldsByName["FullName"].Value);
             Assert.Equal(new string('R', 16), result.Inspect().FormFieldsByName["Reference"].Value);
             Assert.Equal(original, source.ToBytes());
-            PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() => review.Apply(source,
+            OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => review.Apply(source,
                 new Dictionary<PdfFormOcrProposal, PdfFormFieldValue> {
                     [name] = new string('N', 31),
                     [review.Proposals.Single(proposal => proposal.Field.Name == "SerialCode")] = "ABC123"
                 }));
-            Assert.Equal(PdfReadLimitKind.OcrArtifacts, limit.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), limit.LimitName);
             Assert.Equal(36, limit.Limit);
             Assert.Equal(37, limit.Actual);
             Assert.Equal(original, source.ToBytes());
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests.Pdf
                 Assert.Equal("Shared", result.Inspect().FormFieldsByName["Shared"].Value);
                 Assert.Equal(new string('O', otherLength), result.Inspect().FormFieldsByName["Other"].Value);
             } else {
-                PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() => review.Apply(source, accepted));
+                OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => review.Apply(source, accepted));
                 Assert.Equal(10, limit.Limit);
                 Assert.Equal(11, limit.Actual);
             }

@@ -127,7 +127,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(new[] { "a.bin", "c.bin" }, inspection.Entries.Select(entry => entry.RawName));
 
         options.MaxDecompressionWorkBytes = 96 * 1024;
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 

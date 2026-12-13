@@ -57,12 +57,12 @@ public sealed class HtmlXmlBoundaryTests {
         options.Limits.MaxHtmlDepth = 3;
         Assert.Equal(2, HtmlConversionDocument.ParseXhtml(source, options).Document.QuerySelectorAll("div").Count);
         options.Limits.MaxHtmlDepth = 2;
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.ParseXhtml(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.ParseXhtml(source, options));
         options.Limits.MaxHtmlDepth = 3;
         options.Limits.MaxHtmlNodes = 4;
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.ParseXhtml(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.ParseXhtml(source, options));
         options.Limits.MaxInputCharacters = 1;
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.ParseXhtml(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.ParseXhtml(source, options));
         Assert.Throws<OperationCanceledException>(() => HtmlConversionDocument.ParseXhtml(source,
             new HtmlConversionDocumentOptions(), new CancellationToken(true)));
     }

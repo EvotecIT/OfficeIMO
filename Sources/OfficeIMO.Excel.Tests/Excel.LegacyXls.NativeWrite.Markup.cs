@@ -85,7 +85,7 @@ public partial class Excel {
         });
 
         using var output = new MemoryStream();
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var limit = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), limit.LimitName);
         Assert.Equal(0, output.Length);

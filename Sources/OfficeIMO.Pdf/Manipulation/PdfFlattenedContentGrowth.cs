@@ -40,7 +40,7 @@ internal sealed class PdfFlattenedContentGrowth {
                 byte[] decoded = source.DecodedStreamBudget.Decode(stream, source.Objects,
                     source.ReadOptions.Limits.MaxDecodedStreamBytes, cancellationToken);
                 if (++inspection._sourceContexts > inspection._limits.MaxPrintProductionContexts)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.PrintProductionContexts,
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionContexts,
                         inspection._limits.MaxPrintProductionContexts, inspection._sourceContexts);
                 long bytes = 0;
                 int operations = 0, operands = 0;
@@ -75,14 +75,14 @@ internal sealed class PdfFlattenedContentGrowth {
         HashSet<PdfStream> active, ref long pageBytes, ref int operations, ref int operands) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _limits.MaxContentNestingDepth)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, depth);
         var invoked = new List<(PdfStream Stream, bool Generated)>();
         int localOperations = 0, localOperands = 0;
         PdfContentStreamInterpreter.Interpret(content,
             generated ? Math.Max(1, content.Length) : _limits.MaxContentOperations, operation => {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (!generated && ++_sourceOperations > _limits.MaxPrintProductionOperations)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.PrintProductionOperations, _limits.MaxPrintProductionOperations, _sourceOperations);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionOperations, _limits.MaxPrintProductionOperations, _sourceOperations);
                 localOperations++;
                 localOperands = checked(localOperands + operation.Operands.Count);
                 if (operation.Name != "Do" || operation.Operands.Count != 1 || operation.Operands[0] is not string name ||
@@ -115,7 +115,7 @@ internal sealed class PdfFlattenedContentGrowth {
                     if (invocation.Generated) _maximumDecodedGeneratedBytes = Math.Max(_maximumDecodedGeneratedBytes, decoded.Length);
                 }
                 if (!invocation.Generated && ++_sourceContexts > _limits.MaxPrintProductionContexts)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.PrintProductionContexts, _limits.MaxPrintProductionContexts, _sourceContexts);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionContexts, _limits.MaxPrintProductionContexts, _sourceContexts);
                 // Existing appearances were already part of an admitted source read. Validate them here,
                 // but reserve additional output work only for content created by this mutation.
                 if (invocation.Generated) {
@@ -135,11 +135,11 @@ internal sealed class PdfFlattenedContentGrowth {
     private void ChargeSourceContentWork(long decodedBytes) {
         _sourcePageWorkBytes = checked(_sourcePageWorkBytes + decodedBytes);
         if (_sourcePageWorkBytes > _limits.MaxPageContentBytes)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.PageContentBytes,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageContentBytes,
                 _limits.MaxPageContentBytes, _sourcePageWorkBytes);
         _sourceTotalWorkBytes = checked(_sourceTotalWorkBytes + decodedBytes);
         if (_sourceTotalWorkBytes > _limits.MaxRetainedContentBytes)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RetainedContentBytes,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RetainedContentBytes,
                 _limits.MaxRetainedContentBytes, _sourceTotalWorkBytes);
     }
 

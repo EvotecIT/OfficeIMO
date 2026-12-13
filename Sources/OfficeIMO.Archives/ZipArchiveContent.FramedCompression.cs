@@ -43,7 +43,7 @@ internal static partial class ZipArchiveContent {
             };
             if (decoded != record.UncompressedSize || compressed.Position != compressed.Length)
                 throw new ArchiveCorruptionException(MemberLengthMismatch);
-        } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredFramedMemberLength) {
+        } catch (OfficeLimitExceededException error) when (error.LimitName == DeclaredFramedMemberLength) {
             throw new ArchiveCorruptionException(MemberLengthMismatch, error);
         } finally {
             work += budget.Work;

@@ -95,10 +95,10 @@ public class RtfFuzzPropertyTests {
 
         var options = RtfLoadOptions.UntrustedDefaults;
         options.Limits.MaxBinaryPayloadBytes = 8;
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             RtfDocument.Parse("{\\rtf1\\ansi\\bin9 123456789}", options));
         Assert.Equal("RtfBinaryPayloadLimitExceeded", exception.Code);
-        Assert.Equal(nameof(RtfReadLimits.MaxBinaryPayloadBytes), exception.LimitSource);
+        Assert.Equal(nameof(RtfReadLimits.MaxBinaryPayloadBytes), exception.LimitName);
     }
 
     [Fact]

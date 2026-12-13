@@ -48,8 +48,8 @@ public class PdfUtilityAdmissionCancellationTests {
                 using var input = new ControlledInputStream(pdf, 0, seekable);
                 using var output = new MemoryStream();
                 output.WriteByte(42);
-                PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input, output));
-                Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+                OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input, output));
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
                 Assert.Equal(pdf.Length - 1, error.Limit);
                 Assert.Equal(new byte[] { 42 }, output.ToArray());
                 Assert.True(input.CanRead);
@@ -95,18 +95,18 @@ public class PdfUtilityAdmissionCancellationTests {
             File.WriteAllBytes(outputPath, new byte[] { 42 });
             var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } };
             var ranges = new[] { PdfPageRange.From(1, 1) };
-            Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.ExtractPages(inputPath, outputPath, new[] { 1 }, options));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.ExtractPageRange(inputPath, outputPath, 1, 1, options));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.ExtractPageRanges(inputPath, outputPath, ranges, options));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.SplitPages(inputPath, splitDirectory, options));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.SplitPageRanges(inputPath, splitDirectory, ranges, options));
-            Assert.Throws<PdfReadLimitException>(() => PdfMerger.MergeFiles(new[] { inputPath }, outputPath, options, CancellationToken.None));
-            Assert.Throws<PdfReadLimitException>(() => PdfIncrementalUpdater.UpdateMetadata(inputPath, outputPath,
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.ExtractPages(inputPath, outputPath, new[] { 1 }, options));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.ExtractPageRange(inputPath, outputPath, 1, 1, options));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.ExtractPageRanges(inputPath, outputPath, ranges, options));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.SplitPages(inputPath, splitDirectory, options));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.SplitPageRanges(inputPath, splitDirectory, ranges, options));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfMerger.MergeFiles(new[] { inputPath }, outputPath, options, CancellationToken.None));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfIncrementalUpdater.UpdateMetadata(inputPath, outputPath,
                 title: "Rejected", readOptions: options, cancellationToken: CancellationToken.None));
             var importOptions = new PdfPageImportOptions { SourceReadOptions = options };
-            Assert.Throws<PdfReadLimitException>(() => PdfPageImporter.AppendPages(importOptions, inputPath, inputPath, outputPath, PdfLoadOptions.Default, 1));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageImporter.PrependPages(importOptions, inputPath, inputPath, outputPath, PdfLoadOptions.Default, 1));
-            Assert.Throws<PdfReadLimitException>(() => PdfPageImporter.InsertPages(importOptions, inputPath, inputPath, outputPath, 1, PdfLoadOptions.Default, 1));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageImporter.AppendPages(importOptions, inputPath, inputPath, outputPath, PdfLoadOptions.Default, 1));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageImporter.PrependPages(importOptions, inputPath, inputPath, outputPath, PdfLoadOptions.Default, 1));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfPageImporter.InsertPages(importOptions, inputPath, inputPath, outputPath, 1, PdfLoadOptions.Default, 1));
             Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(outputPath));
             Assert.Equal(pdf, File.ReadAllBytes(inputPath));
             Assert.False(Directory.Exists(splitDirectory));
@@ -184,13 +184,13 @@ public class PdfUtilityAdmissionCancellationTests {
         };
         foreach (var route in byteRoutes) {
             PdfDocument target = PdfDocument.Load(pdf);
-            Assert.Throws<PdfReadLimitException>(() => route(target));
+            Assert.Throws<OfficeLimitExceededException>(() => route(target));
             Assert.Equal(pdf, target.ToBytes());
         }
         foreach (bool seekable in new[] { true, false }) {
             PdfDocument target = PdfDocument.Load(pdf);
             using var input = new ControlledInputStream(pdf, 0, seekable);
-            Assert.Throws<PdfReadLimitException>(() => target.Pages.Append(input, options));
+            Assert.Throws<OfficeLimitExceededException>(() => target.Pages.Append(input, options));
             Assert.Equal(pdf, target.ToBytes());
             Assert.True(input.CanRead);
             if (seekable) Assert.Equal(0, input.BytesConsumed);
@@ -254,7 +254,7 @@ public class PdfUtilityAdmissionCancellationTests {
             }
             var tooSmall = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } };
             using (var input = new ControlledInputStream(prefixed, 3, seekable: true)) {
-                Assert.Throws<PdfReadLimitException>(() => route(input, tooSmall, CancellationToken.None));
+                Assert.Throws<OfficeLimitExceededException>(() => route(input, tooSmall, CancellationToken.None));
                 Assert.Equal(3, input.BytesConsumed);
             }
             using var cancellation = new CancellationTokenSource();
@@ -325,7 +325,7 @@ public class PdfUtilityAdmissionCancellationTests {
             using (var input = new ControlledInputStream(prefixed, 3, seekable: true))
             using (var output = new MemoryStream()) {
                 output.WriteByte(42);
-                Assert.Throws<PdfReadLimitException>(() => route(input, output,
+                Assert.Throws<OfficeLimitExceededException>(() => route(input, output,
                     new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }, CancellationToken.None));
                 Assert.Equal(3, input.BytesConsumed);
                 Assert.Equal(new byte[] { 42 }, output.ToArray());
@@ -361,7 +361,7 @@ public class PdfUtilityAdmissionCancellationTests {
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
             foreach (var route in routes) {
-                Assert.Throws<PdfReadLimitException>(() => route(
+                Assert.Throws<OfficeLimitExceededException>(() => route(
                     new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }, CancellationToken.None));
                 Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(outputPath));
                 Assert.Throws<OperationCanceledException>(() => route(PdfLoadOptions.Default, cancellation.Token));
@@ -463,12 +463,12 @@ public class PdfUtilityAdmissionCancellationTests {
             using (var source = new ControlledInputStream(prefixed, 3, seekable: true))
             using (var output = new MemoryStream()) {
                 output.WriteByte(42);
-                Assert.Throws<PdfReadLimitException>(() => route(new PdfPageImportOptions { SourceReadOptions = exact }, target, source, output,
+                Assert.Throws<OfficeLimitExceededException>(() => route(new PdfPageImportOptions { SourceReadOptions = exact }, target, source, output,
                     new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }));
                 Assert.Equal(3, target.BytesConsumed);
                 Assert.Equal(3, source.BytesConsumed);
                 Assert.Equal(new byte[] { 42 }, output.ToArray());
-                Assert.Throws<PdfReadLimitException>(() => route(new PdfPageImportOptions {
+                Assert.Throws<OfficeLimitExceededException>(() => route(new PdfPageImportOptions {
                     SourceReadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }
                 }, target, source, output, exact));
                 Assert.Equal(3, source.BytesConsumed);

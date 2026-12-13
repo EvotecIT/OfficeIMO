@@ -263,7 +263,7 @@ public sealed class HtmlSiteBundleTests {
         Assert.True(zip.CanRead);
         var htmlOptions = new HtmlConversionDocumentOptions();
         htmlOptions.Limits.MaxInputCharacters = 1;
-        await Assert.ThrowsAsync<HtmlDomLimitException>(() => HtmlSiteBundle.LoadAsync(zip, htmlOptions: htmlOptions));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => HtmlSiteBundle.LoadAsync(zip, htmlOptions: htmlOptions));
         Assert.Equal(7, zip.Position);
     }
 

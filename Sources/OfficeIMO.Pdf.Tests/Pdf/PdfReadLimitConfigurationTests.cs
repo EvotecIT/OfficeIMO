@@ -16,8 +16,8 @@ public class PdfReadLimitConfigurationTests {
             using (PdfDocument fromPath = await PdfDocument.LoadAsync(path, atSize)) Assert.Equal(3, fromPath.Inspect().PageCount);
 
             PdfLoadOptions below = WithLimits(new PdfReadLimits { MaxInputBytes = pdf.Length - 1 });
-            AssertInputLimit(Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(pdf, below)), pdf.Length);
-            AssertInputLimit(await Assert.ThrowsAsync<PdfReadLimitException>(() => PdfDocument.LoadAsync(path, below)), pdf.Length);
+            AssertInputLimit(Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, below)), pdf.Length);
+            AssertInputLimit(await Assert.ThrowsAsync<OfficeLimitExceededException>(() => PdfDocument.LoadAsync(path, below)), pdf.Length);
         } finally {
             File.Delete(path);
         }
@@ -29,15 +29,15 @@ public class PdfReadLimitConfigurationTests {
 
         Assert.Equal(5, PdfDocument.Load(pdf, WithLimits(new PdfReadLimits { MaxPages = 5 })).Inspect().PageCount);
 
-        PdfReadLimitException error = Assert.ThrowsAny<PdfReadLimitException>(
+        OfficeLimitExceededException error = Assert.ThrowsAny<OfficeLimitExceededException>(
             () => PdfDocument.Load(pdf, WithLimits(new PdfReadLimits { MaxPages = 4 })).Inspect());
-        Assert.Equal(PdfReadLimitKind.Pages, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), error.LimitName);
         Assert.Equal(4, error.Limit);
         Assert.Contains("PdfReadLimits.MaxPages", error.Message, StringComparison.Ordinal);
     }
 
-    private static void AssertInputLimit(PdfReadLimitException error, int actual) {
-        Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+    private static void AssertInputLimit(OfficeLimitExceededException error, int actual) {
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
         Assert.Equal(actual - 1, error.Limit);
         Assert.Equal(actual, error.Actual);
         Assert.Contains("PdfReadLimits.MaxInputBytes", error.Message, StringComparison.Ordinal);

@@ -62,9 +62,9 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(25, 135));
         Assert.Equal(OfficeColor.Red, raster.GetPixel(85, 135));
 
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf,
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxActualTextCharacters = 14 } }).Pages[0].ToDrawing());
-        Assert.Equal(PdfReadLimitKind.ActualTextCharacters, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), limit.LimitName);
         Assert.Equal(15, limit.Actual);
     }
 

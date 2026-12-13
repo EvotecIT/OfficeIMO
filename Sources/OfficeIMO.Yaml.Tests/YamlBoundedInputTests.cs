@@ -56,14 +56,14 @@ public class YamlBoundedInputTests {
     public void PullReaderBoundsEncodingProbeAndRefills(int limit) {
         var options = new YamlReaderOptions { MaxInputBytes = limit };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("\uFEFF\U0001F600 = 1"));
-        Assert.Throws<YamlLimitExceededException>(() => {
+        Assert.Throws<OfficeLimitExceededException>(() => {
             using var reader = new YamlReader(stream, options);
             while (reader.Read()) { }
         });
         Assert.Equal(limit + 1L, stream.Position);
 
         using var text = new StringReader("   # trailing");
-        Assert.Throws<YamlLimitExceededException>(() => {
+        Assert.Throws<OfficeLimitExceededException>(() => {
             using var reader = new YamlReader(text, options);
             while (reader.Read()) { }
         });
@@ -102,9 +102,9 @@ public class YamlBoundedInputTests {
         var options = new YamlLoadOptions { MaxInputBytes = input.Length };
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(input + new string(' ', 1000)));
         if (asynchronous) {
-            await Assert.ThrowsAsync<YamlLimitExceededException>(() => YamlDocument.LoadAsync(source, options));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => YamlDocument.LoadAsync(source, options));
         } else {
-            Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Load(source, options));
+            Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Load(source, options));
         }
         Assert.Equal(input.Length + 1L, source.Position);
 

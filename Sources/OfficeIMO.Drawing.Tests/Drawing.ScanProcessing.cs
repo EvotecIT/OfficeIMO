@@ -89,9 +89,9 @@ public class DrawingScanProcessingTests {
     public void LimitsAndCancellationLeaveTheOriginalUntouched() {
         var source = new OfficeRasterImage(100, 80, OfficeColor.White);
         byte[] original = source.GetPixels();
-        Assert.Throws<OfficeScanProcessingLimitException>(() => OfficeScanProcessor.Process(source,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
             new OfficeScanProcessingOptions { MaximumPixels = 100 }));
-        Assert.Throws<OfficeScanProcessingLimitException>(() => OfficeScanProcessor.Process(source,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
             new OfficeScanProcessingOptions { MaximumWorkingBytes = 100 }));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeScanProcessor.Process(source, cancellationToken: new CancellationToken(true)));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeRasterResampler.Resize(source, 50, 40,
@@ -104,7 +104,7 @@ public class DrawingScanProcessingTests {
         byte[] bytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory, "ScanQuality", "phototest-skew.png"));
         Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? source));
         byte[] original = source!.GetPixels();
-        Assert.Throws<OfficeScanProcessingLimitException>(() => OfficeScanProcessor.Process(source,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
             new OfficeScanProcessingOptions { MaximumAnalysisOperations = 1 }));
         Assert.Equal(original, source.GetPixels());
     }

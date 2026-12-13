@@ -51,7 +51,7 @@ internal sealed class DbxMessageStream : Stream {
     private void OpenFragment() {
         uint address = _nextFragment;
         if (_seen.Count >= _options.MaxNodeCount)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxNodeCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodeCount),
                 _seen.Count + 1L, _options.MaxNodeCount);
         if (!_seen.Add(address)) throw DbxDatabase.Invalid("A message fragment chain contains a cycle.");
 
@@ -64,7 +64,7 @@ internal sealed class DbxMessageStream : Stream {
         _database.ValidateRange(_payloadOffset, allocated);
         _messageLength += used;
         if (_messageLength > _options.MaxMessageBytes)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxMessageBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes),
                 _messageLength, _options.MaxMessageBytes);
         _remaining = (int)used;
         _nextFragment = DbxDatabase.UInt32(_header, 12);

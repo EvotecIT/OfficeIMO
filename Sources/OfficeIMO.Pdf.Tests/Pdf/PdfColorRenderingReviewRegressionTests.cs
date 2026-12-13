@@ -112,10 +112,10 @@ public class PdfColorRenderingReviewRegressionTests {
         Assert.True(TryResolve(firstColorSpace, objects, context, out PdfImageColorSpaceNormalization firstNormalization));
         Assert.True(TryResolve(firstColorSpace, objects, context, out PdfImageColorSpaceNormalization aliasNormalization));
         Assert.Equal(firstNormalization.Kind, aliasNormalization.Kind);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             TryResolve(secondColorSpace, objects, context, out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.Equal(retainedProfileBytes * 2L, exception.Actual);
     }
@@ -135,10 +135,10 @@ public class PdfColorRenderingReviewRegressionTests {
             out byte[] cachedBytes));
         Assert.Equal(profileBytes.Length, cachedBytes.Length);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             TryResolve(colorSpace, new Dictionary<int, PdfIndirectObject>(), context, out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.True(exception.Actual > retainedLimit);
     }
@@ -160,10 +160,10 @@ public class PdfColorRenderingReviewRegressionTests {
             budget,
             out OfficeIccColorProfile? cachedProfile));
         Assert.NotNull(cachedProfile);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIccProfileCache.TryReadBytes(profileStream, objects, retainedLimit, budget, out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.Equal(retainedProfileBytes + profileBytes.LongLength, exception.Actual);
     }

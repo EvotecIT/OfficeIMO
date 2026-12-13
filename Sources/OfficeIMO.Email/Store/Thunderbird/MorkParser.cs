@@ -534,8 +534,8 @@ internal sealed class MorkParser {
         return new ThunderbirdSummaryFormatException(message, offset, line);
     }
 
-    private static EmailStoreLimitExceededException Limit(string name, long actual, long maximum) =>
-        new EmailStoreLimitExceededException(name, actual, maximum);
+    private static OfficeLimitExceededException Limit(string name, long actual, long maximum) =>
+        EmailStoreLimit.Exceeded(name, actual, maximum);
 
     private static string DecodeUtf8(List<byte> bytes) {
         if (bytes.Count == 0) return string.Empty;

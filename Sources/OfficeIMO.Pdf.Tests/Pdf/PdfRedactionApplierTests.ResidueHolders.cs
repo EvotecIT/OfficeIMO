@@ -75,9 +75,9 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input, options);
         PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral(ResidueHolderQuery));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => source.Redactions.Apply(plan));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.Redactions.Apply(plan));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
 
     [Theory]

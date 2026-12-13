@@ -45,7 +45,7 @@ internal sealed class PstAttachmentContentSource : IEmailContentSource {
     private void ObserveBytes(long observedBytes) {
         lock (_gate) {
             if (observedBytes > _maximumBytes) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                     observedBytes, _maximumBytes);
             }
@@ -76,7 +76,7 @@ internal sealed class PstAttachmentAggregateBudget {
                 long actual = bytes > long.MaxValue - _totalBytes
                     ? long.MaxValue
                     : _totalBytes + bytes;
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
                     actual, _maximumBytes);
             }

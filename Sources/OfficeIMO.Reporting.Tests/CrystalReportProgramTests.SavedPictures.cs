@@ -42,7 +42,7 @@ public sealed partial class CrystalReportProgramTests {
     public void SavedPictureChargesAllDecodedPixelsIncludingRepeatedReferences() {
         using var rows = ReadSavedPictures(Thumbnail(), pixels: 32);
         Assert.Equal(513, rows.Rows.Count);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(Thumbnail(), pixels: 31));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(Thumbnail(), pixels: 31));
     }
 
     [Fact]
@@ -52,8 +52,8 @@ public sealed partial class CrystalReportProgramTests {
         int bytes = 3 * 18 + 513 * (58 + 12 + 4) + image.Length + 8 + 2 * 4 * 4 * 4;
         using var rows = ReadSavedPictures(image, chars: characters, bytes: bytes);
         Assert.Equal(513, rows.Rows.Count);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(image, chars: characters - 1));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(image, bytes: bytes - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(image, chars: characters - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(image, bytes: bytes - 1));
     }
 
     private static byte[] Thumbnail() =>

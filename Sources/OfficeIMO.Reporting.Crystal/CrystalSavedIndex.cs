@@ -170,7 +170,7 @@ internal static partial class CrystalSavedIndex {
 
     private static long DecodedBatchLength(CrystalSavedIndexCatalog.Batch batch) => BatchHeaderLength(batch) + (long)batch.Rows * batch.Width;
 
-    private static OfficeInspectionResourceLimitException ResourceLimit(int maximum) =>
+    private static OfficeLimitExceededException ResourceLimit(int maximum) =>
         new("crystal-saved-data", nameof(LegacyImportLimits.MaxResourceBytes), maximum);
 
     private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog,
@@ -284,7 +284,7 @@ internal static partial class CrystalSavedIndex {
                 while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;
                 int characters = length / 2;
                 if (characters > remainingCharacters) {
-                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
+                    throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
                 }
                 remainingCharacters -= characters;
                 return ReadText(bytes, offset, length);

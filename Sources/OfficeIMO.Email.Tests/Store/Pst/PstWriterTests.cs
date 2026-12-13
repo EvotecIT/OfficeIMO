@@ -240,7 +240,7 @@ public sealed class PstWriterTests {
             EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
 
             Assert.Single(session.ReadItem(references[0]).Document.Attachments);
-            EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => session.ReadItem(references[1]));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);

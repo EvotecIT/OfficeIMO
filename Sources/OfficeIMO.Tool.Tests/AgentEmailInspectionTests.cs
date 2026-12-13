@@ -64,7 +64,7 @@ public sealed class AgentEmailInspectionTests {
             Assert.NotNull(registry.Register(root));
             var options = new EmailDataOpenOptions(store: new EmailStoreReaderOptions(maxDirectoryFileCount: 3),
                 addressBook: new OfflineAddressBookReaderOptions(maxDirectoryEntries: 3));
-            var failure = Assert.Throws<EmailStoreLimitExceededException>(() => registry.RegisterEmailData(root, options));
+            var failure = Assert.Throws<OfficeLimitExceededException>(() => registry.RegisterEmailData(root, options));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), failure.LimitName);
         } finally { Directory.Delete(root, true); }
     }

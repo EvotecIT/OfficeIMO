@@ -80,7 +80,7 @@ public sealed class PdfFormOcrReview {
                 charactersByPage.TryGetValue(pageNumber, out long characters);
                 characters += fieldCharacters;
                 if (characters > _options.MaxOcrTextCharactersPerPage)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, _options.MaxOcrTextCharactersPerPage, characters);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, _options.MaxOcrTextCharactersPerPage, characters);
                 charactersByPage[pageNumber] = characters;
             }
             values.Add(pair.Key.Field.Name!, PdfFormFieldValue.FromValues(pair.Value.Values));

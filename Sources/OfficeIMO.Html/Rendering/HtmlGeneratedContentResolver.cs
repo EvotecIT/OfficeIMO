@@ -47,7 +47,7 @@ internal static partial class HtmlGeneratedContentResolver {
         IDictionary<string, (bool Valid, HtmlCssQuotes Quotes, bool Reported)> quoteCache,
         ref long quoteParseCharacters) {
         if (depth > maximumDepth) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.DepthLimitExceeded,
                 "HTML generated-content traversal exceeded the configured maximum depth at " + HtmlRenderStyleResolver.DescribeSource(element) + ".",
                 nameof(HtmlRenderOptions.MaxLayoutDepth),
@@ -133,7 +133,7 @@ internal static partial class HtmlGeneratedContentResolver {
         if (!quoteCache.TryGetValue(quoteValue, out var parsedQuotes)) {
             quoteParseCharacters += Math.Min(quoteValue.Length, 8192);
             if (quoteParseCharacters > 1_000_000) {
-                throw new HtmlDomLimitException(
+                throw HtmlDomLimit.Exceeded(
                     HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded,
                     "CSS quotes parsing exceeded the render-wide work limit.",
                     "CssQuotesParseCharacters", quoteParseCharacters, 1_000_000);

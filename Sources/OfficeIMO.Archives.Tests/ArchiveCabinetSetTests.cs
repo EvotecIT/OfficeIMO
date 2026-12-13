@@ -127,7 +127,7 @@ public sealed class ArchiveCabinetSetTests {
     public void SuppliedVolumeCountIsAdmittedBeforeConsumingStreams() {
         MemoryStream[] inputs = Volumes("linked");
         try {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            var error = Assert.Throws<OfficeLimitExceededException>(() =>
                 ArchiveReader.OpenCabinetVolumes(inputs, new ArchiveReaderOptions { MaxCabinetCount = 2 }));
             Assert.Equal("MaxCabinetCount", error.LimitName);
             Assert.All(inputs, input => Assert.Equal(0, input.Position));
@@ -142,7 +142,7 @@ public sealed class ArchiveCabinetSetTests {
         var options = new ArchiveReaderOptions { MaxDirectoryRecords = directoryRecords, MaxEntryCount = 1 };
         try {
             if (directoryRecords == 8) {
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenCabinetVolumes(inputs, options));
+                var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.OpenCabinetVolumes(inputs, options));
                 Assert.Equal("MaxDirectoryRecords", error.LimitName);
             } else {
                 using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
@@ -168,7 +168,7 @@ public sealed class ArchiveCabinetSetTests {
             if (shared) options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = oneFrame });
             else options.MaxDecompressionWorkBytes = oneFrame;
             using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
             Assert.Equal(limit, error.LimitName);
             Assert.Equal(0, inspection.DecompressionWorkBytes);
             Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);

@@ -191,7 +191,7 @@ public static class EmailBodyProjection {
                 .ToArray()
             : Array.Empty<EmailAttachment>();
         if (resourceAttachments.Length > effective.MaxResourceCount) {
-            throw new EmailLimitExceededException("EmailBodyProjectionOptions.MaxResourceCount",
+            throw EmailLimit.Exceeded("EmailBodyProjectionOptions.MaxResourceCount",
                 resourceAttachments.Length, effective.MaxResourceCount);
         }
 
@@ -231,7 +231,7 @@ public static class EmailBodyProjection {
                 long actual = resource.Length > long.MaxValue - declaredResourceBytes
                     ? long.MaxValue
                     : declaredResourceBytes + resource.Length;
-                throw new EmailLimitExceededException("EmailBodyProjectionOptions.MaxTotalResourceBytes",
+                throw EmailLimit.Exceeded("EmailBodyProjectionOptions.MaxTotalResourceBytes",
                     actual, effective.MaxTotalResourceBytes);
             }
             declaredResourceBytes += resource.Length;

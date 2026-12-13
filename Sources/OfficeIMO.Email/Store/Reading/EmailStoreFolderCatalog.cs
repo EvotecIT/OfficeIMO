@@ -84,7 +84,7 @@ public sealed class EmailStoreFolderCatalog {
             result.Add(folder);
             if (result.Count >= maxFolders) {
                 if (pending.Count > 0 || GetChildren(folder.Key).Count > 0) {
-                    throw new EmailStoreLimitExceededException(nameof(maxFolders), result.Count + 1L, maxFolders);
+                    throw EmailStoreLimit.Exceeded(nameof(maxFolders), result.Count + 1L, maxFolders);
                 }
                 break;
             }
@@ -105,7 +105,7 @@ public sealed class EmailStoreFolderCatalog {
             }
             reverse.Add(current);
             if (reverse.Count > maxDepth) {
-                throw new EmailStoreLimitExceededException(nameof(maxDepth), reverse.Count, maxDepth);
+                throw EmailStoreLimit.Exceeded(nameof(maxDepth), reverse.Count, maxDepth);
             }
             current = current.ParentKey.HasValue && _byId.TryGetValue(current.ParentKey.Value, out EmailStoreFolderInfo? parent)
                 ? parent

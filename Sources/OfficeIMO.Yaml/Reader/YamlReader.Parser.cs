@@ -565,7 +565,7 @@ public sealed partial class YamlReader {
         }
 
         if (++_depth > _options.MaxDepth) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
+            throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
         }
         _state = next;
         ev.Type = type;
@@ -615,7 +615,7 @@ public sealed partial class YamlReader {
 
     private void StartPair(ref YamlEvent ev, in YamlToken token) {
         if (++_depth > _options.MaxDepth) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
+            throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
         }
         ev.Type = YamlTokenType.MappingStart;
         ev.Style = YamlStyle.Flow;

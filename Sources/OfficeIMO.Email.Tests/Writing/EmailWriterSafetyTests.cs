@@ -19,12 +19,12 @@ public sealed class EmailWriterSafetyTests {
         });
         var writer = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 1024 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             writer.ToBytes(document, format));
 
         Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(payload.LongLength, exception.ActualValue);
-        Assert.Equal(1024, exception.MaximumValue);
+        Assert.Equal(payload.LongLength, exception.Actual);
+        Assert.Equal(1024, exception.Limit);
     }
 
     [Fact]
@@ -33,11 +33,11 @@ public sealed class EmailWriterSafetyTests {
         document.Body.Text = new string('x', 4096);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 1024 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             writer.ToBytes(document));
 
         Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(4096, exception.ActualValue);
+        Assert.Equal(4096, exception.Actual);
     }
 
     [Theory]

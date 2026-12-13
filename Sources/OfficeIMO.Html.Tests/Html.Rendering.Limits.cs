@@ -16,11 +16,11 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlRenderer_RejectsSourceBeforeParsingWhenCharacterBudgetIsExceeded() {
         var options = new HtmlRenderOptions { MaxInputCharacters = 10 };
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render("<p>12345</p>", options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxInputCharacters), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxInputCharacters), exception.LimitName);
         Assert.Equal(12, exception.Actual);
         Assert.Equal(10, exception.Limit);
         Assert.True(HtmlDiagnosticCatalog.TryGet(exception.Code, out _));
@@ -31,11 +31,11 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<main><p>one</p><p>two</p></main>";
         var options = new HtmlRenderOptions { MaxHtmlNodes = 4 };
 
-        HtmlDomLimitException syncException = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options));
-        HtmlDomLimitException asyncException = await Assert.ThrowsAsync<HtmlDomLimitException>(() => HtmlRenderTestDriver.RenderAsync(HtmlConversionDocument.Parse(html), options));
+        OfficeLimitExceededException syncException = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options));
+        OfficeLimitExceededException asyncException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => HtmlRenderTestDriver.RenderAsync(HtmlConversionDocument.Parse(html), options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.NodeLimitExceeded, syncException.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxHtmlNodes), syncException.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxHtmlNodes), syncException.LimitName);
         Assert.Equal(5, syncException.Actual);
         Assert.Equal(4, syncException.Limit);
         Assert.Equal(syncException.Code, asyncException.Code);

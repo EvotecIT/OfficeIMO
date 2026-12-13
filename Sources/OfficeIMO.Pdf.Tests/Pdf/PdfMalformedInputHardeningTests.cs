@@ -207,9 +207,9 @@ public sealed class PdfMalformedInputHardeningTests {
             largeObject);
 
         Assert.Contains("Large", PdfDocument.Load(new MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(new MemoryStream(pdf), PdfLoadOptions.UntrustedDefaults).Pages.Count);
-        Assert.Equal(kind, exception.Kind);
+        Assert.Equal(kind.ToString(), exception.LimitName);
     }
 
     // Lenient plain extraction leaves out a page content stream it cannot decode and keeps the page's other streams.

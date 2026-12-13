@@ -57,10 +57,10 @@ public sealed partial class ZipExtractionTests {
         AssertLimit(() => ArchiveFormatReader.ReadZip(stream, options));
 
         void AssertLimit(Action read) {
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(read);
             Assert.Equal("archives", error.Owner);
             Assert.Equal(name, error.LimitName);
-            Assert.Equal(maximum, error.Maximum);
+            Assert.Equal(maximum, error.Limit);
         }
     }
 

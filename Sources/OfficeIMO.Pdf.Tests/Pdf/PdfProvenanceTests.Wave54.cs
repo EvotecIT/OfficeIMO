@@ -6,12 +6,12 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed partial class PdfProvenanceTests {
     [Fact]
     public void DefaultParserBudgetBoundsAggregateDecodedStreamCaching() {
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new PdfDecodedStreamBudget(
                 new PdfReadLimits(),
                 PdfReadLimits.DefaultMaxTotalDecodedStreamBytes + 1));
 
-        Assert.Equal(PdfReadLimitKind.TotalDecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]

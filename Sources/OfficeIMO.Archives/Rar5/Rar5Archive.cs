@@ -137,8 +137,8 @@ internal sealed partial class Rar5Archive {
                 source.Position = dataOffset + block.PackedLength;
             } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                 throw Location(volume, headerOffset, error.Message, error);
-            } catch (OfficeInspectionResourceLimitException error) {
-                throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
+            } catch (OfficeLimitExceededException error) {
+                throw OfficeInspectionLimit.Exceeded("archives", error.LimitName, error.Limit,
                     error, FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {headerOffset}."));
             }
         }

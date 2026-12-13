@@ -71,15 +71,15 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
     public void ValidCabinetStillRefusesRealQuotaExhaustionBeforeReturningPayload(string bound, string limit, long maximum) {
         byte[] cabinet = ArchiveFixtures.StoredCab("file", bound == "expanded" ? new byte[] { 1, 2 } : new byte[] { 1 });
         using var source = new MemoryStream(cabinet);
-        OfficeInspectionResourceLimitException error;
+        OfficeLimitExceededException error;
         if (bound == "work") {
             using ArchiveReader inspection = ArchiveReader.Open(source,
                 new ArchiveReaderOptions { MaxDecompressionWorkBytes = maximum });
-            error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
-        } else error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source,
+            error = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
+        } else error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source,
             new ArchiveReaderOptions { MaxExpandedBytes = bound == "expanded" ? maximum : 10,
                 MaxDirectoryRecords = bound == "directory" ? (int)maximum : 3 }));
-        Assert.Equal("archives", error.Owner); Assert.Equal(limit, error.LimitName); Assert.Equal(maximum, error.Maximum);
+        Assert.Equal("archives", error.Owner); Assert.Equal(limit, error.LimitName); Assert.Equal(maximum, error.Limit);
     }
 
     private static byte[] MalformedFrame(string defect) {

@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RootParameterChoicesShareOneReportItemBudget() {
         var limits = new LegacyImportLimits { MaxItems = 5 };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Compile(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => Compile(
             DeclarativeDefinition(additionalParameter: LanguageParameter("SecondLanguage", 1)), limits, promptLength: 16));
         Assert.Equal(nameof(LegacyImportLimits.MaxItems), error.LimitName);
     }

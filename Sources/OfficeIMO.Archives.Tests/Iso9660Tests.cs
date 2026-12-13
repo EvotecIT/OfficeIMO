@@ -143,7 +143,7 @@ public sealed class Iso9660Tests {
             (new() { MaxMetadataBytes = 8192 }, nameof(ArchiveReaderOptions.MaxMetadataBytes)),
             (new() { MaxExpandedBytes = 1 }, nameof(ArchiveReaderOptions.MaxExpandedBytes))
         }) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
             Assert.Equal(limit, error.LimitName);
         }
     }

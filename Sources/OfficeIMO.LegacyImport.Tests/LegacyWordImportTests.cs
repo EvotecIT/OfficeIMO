@@ -536,12 +536,12 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void CompoundDetectionHonorsRaisedDirectoryEntryLimit() {
         byte[] source = LegacyFixtureFactory.CompoundWithLargeDirectory();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => WordProcessorImporter.Detect(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordProcessorImporter.Detect(
             source,
             new WordProcessorImportOptions { SourceName = "archive.lwp" }));
         Assert.Equal("legacy-import", error.Owner);
         Assert.Equal("MaxDirectoryEntries", error.LimitName);
-        Assert.Equal(512L, error.Maximum);
+        Assert.Equal(512L, error.Limit);
 
         WordProcessorDetection detected = WordProcessorImporter.Detect(
             source,

@@ -94,7 +94,7 @@ public sealed partial class CrystalReportProgramTests {
 
         native.Position = 0;
         limits.MaxResourceBytes--;
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var failure = Assert.Throws<OfficeLimitExceededException>(() =>
             CrystalReport.ReadSavedData(native, new byte[16], limits));
         Assert.Equal(nameof(limits.MaxResourceBytes), failure.LimitName);
     }

@@ -56,7 +56,7 @@ public sealed class RarLegacyArchiveTests {
     public void DeferringTheLegacyRarInventoryLimitStillCapsEverySelectedRead() {
         string fixture = Fixture("stored-290.rar");
         const int length = 105600;
-        var defaults = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var defaults = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(fixture, new ArchiveReaderOptions { MaxEntryBytes = length - 1 }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), defaults.LimitName);
 
@@ -80,7 +80,7 @@ public sealed class RarLegacyArchiveTests {
             () => inspection.ReadMembers(selected, length),
             () => inspection.ReadMembers(selected, length, ArchiveMemberStorage.TemporaryFile)
         }) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+            var error = Assert.Throws<OfficeLimitExceededException>(read);
             Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), error.LimitName);
         }
 
@@ -267,7 +267,7 @@ public sealed class RarLegacyArchiveTests {
     public void RejectsAReadBelowTheDeclaredMemberBudgetBeforeReturningAStream() {
         var options = new ArchiveReaderOptions { MaxExpandedBytes = 105599 };
         using var inspection = ArchiveReader.Open(Fixture("stored-290.rar"), options);
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes), failure.LimitName);
         Assert.Equal(0, inspection.ReadBytes);
     }

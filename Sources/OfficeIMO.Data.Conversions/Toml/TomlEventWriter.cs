@@ -573,7 +573,7 @@ internal sealed class TomlEventWriter : DataEventWriter {
             if (!reader.Read() || reader.TokenType != TomlTokenType.Key || !reader.Read() || reader.TokenType != expected) return false;
             value = reader.GetDateTime();
             return !reader.Read();
-        } catch (TomlException) {
+        } catch (Exception exception) when (exception is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
             return false;
         }
     }

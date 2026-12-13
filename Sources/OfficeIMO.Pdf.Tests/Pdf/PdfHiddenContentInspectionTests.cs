@@ -352,10 +352,10 @@ public sealed class PdfHiddenContentInspectionTests {
             Limits = new PdfReadLimits { MaxType3GlyphInvocationsPerPage = 1 }
         };
 
-        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf), readOptions: readOptions));
 
-        Assert.Equal(PdfReadLimitKind.Type3GlyphInvocations, failure.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Type3GlyphInvocations), failure.LimitName);
         Assert.Equal(2, failure.Actual);
     }
 
@@ -402,10 +402,10 @@ public sealed class PdfHiddenContentInspectionTests {
             Limits = new PdfReadLimits { MaxPageContentBytes = 1024 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf), readOptions: readOptions));
 
-        Assert.Equal(PdfReadLimitKind.PageContentBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
     }
 
     [Fact]

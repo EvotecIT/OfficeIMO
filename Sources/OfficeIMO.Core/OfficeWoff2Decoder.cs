@@ -216,7 +216,7 @@ internal static partial class OfficeWoff2Decoder {
                 written += read;
             }
             if (brotli.ReadByte() != -1) throw new InvalidDataException("The expanded WOFF 2 table stream exceeds its declared size.");
-        } catch (Exception ex) when (ex is ManagedBrotliFormatException or OfficeInspectionResourceLimitException) {
+        } catch (Exception ex) when (ex is ManagedBrotliFormatException or OfficeLimitExceededException) {
             throw new InvalidDataException("The WOFF 2 Brotli stream is malformed or exceeds its declared size.", ex);
         }
         return output;

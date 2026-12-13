@@ -211,7 +211,7 @@ public sealed partial class PdfColorFunctionTests {
     public void Type0_Order3AccountsSplineWorkingMemoryAgainstTheFunctionBudget() {
         PdfStream functionObject = SampledFunction(1, 1, new[] { 4 }, 8, new byte[] { 0, 255, 0, 255 }, order: 3);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfColorSpaceFunctionResolver.TryCreateFunction(
                 functionObject,
                 1,
@@ -220,7 +220,7 @@ public sealed partial class PdfColorFunctionTests {
                 64,
                 out _));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
         Assert.Equal(68, exception.Actual);
     }

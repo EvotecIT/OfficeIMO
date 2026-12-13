@@ -59,7 +59,7 @@ public class YamlSerializerBehaviorTests {
             yaml.Append("]\n");
         }
         var options = new YamlSerializerOptions { ReaderOptions = YamlReaderOptions.UntrustedDefaults };
-        var exception = Assert.Throws<YamlLimitExceededException>(() => YamlSerializer.Deserialize(yaml.ToString(), typeof(object), new TestYamlContext(options)));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => YamlSerializer.Deserialize(yaml.ToString(), typeof(object), new TestYamlContext(options)));
         Assert.Equal(nameof(YamlReaderOptions.MaxAliasExpansion), exception.LimitName);
     }
 

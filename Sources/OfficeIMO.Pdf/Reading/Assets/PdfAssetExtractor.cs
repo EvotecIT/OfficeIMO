@@ -8,7 +8,7 @@ internal static class PdfAssetExtractor {
         PdfAssetExtractionOptions options, CancellationToken token) {
         document.DemandContentExtraction("PDF asset");
         if (document.Pages.Count > options.MaxPages) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxPages, document.Pages.Count);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxPages, document.Pages.Count);
         }
 
         var output = new PdfAssetOutput(create, options.MaxOutputBytes, token);

@@ -19,9 +19,9 @@ public sealed class PdfProductionPreflightTests {
         }));
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPrintProductionOperations = 4 } };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Proof.PreflightProduction());
-        Assert.Equal(PdfReadLimitKind.PrintProductionOperations, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.PrintProductionOperations), error.LimitName);
     }
 
     [Fact]

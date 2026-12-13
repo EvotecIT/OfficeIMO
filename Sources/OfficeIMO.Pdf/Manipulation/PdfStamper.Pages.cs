@@ -304,7 +304,7 @@ internal static partial class PdfStamper {
             byte[] decoded;
             try {
                 decoded = StreamDecoder.Decode(stream, sourceObjects, streamLimit, cancellationToken);
-            } catch (PdfReadLimitException exception) when (remainingContentBytes.HasValue && streamLimit < maximumDecodedStreamBytes) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && remainingContentBytes.HasValue && streamLimit < maximumDecodedStreamBytes) {
                 throw new InvalidDataException("Imposed page content exceeds the configured output limit.", exception);
             }
             if (remainingContentBytes.HasValue && decoded.LongLength + 1L > remainingContentBytes.Value - builder.Length)
@@ -452,7 +452,7 @@ internal static partial class PdfStamper {
 
         void AppendStream(PdfObject value, int depth) {
             if (depth > maximumObjectNestingDepth) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.ObjectNestingDepth,
                     maximumObjectNestingDepth,
                     depth);

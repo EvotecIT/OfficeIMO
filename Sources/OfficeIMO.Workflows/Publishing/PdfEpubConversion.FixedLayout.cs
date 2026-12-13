@@ -89,7 +89,7 @@ internal static partial class PdfEpubConversion {
             int index, string containerDirectory, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (_remaining <= 0)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, _imageLimit, _imageLimit + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, _imageLimit, _imageLimit + 1);
             _renderOptions.MaxOutputBytesPerPage = Math.Min(_remaining, _entryLimit);
             _renderOptions.MaxOutputBytes = _remaining;
             _renderOptions.PageSelector = OfficePageSelector.Parse(sourcePage.ToString(CultureInfo.InvariantCulture));

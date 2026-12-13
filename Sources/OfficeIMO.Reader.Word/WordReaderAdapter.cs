@@ -58,7 +58,7 @@ internal static class WordReaderAdapter {
                 StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
-        } catch (ReaderResourceLimitException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
             throw;
         } catch (OfficePackageSecurityException exception) when (exception.Rule != OfficePackageSecurityRule.MalformedPackage) {
             throw;

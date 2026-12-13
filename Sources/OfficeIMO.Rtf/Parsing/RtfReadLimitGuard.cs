@@ -78,7 +78,7 @@ internal sealed class RtfReadLimitGuard {
 
     private static void Check(string code, string source, long actual, long? limit, int position) {
         if (limit.HasValue && actual > limit.Value) {
-            throw new RtfReadLimitException(code, $"RTF input exceeded {source} ({actual} > {limit.Value}).", source, actual, limit.Value, position);
+            throw RtfLimit.ReadExceeded(code, $"RTF input exceeded {source} ({actual} > {limit.Value}).", source, actual, limit.Value, position);
         }
     }
 }

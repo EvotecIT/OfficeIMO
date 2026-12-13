@@ -9,17 +9,17 @@ public class PdfMergeImportInputLimitTests {
         byte[] validPdf = CreatePdf("valid source");
 
         using (var oversized = CreateOversizedStream()) {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfMerger.Merge((IEnumerable<Stream>)new Stream[] { new MemoryStream(validPdf), oversized }));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, oversized.Position);
             Assert.False(oversized.WasRead);
         }
 
         using (var oversized = CreateOversizedStream()) {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfMerger.Merge(new PdfMergeOptions(), (IEnumerable<Stream>)new Stream[] { oversized }));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.False(oversized.WasRead);
         }
 
@@ -37,15 +37,15 @@ public class PdfMergeImportInputLimitTests {
         foreach (Action<Stream, Stream> route in importRoutes) {
             using var target = new MemoryStream(validPdf);
             using var source = CreateOversizedStream();
-            PdfReadLimitException sourceError = Assert.Throws<PdfReadLimitException>(() => route(target, source));
-            Assert.Equal(PdfReadLimitKind.InputBytes, sourceError.Kind);
+            OfficeLimitExceededException sourceError = Assert.Throws<OfficeLimitExceededException>(() => route(target, source));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), sourceError.LimitName);
             Assert.Equal(3, source.Position);
             Assert.False(source.WasRead);
 
             using var oversizedTarget = CreateOversizedStream();
             using var unreadSource = new MemoryStream(validPdf);
-            PdfReadLimitException targetError = Assert.Throws<PdfReadLimitException>(() => route(oversizedTarget, unreadSource));
-            Assert.Equal(PdfReadLimitKind.InputBytes, targetError.Kind);
+            OfficeLimitExceededException targetError = Assert.Throws<OfficeLimitExceededException>(() => route(oversizedTarget, unreadSource));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), targetError.LimitName);
             Assert.Equal(3, oversizedTarget.Position);
             Assert.False(oversizedTarget.WasRead);
             Assert.Equal(0, unreadSource.Position);
@@ -68,25 +68,25 @@ public class PdfMergeImportInputLimitTests {
             }
             File.WriteAllBytes(existingOutput, sentinel);
 
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfMerger.MergeFilesToBytes(validPath, oversizedPath)).Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfMerger.MergeFilesToBytes(new PdfMergeOptions(), new[] { oversizedPath })).Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfPageImporter.AppendPages(validPath, oversizedPath)).Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfPageImporter.AppendPages(oversizedPath, validPath)).Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfMerger.MergeFilesToBytes(validPath, oversizedPath)).LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfMerger.MergeFilesToBytes(new PdfMergeOptions(), new[] { oversizedPath })).LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfPageImporter.AppendPages(validPath, oversizedPath)).LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfPageImporter.AppendPages(oversizedPath, validPath)).LimitName);
 
-            Assert.Throws<PdfReadLimitException>(() => PdfMerger.MergeFiles(new[] { validPath, oversizedPath }, existingOutput));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfMerger.MergeFiles(new[] { validPath, oversizedPath }, existingOutput));
             Assert.Equal(sentinel, File.ReadAllBytes(existingOutput));
-            Assert.Throws<PdfReadLimitException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImporter.AppendPages(validPath, oversizedPath, existingOutput, 1));
             Assert.Equal(sentinel, File.ReadAllBytes(existingOutput));
 
-            Assert.Throws<PdfReadLimitException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfMerger.MergeFiles(Path.Combine(absentOutputDirectory, "merged.pdf"), validPath, oversizedPath));
             Assert.False(Directory.Exists(absentOutputDirectory));
-            Assert.Throws<PdfReadLimitException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImporter.AppendPages(validPath, oversizedPath, Path.Combine(absentOutputDirectory, "imported.pdf"), 1));
             Assert.False(Directory.Exists(absentOutputDirectory));
         } finally {

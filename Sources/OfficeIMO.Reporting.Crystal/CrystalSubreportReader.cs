@@ -465,7 +465,7 @@ internal sealed partial class CrystalSubreportReader {
 
     private void ClaimItem() {
         if (_remainingItems == 0) {
-            throw new OfficeInspectionResourceLimitException("crystal-subreport-links", nameof(LegacyImportLimits.MaxItems), _limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-subreport-links", nameof(LegacyImportLimits.MaxItems), _limits.MaxItems);
         }
         _remainingItems--;
     }

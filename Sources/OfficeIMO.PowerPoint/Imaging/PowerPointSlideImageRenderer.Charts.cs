@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
                     error.Message, diagnosticCode: OfficeDiagnosticCodes.UnsupportedChart);
             } catch (ArgumentException) {
                 AddUnsupportedShapeDiagnostic(diagnostics, chart, "Skipped a PowerPoint chart because its frame is too small for safe rendering.", diagnosticCode: OfficeDiagnosticCodes.UnsupportedChart);
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 AddUnsupportedShapeDiagnostic(diagnostics, chart, "Skipped a PowerPoint chart because its cached layout could not be rendered safely.", diagnosticCode: OfficeDiagnosticCodes.UnsupportedChart);
             }
         }

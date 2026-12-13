@@ -20,8 +20,8 @@ public sealed class ReaderResourceLimitTests {
             })).Build();
         byte[] bytes = Encoding.UTF8.GetBytes("root");
         var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "root.txt", options));
-        await Assert.ThrowsAsync<ReaderResourceLimitException>(() => reader.ReadDocumentAsync(bytes, "root.txt", options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "root.txt", options));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(bytes, "root.txt", options));
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class ReaderResourceLimitTests {
         })).Build();
         using var input = new MemoryStream(new byte[] { 1 });
         var options = Limited(new ReaderResourceLimits { MaxAssetBytes = 3 });
-        if (exceeds) Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(input, "input.asset", options));
+        if (exceeds) Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(input, "input.asset", options));
         else Assert.Equal(3, Assert.Single(reader.ReadDocument(input, "input.asset", options).Assets).PayloadBytes!.Length);
     }
 
@@ -54,7 +54,7 @@ public sealed class ReaderResourceLimitTests {
             string[] paths = { Path.Combine(folder, "one.txt"), Path.Combine(folder, "two.txt") };
             foreach (string path in paths) File.WriteAllText(path, "content");
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
-            await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
                 if (route == "ordered") await reader.ReadDocumentsAsync(paths, options);
                 else if (route == "detailed") await reader.ReadDocumentsDetailedAsync(paths, options);
@@ -70,7 +70,7 @@ public sealed class ReaderResourceLimitTests {
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
         var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(new string('a', 600)));
-        var error = Assert.Throws<ReaderResourceLimitException>(() => {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (route == "document") reader.ReadDocument(input, "source.txt", options);
             else reader.Enumerate(input, "source.txt", options).ToArray();
         });
@@ -89,7 +89,7 @@ public sealed class ReaderResourceLimitTests {
             File.WriteAllText(Path.Combine(folder, "two.txt"), "two");
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
             var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
-            Assert.Throws<ReaderResourceLimitException>(() => {
+            Assert.Throws<OfficeLimitExceededException>(() => {
                 if (detailed) reader.ReadFolderDetailed(folder, options: options);
                 else reader.EnumerateFolder(folder, options: options).ToArray();
             });
@@ -114,8 +114,8 @@ public sealed class ReaderResourceLimitTests {
         }
         var reader = RichBuilder().Build();
         using var input = new MemoryStream(new byte[] { 1 });
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(input, "item.rich", Limited(limits)).ToArray());
-        await Assert.ThrowsAsync<ReaderResourceLimitException>(() => reader.ReadDocumentAsync(input, "item.rich", Limited(limits)));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(input, "item.rich", Limited(limits)).ToArray());
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(input, "item.rich", Limited(limits)));
 
         var processed = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddProcessor(new DelegateOfficeDocumentProcessor("grow", (document, _) => {
@@ -123,7 +123,7 @@ public sealed class ReaderResourceLimitTests {
                 return document;
             })).Build();
         using var text = new MemoryStream(Encoding.UTF8.GetBytes("a"));
-        await Assert.ThrowsAsync<ReaderResourceLimitException>(() => processed.ReadDocumentAsync(text, "source.txt",
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => processed.ReadDocumentAsync(text, "source.txt",
             Limited(new ReaderResourceLimits { MaxChunkCharacters = 10 })));
     }
 
@@ -139,7 +139,7 @@ public sealed class ReaderResourceLimitTests {
         if (limit == "documents") limits.MaxNestedDocuments = 2;
         if (limit == "depth") limits.MaxNestedDepth = 1;
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(outer, "outer.zip", Limited(limits)).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(outer, "outer.zip", Limited(limits)).ToArray());
         Assert.Equal(2, reader.Enumerate(outer, "outer.zip", Limited(new ReaderResourceLimits {
             MaxNestedInputBytes = 2 * (inner.Length + 3), MaxNestedDocuments = 4, MaxNestedDepth = 2 })).Count());
     }
@@ -169,7 +169,7 @@ public sealed class ReaderResourceLimitTests {
         const string email = "MIME-Version: 1.0\r\nFrom: a@example.test\r\nTo: b@example.test\r\nSubject: Test\r\nContent-Type: multipart/mixed; boundary=parts\r\n\r\n--parts\r\nContent-Type: text/plain\r\n\r\nBody\r\n--parts\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=child.rich\r\nContent-Transfer-Encoding: base64\r\n\r\nAQ==\r\n--parts--\r\n";
         var reader = RichBuilder().AddEmailHandler().Build();
         byte[] bytes = Encoding.UTF8.GetBytes(email);
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "mail.eml",
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "mail.eml",
             Limited(new ReaderResourceLimits { MaxNestedDocuments = 0 })));
         var result = reader.ReadDocument(bytes, "mail.eml", Limited(new ReaderResourceLimits { MaxNestedDocuments = 1 }));
         var child = Assert.Single(result.NestedDocuments).Document;

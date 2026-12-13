@@ -970,10 +970,10 @@ public class PdfXGroundworkTests {
         };
         PdfReadDocument document = PdfReadDocument.Open(pdf, options);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.InspectPrintProductionColors());
 
-        Assert.Equal(PdfReadLimitKind.ObjectNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
         Assert.Equal(8, exception.Limit);
         Assert.Equal(9, exception.Actual);
     }

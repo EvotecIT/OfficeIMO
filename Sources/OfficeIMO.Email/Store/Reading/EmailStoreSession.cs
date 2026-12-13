@@ -189,7 +189,7 @@ public sealed partial class EmailStoreSession : IDisposable {
             enumerationOptions, cancellationToken)) {
             itemCount++;
             if (itemCount > _options.MaxItemCount) {
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxItemCount),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                     itemCount, _options.MaxItemCount);
             }
             EmailStoreItem item = ReadItem(reference, materializationOptions, cancellationToken);
@@ -238,7 +238,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         EmailStoreReaderOptions options, bool leaveOpen, long originalPosition,
         CancellationToken cancellationToken, bool isSnapshot = false, string? sourcePath = null) {
         if (stream.Length > options.MaxInputBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxInputBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxInputBytes),
                 stream.Length, options.MaxInputBytes);
         }
         EmailStoreFormat format = EmailStoreReader.DetectFormat(stream, sourceName, out bool isDbxCatalog);

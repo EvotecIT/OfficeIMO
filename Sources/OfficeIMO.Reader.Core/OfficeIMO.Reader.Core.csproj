@@ -67,7 +67,6 @@
     <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Inspection.cs" Link="Internal\Compound\OfficeCompoundFileReader.Inspection.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Selective.cs" Link="Internal\Compound\OfficeCompoundFileReader.Selective.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Stream.cs" Link="Internal\Compound\OfficeCompoundFileReader.Stream.cs" />
-    <Compile Include="..\OfficeIMO.Core\TextAnalysis\*.cs" Link="Internal\TextAnalysis\%(Filename)%(Extension)" />
     <None Include="README.md">
       <Pack>True</Pack>
       <PackagePath>README.md</PackagePath>
@@ -107,6 +106,10 @@
     <EmbeddedResource Include="Schemas\officeimo.document.read-result.v9.schema.json">
       <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v9.schema.json</LogicalName>
     </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

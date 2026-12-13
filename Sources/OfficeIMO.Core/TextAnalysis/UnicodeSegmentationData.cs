@@ -1,8 +1,4 @@
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>Lookup over the generated UAX #29 property ranges (see Build/Generate-UnicodeSegmentationData.py).</summary>
 internal static partial class UnicodeSegmentationData {

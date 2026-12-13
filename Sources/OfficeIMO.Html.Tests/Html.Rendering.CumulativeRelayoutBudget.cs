@@ -23,17 +23,17 @@ public sealed partial class HtmlRenderingTests {
             try {
                 HtmlRenderTestDriver.Render(singlePass, options);
                 upper = options.MaxLayoutOperations;
-            } catch (HtmlDomLimitException limit) {
-                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitSource);
+            } catch (OfficeLimitExceededException limit) when (limit.Owner == OfficeLimitOwners.Html) {
+                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitName);
                 lower = options.MaxLayoutOperations + 1;
             }
         }
         options.MaxLayoutOperations = lower;
         Assert.Single(HtmlRenderTestDriver.Render(singlePass, options).Pages);
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(400d/96d),global::OfficeIMO.OfficeLength.Inches(400d/96d));
-        var error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(
             "<style>@page named{size:200px 400px;margin:0}body{page:named;margin:0}p{margin:0}</style>"+content, options));
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
     }
 
     [Fact]

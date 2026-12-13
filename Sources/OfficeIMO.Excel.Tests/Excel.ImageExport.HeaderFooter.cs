@@ -18,9 +18,9 @@ namespace OfficeIMO.Tests {
                 MaxOutputBytes = 8L
             };
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
-            OfficeImageExportBatchLimitException batchException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException batchException = Assert.Throws<OfficeLimitExceededException>(() =>
                 sheet.ToImages(
                     new ExcelImageExportOptions {
                         Format = OfficeImageExportFormat.Png,
@@ -51,12 +51,12 @@ namespace OfficeIMO.Tests {
                 MaxOutputBytes = 1_024L
             };
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg)));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-            Assert.Equal(options.MaxOutputBytes, exception.Maximum);
-            Assert.True(exception.Actual > exception.Maximum);
+            Assert.Equal(options.MaxOutputBytes, exception.Limit);
+            Assert.True(exception.Actual > exception.Limit);
         }
 
         [Fact]
@@ -73,12 +73,12 @@ namespace OfficeIMO.Tests {
                 MaxOutputBytes = 1_024L
             };
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-            Assert.Equal(options.MaxOutputBytes, exception.Maximum);
-            Assert.True(exception.Actual > exception.Maximum);
+            Assert.Equal(options.MaxOutputBytes, exception.Limit);
+            Assert.True(exception.Actual > exception.Limit);
         }
 
         [Fact]
@@ -134,12 +134,12 @@ namespace OfficeIMO.Tests {
             Assert.True(content.Bytes.LongLength > page.Bytes.LongLength);
 
             pageOptions.MaxOutputBytes = page.Bytes.LongLength;
-            OfficeImageExportBatchLimitException failure = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
                 sheet.ToImages(pageOptions.WithFormat(OfficeImageExportFormat.Png)));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), failure.LimitName);
-            Assert.Equal(pageOptions.MaxOutputBytes, failure.Maximum);
-            Assert.True(failure.Actual > failure.Maximum);
+            Assert.Equal(pageOptions.MaxOutputBytes, failure.Limit);
+            Assert.True(failure.Actual > failure.Limit);
         }
 
         [Fact]

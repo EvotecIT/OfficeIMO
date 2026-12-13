@@ -110,8 +110,8 @@ internal sealed partial class ArchiveLimits {
         if (value < 0 || maximum < 0) throw new ArchiveCorruptionException("Archive sizes or counts cannot be negative.");
         if (value > maximum) throw Exceeded(limitName, maximum);
     }
-    internal static OfficeInspectionResourceLimitException Exceeded(string limitName, long maximum, Exception? inner = null) =>
-        new("archives", limitName, maximum, inner);
+    internal static OfficeLimitExceededException Exceeded(string limitName, long? maximum, Exception? inner = null) =>
+        OfficeInspectionLimit.Exceeded("archives", limitName, maximum, inner);
     internal static void Add(ref long total, long bytes, long maximum, string limitName) {
         if (bytes < 0 || total < 0 || maximum < 0) throw new ArchiveCorruptionException("Archive aggregate sizes cannot be negative.");
         if (total > maximum || bytes > maximum - total) throw Exceeded(limitName, maximum);

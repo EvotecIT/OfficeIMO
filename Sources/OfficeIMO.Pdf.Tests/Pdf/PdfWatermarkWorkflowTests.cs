@@ -302,7 +302,7 @@ public sealed class PdfWatermarkWorkflowTests {
         second.ImageBytes = image;
         byte[] watermarked = PdfDocument.Load(Source()).Stamp.Watermark(first).Stamp.Watermark(second).ToBytes();
 
-        var exception = Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(watermarked).Stamp.ReadWatermarks(
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(watermarked).Stamp.ReadWatermarks(
             new PdfLoadOptions {
                 Limits = new PdfReadLimits {
                     MaxDecodedStreamBytes = image.Length + 1024,
@@ -310,7 +310,7 @@ public sealed class PdfWatermarkWorkflowTests {
                 }
             }));
 
-        Assert.Equal(PdfReadLimitKind.TotalDecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -370,12 +370,12 @@ public sealed class PdfWatermarkWorkflowTests {
             "trailer << /Root 1 0 R /Size 7 >>", "%%EOF"
         }));
 
-        var exception = Assert.Throws<PdfReadLimitException>(() =>
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Stamp.ReadWatermarks(new PdfLoadOptions {
                 Limits = new PdfReadLimits { MaxObjectNestingDepth = 2 }
             }));
 
-        Assert.Equal(PdfReadLimitKind.ObjectNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
     }
 
     [Fact]

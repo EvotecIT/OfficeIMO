@@ -82,8 +82,8 @@ public sealed class OpenDocumentHardeningTests {
     public void PlainTextFastPathPreservesTheDecodedCharacterLimit() {
         var paragraph = new XElement(OdfNamespaces.Text + "p", new string('x', (16 * 1024 * 1024) + 1));
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => OdfTextCodec.Read(paragraph));
-        Assert.Equal("MaximumDecodedCharacters", error.LimitName); Assert.Equal(16 * 1024 * 1024, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => OdfTextCodec.Read(paragraph));
+        Assert.Equal("MaximumDecodedCharacters", error.LimitName); Assert.Equal(16 * 1024 * 1024, error.Limit);
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public sealed class OpenDocumentHardeningTests {
         OdtDocument deep = OdtDocument.Load(new MemoryStream(RewritePackage(valid,
             replacements: new[] { new OdfTestPackageEntry("content.xml", Encoding.UTF8.GetBytes(deepXml)) })),
             new OdfLoadOptions { MaxXmlDepth = 8 });
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => deep.ContentBlocks.ToArray());
-        Assert.Equal("MaxXmlDepth", error.LimitName); Assert.Equal(8, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => deep.ContentBlocks.ToArray());
+        Assert.Equal("MaxXmlDepth", error.LimitName); Assert.Equal(8, error.Limit);
     }
 
     [Fact]

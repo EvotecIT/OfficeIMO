@@ -45,7 +45,7 @@ internal static partial class MimeParser {
         bool isRelatedSibling = false, bool isDefaultRelatedRoot = false,
         EmailProtectionKind inheritedBodyProtection = EmailProtectionKind.None) {
         if (mimeDepth > state.Options.MaxMimeDepth) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
         }
         state.CountPart();
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, state.Diagnostics, location);
@@ -515,7 +515,7 @@ internal static partial class MimeParser {
         string location,
         string defaultContentType) {
         if (mimeDepth > state.Options.MaxMimeDepth) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 nameof(EmailReaderOptions.MaxMimeDepth),
                 mimeDepth,
                 state.Options.MaxMimeDepth);

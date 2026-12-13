@@ -44,7 +44,7 @@ public sealed partial class DrawingRasterEncodingTests {
         OfficeRasterImageEncoder.EncodeTo(image, OfficeImageExportFormat.Png, stream, options, expected.Length);
         Assert.Equal(expected, stream.ToArray());
         Assert.Equal(expected, OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, expected.Length));
-        Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, expected.Length - 1));
         Assert.True(OfficePngReader.TryDecode(expected, out OfficeRasterImage? decoded));
         Assert.Equal(pixels, decoded!.GetPixels());

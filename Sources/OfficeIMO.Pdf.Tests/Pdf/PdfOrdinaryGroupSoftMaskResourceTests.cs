@@ -28,8 +28,8 @@ public partial class PdfExternalDocumentCompatibilityTests {
         }).Pages[0];
 
         if (limit == 2) {
-            var error = Assert.Throws<PdfReadLimitException>(() => page.ToDrawing());
-            Assert.Equal(PdfReadLimitKind.ContentNestingDepth, error.Kind);
+            var error = Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing());
+            Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), error.LimitName);
             Assert.Equal(2, error.Limit);
             Assert.Equal(3, error.Actual);
         } else {

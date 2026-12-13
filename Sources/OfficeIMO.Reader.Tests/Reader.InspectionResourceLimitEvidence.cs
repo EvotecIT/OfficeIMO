@@ -24,7 +24,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
         using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true)) {
             using Stream output = archive.CreateEntry("hidden.docx").Open(); byte[] source = HiddenWord(); output.Write(source, 0, source.Length);
         }
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(zip.ToArray(), "hidden.zip", Bounded()));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(zip.ToArray(), "hidden.zip", Bounded()));
         Assert.Equal("Inspection.MaxRecords", error.LimitName);
     }
 
@@ -38,7 +38,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
         try {
             string path = Path.Combine(folder, "hidden.docx"); File.WriteAllBytes(path, HiddenWord());
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
-            ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+            OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "detailed") await reader.ReadDocumentsDetailedAsync(new[] { path }, Bounded());
                 else if (route == "ordered") await reader.ReadDocumentsAsync(new[] { path }, Bounded());
                 else if (route == "completed") await reader.ReadDocumentsAsCompletedAsync(new[] { path }, _ => { }, Bounded());
@@ -55,20 +55,20 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             string path = Path.Combine(folder, "malformed.docx"); File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
             ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, Bounded()));
-            Assert.NotNull(outcome.Error); Assert.IsNotType<ReaderResourceLimitException>(outcome.Error);
+            Assert.NotNull(outcome.Error); Assert.IsNotType<OfficeLimitExceededException>(outcome.Error);
         } finally { Directory.Delete(folder, true); }
     }
 
     [Fact]
     public void NativeUnicodeAndOtherAdmissionCeilingsRetainTypedLimitIdentity() {
         var builder = new OfficeContentSafetyBuilder("TEST", new OfficeContentSafetyOptions { MaxFindings = 1 });
-        OfficeInspectionResourceLimitException unicode = Assert.Throws<OfficeInspectionResourceLimitException>(() => builder.InspectVisibleText("Body", "\u200B\u200B"));
+        OfficeLimitExceededException unicode = Assert.Throws<OfficeLimitExceededException>(() => builder.InspectVisibleText("Body", "\u200B\u200B"));
         Assert.Equal("content-safety", unicode.Owner); Assert.Equal(nameof(OfficeContentSafetyOptions.MaxFindings), unicode.LimitName);
-        Assert.Equal(1, unicode.Maximum); Assert.IsType<OfficeInspectionResourceLimitException>(unicode.InnerException);
-        OfficeInspectionResourceLimitException characters = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(1, unicode.Limit); Assert.IsType<OfficeLimitExceededException>(unicode.InnerException);
+        OfficeLimitExceededException characters = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeContentSafetyInputGuard.ValidateText("source", new OfficeContentSafetyOptions { MaxCharacters = 1 }));
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxCharacters), characters.LimitName);
-        OfficeInspectionResourceLimitException bytes = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException bytes = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeContentSafetyInputGuard.ValidateBytes(new byte[] { 1, 2 }, new OfficeContentSafetyOptions { MaxInputBytes = 1 }));
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxInputBytes), bytes.LimitName);
     }
@@ -101,9 +101,9 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             bytes = document.ToBytes();
         } else bytes = Encoding.ASCII.GetBytes(@"{\rtf1\ansi {\v First}\par {\v Second}\par {\v Third}\par {\v Fourth}}");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler().AddPowerPointHandler().AddOpenDocumentHandler().AddRtfHandler().Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "hidden." + extension, Bounded()));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "hidden." + extension, Bounded()));
         Assert.Equal("Inspection.MaxRecords", error.LimitName);
-        Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
+        Assert.IsType<OfficeLimitExceededException>(error.InnerException);
     }
 
     private static ReaderOptions Bounded() => new() { Inspection = new ReaderInspectionOptions {

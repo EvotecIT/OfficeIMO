@@ -77,7 +77,7 @@ claim conformance without passing external validator evidence.
         } catch (FileNotFoundException exception) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
-        } catch (IOException exception) {
+        } catch (IOException exception) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             await standardError.WriteLineAsync("I/O failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (Exception exception) {

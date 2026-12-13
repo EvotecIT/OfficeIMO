@@ -70,24 +70,6 @@ public class YamlException : Exception {
 }
 
 /// <summary>
-/// Raised when input exceeds one of the limits in <see cref="YamlReaderOptions"/> or <see cref="YamlLoadOptions"/>. The input may be valid YAML;
-/// the limit protects the caller from resource exhaustion.
-/// </summary>
-public sealed class YamlLimitExceededException : YamlException {
-    internal YamlLimitExceededException(string limitName, long limit, OfficeTextPosition position)
-        : base(YamlErrorCodes.LimitExceeded, "The YAML input exceeds " + limitName + " (" + limit.ToString(CultureInfo.InvariantCulture) + ").", position) {
-        LimitName = limitName;
-        Limit = limit;
-    }
-
-    /// <summary>Gets the name of the exceeded option, such as <c>MaxDepth</c>.</summary>
-    public string LimitName { get; }
-
-    /// <summary>Gets the configured value of the exceeded limit.</summary>
-    public long Limit { get; }
-}
-
-/// <summary>
 /// Stable codes carried by <see cref="YamlException.Code"/>. Codes are never reused for a different rule.
 /// </summary>
 public static class YamlErrorCodes {
@@ -127,7 +109,7 @@ public static class YamlErrorCodes {
     public const string DuplicateKey = "Yaml.Load.DuplicateKey";
     /// <summary>An alias inside the collection its anchor names (<c>&amp;a [*a]</c>), which would make the document infinite.</summary>
     public const string RecursiveAlias = "Yaml.Load.RecursiveAlias";
-    /// <summary>A limit from <see cref="YamlReaderOptions"/> or <see cref="YamlLoadOptions"/> was exceeded; see <see cref="YamlLimitExceededException"/>.</summary>
+    /// <summary>A limit from <see cref="YamlReaderOptions"/> or <see cref="YamlLoadOptions"/> was exceeded; see <see cref="OfficeLimitExceededException"/>.</summary>
     public const string LimitExceeded = "Yaml.Limit.Exceeded";
     /// <summary>
     /// <see cref="YamlSerializer"/> found a node that cannot become the requested .NET type: a mapping where a list is

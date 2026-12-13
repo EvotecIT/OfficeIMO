@@ -850,7 +850,7 @@ XLS. It returns readable worksheets in workbook order and applies
 cancellation token before worksheet data is opened.
 
 Modern XML read APIs report configured input, metadata, shared-string, dense-range,
-and data-reader buffering ceilings as `OfficeInspectionResourceLimitException`.
+and data-reader buffering ceilings as `OfficeLimitExceededException`.
 Its `Owner` is `excel`; `LimitName` and `Maximum` identify the effective native
 ceiling. Malformed package content retains its existing error contract. The
 bounded decrypted-package check uses the canonical `encryption` owner.

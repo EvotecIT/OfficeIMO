@@ -158,7 +158,7 @@ internal sealed class PdfDocumentSession {
             document = await PdfDocument
                 .LoadAsync(fullPath, StudioPdfSecurityPolicy.CreateLoadOptions(), cancellationToken)
                 .ConfigureAwait(false);
-        } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
             throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
         }
         try {
@@ -167,7 +167,7 @@ internal sealed class PdfDocumentSession {
                 .ConfigureAwait(false);
         } catch (Exception exception) {
             document.Dispose();
-            if (exception is PdfReadLimitException limit && StudioPdfSecurityPolicy.IsOpenLimit(limit))
+            if (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit && StudioPdfSecurityPolicy.IsOpenLimit(limit))
                 throw StudioPdfSecurityPolicy.DescribeOpenLimit(limit);
             throw;
         }

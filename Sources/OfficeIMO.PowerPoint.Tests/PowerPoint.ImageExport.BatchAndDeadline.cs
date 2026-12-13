@@ -34,7 +34,7 @@ public partial class PowerPointImageExportTests {
 
         options.MaxOutputs = 1;
         results.Clear();
-        var failure = Assert.Throws<OfficeImageExportBatchLimitException>(() => {
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => {
             if (streaming) presentation.ToImages(results.Add, options);
             else results.AddRange(presentation.ToImages(options));
         });
@@ -46,7 +46,7 @@ public partial class PowerPointImageExportTests {
         Assert.Equal(2, presentation.ToImages(options).Count);
         options.Content |= PowerPointSlideImageContent.HiddenSlides;
         results.Clear();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => presentation.ToImages(results.Add, options));
+        Assert.Throws<OfficeLimitExceededException>(() => presentation.ToImages(results.Add, options));
         Assert.Empty(results);
     }
 

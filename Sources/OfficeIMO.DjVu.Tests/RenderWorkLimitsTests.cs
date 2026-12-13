@@ -7,7 +7,7 @@ public sealed class RenderWorkLimitsTests {
         source = SharedComponentTests.AppendChunk(source, "BG44", new byte[] { 0, 255, 129, 2, 0, 128, 0, 96, 0 });
         source = SharedComponentTests.AppendChunk(source, "BG44", new byte[] { 1, 2 });
         var page = DjVuDocument.Load(source).Pages[0];
-        Assert.Equal(nameof(DjVuLoadOptions.MaxIw44Slices), Assert.Throws<DjVuResourceLimitException>(() => page.Render()).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxIw44Slices), Assert.Throws<OfficeLimitExceededException>(() => page.Render()).LimitName);
     }
 
     [Fact]
@@ -16,7 +16,7 @@ public sealed class RenderWorkLimitsTests {
         source = SharedComponentTests.AppendChunk(source, "BG44", new byte[] { 0, 1, 129, 2, 0, 128, 0, 96, 0 });
         source = SharedComponentTests.AppendChunk(source, "BG44", new byte[] { 1, 2 });
         var page = DjVuDocument.Load(source, new DjVuLoadOptions { MaxIw44CoefficientSamples = 400 }).Pages[0];
-        Assert.Equal(nameof(DjVuLoadOptions.MaxIw44CoefficientSamples), Assert.Throws<DjVuResourceLimitException>(() => page.Render()).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxIw44CoefficientSamples), Assert.Throws<OfficeLimitExceededException>(() => page.Render()).LimitName);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class RenderWorkLimitsTests {
         var mask = page.DecodeMask(new DjVuReadBudget(new DjVuLoadOptions(), default));
         long largest = mask.Placements.Max(p => (long)p.Bitmap.Width * p.Bitmap.Height);
         Assert.True(mask.Placements.Sum(p => (long)p.Bitmap.Width * p.Bitmap.Height) > largest);
-        Assert.Equal(nameof(DjVuRenderOptions.MaxMaskPaintSamples), Assert.Throws<DjVuResourceLimitException>(() =>
+        Assert.Equal(nameof(DjVuRenderOptions.MaxMaskPaintSamples), Assert.Throws<OfficeLimitExceededException>(() =>
             page.Render(new DjVuRenderOptions { MaxMaskPaintSamples = largest })).LimitName);
         Assert.Equal(PageRenderTests.ReadPpm(ReaderAdapterTests.Fixture("palette-reference.ppm")).GetPixels(), page.Render().Image.GetPixels());
     }
@@ -34,14 +34,14 @@ public sealed class RenderWorkLimitsTests {
     public void Jb2DecodeBudgetIncludesSharedDictionariesBeforePagePainting() {
         var page = DjVuDocument.Load(ReaderAdapterTests.Fixture(Path.Combine("Shared", "shared.djvu")),
             new DjVuLoadOptions { MaxJb2DecodedSamples = 1 }).Pages[0];
-        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2DecodedSamples), Assert.Throws<DjVuResourceLimitException>(() => page.Render()).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2DecodedSamples), Assert.Throws<OfficeLimitExceededException>(() => page.Render()).LimitName);
     }
 
     [Fact]
     public void Jb2CommentWorkAccumulatesAcrossRecordsBeforeDecodingTheirBytes() {
         string source = ReaderAdapterTests.Fixture("comments-page.djvu");
         var limited = DjVuDocument.Load(source, new DjVuLoadOptions { MaxJb2CommentBytes = 8191 });
-        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2CommentBytes), Assert.Throws<DjVuResourceLimitException>(() => limited.Pages[0].Render()).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2CommentBytes), Assert.Throws<OfficeLimitExceededException>(() => limited.Pages[0].Render()).LimitName);
         var accepted = DjVuDocument.Load(source, new DjVuLoadOptions { MaxJb2CommentBytes = 8192 });
         Assert.DoesNotContain(accepted.Pages[0].Render().Image.GetPixels(), value => value != 255);
     }
@@ -54,7 +54,7 @@ public sealed class RenderWorkLimitsTests {
         var inherited = new Jb2Decoder(chunk, budget).Decode(true).Library;
         var page = DjVuDocument.Load(ReaderAdapterTests.Fixture("comments-page.djvu")).Pages[0];
         var image = page.Document.PageChunks(page.Component, default).Single(c => c.Id == "Sjbz");
-        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2CommentBytes), Assert.Throws<DjVuResourceLimitException>(() =>
+        Assert.Equal(nameof(DjVuLoadOptions.MaxJb2CommentBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             new Jb2Decoder(image, budget, inherited).Decode()).LimitName);
     }
 

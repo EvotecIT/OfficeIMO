@@ -263,7 +263,7 @@ public sealed partial class ZipVolumePrefixTests {
         using var output = new ArchiveFixtures();
         long length = paths.Sum(path => new FileInfo(path).Length);
         var options = new ArchiveExtractionOptions { MaxInputBytes = length - 1 };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+        var error = Assert.Throws<OfficeLimitExceededException>(
             () => ArchiveExtractor.ExtractZipVolumes(paths, output.Destination, options));
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxInputBytes), error.LimitName);
         Assert.False(Directory.Exists(output.Destination));
@@ -290,7 +290,7 @@ public sealed partial class ZipVolumePrefixTests {
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Empty(inspection.Entries);
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+        var error = Assert.Throws<OfficeLimitExceededException>(
             () => ArchiveReader.OpenZipVolumes(FiveTrueParts("native-classic", "classic"), options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryCount), error.LimitName);
     }

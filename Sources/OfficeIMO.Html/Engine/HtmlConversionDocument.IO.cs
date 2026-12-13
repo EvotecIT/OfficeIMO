@@ -105,7 +105,7 @@ public sealed partial class HtmlConversionDocument {
 
     private static void ReserveSourceCharacters(int current, int additional, HtmlConversionLimits limits) {
         if (!limits.MaxInputCharacters.HasValue || additional <= limits.MaxInputCharacters.Value - current) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
             "HTML source length exceeded the configured conversion limit while reading the input stream.",
             nameof(HtmlConversionLimits.MaxInputCharacters),

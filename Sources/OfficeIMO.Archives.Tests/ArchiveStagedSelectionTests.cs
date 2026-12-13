@@ -49,7 +49,7 @@ public sealed class ArchiveStagedSelectionTests {
             ArchiveWriteEntry.File("first", new byte[64]), ArchiveWriteEntry.File("second", new byte[64])
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxDecompressionWorkBytes = 200 });
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 0, 1 }, 128, ArchiveMemberStorage.TemporaryFile));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 0, 1 }, 128, ArchiveMemberStorage.TemporaryFile));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), error.LimitName);
         Assert.Equal(0, inspection.ReadBytes);
     }
@@ -62,17 +62,17 @@ public sealed class ArchiveStagedSelectionTests {
             ArchiveWriteEntry.File("ignore.bin", new byte[8])
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         var limits = new ArchiveReaderOptions { MaxEntryBytes = 3, MaxExpandedBytes = 4 };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, limits));
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, limits));
         limits.DeferZipExpansionLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(source, limits);
         Assert.Equal(2, inspection.Entries.Count);
         int[] oversized = { 1 };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.PlanRead(oversized));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(oversized, 8));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(oversized, 8, ArchiveMemberStorage.TemporaryFile));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(1, Stream.Null));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(oversized));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.PlanRead(oversized));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(oversized, 8));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(oversized, 8, ArchiveMemberStorage.TemporaryFile));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(1));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.CopyTo(1, Stream.Null));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify(oversized));
         Assert.Equal(0, inspection.ReadBytes);
         using var selected = inspection.ReadMembers(new[] { 0 }, 2, ArchiveMemberStorage.TemporaryFile);
         Assert.Equal(1, selected.Members[0].Content.ReadByte());
@@ -86,26 +86,26 @@ public sealed class ArchiveStagedSelectionTests {
         const long folderBytes = 80L * 65_536 + 513;
         var limits = new ArchiveReaderOptions { MaxEntryBytes = 513, MaxExpandedBytes = folderBytes };
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(path, limits)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, limits)).LimitName);
 
         limits.DeferSevenZipEntrySizeLimitUntilRead = true;
         using var inspection = ArchiveReader.Open(path, limits);
         int small = inspection.Entries.Single(entry => entry.RawName == "a-small.bin").Ordinal;
         int large = inspection.Entries.Single(entry => entry.RawName == "z-large.bin").Ordinal;
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.PlanRead(new[] { large })).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.PlanRead(new[] { large })).LimitName);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(large)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(large)).LimitName);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(large, Stream.Null)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.CopyTo(large, Stream.Null)).LimitName);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(new[] { small, large })).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify(new[] { small, large })).LimitName);
         Assert.Equal(0, inspection.ReadBytes);
 
         limits.MaxExpandedBytes = folderBytes - 1;
         using var tooSmall = ArchiveReader.Open(path, limits);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => tooSmall.ReadMembers(new[] { small }, 513, ArchiveMemberStorage.TemporaryFile)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => tooSmall.ReadMembers(new[] { small }, 513, ArchiveMemberStorage.TemporaryFile)).LimitName);
         Assert.Equal(0, tooSmall.ReadBytes);
 
         using var selected = inspection.ReadMembers(new[] { small }, 513, ArchiveMemberStorage.TemporaryFile);
@@ -121,7 +121,7 @@ public sealed class ArchiveStagedSelectionTests {
         byte[] source = ArchiveFixtures.StoredCab(("one", Encoding.UTF8.GetBytes("abc")), ("two", Encoding.UTF8.GetBytes("defg")));
         int[] ordinals = { 1, 0 };
         using var tooSmall = ArchiveReader.Open(new MemoryStream(source), new ArchiveReaderOptions { MaxTemporaryBytes = 6 });
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => tooSmall.ReadMembers(ordinals, 7, ArchiveMemberStorage.TemporaryFile));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => tooSmall.ReadMembers(ordinals, 7, ArchiveMemberStorage.TemporaryFile));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
         Assert.Equal(0, tooSmall.ReadBytes);
 

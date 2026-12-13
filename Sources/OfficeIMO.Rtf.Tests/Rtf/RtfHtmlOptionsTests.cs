@@ -117,11 +117,11 @@ public class RtfHtmlOptionsTests {
             MaxHtmlNodes = 1
         };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<p>One</p><p>Two</p>").ToRtf(options));
 
         Assert.Equal("HtmlNodeLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlNodes", exception.LimitSource);
+        Assert.Equal("MaxHtmlNodes", exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
         Assert.Equal(1, exception.Limit);
     }
@@ -132,11 +132,11 @@ public class RtfHtmlOptionsTests {
             MaxHtmlDepth = 2
         };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<div><section><p>Too deep</p></section></div>").ToRtf(options));
 
         Assert.Equal("HtmlDepthLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlDepth", exception.LimitSource);
+        Assert.Equal("MaxHtmlDepth", exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
         Assert.Equal(2, exception.Limit);
     }

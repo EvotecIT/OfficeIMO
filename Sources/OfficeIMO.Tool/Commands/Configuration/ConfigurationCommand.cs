@@ -73,7 +73,8 @@ in the result must validate before the command prints or writes the patch.
         } catch (Exception exception) when (exception is OfficePatchException or OfficePatchException) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
-        } catch (Exception exception) when (exception is YamlException or TomlException or JsonSchemaException
+        } catch (Exception exception) when (exception is YamlException or TomlException or
+                OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml or OfficeLimitOwners.Toml } or JsonSchemaException
             or FormatException or InvalidDataException or IOException or UnauthorizedAccessException or DecoderFallbackException) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;

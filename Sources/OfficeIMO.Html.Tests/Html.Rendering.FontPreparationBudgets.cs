@@ -29,11 +29,11 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions { MaxLayoutOperations = 10_000 };
         options.ResourcePolicy.AllowDocumentFontEmbedding = false;
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlPdfRenderedConverter.Convert(document, options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("page-margin font", error.Message, StringComparison.Ordinal);
         options.MaxLayoutOperations = 100_000;
         Assert.Single(HtmlPdfRenderedConverter.Convert(document, options).RenderResult!.Document.Pages);
@@ -49,7 +49,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions { MaxLayoutOperations = 100_000 };
         options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = false;
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlPdfRenderedConverter.Convert(document, options));
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
         Assert.Contains("page-margin font family hashing", error.Message, StringComparison.Ordinal);

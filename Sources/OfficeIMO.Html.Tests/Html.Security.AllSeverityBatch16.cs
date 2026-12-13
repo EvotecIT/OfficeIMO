@@ -127,13 +127,13 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
         parent.Append(new M.Run(new M.Text("x")));
         document.AddParagraph().Edit(xml => xml.Append(equation));
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 MaxDocumentElements = 100_000,
                 MaxEquationNestingDepth = 64
             }));
 
         Assert.Equal("word-equation-depth-limit-exceeded", exception.Code);
-        Assert.Equal("EquationOmml", exception.LimitSource);
+        Assert.Equal("EquationOmml", exception.LimitName);
     }
 }

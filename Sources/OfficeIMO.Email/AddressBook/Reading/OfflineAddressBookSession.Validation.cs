@@ -115,7 +115,7 @@ public sealed partial class OfflineAddressBookSession {
                         diagnostics.Add(new EmailDiagnostic(
                             "OAB_VALIDATION_ENTRY_SKIPPED",
                             exception.Message,
-                            exception is OfflineAddressBookLimitExceededException
+                            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
                                 ? EmailDiagnosticSeverity.Warning
                                 : EmailDiagnosticSeverity.Error,
                             string.Concat(selected.Info.Id, ":", offset.ToString(CultureInfo.InvariantCulture))));

@@ -27,7 +27,7 @@ internal static class OfficeContentSafetyInputGuard {
         byte[] bytes;
         using (FileStream stream = File.OpenRead(fullPath)) {
             long length = stream.Length;
-            if (length > options.MaxInputBytes) throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
+            if (length > options.MaxInputBytes) throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
             bytes = ReadExactFile(stream, length, cancellationToken);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -40,7 +40,7 @@ internal static class OfficeContentSafetyInputGuard {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
-        if (input.LongLength > options.MaxInputBytes) throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
+        if (input.LongLength > options.MaxInputBytes) throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
         if (inspectZipPackage && LooksLikeZip(input)) ValidateZipPackage(input, options);
     }
 
@@ -49,8 +49,8 @@ internal static class OfficeContentSafetyInputGuard {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
-        if (text.Length > options.MaxCharacters) throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxCharacters), options.MaxCharacters);
-        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes) throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
+        if (text.Length > options.MaxCharacters) throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxCharacters), options.MaxCharacters);
+        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes) throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxInputBytes), options.MaxInputBytes);
     }
 
     /// <summary>Reads a BOM-aware UTF-8 text file through the encoded-input guard.</summary>
@@ -79,16 +79,16 @@ internal static class OfficeContentSafetyInputGuard {
         try {
             using var stream = new MemoryStream(input, writable: false);
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-            if (archive.Entries.Count > options.MaxPackageEntries) throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxPackageEntries), options.MaxPackageEntries);
+            if (archive.Entries.Count > options.MaxPackageEntries) throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxPackageEntries), options.MaxPackageEntries);
             long expanded = 0;
             foreach (ZipArchiveEntry entry in archive.Entries) {
                 if (entry.Length < 0) throw new InvalidDataException("The ZIP entry has a negative decoded length.");
                 if (expanded > options.MaxExpandedPackageBytes - entry.Length) {
-                    throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxExpandedPackageBytes), options.MaxExpandedPackageBytes);
+                    throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxExpandedPackageBytes), options.MaxExpandedPackageBytes);
                 }
                 expanded += entry.Length;
             }
-        } catch (OfficeInspectionResourceLimitException) {
+        } catch (OfficeLimitExceededException) {
             throw;
         } catch (InvalidDataException) {
             throw;

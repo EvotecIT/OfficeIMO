@@ -13,7 +13,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (exception is FileNotFoundException or DirectoryNotFoundException) {
             return OfficeWorkflowFailureKind.InputNotFound;
         }
-        if (stage == WorkflowFailureStage.Input && exception is IOException or UnauthorizedAccessException) {
+        if (stage == WorkflowFailureStage.Input && exception is IOException or UnauthorizedAccessException && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             return OfficeWorkflowFailureKind.UnsupportedInput;
         }
         if (OfficeIMO.Provenance.OfficeProvenanceProviderContractException.Is(exception)) {

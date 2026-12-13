@@ -114,7 +114,7 @@ Install the provider only when the application signs, encrypts, verifies, or dec
 dotnet add package OfficeIMO.Security
 ```
 
-Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. `EmailLimitExceededException.Diagnostic` carries a stable actionable non-sensitive diagnostic automatically; store limits expose the equivalent through `EmailStoreDiagnostic.FromLimit`.
+Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException`; `EmailDiagnostic.FromLimit` and, for stores, `EmailStoreDiagnostic.FromLimit` turn it into a stable diagnostic without message content.
 
 Store table, content-search, and OAB search checkpoints are versioned persistence values bound to a complete-source SHA-256 and exact query signature. Persist the checkpoint's `Value`, parse it after restart, and expect resume to fail closed if the source bytes or query changed. Creating a durable checkpoint intentionally reads the complete selected source to establish that identity.
 

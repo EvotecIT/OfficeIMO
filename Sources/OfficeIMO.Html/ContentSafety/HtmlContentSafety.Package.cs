@@ -510,7 +510,7 @@ public static partial class HtmlContentSafety {
         }
 
         try { return HtmlXmlDocumentParser.CreateDocument(xml, limits, cancellationToken); }
-        catch (HtmlDomLimitException exception) {
+        catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             throw new InvalidDataException("An EPUB XHTML content document exceeds a configured conversion limit.", exception);
         }
     }

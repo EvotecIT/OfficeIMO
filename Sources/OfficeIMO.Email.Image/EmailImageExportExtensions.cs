@@ -310,7 +310,7 @@ public static partial class EmailImageExportExtensions {
                 byte[] bytes;
                 try {
                     bytes = attachment.ReadAllBytes(cancellationToken);
-                } catch (EmailLimitExceededException exception) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
                     throw MapResourceLimit(exception);
                 }
                 resource = bytes.Length > 0
@@ -346,7 +346,7 @@ public static partial class EmailImageExportExtensions {
                 byte[] bytes;
                 try {
                     bytes = await attachment.ReadAllBytesAsync(cancellationToken).ConfigureAwait(false);
-                } catch (EmailLimitExceededException exception) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
                     throw MapResourceLimit(exception);
                 }
                 if (bytes.Length > 0) {
@@ -372,13 +372,13 @@ public static partial class EmailImageExportExtensions {
         };
     }
 
-    private static Exception MapResourceLimit(EmailLimitExceededException exception) =>
+    private static Exception MapResourceLimit(OfficeLimitExceededException exception) =>
         string.Equals(
             exception.LimitName,
             "EmailBodyProjectionOptions.MaxTotalResourceBytes",
             StringComparison.Ordinal)
-            ? new HtmlRenderTotalResourceByteLimitException(exception.ActualValue)
-            : new HtmlRenderResourceByteLimitException(exception.ActualValue);
+            ? new HtmlRenderTotalResourceByteLimitException(exception.Actual ?? 0L)
+            : new HtmlRenderResourceByteLimitException(exception.Actual ?? 0L);
 
     private static OfficeImageExportDiagnostic MapBodyDiagnostic(EmailDiagnostic diagnostic) {
         string code;

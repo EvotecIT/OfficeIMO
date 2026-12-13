@@ -20,7 +20,7 @@ internal static partial class PdfAnnotationFlattener {
             return false;
         } catch (FormatException) {
             return false;
-        } catch (InvalidOperationException) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             return false;
         } catch (NotSupportedException) {
             return false;

@@ -98,7 +98,7 @@ public class PdfPageImageRendererBatchTests {
             Assert.Equal(new byte[] { 137, 80, 78, 71 }, result.Bytes!.Take(4));
         });
 
-        OfficeImageExportBatchLimitException pageLimit = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException pageLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { MaxOutputs = 1 }));
         Assert.Equal(nameof(PdfImageExportOptions.MaxOutputs), pageLimit.LimitName);
 
@@ -121,7 +121,7 @@ public class PdfPageImageRendererBatchTests {
     public void RenderPages_EnforcesPerPageAndAggregateEncodedOutputBudgets() {
         byte[] pdf = BuildTwoPagePdf();
 
-        PdfReadLimitException perPage = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException perPage = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
                 new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
@@ -129,9 +129,9 @@ public class PdfPageImageRendererBatchTests {
                     MaxOutputBytesPerPage = 1,
                     ContinueOnError = false
                 }));
-        Assert.Equal(PdfReadLimitKind.RenderBytes, perPage.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RenderBytes), perPage.LimitName);
 
-        OfficeImageExportBatchLimitException aggregate = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException aggregate = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
                 options: new PdfImageExportOptions {

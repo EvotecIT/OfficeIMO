@@ -20,6 +20,10 @@ internal sealed class TomlConfigurationFileParser {
         } catch (TomlException exception) {
             throw new FormatException(string.Format(CultureInfo.InvariantCulture,
                 "Could not parse the TOML configuration at line {0}, column {1}: {2}", exception.Line, exception.Column, exception.Message), exception);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Toml) {
+            throw new FormatException(string.Format(CultureInfo.InvariantCulture,
+                "Could not parse the TOML configuration at line {0}, column {1}: {2}", exception.Position?.Line ?? 0, exception.Position?.Column ?? 0,
+                exception.Message), exception);
         }
 
         using (document) {

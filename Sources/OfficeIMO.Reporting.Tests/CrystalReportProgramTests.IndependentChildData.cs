@@ -71,7 +71,7 @@ public sealed partial class CrystalReportProgramTests {
     public void IndependentNativeChildCatalogSharesTheParentDefinitionByteBudget() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out int definitionBytes);
         var limits = new LegacyImportLimits { MaxResourceBytes = definitionBytes + 1 };
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var failure = Assert.Throws<OfficeLimitExceededException>(() =>
             CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, true, 240, limits));
         Assert.Equal("crystal-subreport-definition", failure.Owner);
         Assert.Equal(nameof(LegacyImportLimits.MaxResourceBytes), failure.LimitName);

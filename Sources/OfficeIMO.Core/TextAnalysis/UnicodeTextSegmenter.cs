@@ -1,10 +1,6 @@
 using System.Globalization;
 
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>
 /// Word and extended grapheme cluster boundaries as defined by Unicode Standard Annex #29 (Unicode Text
@@ -16,12 +12,7 @@ namespace OfficeIMO.TextAnalysis;
 /// dictionary for word segmentation, such as Thai, Lao, Khmer or Myanmar, break per grapheme cluster, and each Han
 /// ideograph is a separate segment.
 /// </remarks>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-static class UnicodeTextSegmenter {
+public static class UnicodeTextSegmenter {
     /// <summary>Unicode version the segmentation tables were generated from.</summary>
     public static string UnicodeVersion => UnicodeSegmentationData.UnicodeVersion;
 
@@ -282,12 +273,7 @@ static class UnicodeTextSegmenter {
 }
 
 /// <summary>One segment of text between two consecutive UAX #29 boundaries.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-readonly struct UnicodeTextSegment : IEquatable<UnicodeTextSegment> {
+public readonly struct UnicodeTextSegment : IEquatable<UnicodeTextSegment> {
     /// <summary>Creates a segment.</summary>
     public UnicodeTextSegment(int start, int length, bool isWordLike) {
         Start = start;

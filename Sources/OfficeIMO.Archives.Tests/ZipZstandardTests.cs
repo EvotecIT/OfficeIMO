@@ -108,7 +108,7 @@ public sealed class ZipZstandardTests {
             MaxDecompressionWorkBytes = declaredWork
         });
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
 
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
         Assert.Equal(declaredWork, inspection.DecompressionWorkBytes);

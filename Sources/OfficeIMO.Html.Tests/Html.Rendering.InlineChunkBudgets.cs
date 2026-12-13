@@ -16,11 +16,11 @@ namespace OfficeIMO.Tests {
             options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
                 "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
 
-            HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options));
 
             Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-            Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+            Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
             Assert.Contains("inline paint chunk", error.Message);
 
             options.MaxLayoutOperations = 200_000;

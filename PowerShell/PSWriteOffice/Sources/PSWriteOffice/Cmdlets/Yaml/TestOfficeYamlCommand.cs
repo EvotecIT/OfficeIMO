@@ -82,7 +82,9 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
                 : OfficeConfigurationValidation.Validate(document, _jsonSchema);
             result = new OfficeYamlTestResult(path, document.Diagnostics, schemaValidation: schemaValidation);
         } catch (YamlException error) {
-            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error);
+            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position);
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Yaml) {
+            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position ?? default);
         } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
             // A file that cannot be read is not a verdict on its YAML; report it and test the rest.
             WriteError(OfficeYamlDocuments.Error(error, path));

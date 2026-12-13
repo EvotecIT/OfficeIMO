@@ -209,7 +209,7 @@ public sealed class EmailTnefTests {
         EmailReadResult damaged = new EmailDocumentReader().ReadDocument(bytes);
 
         Assert.Contains(damaged.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_CHECKSUM_MISMATCH");
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxTnefAttributeCount: 1)).ReadDocument(bytes));
     }
 
@@ -425,12 +425,12 @@ public sealed class EmailTnefTests {
         EmailAttachment attachment = Assert.Single(document.Attachments);
         Assert.Null(attachment.Content);
         Assert.Equal(payload.Length, attachment.Length);
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: payload.Length - 1,
                 includeAttachmentContent: false)).ReadDocument(bytes));
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.Equal(payload.Length, exception.ActualValue);
+        Assert.Equal(payload.Length, exception.Actual);
     }
 
     [Fact]
@@ -508,11 +508,11 @@ public sealed class EmailTnefTests {
         source.Attachments.Add(attachment);
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.True(exception.ActualValue > 512);
+        Assert.True(exception.Actual > 512);
     }
 
     private static byte[] CreateTnefWithMapiAttachment(byte[] payload) {

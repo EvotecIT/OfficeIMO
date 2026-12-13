@@ -250,8 +250,8 @@ public sealed partial class EmailStoreSession {
                 budget.Add(bytesWritten);
             }
         } catch (Exception exception) when (
-            exception is EmailStoreLimitExceededException ||
-            exception is EmailLimitExceededException) {
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
@@ -299,8 +299,8 @@ public sealed partial class EmailStoreSession {
                 RollBackMboxEntry(output, initialLength);
             }
         } catch (Exception exception) when (
-            exception is EmailStoreLimitExceededException ||
-            exception is EmailLimitExceededException) {
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             RollBackMboxEntry(output, initialLength);
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",

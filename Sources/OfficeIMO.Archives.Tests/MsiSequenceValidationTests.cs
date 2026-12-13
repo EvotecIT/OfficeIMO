@@ -60,7 +60,7 @@ public sealed class MsiSequenceValidationTests {
         byte[] package = ArchiveFixtures.Msi(unmappedCabinet: cabinet);
         Action extract = () => ArchiveReader.Extract(fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxCabinetCount = defect == 0 ? 1 : 2, IncludeFile = _ => !exclude });
-        if (defect == 0) Assert.Equal("MaxCabinetCount", Assert.Throws<OfficeInspectionResourceLimitException>(extract).LimitName);
+        if (defect == 0) Assert.Equal("MaxCabinetCount", Assert.Throws<OfficeLimitExceededException>(extract).LimitName);
         else Assert.Throws<ArchiveCorruptionException>(extract);
         AssertNoOutput(fixture);
     }

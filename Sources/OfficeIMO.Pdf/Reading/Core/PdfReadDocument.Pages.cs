@@ -67,14 +67,14 @@ internal sealed partial class PdfReadDocument {
     private void TraversePagesNodeDeepLimited(PdfDictionary node, int nodeObjectNumber, HashSet<PdfDictionary> visitedNodes, HashSet<int> visitedPages, List<PdfReadPage> outList, int? limit, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxPageTreeDepth) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
         }
 
         if (!visitedNodes.Add(node)) {
             return;
         }
         if (visitedNodes.Count > _options.Limits.MaxPageTreeNodes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visitedNodes.Count);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visitedNodes.Count);
         }
 
         var type = node.Get<PdfName>("Type")?.Name;
@@ -171,7 +171,7 @@ internal sealed partial class PdfReadDocument {
             cancellationToken.ThrowIfCancellationRequested();
             (PdfDictionary cur, int depth) = stack.Pop();
             if (depth > _options.Limits.MaxPageTreeDepth) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
             }
 
             if (!visited.Add(cur)) {
@@ -179,7 +179,7 @@ internal sealed partial class PdfReadDocument {
             }
 
             if (visited.Count > _options.Limits.MaxPageTreeNodes) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visited.Count);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visited.Count);
             }
 
             var kids = ResolveArray(cur.Items.TryGetValue("Kids", out var kidsObj) ? kidsObj : null);
@@ -193,7 +193,7 @@ internal sealed partial class PdfReadDocument {
                 else if (IsLikelyPage(d) || IsLeafPageByParent(d)) {
                     int on = k is PdfReference pageReference ? pageReference.ObjectNumber : FindObjectNumberFor(d, cancellationToken);
                     if (on > 0 && set.Add(on) && set.Count > _options.Limits.MaxPages) {
-                        throw PdfReadLimitException.TooManyPages(_options.Limits.MaxPages, set.Count);
+                        throw PdfReadLimit.TooManyPages(_options.Limits.MaxPages, set.Count);
                     }
                 }
             }
@@ -203,7 +203,7 @@ internal sealed partial class PdfReadDocument {
 
     private void AddPageWithinBudget(List<PdfReadPage> pages, PdfReadPage page) {
         if (pages.Count >= _options.Limits.MaxPages) {
-            throw PdfReadLimitException.TooManyPages(_options.Limits.MaxPages, pages.Count + 1L);
+            throw PdfReadLimit.TooManyPages(_options.Limits.MaxPages, pages.Count + 1L);
         }
 
         pages.Add(page);

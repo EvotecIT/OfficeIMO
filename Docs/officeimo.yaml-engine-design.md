@@ -298,7 +298,7 @@ a: 3`: PyYAML 6.0.3, go-yaml v2.4.0 and the YamlDotNet 18 deserializer return `a
 | `MaxScalarLength` | 16 MiB | Bounds a single value |
 | `MaxInputBytes` | none (caller-set) | Bounds whole input |
 
-Exceeding a limit throws `YamlLimitExceededException` with the limit's name and the source position. Async loads honor cancellation, and the synchronous parser checks a `CancellationToken` at bounded intervals. The serializer never instantiates a type that was not registered or generated.
+Exceeding a limit throws `OfficeLimitExceededException` with the limit's name and the source position. Async loads honor cancellation, and the synchronous parser checks a `CancellationToken` at bounded intervals. The serializer never instantiates a type that was not registered or generated.
 
 ## Package boundaries
 
@@ -351,5 +351,5 @@ The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md) explains 
   - scripted edits change only the edited lines (diff-checked);
   - output from OfficeIMO parses to the same data in YamlDotNet and SharpYaml, plus PyYAML/ruamel.yaml in an opt-in run, because independent readers accept what we write.
 - **Large corpus** (opt-in): about 13,000 real-world files from CI systems, Kubernetes and Helm, Compose, OpenAPI, Ansible, CloudFormation and SAM, Home Assistant, front matter and application configuration, pinned in `Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json` and fetched into a local cache that is never committed. Every file goes through the parse, value-equivalence, byte-exact round-trip and default-versus-`Strict` checks, and every Helm values file through the merge checks. The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md#large-real-world-corpus) has the commands.
-- **Hostile input:** limit tests at the parser boundary, plus an opt-in, seeded mutation run over the large corpus in which only `YamlException`, `YamlLimitExceededException` or `OperationCanceledException` may escape, nothing may hang and allocation stays within budget.
+- **Hostile input:** limit tests at the parser boundary, plus an opt-in, seeded mutation run over the large corpus in which only `YamlException`, `OfficeLimitExceededException` or `OperationCanceledException` may escape, nothing may hang and allocation stays within budget.
 - **Targets:** net472/net10.0 test lanes, an AotSmoke consumer for the reader, model and generated serializer, and a package consumer for the final package.

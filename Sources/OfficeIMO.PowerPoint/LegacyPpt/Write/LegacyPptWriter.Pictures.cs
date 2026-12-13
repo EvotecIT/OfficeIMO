@@ -210,7 +210,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "chart",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The chart cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -229,7 +229,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "table",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The table cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -251,7 +251,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "SmartArt diagram",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The SmartArt diagram cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -277,7 +277,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return true;
             } catch (Exception exception) when (exception
                 is ArgumentException or InvalidOperationException
-                    or OverflowException or OfficeImageExportLimitException) {
+                    or OverflowException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport }) {
                 reason = $"The {ownerName} dimensions cannot be rasterized safely for binary PowerPoint conversion.";
                 return false;
             }

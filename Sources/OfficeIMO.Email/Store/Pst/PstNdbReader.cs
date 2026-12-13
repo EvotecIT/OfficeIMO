@@ -446,7 +446,7 @@ internal sealed partial class PstNdbReader {
         internal void CheckDepth(int depth) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (depth > _options.MaxBTreeDepth) {
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
                     depth, _options.MaxBTreeDepth);
             }
         }
@@ -468,7 +468,7 @@ internal sealed partial class PstNdbReader {
         internal void Count() {
             int observed = Interlocked.Increment(ref _visitedStructures);
             if (observed > _maximumStructures) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxNodeCount),
                     observed, _maximumStructures);
             }
@@ -487,7 +487,7 @@ internal sealed partial class PstNdbReader {
         internal void Add(long bytes) {
             _decodedBytes = checked(_decodedBytes + bytes);
             if (_decodedBytes > _maximumBytes) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                     _decodedBytes, _maximumBytes);
             }

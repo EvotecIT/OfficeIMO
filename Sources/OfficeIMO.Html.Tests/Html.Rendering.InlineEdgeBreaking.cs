@@ -143,9 +143,9 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlInlineEdges_EmptyDecoratedDescendantsRespectTheLayoutOperationBudget() {
         string content = "<div>" + string.Concat(Enumerable.Repeat("<span style='padding-left:1px'></span>", 64)) + "</div>";
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(content, new HtmlRenderOptions { MaxLayoutOperations = 8 }));
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 
     private static HtmlRenderText[] InlineEdgeTexts(HtmlRenderDocument rendered) =>

@@ -26,7 +26,7 @@ public sealed class EmailMailboxReader {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > _options.MaxMailboxBytes) {
-            throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), data.LongLength,
+            throw EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), data.LongLength,
                 _options.MaxMailboxBytes);
         }
         return Parse(data, cancellationToken);
@@ -40,8 +40,7 @@ public sealed class EmailMailboxReader {
         byte[] data;
         try {
             data = EmailByteReader.ReadAll(stream, _options.MaxMailboxBytes, cancellationToken);
-        } catch (EmailLimitExceededException exception) when
-            (exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
         }
         return Parse(data, cancellationToken);
@@ -65,8 +64,7 @@ public sealed class EmailMailboxReader {
         try {
             data = await EmailByteReader.ReadAllAsync(stream, _options.MaxMailboxBytes, cancellationToken)
                 .ConfigureAwait(false);
-        } catch (EmailLimitExceededException exception) when
-            (exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
         }
         return Parse(data, cancellationToken);
@@ -93,9 +91,9 @@ public sealed class EmailMailboxReader {
         }
     }
 
-    private static EmailLimitExceededException CreateMailboxLimitException(EmailLimitExceededException exception) =>
-        new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMailboxBytes),
-            exception.ActualValue, exception.MaximumValue);
+    private static OfficeLimitExceededException CreateMailboxLimitException(OfficeLimitExceededException exception) =>
+        EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMailboxBytes),
+            exception.Actual, exception.Limit);
 
     private EmailMailboxReadResult Parse(byte[] data, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
@@ -150,7 +148,7 @@ public sealed class EmailMailboxReader {
                 result.Add(new Envelope(firstLine && lineStart == 3 ? 0 : lineStart,
                     SkipLineEnding(data, lineEnd), raw, sender, date));
                 if (result.Count > maximumMessages) {
-                    throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMessageCount),
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxReaderOptions.MaxMessageCount),
                         result.Count, maximumMessages);
                 }
             }

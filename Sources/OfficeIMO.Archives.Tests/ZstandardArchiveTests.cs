@@ -50,7 +50,7 @@ public sealed class ZstandardArchiveTests {
 
     [Fact]
     public void DeclaredWindowsAboveTheLimitAreRefusedBeforeDecoding() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("text-window128m.zst"), new MemoryStream()));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
 
@@ -61,7 +61,7 @@ public sealed class ZstandardArchiveTests {
 
     [Fact]
     public void OutputBeyondTheEntryLimitIsRefused() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("mixed-blocks.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
@@ -122,7 +122,7 @@ public sealed class ZstandardArchiveTests {
         // Twenty empty single-segment frames; each starts from a fresh copy of the 1 MiB dictionary.
         byte[] frame = { 0x28, 0xB5, 0x2F, 0xFD, 0x20, 0x00, 0x01, 0x00, 0x00 };
         byte[] source = Enumerable.Repeat(frame, 20).SelectMany(bytes => bytes).ToArray();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.DecompressWithDictionary(new MemoryStream(source), new MemoryStream(), dictionary,
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 8L * 1024 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -199,7 +199,7 @@ public sealed class ZstandardArchiveTests {
                 if (checksummed) Assert.Equal(expected, output.ToArray());
                 continue;
             }
-            Assert.True(error is ArchiveCorruptionException or OfficeInspectionResourceLimitException,
+            Assert.True(error is ArchiveCorruptionException or OfficeLimitExceededException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
             if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
@@ -340,7 +340,7 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void SingleSegmentFramesAreHeldToTheWindowLimit() {
         // zstd writes a known-size input smaller than its window as one segment, so the content size is the window.
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("text-level1.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxWindowBytes = 64 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
     }
@@ -349,7 +349,7 @@ public sealed class ZstandardArchiveTests {
     public void DictionariesLargerThanTheWindowLimitAreRefusedBeforeDecoding() {
         ZstandardDictionary dictionary = ZstandardDictionary.Load(ReadFixture("raw-content.dict"));
         var budget = new ArchiveOperationBudget();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.DecompressWithDictionary(Open("message-raw-dict.zst"), new MemoryStream(), dictionary,
                 new ArchiveDecompressionOptions { MaxWindowBytes = 64, OperationBudget = budget }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
@@ -426,11 +426,11 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void DictionaryContentIsHeldToTheWindowLimitWhenLoaded() {
         var options = new ArchiveDecompressionOptions { MaxWindowBytes = 64 };
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.Load(ReadFixture("raw-content.dict"), options)).LimitName);
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.LoadRaw(ReadFixture("raw-content.dict"), options)).LimitName);
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.Load(ReadFixture("trained.dict"), options)).LimitName);
     }
 
@@ -445,7 +445,7 @@ public sealed class ZstandardArchiveTests {
     public void SkippableFramesCountAsDecodeWork() {
         byte[] empty = { 0x50, 0x2A, 0x4D, 0x18, 0x00, 0x00, 0x00, 0x00 };
         byte[] source = empty.Concat(empty).ToArray();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 4096 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -483,7 +483,7 @@ public sealed class ZstandardArchiveTests {
     public void ContentSizesBeyondInt64AreRefusedAsOutput() {
         // Single segment with an 8-byte content size of 2^63.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0x80 };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
@@ -498,7 +498,7 @@ public sealed class ZstandardArchiveTests {
             0x0A, 0x00, 0x00, 0x42,
             0x03, 0x00, 0x10, 0x43,
         };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 528385 }));
         var output = new MemoryStream();
@@ -511,7 +511,7 @@ public sealed class ZstandardArchiveTests {
         // A 1 KiB window and a last compressed block of four invalid bytes: charging comes first, so the work limit is
         // reported rather than the corruption decoding would find.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x25, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 4095 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);

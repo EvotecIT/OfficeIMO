@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
         private static byte[] EncodeSvgWithinLimit(string svg, long maximumBytes) {
             long byteCount = Encoding.UTF8.GetByteCount(svg);
             if (byteCount > maximumBytes) {
-                throw new OfficeImageExportBatchLimitException(
+                throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeOutputOptions.MaxOutputBytes),
                     byteCount,
                     maximumBytes);
@@ -211,7 +211,7 @@ namespace OfficeIMO.Excel {
             try {
                 return RenderSvgCore(snapshot, options, diagnostics, cancellationToken, maximumUtf8Bytes);
             } catch (ArgumentOutOfRangeException) when (maximumUtf8Bytes.HasValue) {
-                throw new OfficeImageExportBatchLimitException(
+                throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeOutputOptions.MaxOutputBytes),
                     maximumUtf8Bytes.Value == long.MaxValue ? long.MaxValue : maximumUtf8Bytes.Value + 1L,
                     maximumUtf8Bytes.Value);

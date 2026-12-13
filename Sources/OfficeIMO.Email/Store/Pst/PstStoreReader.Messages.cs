@@ -126,7 +126,7 @@ internal sealed partial class PstStoreReader {
                     decodedObjectBudget?.AddProperties(recipient.MapiProperties);
                     document.Recipients.Add(recipient);
                 }
-            } catch (EmailStoreLimitExceededException) {
+            } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
                 throw;
             } catch (InvalidDataException exception) {
                 _diagnostics.Add(new EmailStoreDiagnostic(
@@ -148,7 +148,7 @@ internal sealed partial class PstStoreReader {
             .Where(item => item.Type == 0x05).OrderBy(item => item.Nid)) {
             attachmentCount++;
             if (attachmentCount > _options.MaxAttachmentsPerItem) {
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
                     attachmentCount, _options.MaxAttachmentsPerItem);
             }
 
@@ -216,7 +216,7 @@ internal sealed partial class PstStoreReader {
         PstAttachmentAggregateBudget attachmentBudget,
         PstDecodedObjectBudget? decodedObjectBudget) {
         if (declaredLength > _options.MaxAttachmentBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 declaredLength, _options.MaxAttachmentBytes);
         }
         if (_options.RetainAttachmentContent && !preferStreaming) {
@@ -226,7 +226,7 @@ internal sealed partial class PstStoreReader {
                 : Math.Min(_options.MaxAttachmentBytes, decodedObjectBudget.RemainingBytes);
             byte[] content = heap.ResolveHnid(contentHnid, maximumContentBytes);
             if (content.LongLength > _options.MaxAttachmentBytes) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                     content.LongLength, _options.MaxAttachmentBytes);
             }
@@ -255,7 +255,7 @@ internal sealed partial class PstStoreReader {
 
     private void ReserveEmbeddedAttachment(long declaredLength, PstAttachmentAggregateBudget attachmentBudget) {
         if (declaredLength > _options.MaxAttachmentBytes) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 declaredLength, _options.MaxAttachmentBytes);
         }
@@ -313,7 +313,7 @@ internal sealed partial class PstStoreReader {
             long actual = decodedObjectBudget.ConsumedBytes == long.MaxValue
                 ? long.MaxValue
                 : decodedObjectBudget.ConsumedBytes + 1L;
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 actual,
                 maximumAttachmentBytes);
@@ -395,7 +395,7 @@ internal sealed partial class PstStoreReader {
             return ReadProperties(heap, location, sourceHnids, includedPropertyIds,
                 deferredPropertyIds: null, applyNamedProperties: applyNamedProperties,
                 maximumDecodedBytes: maximumDecodedBytes);
-        } catch (EmailStoreLimitExceededException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
             _diagnostics.Add(new EmailStoreDiagnostic(
@@ -428,7 +428,7 @@ internal sealed partial class PstStoreReader {
                         maximumDecodedBytes, fallbackCodePage);
             if (applyNamedProperties) _namedProperties.Apply(properties);
             return properties;
-        } catch (EmailStoreLimitExceededException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (
             exception is InvalidDataException || exception is NotSupportedException) {

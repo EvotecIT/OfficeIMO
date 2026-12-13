@@ -36,7 +36,7 @@ internal static class EmailTransportIntegrity {
             var item = pending.Pop();
             if (!visited.Add(item.Document)) continue;
             if (item.Depth > options.MaxNestedMessageDepth)
-                throw new EmailLimitExceededException(nameof(options.MaxNestedMessageDepth), item.Depth, options.MaxNestedMessageDepth);
+                throw EmailLimit.Exceeded(nameof(options.MaxNestedMessageDepth), item.Depth, options.MaxNestedMessageDepth);
             if (item.Document.Headers.Any(header => IsBodySignature(header.Name))) {
                 bool blocked = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.BlockSave;
                 bool removed = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures;

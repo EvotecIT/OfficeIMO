@@ -71,7 +71,7 @@ public sealed class EmailMailboxWriter {
             }
             long next = checked(bytesWritten + bytes.LongLength);
             if (next > _options.MaxOutputBytes)
-                throw new EmailLimitExceededException(nameof(EmailMailboxSaveOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
+                throw EmailLimit.Exceeded(nameof(EmailMailboxSaveOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
             stream.Write(bytes, 0, bytes.Length);
             bytesWritten = next;
             index++;
@@ -208,7 +208,7 @@ public sealed class EmailMailboxWriter {
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
             long maximum = EmailReaderOptions.Default.MaxInputBytes;
-            if (decodedFrameBytes > maximum) throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
+            if (decodedFrameBytes > maximum) throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
         }
         using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +
                    (leadingHeaders?.Length ?? 0)))) {

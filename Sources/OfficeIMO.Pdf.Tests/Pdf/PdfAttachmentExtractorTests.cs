@@ -19,7 +19,7 @@ public class PdfAttachmentExtractorTests {
 
         Assert.Equal("second.bin", selected.FileName);
         Assert.Equal(40, selected.Bytes.Length);
-        Assert.Throws<PdfReadLimitException>(() => document.Attachments.Extract(second, 39));
+        Assert.Throws<OfficeLimitExceededException>(() => document.Attachments.Extract(second, 39));
     }
 
     [Fact]
@@ -202,12 +202,12 @@ public class PdfAttachmentExtractorTests {
     public void PdfReadDocument_BoundsAttachmentAliasCount() {
         byte[] pdf = BuildRepeatedFileAttachmentAnnotationPdf(annotationCount: 3);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions {
                 Limits = new PdfReadLimits { MaxAttachments = 2 }
             }).Attachments);
 
-        Assert.Equal(PdfReadLimitKind.Attachments, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Attachments), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -224,10 +224,10 @@ public class PdfAttachmentExtractorTests {
             Limits = new PdfReadLimits { MaxTotalAttachmentBytes = 5 }
         });
         Assert.Equal(2, document.Attachments.Count);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ExtractAttachments());
 
-        Assert.Equal(PdfReadLimitKind.AttachmentBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), exception.LimitName);
         Assert.Equal(5, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -244,10 +244,10 @@ public class PdfAttachmentExtractorTests {
             Limits = new PdfReadLimits { MaxTotalAttachmentBytes = 64 }
         });
         Assert.Single(document.Attachments);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ExtractAttachments());
 
-        Assert.Equal(PdfReadLimitKind.AttachmentBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -260,7 +260,7 @@ public class PdfAttachmentExtractorTests {
             .Paragraph(p => p.AddText("Attachment count ordering."))
             .ToBytes();
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, new PdfLoadOptions {
                 Limits = new PdfReadLimits {
                     MaxAttachments = 1,
@@ -268,7 +268,7 @@ public class PdfAttachmentExtractorTests {
                 }
             }).Attachments);
 
-        Assert.Equal(PdfReadLimitKind.Attachments, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Attachments), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }

@@ -360,15 +360,15 @@ public sealed class HtmlTableCellHeightDescendantTests {
         while (lower < upper) {
             options.MaxLayoutOperations = lower + (upper - lower) / 2;
             try { Execute("20px"); upper = options.MaxLayoutOperations; }
-            catch (HtmlDomLimitException error) {
-                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+            catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Html) {
+                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
                 lower = options.MaxLayoutOperations + 1;
             }
         }
         options.MaxLayoutOperations = lower;
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(Execute("20px"));
-        HtmlDomLimitException limit = Assert.Throws<HtmlDomLimitException>(() => Execute("100%"));
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitSource);
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => Execute("100%"));
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitName);
     }
 
     [Fact]

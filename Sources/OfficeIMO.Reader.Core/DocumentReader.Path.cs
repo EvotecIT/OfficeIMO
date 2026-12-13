@@ -276,9 +276,9 @@ internal static partial class DocumentReaderEngine {
             return BuildSourceDocument(source, true, result.Chunks, null);
         } catch (OperationCanceledException) {
             throw;
-        } catch (ReaderResourceLimitException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
             throw;
-        } catch (ReaderAdmissionLimitException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.ReaderAdmission) {
             throw;
         } catch (Exception exception) {
             string warning = $"Skipped file due read error: {exception.GetType().Name}. {exception.Message}";

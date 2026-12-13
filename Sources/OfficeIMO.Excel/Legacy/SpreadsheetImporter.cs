@@ -16,6 +16,7 @@ public static class SpreadsheetImporter {
         new Lotus123Adapter()
     };
 
+#pragma warning disable RS0026 // The required path, stream or byte array keeps the overloads unambiguous.
     /// <summary>Detects a legacy spreadsheet file.</summary>
     public static SpreadsheetDetection Detect(string path, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         SpreadsheetImportOptions effective = Prepare(options, path);
@@ -75,6 +76,7 @@ public static class SpreadsheetImporter {
             throw;
         }
     }
+#pragma warning restore RS0026
 
     internal static ExcelDocument Project(LegacySpreadsheetModel model, CancellationToken cancellationToken) {
         ExcelDocument document = ExcelDocument.Create();

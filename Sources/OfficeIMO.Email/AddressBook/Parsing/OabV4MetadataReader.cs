@@ -18,12 +18,12 @@ internal static class OabV4MetadataReader {
             uint serial = OabBinary.ReadUInt32(stream, source.SourcePath);
             uint declared = OabBinary.ReadUInt32(stream, source.SourcePath);
             if (declared > options.MaxDeclaredEntries) {
-                throw new OfflineAddressBookLimitExceededException(
+                throw OfflineAddressBookLimit.Exceeded(
                     nameof(options.MaxDeclaredEntries), declared, options.MaxDeclaredEntries, source.SourcePath);
             }
             uint encodedMetadataSize = OabBinary.ReadUInt32(stream, source.SourcePath);
             if (encodedMetadataSize > int.MaxValue || encodedMetadataSize > options.MaxMetadataBytes) {
-                throw new OfflineAddressBookLimitExceededException(
+                throw OfflineAddressBookLimit.Exceeded(
                     nameof(options.MaxMetadataBytes), encodedMetadataSize, options.MaxMetadataBytes, source.SourcePath);
             }
             int metadataSize = checked((int)encodedMetadataSize);
@@ -85,7 +85,7 @@ internal static class OabV4MetadataReader {
         uint encodedCount = OabBinary.UInt32(metadata, cursor);
         cursor += 4;
         if (encodedCount > int.MaxValue || encodedCount > options.MaxPropertiesPerTable) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxPropertiesPerTable), encodedCount, options.MaxPropertiesPerTable, location);
         }
         int count = checked((int)encodedCount);

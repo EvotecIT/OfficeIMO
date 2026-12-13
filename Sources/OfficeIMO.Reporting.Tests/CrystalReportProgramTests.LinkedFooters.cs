@@ -278,13 +278,13 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(42.25d, Assert.Single(data.Tables.Single().Rows.Cast<DataRow>())["Items.Code"]);
         var printError = Assert.Throws<ReportException>(() => limited.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_LIMIT", printError.Code);
-        Assert.Equal("crystal-print-resources", Assert.IsType<OfficeInspectionResourceLimitException>(printError.InnerException).Owner);
+        Assert.Equal("crystal-print-resources", Assert.IsType<OfficeLimitExceededException>(printError.InnerException).Owner);
 
         report.Position = 0;
         var (pixelLimited, _) = CrystalReport.LoadReport(report, [], false, 240, new LegacyImportLimits { MaxImagePixels = 1 });
         var pixelError = Assert.Throws<ReportException>(() => pixelLimited.Compile(ReportOutputs.Pdf));
         Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
-            Assert.IsType<OfficeInspectionResourceLimitException>(pixelError.InnerException).LimitName);
+            Assert.IsType<OfficeLimitExceededException>(pixelError.InnerException).LimitName);
 
         report.Position = 0;
         var (qualified, _) = CrystalReport.LoadReport(report, [], false, 240);

@@ -19,14 +19,14 @@ namespace OfficeIMO.Shared.Tests {
             byte[] encrypted = OfficeEncryption.EncryptPackage(plaintext,
                 Password);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<
-                OfficeInspectionResourceLimitException>(() => OfficeEncryption.DecryptPackage(
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => OfficeEncryption.DecryptPackage(
                 encrypted, Password, CancellationToken.None,
                 maximumDecryptedPackageBytes: plaintext.Length - 1L));
 
             Assert.Equal("encryption", exception.Owner);
             Assert.Equal("MaximumDecryptedPackageBytes", exception.LimitName);
-            Assert.Equal(plaintext.Length - 1L, exception.Maximum);
+            Assert.Equal(plaintext.Length - 1L, exception.Limit);
         }
 
         [Fact]

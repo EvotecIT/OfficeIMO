@@ -104,7 +104,7 @@ public sealed class ZstandardSeekableTests {
             new ArchiveReaderOptions { MaxDecompressionWorkBytes = opened + full + full / 2 });
         using (Stream first = limited.OpenRead(0)) Assert.Equal(input, ReadUpTo(first, input.Length + 1));
         using Stream second = limited.OpenRead(0);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadUpTo(second, input.Length + 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadUpTo(second, input.Length + 1));
         Assert.InRange(limited.DecompressionWorkBytes, opened + full, opened + full + full / 2);
     }
 
@@ -159,7 +159,7 @@ public sealed class ZstandardSeekableTests {
 
         // The first frame is decoded to tell a TAR from a single file, then the whole stream is decoded again.
         Assert.True(seekable >= plain + FrameSize, $"{seekable} < {plain} + {FrameSize}");
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(output),
             new ArchiveReaderOptions { MaxDecompressionWorkBytes = plain + FrameSize / 2 }));
     }
 
@@ -183,7 +183,7 @@ public sealed class ZstandardSeekableTests {
             try { stream.ReadByte(); } catch (Exception error) { errors[index] = error; }
         });
 
-        Assert.Single(errors, error => error is OfficeInspectionResourceLimitException);
+        Assert.Single(errors, error => error is OfficeLimitExceededException);
         Assert.True(shared.Total <= measured.Total * 3 / 2, $"{shared.Total} > {measured.Total * 3 / 2}");
     }
 
@@ -213,14 +213,14 @@ public sealed class ZstandardSeekableTests {
     [Fact]
     public void SingleSeekableFileIsHeldToMaxExpandedBytes() {
         byte[] output = Compress(Input(), threads: 1);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(output),
             new ArchiveReaderOptions { MaxEntryBytes = 1L << 30, MaxExpandedBytes = FrameSize }));
     }
 
     [Fact]
     public void FrameDecodedToClassifyASeekableFileCountsAsExpandedBytes() {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 0 });
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(
             new MemoryStream(Compress(Input(), threads: 1)), new ArchiveReaderOptions { OperationBudget = budget }));
     }
 

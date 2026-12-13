@@ -15,7 +15,7 @@ public sealed class AngleSharpHtmlParser : IHtmlParserProvider {
         HtmlParseOptions resolved = (options ?? throw new ArgumentNullException(nameof(options))).Clone();
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
-        if (resolved.MaxInputCharacters.HasValue && source.Length > resolved.MaxInputCharacters.Value) throw new HtmlParseLimitException(nameof(options.MaxInputCharacters), source.Length, resolved.MaxInputCharacters.Value);
+        if (resolved.MaxInputCharacters.HasValue && source.Length > resolved.MaxInputCharacters.Value) throw HtmlParseLimit.Exceeded(nameof(options.MaxInputCharacters), source.Length, resolved.MaxInputCharacters.Value);
         var native = HtmlDocumentParser.ParseDocument(source, cancellationToken);
         return NativeDomBridge.Import(native, resolved, cancellationToken).Freeze();
     }
@@ -28,7 +28,7 @@ public sealed class AngleSharpHtmlParser : IHtmlParserProvider {
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (resolved.MaxInputCharacters.HasValue && source.Length > resolved.MaxInputCharacters.Value)
-            throw new HtmlParseLimitException(nameof(options.MaxInputCharacters), source.Length, resolved.MaxInputCharacters.Value);
+            throw HtmlParseLimit.Exceeded(nameof(options.MaxInputCharacters), source.Length, resolved.MaxInputCharacters.Value);
         global::AngleSharp.Dom.IElement nativeContext = (global::AngleSharp.Dom.IElement)NativeDomBridge.GetNative(contextElement);
         HtmlDocumentParser.HtmlFragmentParseResult parsed = HtmlDocumentParser.ParseFragment(source, nativeContext, cancellationToken);
         return NativeDomBridge.ImportFragment(

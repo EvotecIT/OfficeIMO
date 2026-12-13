@@ -72,7 +72,7 @@ internal static partial class PdfStaticFormRecognizer {
                         cancellationToken.ThrowIfCancellationRequested();
                         candidateScanWork++;
                         if (candidateScanWork > maxCandidateScanWork) {
-                            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts,
+                            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
                                 maxCandidateScanWork, candidateScanWork);
                         }
                         if (IsLater(area.PaintOrder, area.ContentOrderKey, span.PaintOrder, span.ContentOrderKey) &&
@@ -88,7 +88,7 @@ internal static partial class PdfStaticFormRecognizer {
                                 cancellationToken.ThrowIfCancellationRequested();
                                 candidateScanWork++;
                                 if (candidateScanWork > maxCandidateScanWork) {
-                                    throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts,
+                                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
                                         maxCandidateScanWork, candidateScanWork);
                                 }
                                 if (IsLaterOpaqueImageCover(page, image, placement, spanVisual,
@@ -214,7 +214,7 @@ internal static partial class PdfStaticFormRecognizer {
         cancellationToken.ThrowIfCancellationRequested();
         work = checked(work + transitionCount + 1L);
         if (work > maximumWork) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximumWork, work);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximumWork, work);
         }
     }
 

@@ -122,7 +122,7 @@ Each document key holds one node, so a merge cannot define a key twice, and the 
 | `MaxScalarLength` (one string or key token, UTF-16 units) | 16 MiB | 1 MiB |
 | `MaxInputBytes` | none | 16 MiB |
 
-Exceeding a limit throws `TomlLimitExceededException` with the limit's name. Loading and the reader check cancellation at bounded intervals.
+Exceeding a limit throws `OfficeLimitExceededException` with the limit's name. Loading and the reader check cancellation at bounded intervals.
 
 ## Package boundaries
 

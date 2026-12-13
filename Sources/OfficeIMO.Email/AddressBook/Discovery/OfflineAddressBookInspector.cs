@@ -25,7 +25,7 @@ public static class OfflineAddressBookInspector {
         OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
         OabSource source = OabSource.FromStream(stream, sourceName);
         if (source.Length > effective.MaxInputBytes) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(effective.MaxInputBytes), source.Length, effective.MaxInputBytes, sourceName);
         }
         return OabFileDiscovery.InspectStream(source);

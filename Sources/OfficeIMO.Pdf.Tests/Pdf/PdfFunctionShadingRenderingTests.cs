@@ -87,8 +87,8 @@ public sealed class PdfFunctionShadingRenderingTests {
             : new PdfReadLimits { MaxFunctionShadingEvaluationWork = 2 };
         var page = PdfReadDocument.Open(Document(Shape(OfficeGradientSpreadMode.Repeat)),
             new PdfLoadOptions { Limits = limits }).Pages[0];
-        var error = Assert.Throws<PdfReadLimitException>(() => page.ToImage());
-        Assert.Equal(pixels ? PdfReadLimitKind.FunctionShadingPixels : PdfReadLimitKind.FunctionShadingEvaluationWork, error.Kind);
+        var error = Assert.Throws<OfficeLimitExceededException>(() => page.ToImage());
+        Assert.Equal(pixels ? nameof(PdfReadLimitKind.FunctionShadingPixels) : nameof(PdfReadLimitKind.FunctionShadingEvaluationWork), error.LimitName);
         Assert.Equal(2, error.Limit);
     }
 

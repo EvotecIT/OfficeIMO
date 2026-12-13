@@ -69,7 +69,7 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
                 WriteObject(TomlDocument.Load(Stream!, options));
                 return;
             }
-        } catch (TomlException error) {
+        } catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
             ThrowTerminatingError(OfficeTomlDocuments.Error(error, ParameterSetName == "Text" ? Text : Stream));
         }
         bool literal = ParameterSetName == "LiteralPath";
@@ -78,7 +78,7 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
                 RunDocument(source, isNew: false, force: false,
                     path => TomlDocument.Load(path!, options),
                     (document, path, _) => { document.Save(path); return null; });
-            } catch (TomlException error) {
+            } catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
                 WriteError(OfficeTomlDocuments.Error(error, source));
             }
         }

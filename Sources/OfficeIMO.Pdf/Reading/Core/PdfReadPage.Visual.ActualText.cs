@@ -39,7 +39,7 @@ public sealed partial class PdfReadPage {
                 // Locally balanced scopes are nested or disjoint. Never relabel crossing/unowned paint.
                 if (stack.Count > 0 && scope.End.CompareTo(stack.Peek().Scope.End) > 0) continue;
                 if (stack.Count >= _limits.MaxContentNestingDepth)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, (long)stack.Count + 1);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, (long)stack.Count + 1);
                 OfficeDrawing parent = stack.Count > 0 ? stack.Peek().Drawing : drawing;
                 var child = new OfficeDrawing(drawing.Width, drawing.Height);
                 child.Fonts.AddRange(parent.Fonts);

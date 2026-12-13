@@ -48,7 +48,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
 
         using (var owner = new PooledPdfInput(pdf, prefixLength: 4096)) {
             ReadOnlyMemory<byte> input = owner.Memory.Slice(4096, pdf.Length);
-            Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(input,
+            Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(input,
                 new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }));
 
             using PdfDocument document = PdfDocument.Load(input,

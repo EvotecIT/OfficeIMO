@@ -17,12 +17,12 @@ public class VisioImageExport {
             Supersampling = 1
         };
 
-        OfficeImageExportBatchLimitException pageToPng = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException pageToPng = Assert.Throws<OfficeLimitExceededException>(() =>
             page.ToImage(options).Bytes);
-        OfficeImageExportBatchLimitException documentToPng = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException documentToPng = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImage(options).Bytes);
         using var output = new MemoryStream();
-        OfficeImageExportBatchLimitException saveAsPng = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException saveAsPng = Assert.Throws<OfficeLimitExceededException>(() =>
             document.SaveAsImage(output, options));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), pageToPng.LimitName);
@@ -42,7 +42,7 @@ public class VisioImageExport {
             Supersampling = 1
         };
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             page.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
@@ -60,9 +60,9 @@ public class VisioImageExport {
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio SVG export");
         var options = new VisioImageExportOptions { MaxOutputBytes = 8L };
 
-        OfficeImageExportBatchLimitException pageException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException pageException = Assert.Throws<OfficeLimitExceededException>(() =>
             page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
-        OfficeImageExportBatchLimitException documentException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException documentException = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), pageException.LimitName);

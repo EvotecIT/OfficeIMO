@@ -1064,7 +1064,7 @@ _Dependency footprint:_ only OfficeIMO Latex.Markdown and Markdown.Pdf; no addit
 - [x] Plain-text and unknown-payload fallbacks without a format-engine dependency
 - [x] Source-code files with fenced, language-tagged Markdown, language metadata and shebang detection
 
-_Dependency footprint:_ no OfficeIMO format-engine dependency; only `System.Text.Json` on compatibility targets.
+_Dependency footprint:_ `OfficeIMO.Core`, plus `System.Text.Json` on compatibility targets; no format engine.
 
 #### [OfficeIMO.Reader.All](../Sources/OfficeIMO.Reader.All/README.md)
 

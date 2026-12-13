@@ -222,9 +222,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
 
     [Fact]
     public void SelectorListsAndLogicalNestingHonorCancellationAndResourceBounds() {
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSelectors), Assert.Throws<HtmlCssSelectorLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSelectors), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssSelectorParser.ParseList("a,b", new HtmlCssSelectorOptions { MaxSelectors = 1 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxNestingDepth), Assert.Throws<HtmlCssSelectorLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxNestingDepth), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse(":is(:not(:where(a)))", new HtmlCssSelectorOptions { MaxNestingDepth = 2 })).LimitName);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -294,9 +294,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => HtmlCssSelectorParser.Parse("article.card", cancellationToken: cancellation.Token));
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxCompounds), Assert.Throws<HtmlCssSelectorLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxCompounds), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse("a b", new HtmlCssSelectorOptions { MaxCompounds = 1 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), Assert.Throws<HtmlCssSelectorLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse("a.x", new HtmlCssSelectorOptions { MaxSimpleSelectors = 1 })).LimitName);
     }
 
@@ -358,9 +358,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
             "<style>.missing * *{color:red}</style><main><section><p>target</p></section></main>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlComputedStyleEngine.Compute(document));
-        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitName);
     }
 
     [Fact]
@@ -372,9 +372,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
             "<style>section[data-kind]:empty{color:red}</style><section data-kind='evidence'>" + comments + "</section>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlComputedStyleEngine.Compute(document));
-        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitName);
     }
 
     [Fact]
@@ -403,8 +403,8 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
             "<style>p:last-child{color:red}</style><main><p>target</p>" + comments + "</main>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(document));
-        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitSource);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(document));
+        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitName);
     }
 
     private static T[] Read<T>(string name) => JsonSerializer.Deserialize<T[]>(File.ReadAllText(

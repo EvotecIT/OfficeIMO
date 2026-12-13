@@ -612,7 +612,7 @@ public sealed class EmailMimeReaderTests {
             "--outer\r\n" + NestedMixed(5, 1) + "--outer--\r\n";
         byte[] data = Encoding.ASCII.GetBytes(eml);
 
-        EmailLimitExceededException failure = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxPartCount: 20)).ReadDocument(data));
         Assert.Equal(nameof(EmailReaderOptions.MaxPartCount), failure.LimitName);
         new EmailDocumentReader(new EmailReaderOptions(maxPartCount: 100)).ReadDocument(data);

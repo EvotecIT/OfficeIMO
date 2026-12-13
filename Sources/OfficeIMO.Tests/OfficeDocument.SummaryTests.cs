@@ -119,7 +119,7 @@ public sealed class OfficeDocumentSummaryTests {
         Assert.Throws<InvalidDataException>(() => OfficeDocument.Inspect(source, "source.docx", options));
         options.MaximumInputBytes = bytes.Length;
         options.Reader.OpenXmlMaxPartUncompressedBytes = 32;
-        Assert.Throws<ReaderResourceLimitException>(() => OfficeDocument.Inspect(source, "source.docx", options));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDocument.Inspect(source, "source.docx", options));
         Assert.Equal(32, options.Reader.OpenXmlMaxPartUncompressedBytes);
         Assert.Equal(0, source.Position);
     }

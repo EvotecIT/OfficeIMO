@@ -21,7 +21,7 @@ internal static partial class PdfEpubConversion {
         if (options.OcrPages?.Ranges.Any(range => range.LastPage > pageCount) == true)
             throw new ArgumentOutOfRangeException(nameof(options.OcrPages), "OCR page selection exceeds the source page count.");
         if (selection == null && pageCount > options.MaxPages)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, options.MaxPages, pageCount);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, options.MaxPages, pageCount);
         int[] selected = selection?.ToPageNumbers(pageCount, nameof(load.PageSelection))
             ?? Enumerable.Range(1, pageCount).ToArray();
         if (selected.Length == 0) throw new InvalidDataException("PDF-to-EPUB requires at least one selected page.");
@@ -82,7 +82,7 @@ internal static partial class PdfEpubConversion {
             token.ThrowIfCancellationRequested();
             count += range.PageCount;
             if (count > maximumPages)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, maximumPages, count);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, maximumPages, count);
         }
     }
 

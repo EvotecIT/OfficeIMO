@@ -165,7 +165,7 @@ ArchiveEditor.Update("bundle.zip", edits => {
 
 `OfficeIMO.Reader.Archives` reads the documents inside an archive for search and ingestion, and extracts nothing to disk. ZIP, 7z, RAR, TAR and ISO files given as a path are read in place without a copy; CAB and MSI files are read into memory. The Reader lists the archive, applies its limits to that list and decodes only the selected members: one at a time for ZIP, TAR, ISO and single compressed files, and all selected members together for 7z, CAB, MSI and solid RAR groups. Compressed TAR streams are decoded to a private temporary file once the decoded TAR passes 8 MiB, and stream inputs are snapshotted (in memory up to 64 MiB when the stream reports its length, otherwise a private temporary file), so pass a path for large archives.
 
-By default an archive above 512 MiB is refused before it is read. A member above 128 MiB is skipped with a warning and the rest are read; once the selected members reach 512 MiB, a ZIP stops with a warning and any other archive ends the read. 7z, CAB and MSI check those member limits per folder while listing, so there a member over the limit ends the read. Each read also has a cumulative operation budget (1 GiB of input, 1 GiB selected, 2 GiB decoded, 4 GiB of decompression work, where a ZIP member costs its compressed bytes plus twice its decoded bytes), and exhausting it ends the read with `ReaderResourceLimitException`. To read a 1 GB ZIP, raise all three for archives you trust:
+By default an archive above 512 MiB is refused before it is read. A member above 128 MiB is skipped with a warning and the rest are read; once the selected members reach 512 MiB, a ZIP stops with a warning and any other archive ends the read. 7z, CAB and MSI check those member limits per folder while listing, so there a member over the limit ends the read. Each read also has a cumulative operation budget (1 GiB of input, 1 GiB selected, 2 GiB decoded, 4 GiB of decompression work, where a ZIP member costs its compressed bytes plus twice its decoded bytes), and exhausting it ends the read with `OfficeLimitExceededException`. To read a 1 GB ZIP, raise all three for archives you trust:
 
 ```csharp
 using OfficeIMO.Archives;
@@ -210,7 +210,7 @@ A budget you pass keeps counting across every read that uses it, so create a new
 | gzip | Single and concatenated RFC 1952 members |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 
-Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeInspectionResourceLimitException` with the exact limit name; malformed content throws `ArchiveCorruptionException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
+Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeLimitExceededException` with the exact limit name; malformed content throws `ArchiveCorruptionException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
 
 ## Limits
 

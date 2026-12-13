@@ -40,7 +40,7 @@ public static partial class CrystalReport {
             cancellationToken.ThrowIfCancellationRequested();
             return new CrystalReportContainer(GetSha256(bytes), streams, envelope);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName,
+            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName,
                 exception.MaximumValue, exception);
         } catch (InvalidDataException exception) {
             throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", exception.Message, exception);
@@ -219,12 +219,12 @@ public static partial class CrystalReport {
                 embeddedBand: embeddedPlacement ? invocation!.Site.Band : null, defaultPaperTwips: defaultPaperTwips);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" or "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" }
-            or OfficeInspectionResourceLimitException { LimitName: nameof(LegacyImportLimits.MaxTextCharacters) }
-            || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
+            or OfficeLimitExceededException { LimitName: nameof(LegacyImportLimits.MaxTextCharacters) }
+            || (hasChildren && exception is OfficeLimitExceededException)) {
             DisposeSavedChildren();
             string code = exception switch {
                 InvalidDataException => "CRYSTAL_PRINT_INVALID",
-                OfficeInspectionResourceLimitException => "CRYSTAL_PRINT_LIMIT",
+                OfficeLimitExceededException => "CRYSTAL_PRINT_LIMIT",
                 ReportException report => report.Code,
                 _ => "CRYSTAL_PRINT_UNSUPPORTED"
             };
@@ -306,7 +306,7 @@ public static partial class CrystalReport {
                 }
                 return (result.Definition, result.LinkedSumField);
             } catch (OfficeDecompressionSizeLimitException exception) {
-                throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
+                throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
                 string code = exception.Code is "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" ? exception.Code : "CRYSTAL_PRINT_UNSUPPORTED";
@@ -397,9 +397,9 @@ public static partial class CrystalReport {
             }
             return read(compound, settings);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
+            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
         } catch (OfficeDecompressionSizeLimitException exception) {
-            throw new OfficeInspectionResourceLimitException(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+            throw OfficeInspectionLimit.Exceeded(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
         }
     }
 

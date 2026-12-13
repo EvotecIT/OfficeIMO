@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 MaxOutputBytes = 8L
             };
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 slide.ToImage(options));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);

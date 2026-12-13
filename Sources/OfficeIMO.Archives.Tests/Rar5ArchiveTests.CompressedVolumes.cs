@@ -138,7 +138,7 @@ public sealed partial class Rar5ArchiveTests {
         using ArchiveReader inspection = ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { MaxInputBytes = size });
         Assert.Equal(size, inspection.InputLength);
         Assert.Equal(4, inspection.VolumeCount);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { MaxInputBytes = size - 1 }));
 
         (paths[1], paths[2]) = (paths[2], paths[1]);

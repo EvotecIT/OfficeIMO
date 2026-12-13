@@ -144,7 +144,7 @@ public sealed partial class ArchiveReader : IDisposable {
     /// independently. The entire containing CAB folder is decoded and charged before returning; no prefix or partial bytes escape.
     /// The returned stream is caller-owned and remains valid after this inspection is disposed.</summary>
     /// <exception cref="NotSupportedException">The entry's declared source or compression cannot be read.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="ArchiveCorruptionException">Decoded content is corrupt.</exception>
     public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) =>
         OpenMember(ordinal, cancellationToken, allowSpill: true);

@@ -1,4 +1,109 @@
 #nullable enable
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.BinaryRoundTrip.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.Category.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.Description.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.Feature.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.GetState(OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane lane) -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.HasRemainingParityWork.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.ImportToEditableModel.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.NewBinaryWrite.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.Note.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.PptxToBinary.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability.Representability.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane.BinaryRoundTrip = 2 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane.ImportToEditableModel = 0 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane.NewBinaryWrite = 1 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane.PptxToBinary = 3 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityLane
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState.Blocked = 3 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState.Converted = 2 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState.Native = 0 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState.Planned = 4 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState.Preserved = 1 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityState
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.AccessibilityMetadata = 50 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Actions = 20 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ActiveX = 43 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Animations = 40 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.AutoShapes = 21 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Backgrounds = 13 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.BuiltInProperties = 45 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.BulletsAndNumbering = 17 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Charts = 31 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ColorSchemes = 11 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Comments = 36 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Connectors = 22 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.CustomProperties = 46 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.CustomShows = 7 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.CustomXml = 47 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.DigitalSignatures = 49 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.EmbeddedOle = 42 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.EmbeddedVideo = 54 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Encryption = 48 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.FileLifecycle = 0 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.FileVariants = 1 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Groups = 23 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.HeadersAndFooters = 35 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Hyperlinks = 19 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Layouts = 9 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.LinkedMedia = 53 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.LinkedOle = 52 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Masters = 8 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Media = 41 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.MetafilePictures = 28 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ModernComments = 37 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ParagraphFormatting = 16 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.PictureCrop = 29 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Placeholders = 12 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.PlainText = 14 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.RasterPictures = 27 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.RichNotes = 34 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.RichText = 15 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Sections = 6 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ShapeEffects = 26 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ShapeStyles = 25 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.ShapeTransforms = 24 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.SlideOrder = 4 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.SlideSize = 2 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.SlideVisibility = 5 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Slides = 3 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.SmartArt = 32 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.SpeakerNotes = 33 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Tables = 30 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.TextAutoFit = 18 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Themes = 10 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.TransitionAndActionSounds = 39 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.Transitions = 38 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.UnknownRecordsAndStreams = 51 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature.VbaProjects = 44 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability.Approximation = 1 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability.Native = 0 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability.NotRepresentable = 3 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability.Opaque = 2 -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptRepresentability
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity.Error = 2 -> OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity.Information = 0 -> OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity.Warning = 1 -> OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.LegacyPptImportDiagnostic(string! code, string! message, OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity severity, long? streamOffset = null) -> void
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.Severity.get -> OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptDiagnosticSeverity
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.StreamOffset.get -> long?
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.Code.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.Description.get -> string!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.Feature.get -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.ShapeIndex.get -> int?
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.SlideIndex.get -> int?
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.CanWrite.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding!>!
+*REMOVED*OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.HasConversionLoss.get -> bool
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithCreativeDirectionPack(OfficeIMO.PowerPoint.PowerPointCreativeDirectionPack pack) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithDirections(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointDesignDirection!>! directions) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithFonts(string? headingFontFamily = null, string? bodyFontFamily = null) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
@@ -12,6 +117,8 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithRecipe(OfficeIMO.PowerPoint.PowerPointDesignRecipe! recipe) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithTypographyStyle(OfficeIMO.PowerPoint.PowerPointTypographyStyle typographyStyle) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDesignBrief.WithVariety(OfficeIMO.PowerPoint.PowerPointDesignVariety variety) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.AnalyzeLegacyPptWrite() -> OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.LegacyPptImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save() -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save(OfficeIMO.PowerPoint.PowerPointSaveOptions! options) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save(System.IO.Stream! destination, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null) -> void
@@ -76,7 +183,17 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTemplateCreationOptionsFluent
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumEmbeddedImageBytes = 67108864 -> int
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumTotalEmbeddedImageBytes = 268435456 -> long
+*REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic.ToString() -> string!
+*REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWriteFinding.ToString() -> string!
+*REMOVED*override OfficeIMO.PowerPoint.LegacyPpt.LegacyPptWritePreflightReport.HasLoss.get -> bool
 *REMOVED*override OfficeIMO.PowerPoint.PowerPointImageExportOptions.LogicalUnitsPerInch.get -> double
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.Capabilities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability!>!
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.Get(OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptFeature feature) -> OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability!
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.HasRemainingParityWork.get -> bool
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.RemainingParityWork.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapability!>!
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.SchemaVersion.get -> int
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToJson(bool indented = true) -> string!
+*REMOVED*static OfficeIMO.PowerPoint.LegacyPpt.Capabilities.LegacyPptCapabilityCatalog.ToMarkdown() -> string!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FailOnLoss(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
@@ -112,6 +229,111 @@
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointTemplateCreationOptionsFluent.SlideRetention(this OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions! powerPointTemplateCreationOptions, OfficeIMO.PowerPoint.PowerPointTemplateSlideRetention value) -> OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointTemplateCreationOptionsFluent.SourceSlideIndex(this OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions! powerPointTemplateCreationOptions, int item) -> OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointTemplateCreationOptionsFluent.SourceSlideIndexes(this OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions! powerPointTemplateCreationOptions, System.Collections.Generic.IEnumerable<int>! items) -> OfficeIMO.PowerPoint.PowerPointTemplateCreationOptions!
+OfficeIMO.PowerPoint.Legacy.PptCapability
+OfficeIMO.PowerPoint.Legacy.PptCapability.BinaryRoundTrip.get -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapability.Category.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptCapability.Description.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptCapability.Feature.get -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptCapability.GetState(OfficeIMO.PowerPoint.Legacy.PptCapabilityLane lane) -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapability.HasRemainingParityWork.get -> bool
+OfficeIMO.PowerPoint.Legacy.PptCapability.ImportToEditableModel.get -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapability.NewBinaryWrite.get -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapability.Note.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptCapability.PptxToBinary.get -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapability.Representability.get -> OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog
+OfficeIMO.PowerPoint.Legacy.PptCapabilityLane
+OfficeIMO.PowerPoint.Legacy.PptCapabilityLane.BinaryRoundTrip = 2 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityLane
+OfficeIMO.PowerPoint.Legacy.PptCapabilityLane.ImportToEditableModel = 0 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityLane
+OfficeIMO.PowerPoint.Legacy.PptCapabilityLane.NewBinaryWrite = 1 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityLane
+OfficeIMO.PowerPoint.Legacy.PptCapabilityLane.PptxToBinary = 3 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityLane
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState.Blocked = 3 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState.Converted = 2 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState.Native = 0 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState.Planned = 4 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptCapabilityState.Preserved = 1 -> OfficeIMO.PowerPoint.Legacy.PptCapabilityState
+OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity
+OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Error = 2 -> OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity
+OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Information = 0 -> OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity
+OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Warning = 1 -> OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity
+OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.AccessibilityMetadata = 50 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Actions = 20 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ActiveX = 43 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Animations = 40 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.AutoShapes = 21 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Backgrounds = 13 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.BuiltInProperties = 45 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.BulletsAndNumbering = 17 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Charts = 31 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ColorSchemes = 11 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Comments = 36 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Connectors = 22 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.CustomProperties = 46 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.CustomShows = 7 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.CustomXml = 47 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.DigitalSignatures = 49 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.EmbeddedOle = 42 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.EmbeddedVideo = 54 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Encryption = 48 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.FileLifecycle = 0 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.FileVariants = 1 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Groups = 23 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.HeadersAndFooters = 35 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Hyperlinks = 19 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Layouts = 9 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.LinkedMedia = 53 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.LinkedOle = 52 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Masters = 8 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Media = 41 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.MetafilePictures = 28 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ModernComments = 37 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ParagraphFormatting = 16 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.PictureCrop = 29 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Placeholders = 12 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.PlainText = 14 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.RasterPictures = 27 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.RichNotes = 34 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.RichText = 15 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Sections = 6 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ShapeEffects = 26 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ShapeStyles = 25 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.ShapeTransforms = 24 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.SlideOrder = 4 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.SlideSize = 2 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.SlideVisibility = 5 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Slides = 3 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.SmartArt = 32 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.SpeakerNotes = 33 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Tables = 30 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.TextAutoFit = 18 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Themes = 10 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.TransitionAndActionSounds = 39 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.Transitions = 38 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.UnknownRecordsAndStreams = 51 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptFeature.VbaProjects = 44 -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.Code.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.Message.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.PptImportDiagnostic(string! code, string! message, OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity severity, long? streamOffset = null) -> void
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.Severity.get -> OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity
+OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.StreamOffset.get -> long?
+OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptRepresentability.Approximation = 1 -> OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptRepresentability.Native = 0 -> OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptRepresentability.NotRepresentable = 3 -> OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptRepresentability.Opaque = 2 -> OfficeIMO.PowerPoint.Legacy.PptRepresentability
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding.Code.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding.Description.get -> string!
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding.Feature.get -> OfficeIMO.PowerPoint.Legacy.PptFeature
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding.ShapeIndex.get -> int?
+OfficeIMO.PowerPoint.Legacy.PptWriteFinding.SlideIndex.get -> int?
+OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport
+OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.CanWrite.get -> bool
+OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.Legacy.PptWriteFinding!>!
+OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.HasConversionLoss.get -> bool
 OfficeIMO.PowerPoint.PowerPointAction
 OfficeIMO.PowerPoint.PowerPointAction.ActionUri.get -> string?
 OfficeIMO.PowerPoint.PowerPointAction.Kind.get -> OfficeIMO.PowerPoint.PowerPointActionKind
@@ -169,6 +391,7 @@ OfficeIMO.PowerPoint.PowerPointDesignBrief.Identity(string? name = null, string?
 OfficeIMO.PowerPoint.PowerPointDesignBrief.Palette(string? secondaryAccentColor = null, string? tertiaryAccentColor = null, string? warmAccentColor = null, string? surfaceColor = null, string? panelBorderColor = null) -> OfficeIMO.PowerPoint.PowerPointDesignBrief!
 OfficeIMO.PowerPoint.PowerPointDesignBriefFluent
 OfficeIMO.PowerPoint.PowerPointDocument.AddPackagePart(string! partName, string! contentType, byte[]! content, string! relationshipType, OfficeIMO.PowerPoint.PowerPointPackagePart? source = null) -> OfficeIMO.PowerPoint.PowerPointPackagePart!
+OfficeIMO.PowerPoint.PowerPointDocument.AnalyzeLegacyPptWrite() -> OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport!
 OfficeIMO.PowerPoint.PowerPointDocument.ApplyHeaderFooter(OfficeIMO.PowerPoint.PowerPointHeaderFooter! settings, bool skipTitleSlides = false) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.CustomProperties.get -> OfficeIMO.PowerPoint.PowerPointCustomProperties!
 OfficeIMO.PowerPoint.PowerPointDocument.EmbedFont(byte[]! fontData) -> OfficeIMO.PowerPoint.PowerPointEmbeddedFont!
@@ -177,6 +400,7 @@ OfficeIMO.PowerPoint.PowerPointDocument.GetPackagePart(string! partName) -> Offi
 OfficeIMO.PowerPoint.PowerPointDocument.HandoutHeaderFooter.get -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 OfficeIMO.PowerPoint.PowerPointDocument.HandoutHeaderFooter.set -> void
 OfficeIMO.PowerPoint.PowerPointDocument.HasModifyPassword.get -> bool
+OfficeIMO.PowerPoint.PowerPointDocument.LegacyPptImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic!>!
 OfficeIMO.PowerPoint.PowerPointDocument.MoveSection(string! name, int newIndex, bool ignoreCase = true) -> bool
 OfficeIMO.PowerPoint.PowerPointDocument.NotesHeaderFooter.get -> OfficeIMO.PowerPoint.PowerPointHeaderFooter!
 OfficeIMO.PowerPoint.PowerPointDocument.NotesHeaderFooter.set -> void
@@ -420,6 +644,9 @@ abstract OfficeIMO.PowerPoint.PowerPointFill.Kind.get -> OfficeIMO.PowerPoint.Po
 const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxEmbeddedImageBytes = 67108864 -> int
 const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxGroupShapeDepth = 32 -> int
 const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxTotalEmbeddedImageBytes = 268435456 -> long
+override OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.ToString() -> string!
+override OfficeIMO.PowerPoint.Legacy.PptWriteFinding.ToString() -> string!
+override OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.HasLoss.get -> bool
 override OfficeIMO.PowerPoint.PowerPointAction.ToString() -> string!
 override OfficeIMO.PowerPoint.PowerPointEmbeddedFont.ToString() -> string!
 override OfficeIMO.PowerPoint.PowerPointGradientFill.Kind.get -> OfficeIMO.PowerPoint.PowerPointFillKind
@@ -427,6 +654,13 @@ override OfficeIMO.PowerPoint.PowerPointPackagePart.ToString() -> string!
 override OfficeIMO.PowerPoint.PowerPointPatternFill.Kind.get -> OfficeIMO.PowerPoint.PowerPointFillKind
 override OfficeIMO.PowerPoint.PowerPointPictureFill.Kind.get -> OfficeIMO.PowerPoint.PowerPointFillKind
 override OfficeIMO.PowerPoint.PowerPointSolidFill.Kind.get -> OfficeIMO.PowerPoint.PowerPointFillKind
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.Capabilities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.Legacy.PptCapability!>!
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.Get(OfficeIMO.PowerPoint.Legacy.PptFeature feature) -> OfficeIMO.PowerPoint.Legacy.PptCapability!
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.HasRemainingParityWork.get -> bool
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.RemainingParityWork.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.Legacy.PptCapability!>!
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.SchemaVersion.get -> int
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.ToJson(bool indented = true) -> string!
+static OfficeIMO.PowerPoint.Legacy.PptCapabilityCatalog.ToMarkdown() -> string!
 static OfficeIMO.PowerPoint.PowerPointAction.EndShow() -> OfficeIMO.PowerPoint.PowerPointAction!
 static OfficeIMO.PowerPoint.PowerPointAction.FirstSlide() -> OfficeIMO.PowerPoint.PowerPointAction!
 static OfficeIMO.PowerPoint.PowerPointAction.GoToSlide(OfficeIMO.PowerPoint.PowerPointSlide! slide) -> OfficeIMO.PowerPoint.PowerPointAction!

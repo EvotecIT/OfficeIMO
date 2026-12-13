@@ -21,7 +21,7 @@ internal sealed class PstDecodedObjectBudget {
             long actual = bytes > long.MaxValue - ConsumedBytes
                 ? long.MaxValue
                 : ConsumedBytes + bytes;
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxAttachmentBytes),
                 actual,
                 _maximumBytes);

@@ -58,8 +58,8 @@ namespace OfficeIMO.Archives.Tests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
                 .AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
             using var input = new MemoryStream(Nest(ArchiveZipInspectionTests.Zip(("test.txt", "hello"))));
-            var error = Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(input, "input.zip").ToArray());
-            Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
+            var error = Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(input, "input.zip").ToArray());
+            Assert.IsType<OfficeLimitExceededException>(error.InnerException);
         }
 
         [Theory]
@@ -123,11 +123,11 @@ namespace OfficeIMO.Archives.Tests {
             GZipArchive.Compress(new MemoryStream(Encoding.UTF8.GetBytes(new string('a', 4096))), archive);
             var limited = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { MaxExpandedBytes = 1024 }).Build();
             archive.Position = 0;
-            Assert.Throws<ReaderResourceLimitException>(() => limited.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
+            Assert.Throws<OfficeLimitExceededException>(() => limited.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 4 });
             var budgeted = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
             archive.Position = 0;
-            Assert.Throws<ReaderResourceLimitException>(() => budgeted.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
+            Assert.Throws<OfficeLimitExceededException>(() => budgeted.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
         }
 
         [Fact]
@@ -140,7 +140,7 @@ namespace OfficeIMO.Archives.Tests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
             ReaderOptions Limit(long bytes) => new() { ComputeHashes = false, ResourceLimits = new ReaderResourceLimits { MaxNestedInputBytes = bytes } };
             archive.Position = 0;
-            Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(archive, "input.tar", Limit(4000)).ToArray());
+            Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(archive, "input.tar", Limit(4000)).ToArray());
             archive.Position = 0;
             Assert.Equal(2, reader.Enumerate(archive, "input.tar", Limit(6000)).Count());
         }

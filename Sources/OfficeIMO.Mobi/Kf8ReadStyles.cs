@@ -17,7 +17,7 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
             var result = new StringBuilder(css.Length);
             Write(syntax.Contents, result);
             return result.ToString();
-        } catch (HtmlCssSyntaxLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
             omitted();
             return string.Empty;
         }

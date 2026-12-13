@@ -339,7 +339,7 @@ internal sealed partial class CrystalReportProgram {
             "Unsupported record sort value type");
         Require(direction is 0 or 1 && record.Remaining == 0 && _sortFields.Add(field.Name), "Record sort direction or duplicate key");
         if (_sorts.Count >= _limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-record-sort", nameof(_limits.MaxItems), _limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-record-sort", nameof(_limits.MaxItems), _limits.MaxItems);
         }
         IComparer<string?>? comparison = field.Type == CrystalSavedFieldType.String
             ? (field.IsSingleCharacter ? CrystalCharacterSort.Comparer : GroupComparer) : null;

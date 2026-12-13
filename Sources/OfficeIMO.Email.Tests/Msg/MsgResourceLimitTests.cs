@@ -14,11 +14,11 @@ public sealed class MsgResourceLimitTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.Equal(1000, exception.ActualValue);
+        Assert.Equal(1000, exception.Actual);
     }
 
     [Fact]
@@ -32,11 +32,11 @@ public sealed class MsgResourceLimitTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 1024)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.True(exception.ActualValue > 1024);
+        Assert.True(exception.Actual > 1024);
     }
 
     [Fact]
@@ -50,13 +50,13 @@ public sealed class MsgResourceLimitTests {
         });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: 4000,
                 maxTotalAttachmentBytes: 5000)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        Assert.Equal(6000, exception.ActualValue);
+        Assert.Equal(6000, exception.Actual);
     }
 
     [Fact]

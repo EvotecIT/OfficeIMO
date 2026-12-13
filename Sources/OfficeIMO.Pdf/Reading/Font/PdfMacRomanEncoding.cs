@@ -44,7 +44,7 @@ internal static class PdfMacRomanEncoding {
 
     public static string Decode(byte[] bytes, int maxOutputCharacters) {
         if (bytes.LongLength > maxOutputCharacters) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, bytes.LongLength);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, bytes.LongLength);
         }
         if (bytes.Length == 1) return SingleCodeStrings[bytes[0]];
 #if NET8_0_OR_GREATER

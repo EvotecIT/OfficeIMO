@@ -13,8 +13,8 @@ public sealed partial class PdfRendererFidelityTests {
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedTextCharacters = 1_000 } };
         PdfReadDocument document = PdfReadDocument.Open(bytes, readOptions);
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToDrawing());
-        Assert.Equal(PdfReadLimitKind.DecodedTextCharacters, error.Kind);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
     }
 
     [Fact]
@@ -42,14 +42,14 @@ public sealed partial class PdfRendererFidelityTests {
         });
         var values = new Dictionary<string, string> { ["Notes"] = value };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (incremental)
                 document.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
                     GenerateAppearanceStreams = true, KeepNeedAppearances = false
                 });
             else document.Forms.Fill(values);
         });
-        Assert.Equal(PdfReadLimitKind.DecodedTextCharacters, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
     }
 
     [Theory]
@@ -64,10 +64,10 @@ public sealed partial class PdfRendererFidelityTests {
             Limits = new PdfReadLimits { MaxDecodedTextCharacters = 1_000 }
         });
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (selective) document.Forms.Flatten("Notes");
             else document.Forms.Flatten();
         });
-        Assert.Equal(PdfReadLimitKind.DecodedTextCharacters, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
     }
 }

@@ -72,12 +72,12 @@ internal sealed class MimeStreamingParser {
         bool isRelatedSibling, bool isDefaultRelatedRoot) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxMimeDepth) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxMimeDepth), depth,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxMimeDepth), depth,
                 _options.MaxMimeDepth);
         }
         _analyzedPartCount++;
         if (_analyzedPartCount > _options.MaxPartCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxPartCount), _analyzedPartCount,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount), _analyzedPartCount,
                 _options.MaxPartCount);
         }
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, _diagnostics, location);
@@ -168,7 +168,7 @@ internal sealed class MimeStreamingParser {
     private void CountAnalyzedAttachment() {
         _analyzedAttachmentCount++;
         if (_analyzedAttachmentCount > _options.MaxAttachmentCount) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxAttachmentCount),
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxAttachmentCount),
                 _analyzedAttachmentCount, _options.MaxAttachmentCount);
         }
     }
@@ -180,7 +180,7 @@ internal sealed class MimeStreamingParser {
         while (TryReadLine(_input, end, capture, out LineInfo line)) {
             long headerBytes = line.Next - start;
             if (headerBytes > _options.MaxHeaderBytes) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes), headerBytes,
+                throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxHeaderBytes), headerBytes,
                     _options.MaxHeaderBytes);
             }
             if (line.Length == 0) {
@@ -210,7 +210,7 @@ internal sealed class MimeStreamingParser {
                 found = true;
                 if (partStart >= 0) {
                     if (parts.Count >= _options.MaxPartCount) {
-                        throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxPartCount),
+                        throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxPartCount),
                             parts.Count + 1, _options.MaxPartCount);
                     }
                     parts.Add(new Segment(partStart, Math.Max(partStart, previousContentEnd)));
@@ -429,24 +429,24 @@ internal sealed class MimeStreamingParser {
 
     private void EnsureCurrentAttachmentLimit(long currentLength) {
         if (currentLength > _options.MaxAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxAttachmentBytes), currentLength,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxAttachmentBytes), currentLength,
                 _options.MaxAttachmentBytes);
         }
         long total = checked(_totalAttachmentBytes + currentLength);
         if (total > _options.MaxTotalAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
                 _options.MaxTotalAttachmentBytes);
         }
     }
 
     private void EnsureAttachmentLimits(long length) {
         if (length > _options.MaxAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxAttachmentBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxAttachmentBytes), length,
                 _options.MaxAttachmentBytes);
         }
         long total = checked(_totalAttachmentBytes + length);
         if (total > _options.MaxTotalAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
                 _options.MaxTotalAttachmentBytes);
         }
         _totalAttachmentBytes = total;
@@ -463,7 +463,7 @@ internal sealed class MimeStreamingParser {
             }
             CopyRange(cursor, end, output);
             if (output.Length > _options.MaxInputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), output.Length,
+                throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxInputBytes), output.Length,
                     _options.MaxInputBytes);
             }
             return output.ToArray();

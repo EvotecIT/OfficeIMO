@@ -299,7 +299,7 @@ internal sealed class SevenZipFolder {
             long length = BZip2Decoder.Decode(packed, emit, Size, DeclaredFolderLength, budget, token,
                 allowConcatenated: false, chargeExpansion: false);
             if (length != Size) throw SevenZipInput.Invalid("The 7z BZip2 output is shorter than its declared folder size.");
-        } catch (OfficeInspectionResourceLimitException failure) when (failure.LimitName == DeclaredFolderLength) {
+        } catch (OfficeLimitExceededException failure) when (failure.LimitName == DeclaredFolderLength) {
             throw new ArchiveCorruptionException("The 7z BZip2 output exceeds its declared folder size.", failure);
         }
     }

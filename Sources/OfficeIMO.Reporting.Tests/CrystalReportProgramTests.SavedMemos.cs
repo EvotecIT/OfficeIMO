@@ -37,8 +37,8 @@ public sealed partial class CrystalReportProgramTests {
         const int bytes = 26 * 2 + 4 * (9 + 12) + 30;
         using var exact = ReadMemoFixture(chars: chars, bytes: bytes);
         Assert.Equal(4, exact.Rows.Count);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadMemoFixture(chars: chars - 1));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadMemoFixture(bytes: bytes - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadMemoFixture(chars: chars - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadMemoFixture(bytes: bytes - 1));
     }
 
     private static DataTable ReadMemoFixture(string damage = "", int chars = 2048, int bytes = 4096) {

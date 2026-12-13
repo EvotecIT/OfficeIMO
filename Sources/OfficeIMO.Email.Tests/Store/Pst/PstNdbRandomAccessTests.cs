@@ -48,8 +48,8 @@ public sealed class PstNdbRandomAccessTests {
         var reader = new PstNdbReader(stream, header, options,
             System.Threading.CancellationToken.None);
 
-        EmailStoreLimitExceededException exception =
-            Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 for (int index = 0; index < 10; index++) {
                     Assert.True(reader.TryGetNode(0x8004, out _));

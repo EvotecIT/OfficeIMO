@@ -52,6 +52,8 @@ internal sealed class YamlLintRun {
             } else {
                 _findings.Add(new YamlLintFinding(YamlLintRules.Syntax, OfficeDiagnosticSeverity.Error, Clamp(exception.Position), "Syntax error: " + FirstLine(exception.Message), null));
             }
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
+            _findings.Add(new YamlLintFinding(YamlLintRules.Syntax, OfficeDiagnosticSeverity.Error, Clamp(exception.Position ?? default), "Syntax error: " + FirstLine(exception.Message), null));
         }
         try {
             if (_document is not null) CheckStructure(_document);
@@ -78,7 +80,7 @@ internal sealed class YamlLintRun {
                     _comments.Add(((int)reader.Start.Offset, (int)reader.End.Offset));
                 }
             }
-        } catch (YamlException) {
+        } catch (Exception exception) when (exception is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
             // The load reports the error; the ranges read so far still guard the lines before it.
         }
     }

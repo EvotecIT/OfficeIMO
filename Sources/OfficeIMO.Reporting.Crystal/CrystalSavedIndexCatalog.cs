@@ -56,7 +56,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 continue;
             }
             if (fields.Count == limits.MaxItems) {
-                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var field = ReadField(record, definitions, limits.MaxTextCharacters, ref remainingCharacters, fields.Count, memoFields, ref sequential);
             if (field.Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture) memoFields++;
@@ -187,7 +187,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 continue;
             }
             if (fieldCount == limits.MaxItems) {
-                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var header = ReadFieldHeader(record, limits.MaxTextCharacters, ref remainingCharacters);
             hasPicture |= header.Pool == 0 && header.Index < declarations.Count
@@ -202,7 +202,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         directory.Skip(4);
         int count = directory.ReadInt32();
         if ((long)count * fieldCount > limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
         }
         // Options, four stream references and a reserved word precede the stream spans.
         directory.Skip(12 + 4 * 6 + 2);
@@ -251,7 +251,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         if (memoWidth != memoFields) throw new NotSupportedException("The saved memo field count is inconsistent.");
         int count = structure.ReadInt32();
         if ((long)count * fields.Count > limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
         }
         int presenceBytes = fields.Count <= 8 ? 1 : fields.Count / 8 + 1;
         if (fields[0].Offset < presenceBytes || fields[fields.Count - 1].Offset >= width) {

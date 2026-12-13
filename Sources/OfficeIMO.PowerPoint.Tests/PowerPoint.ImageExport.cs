@@ -20,14 +20,14 @@ namespace OfficeIMO.Tests {
             long completeBatchBytes = baseline.Sum(image => image.Bytes.LongLength);
             long maximumBytes = baseline[0].Bytes.LongLength + 1L;
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 presentation.ToImages(new PowerPointImageExportOptions {
                         MaxDegreeOfParallelism = 1,
                         MaxOutputBytes = maximumBytes
                     }));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-            Assert.Equal(maximumBytes, exception.Maximum);
+            Assert.Equal(maximumBytes, exception.Limit);
             Assert.True(exception.Actual < completeBatchBytes);
         }
 

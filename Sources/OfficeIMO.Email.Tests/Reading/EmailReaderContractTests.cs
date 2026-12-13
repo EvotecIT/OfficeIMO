@@ -101,34 +101,34 @@ public sealed class EmailReaderContractTests {
 
     [Fact]
     public void EnforcesInputHeaderPartAndAttachmentLimits() {
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxInputBytes: 3)).ReadDocument(new byte[] { 1, 2, 3, 4 }));
 
         string largeHeader = string.Concat("Subject: ", new string('a', 64), "\r\n\r\nbody");
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxHeaderBytes: 16)).ReadDocument(Encoding.ASCII.GetBytes(largeHeader)));
 
         const string multipart = "Subject: x\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\na\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nb\r\n--x--\r\n";
-        EmailLimitExceededException partLimit = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException partLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxPartCount: 2))
                 .ReadDocument(Encoding.ASCII.GetBytes(multipart)));
         Assert.Equal(nameof(EmailReaderOptions.MaxPartCount), partLimit.LimitName);
-        Assert.Equal(3, partLimit.ActualValue);
+        Assert.Equal(3, partLimit.Actual);
 
         const string attachment = "Subject: x\r\nContent-Type: application/octet-stream\r\n\r\n12345";
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxAttachmentBytes: 4)).ReadDocument(Encoding.ASCII.GetBytes(attachment)));
 
         const string base64Attachment = "Subject: x\r\nContent-Type: application/octet-stream\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\nAQIDBAUG";
-        EmailLimitExceededException decodedLimit = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException decodedLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: 5, includeAttachmentContent: false))
                 .ReadDocument(Encoding.ASCII.GetBytes(base64Attachment)));
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), decodedLimit.LimitName);
-        Assert.Equal(6, decodedLimit.ActualValue);
+        Assert.Equal(6, decodedLimit.Actual);
     }
 
     [Fact]
@@ -215,9 +215,9 @@ public sealed class EmailReaderContractTests {
         EmailDocument source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "bounded" };
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxMapiPropertyCount: 1)).ReadDocument(msg));
-        Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentWriter(
+        Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentWriter(
             new EmailSaveOptions { MaxOutputBytes = 10 }).ToBytes(source, EmailFileFormat.OutlookMsg));
     }
 }

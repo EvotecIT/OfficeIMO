@@ -96,7 +96,7 @@ public sealed class ReaderPublisherTests {
         byte[] bytes = Fixture("Sample.pub");
         Assert.Throws<IOException>(() => CreateReader().ReadDocument(bytes, "source.pub", new ReaderOptions { MaxInputBytes = 32 }));
         Assert.Throws<InvalidDataException>(() => CreateReader(new() { ReadOptions = new() { MaxPages = 1 } }).ReadDocument(bytes, "source.pub"));
-        Assert.Throws<ReaderResourceLimitException>(() => CreateReader().ReadDocument(bytes, "source.pub",
+        Assert.Throws<OfficeLimitExceededException>(() => CreateReader().ReadDocument(bytes, "source.pub",
             new ReaderOptions { MaxChars = 10, ResourceLimits = new() { MaxChunks = 1 } }));
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => CreateReader().ReadDocument(bytes, "source.pub", cancellationToken: cancelled.Token));

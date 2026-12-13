@@ -111,7 +111,7 @@ internal sealed partial class CrystalReportProgram {
             if (schema != Schema) throw Unsupported("Formula record schema");
             var header = reader.ReadFormulaHeader(wrapper);
             if (remaining <= header.Dependencies.Length)
-                throw new OfficeInspectionResourceLimitException("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
             remaining -= 1 + header.Dependencies.Length;
             // Every report has system slots that stay empty until they are used.
             if (header.Source.Length == 0) continue;

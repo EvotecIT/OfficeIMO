@@ -5,16 +5,15 @@ namespace PSWriteOffice.Models.Yaml;
 
 /// <summary>The outcome of Test-OfficeYaml -Detailed for one input.</summary>
 public sealed class OfficeYamlTestResult {
-    internal OfficeYamlTestResult(string? path, IReadOnlyList<OfficeDiagnostic> diagnostics, YamlException? error = null, IReadOnlyList<JsonSchemaValidationResult>? schemaValidation = null) {
+    internal OfficeYamlTestResult(string? path, IReadOnlyList<OfficeDiagnostic> diagnostics, OfficeDiagnostic? failure = null, OfficeTextPosition position = default, IReadOnlyList<JsonSchemaValidationResult>? schemaValidation = null) {
         Path = path;
         SchemaValidation = OfficeConfigurationSchemaResult.FromResults(schemaValidation);
         Diagnostics = diagnostics;
-        if (error != null) {
-            OfficeDiagnostic failure = error.ToDiagnostic();
+        if (failure != null) {
             Code = failure.Code;
             Message = failure.Message;
-            Line = error.Line;
-            Column = error.Column;
+            Line = position.Line;
+            Column = position.Column;
             Diagnostics = diagnostics.Append(failure).ToArray();
         } else if (SchemaValidation.SelectMany(document => document.Findings).FirstOrDefault() is { } finding) {
             Code = "json-schema-validation-failed";

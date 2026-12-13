@@ -71,7 +71,7 @@ public sealed class SevenZipEnvelopeTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { MaxInputBytes = length - 1 };
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveExtractor.ExtractSevenZipVolumes(first, output.Destination, options));
 
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxInputBytes), error.LimitName);
@@ -155,7 +155,7 @@ public sealed class SevenZipEnvelopeTests {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxInputBytes = 32 })
         };
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.OpenSevenZipVolumes(new[] { part }, options));
 
         Assert.Equal("Operation.MaxInputBytes", error.LimitName);

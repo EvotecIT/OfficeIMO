@@ -25,7 +25,7 @@ public sealed class ArchiveStreamingAdmissionTests {
         ArchiveStreamEntry entry = ArchiveReader.Enumerate(new ZipArchiveWriterTests.NonSeekableStream(tar),
             new ArchiveReaderOptions { OperationBudget = budget }).First();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => entry.OpenRead());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => entry.OpenRead());
         Assert.Equal("Operation.MaxSelectedBytes", error.LimitName);
     }
 
@@ -37,7 +37,7 @@ public sealed class ArchiveStreamingAdmissionTests {
         ArchiveStreamEntry entry = ArchiveReader.Enumerate(new ZipArchiveWriterTests.NonSeekableStream(tar), options).First();
 
         Assert.Equal(2, entry.Entry.Length);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => entry.OpenRead());
+        Assert.Throws<OfficeLimitExceededException>(() => entry.OpenRead());
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class ArchiveStreamingAdmissionTests {
         byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", new string('x', 64 * 1024)));
         var budget = new ArchiveOperationBudget(new() { MaxInputBytes = 1024 });
 
-        var error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenAsync(
+        var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ArchiveReader.OpenAsync(
             new ZipArchiveWriterTests.NonSeekableStream(zip), new ArchiveReaderOptions { OperationBudget = budget }));
 
         Assert.Equal("Operation.MaxInputBytes", error.LimitName);

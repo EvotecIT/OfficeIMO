@@ -99,7 +99,7 @@ public sealed partial class PdfReadPage {
 
             PdfContentStreamInterpreter.Interpret(source, _limits.MaxContentOperations, operation => {
                 if (++work > maxWork) {
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.ContentOperations, maxWork, work);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentOperations, maxWork, work);
                 }
                 if ((work & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
                 AccessibilityScope scope = Current();
@@ -240,7 +240,7 @@ public sealed partial class PdfReadPage {
                 activeForms.Add(formNumber);
             }
             if (depth + 1 > _limits.MaxContentNestingDepth) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, depth + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, depth + 1);
             }
             var nested = new Dictionary<int, int>();
             nestedCounters.Add(nested);

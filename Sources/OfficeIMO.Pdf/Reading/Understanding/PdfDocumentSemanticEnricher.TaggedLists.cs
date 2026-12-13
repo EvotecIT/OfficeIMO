@@ -27,7 +27,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!membership.HasValue) continue;
             TaggedListContent content = membership.Value;
             if (!items.TryGetValue(content.ObjectNumber, out PdfTaggedListItemSource? item)) {
-                if (items.Count >= maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, (long)items.Count + 1);
+                if (items.Count >= maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, (long)items.Count + 1);
                 item = new PdfTaggedListItemSource(content.ObjectNumber, content.Level);
                 items.Add(content.ObjectNumber, item);
             }

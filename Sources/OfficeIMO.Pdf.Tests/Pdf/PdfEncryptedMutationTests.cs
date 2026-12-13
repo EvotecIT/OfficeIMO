@@ -221,7 +221,7 @@ public class PdfEncryptedMutationTests {
         AssertProtected(source, output.ToBytes());
         Assert.Contains("Generated stamp", output.Reader.Text());
         Assert.Equal(count, options.Limits.MaxIndirectObjects);
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     [Theory]
@@ -267,7 +267,7 @@ public class PdfEncryptedMutationTests {
         PdfDocument output = PdfDocument.Load(source, options).Stamp.Text("A longer generated stamp with additional text");
         AssertProtected(source, output.ToBytes());
         Assert.Contains("A longer generated stamp", output.Reader.Text());
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     [Theory]
@@ -282,7 +282,7 @@ public class PdfEncryptedMutationTests {
         AssertProtected(source, output.ToBytes());
         Assert.Equal(3, output.Reader.Pages().Count);
         Assert.Contains("item0000", output.Reader.Text());
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     private static int LargestStoredStream(byte[] pdf, bool encrypted = true) =>

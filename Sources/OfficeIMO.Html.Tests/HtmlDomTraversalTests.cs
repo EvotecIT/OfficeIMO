@@ -31,10 +31,10 @@ public class HtmlDomTraversalTests {
         HtmlDomLimitTracker tracker = new HtmlDomLimitTracker(maxHtmlNodes: 1, maxHtmlDepth: null);
         tracker.RecordNode();
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => tracker.RecordNode());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => tracker.RecordNode());
 
         Assert.Equal("HtmlNodeLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlNodes", exception.LimitSource);
+        Assert.Equal("MaxHtmlNodes", exception.LimitName);
         Assert.Equal(2, exception.Actual);
         Assert.Equal(1, exception.Limit);
         Assert.Contains("Actual=2", exception.Detail, StringComparison.Ordinal);
@@ -45,10 +45,10 @@ public class HtmlDomTraversalTests {
     public void HtmlDomLimitTracker_Stops_When_Depth_Limit_Is_Exceeded() {
         HtmlDomLimitTracker tracker = new HtmlDomLimitTracker(maxHtmlNodes: null, maxHtmlDepth: 2);
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => tracker.RecordElementStart(3));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => tracker.RecordElementStart(3));
 
         Assert.Equal("HtmlDepthLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlDepth", exception.LimitSource);
+        Assert.Equal("MaxHtmlDepth", exception.LimitName);
         Assert.Equal(3, exception.Actual);
         Assert.Equal(2, exception.Limit);
     }

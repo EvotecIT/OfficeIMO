@@ -228,8 +228,8 @@ internal static class HtmlMhtmlEvidenceRunner {
     }
 
     private static string FormatFailure(string operation, Exception exception) =>
-        exception is HtmlDomLimitException limit
-            ? operation + ": " + limit.Code + " (" + limit.LimitSource + ", actual=" + limit.Actual + ", limit=" + limit.Limit + ")"
+        exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Html } limit
+            ? operation + ": " + limit.Code + " (" + limit.LimitName + ", actual=" + limit.Actual + ", limit=" + limit.Limit + ")"
             : operation + ": " + exception;
 
     private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();

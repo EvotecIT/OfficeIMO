@@ -246,7 +246,7 @@ public sealed class ReaderEmailStoreModularTests {
                 StoreOptions = new EmailStoreReaderOptions(maxDirectoryEntryCount: 1)
             };
 
-            EmailStoreLimitExceededException failure = Assert.Throws<EmailStoreLimitExceededException>(() =>
+            OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.ReadEmailStoreItems(root, emailStoreOptions: options).ToArray());
 
             Assert.Contains("MaxDirectoryEntryCount", failure.Message, StringComparison.Ordinal);

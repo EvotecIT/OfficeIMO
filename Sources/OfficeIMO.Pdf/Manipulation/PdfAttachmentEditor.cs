@@ -21,7 +21,7 @@ internal static class PdfAttachmentEditor {
             long projectedBytes = 0;
             foreach (PdfExtractedAttachment attachment in existing) {
                 if (projectedBytes > maxDecodedAttachmentBytes.Value - attachment.ByteLength) {
-                    throw PdfReadLimitException.Create(
+                    throw PdfReadLimit.Exceeded(
                         PdfReadLimitKind.AttachmentBytes,
                         maxDecodedAttachmentBytes.Value,
                         projectedBytes + attachment.ByteLength);

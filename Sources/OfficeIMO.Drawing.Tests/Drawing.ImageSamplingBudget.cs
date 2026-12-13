@@ -15,7 +15,7 @@ public sealed class DrawingImageSamplingBudgetTests {
 
         var limited = new OfficeRasterCanvas(new OfficeRasterImage(8, 8)) { ImageCache = cache };
         limited.ChargeIntermediateSurfacePixels(256, 319);
-        Assert.Throws<OfficeImageExportLimitException>(() => limited.DrawImage(source, projection));
+        Assert.Throws<OfficeLimitExceededException>(() => limited.DrawImage(source, projection));
 
         var output = new OfficeRasterImage(8, 8);
         var exact = new OfficeRasterCanvas(output) { ImageCache = cache };
@@ -48,7 +48,7 @@ public sealed class DrawingImageSamplingBudgetTests {
         // 64 destination pixels + three rows of eight four-channel double accumulators.
         Assert.Equal(512, Draw(831).TransformedTextBudget.IntermediatePixels);
         Assert.Equal(512, Draw(512).TransformedTextBudget.IntermediatePixels);
-        Assert.Throws<OfficeImageExportLimitException>(() => Draw(511));
+        Assert.Throws<OfficeLimitExceededException>(() => Draw(511));
     }
 
     [Theory]
@@ -102,7 +102,7 @@ public sealed class DrawingImageSamplingBudgetTests {
         byte[] encoded = OfficePngWriter.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red));
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0, 0, 8, 8));
         var drawing = new OfficeDrawing(8, 8).AddImage(encoded, "image/png", projection);
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 256 }));
         var nearest = new OfficeDrawing(8, 8).AddImageWithInterpolation(encoded, "image/png", projection, interpolate: false);
         OfficeRasterImage result = OfficeDrawingRasterRenderer.Render(nearest,

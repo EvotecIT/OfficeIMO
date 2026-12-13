@@ -50,7 +50,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void AddItem(EmailStoreItemReference item, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_items.Count >= _options.MaxItemCount) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxItemCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                 _items.Count + 1L, _options.MaxItemCount);
         }
         _items.Add(item);
@@ -74,7 +74,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 foreach (FileSystemInfo entry in new DirectoryInfo(current.Path).EnumerateFileSystemInfos()) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (++entryCount > _options.MaxDirectoryEntryCount) {
-                        throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount),
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount),
                             entryCount, _options.MaxDirectoryEntryCount);
                     }
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) {
@@ -93,7 +93,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                     }
                     if (entry is DirectoryInfo directory) {
                         if (current.Depth >= _options.MaxDirectoryDepth) {
-                            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
+                            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
                                 current.Depth + 1L, _options.MaxDirectoryDepth);
                         }
                         // An empty Maildir folder is still a folder: cur next to new marks it even without messages.
@@ -103,7 +103,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
                             if (folders.Count > _options.MaxFolderCount) {
-                                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
+                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
                                     folders.Count, _options.MaxFolderCount);
                             }
                         }
@@ -121,7 +121,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         continue;
                     }
                     if (candidates.Count >= _options.MaxDirectoryFileCount) {
-                        throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
                             candidates.Count + 1L, _options.MaxDirectoryFileCount);
                     }
                     aggregateLength = AddBounded(aggregateLength, file.Length);
@@ -129,7 +129,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         IsEmlx(file), GetLogicalFolderPath(ToRelativePath(file.DirectoryName ?? _root)),
                         ParseMaildirFlags(file.Name, file.Directory?.Name), IsAggregateMailbox(file), current.IsAttachmentStorage));
                 }
-            } catch (Exception exception) when (!(exception is EmailStoreLimitExceededException) &&
+            } catch (Exception exception) when (!(exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) &&
                 (exception is IOException || exception is UnauthorizedAccessException)) {
                 if (!recordDiagnostics) throw new InvalidDataException("The mailbox-directory catalog is no longer readable.", exception);
                 AddDiagnostic(EmailStoreDiagnostic.CatalogOmission(
@@ -158,7 +158,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         if (parentPath == null && path != "." && _catalogFolderPaths.Contains(".")) parentPath = ".";
         if (parentPath != null) EnsureFolder(parentPath, counts);
         if (_folders.Count >= _options.MaxFolderCount) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
                 _folders.Count + 1L, _options.MaxFolderCount);
         }
         string id = GetFolderId(path);

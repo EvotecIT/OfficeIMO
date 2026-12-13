@@ -20,10 +20,10 @@ public sealed class WordOdtNotesConversionTests {
         note.AddParagraph().Element.Add(new XElement(OdfNamespaces.Text + "s",
             new XAttribute(OdfNamespaces.Text + "c", halfLimit)));
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => source.ConvertToWordWithEvidence());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ConvertToWordWithEvidence());
         Assert.Equal("opendocument", error.Owner);
         Assert.Equal("MaximumDecodedCharacters", error.LimitName);
-        Assert.True(error.Maximum > 0 && error.Maximum <= 16L * 1024 * 1024);
+        Assert.True(error.Limit > 0 && error.Limit <= 16L * 1024 * 1024);
     }
 
     [Fact]

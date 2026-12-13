@@ -20,6 +20,7 @@ public static partial class WordProcessorImporter {
         new WordForDosAdapter()
     };
 
+#pragma warning disable RS0026 // The required path, stream or byte array keeps the overloads unambiguous.
     /// <summary>Detects a legacy-word source from a file.</summary>
     public static WordProcessorDetection Detect(string path, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         WordProcessorImportOptions effective = Prepare(options, path);
@@ -84,6 +85,7 @@ public static partial class WordProcessorImporter {
             throw;
         }
     }
+#pragma warning restore RS0026
 
     private static string BuildPlainText(LegacyWordModel model, LegacyImportLimits limits, CancellationToken cancellationToken) {
         var text = new StringBuilder(Math.Min(limits.MaxTextCharacters, 4096));

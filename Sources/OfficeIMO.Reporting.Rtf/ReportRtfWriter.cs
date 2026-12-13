@@ -31,7 +31,7 @@ internal sealed partial class ReportRtfWriter {
             bytes = writer._document.ToBytes(new RtfSaveOptions {
                 MaterializeStyleFormatting = false, MaxCharacters = source.WorkLimit
             }, token);
-        } catch (RtfWriteLimitException ex) {
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.RtfWrite) {
             throw new ReportException("REPORT_WORK_LIMIT", "RTF", "The serialized RTF exceeds the run work limit.", ex);
         }
         token.ThrowIfCancellationRequested();

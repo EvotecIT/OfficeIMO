@@ -37,9 +37,9 @@ public sealed class ArchiveTypedBudgetContracts {
     [Fact]
     public void MsiDirectoryQuotaRetainsTheCanonicalSlotLimitAndMalformedChainsStayMalformed() {
         using var source = new MemoryStream(ArchiveFixtures.Msi());
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(source, new ArchiveReaderOptions { MaxDirectoryRecords = 3 }));
-        Assert.Equal("archives", error.Owner); Assert.Equal("MaxDirectoryRecords", error.LimitName); Assert.Equal(3, error.Maximum);
+        Assert.Equal("archives", error.Owner); Assert.Equal("MaxDirectoryRecords", error.LimitName); Assert.Equal(3, error.Limit);
         var native = Assert.IsType<OfficeIMO.Core.Internal.OfficeCompoundStreamLimitExceededException>(error.InnerException);
         Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.MaximumValue);
         using var cycle = new MemoryStream(ArchiveFixtures.Msi(directoryCycle: true));
@@ -121,8 +121,8 @@ public sealed class ArchiveTypedBudgetContracts {
     }
 
     private static void AssertBudget(Action action, string name, long maximum, string? code = null) {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(action);
-        Assert.Equal("archives", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(action);
+        Assert.Equal("archives", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Limit);
         if (code != null) Assert.Equal(code, Assert.IsType<OfficeCabinetException>(error.InnerException).Code);
     }
 

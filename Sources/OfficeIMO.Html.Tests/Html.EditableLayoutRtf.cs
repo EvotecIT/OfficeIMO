@@ -48,10 +48,10 @@ public sealed class HtmlEditableLayoutRtfTests {
         HtmlRtfExportOptions options = HtmlRtfExportOptions.UntrustedDefaults;
         options.MaxHtmlNodes = 10;
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence(options));
 
-        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlNodes), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlNodes), exception.LimitName);
     }
 
     [Fact]
@@ -62,10 +62,10 @@ public sealed class HtmlEditableLayoutRtfTests {
         HtmlRtfExportOptions options = HtmlRtfExportOptions.UntrustedDefaults;
         options.MaxHtmlDepth = 5;
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence(options));
 
-        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlDepth), exception.LimitName);
     }
 
     [Fact]

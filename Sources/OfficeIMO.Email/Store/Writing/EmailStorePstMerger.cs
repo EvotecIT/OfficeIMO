@@ -417,12 +417,12 @@ internal sealed class EmailStorePstMerger {
 
     private bool CanSkipItem(Exception exception) =>
         _options.ContinueOnItemError && (exception is IOException || exception is InvalidDataException ||
-            exception is NotSupportedException || exception is EmailStoreLimitExceededException);
+            exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private bool CanSkipSource(Exception exception) =>
         _options.ContinueOnSourceError && (exception is IOException || exception is InvalidDataException ||
             exception is NotSupportedException || exception is UnauthorizedAccessException ||
-            exception is EmailStoreLimitExceededException);
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private static string SourceFileName(string path) {
         string trimmed = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

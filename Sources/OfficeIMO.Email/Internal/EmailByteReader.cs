@@ -30,9 +30,9 @@ internal static class EmailByteReader {
         }
     }
 
-    private static EmailLimitExceededException CreateInputLimitException(Stream stream, long maximumBytes,
+    private static OfficeLimitExceededException CreateInputLimitException(Stream stream, long maximumBytes,
         string limitName) =>
-        new EmailLimitExceededException(
+        EmailLimit.Exceeded(
             limitName,
             stream.CanSeek ? stream.Length : checked(maximumBytes + 1),
             maximumBytes);

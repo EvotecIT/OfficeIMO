@@ -537,7 +537,7 @@ namespace OfficeIMO.Word {
                     snapshot.AddParagraph(BuildParagraphSnapshot(WordParagraph.Wrap(this, previous), expansionContext));
                 } else if (element is WordTable nested) {
                     if (depth >= MaximumReaderTableDepth)
-                        throw new OfficeInspectionResourceLimitException("word", nameof(MaximumReaderTableDepth), MaximumReaderTableDepth);
+                        throw OfficeInspectionLimit.Exceeded("word", nameof(MaximumReaderTableDepth), MaximumReaderTableDepth);
                     snapshot.AddNestedTable(BuildTableSnapshot(nested, expansionContext, depth + 1));
                 }
             }

@@ -39,7 +39,7 @@ public sealed class ConvertToOfficeYamlCommand : OfficeCmdlet {
         try {
             WriteObject(_input.Serialize(this, Depth, WriteOptions));
         } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) when (error is YamlException or ArgumentException or InvalidOperationException or NotSupportedException) {
+        catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml } or ArgumentException or InvalidOperationException or NotSupportedException) {
             ThrowTerminatingError(OfficeYamlDocuments.Error(error, InputObject));
         }
     }

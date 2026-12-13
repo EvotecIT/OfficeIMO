@@ -184,8 +184,9 @@ public class PowerPointPdfTableImportTests {
             MaxPages = 1
         };
 
-        Assert.ThrowsAny<InvalidOperationException>(() =>
+        Exception? failure = Record.Exception(() =>
             PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options));
+        Assert.True(failure is InvalidOperationException or OfficeLimitExceededException, failure?.ToString());
     }
 
     [Theory]

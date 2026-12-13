@@ -49,7 +49,7 @@ public sealed class ConvertFromOfficeTomlCommand : OfficeCmdlet {
             using TomlDocument document = TomlDocument.Parse(_text.ToString(), options);
             OfficeTomlDocuments.WriteData(this, document, AsHashtable.IsPresent);
         } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) when (error is TomlException or InvalidDataException) {
+        catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml } or InvalidDataException) {
             ThrowTerminatingError(OfficeTomlDocuments.Error(error, null));
         }
     }

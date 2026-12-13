@@ -99,7 +99,7 @@ public static partial class EmailSmime {
             }
             materialized.Add(certificate);
             if (materialized.Count > maxRecipients) {
-                throw new EmailLimitExceededException(nameof(CmsEnvelopeOptions.MaxRecipients),
+                throw EmailLimit.Exceeded(nameof(CmsEnvelopeOptions.MaxRecipients),
                     materialized.Count, maxRecipients);
             }
         }

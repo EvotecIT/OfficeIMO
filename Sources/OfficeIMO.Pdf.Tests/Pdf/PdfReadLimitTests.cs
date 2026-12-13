@@ -21,7 +21,7 @@ public class PdfReadLimitTests {
         }));
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(pdf).Pages);
 
-        Assert.Throws<PdfReadLimitException>(() => page.GetRenderCapabilityDiagnostics());
+        Assert.Throws<OfficeLimitExceededException>(() => page.GetRenderCapabilityDiagnostics());
         Assert.True(page.WouldAppendingTextChangeVisibleStacking([
             new PdfTextSpan("Edited", "F1", 12D, 10D, 20D)
         ]));
@@ -105,10 +105,10 @@ public class PdfReadLimitTests {
         };
         var signer = new RecordingExternalSigner();
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfDocument.Load(twoPages, readOptions).SignExternal(signer));
 
-        Assert.Equal(PdfReadLimitKind.Pages, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), exception.LimitName);
         Assert.False(signer.WasCalled);
     }
 
@@ -135,12 +135,12 @@ public class PdfReadLimitTests {
         using var stream = new MemoryStream(prefixed);
         stream.Position = 5;
 
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIncrementalUpdater.SignExternal(
                 stream,
                 signer,
                 new PdfExternalSignatureOptions { MaxInputBytes = pdf.Length - 1L }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), limit.LimitName);
         Assert.Equal(5, stream.Position);
         Assert.False(signer.WasCalled);
 
@@ -171,21 +171,21 @@ public class PdfReadLimitTests {
     public void ExternalSignaturePreparationBoundsByteStreamAndPathInputs() {
         byte[] pdf = BuildPdf();
 
-        PdfReadLimitException bytesLimit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException bytesLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIncrementalUpdater.PrepareExternalSignature(
                 pdf,
                 new PdfExternalSignatureOptions { MaxInputBytes = pdf.Length - 1L }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, bytesLimit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), bytesLimit.LimitName);
 
         byte[] prefixed = new byte[pdf.Length + 5];
         Buffer.BlockCopy(pdf, 0, prefixed, 5, pdf.Length);
         using var stream = new MemoryStream(prefixed);
         stream.Position = 5;
-        PdfReadLimitException streamLimit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException streamLimit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIncrementalUpdater.PrepareExternalSignature(
                 stream,
                 new PdfExternalSignatureOptions { MaxInputBytes = pdf.Length - 1L }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, streamLimit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamLimit.LimitName);
         Assert.Equal(5, stream.Position);
 
         using var successfulStream = new MemoryStream(prefixed);
@@ -207,12 +207,12 @@ public class PdfReadLimitTests {
         string outputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
         try {
             File.WriteAllBytes(inputPath, pdf);
-            PdfReadLimitException pathLimit = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException pathLimit = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfIncrementalUpdater.PrepareExternalSignature(
                     inputPath,
                     outputPath,
                     new PdfExternalSignatureOptions { MaxInputBytes = pdf.Length - 1L }));
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathLimit.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathLimit.LimitName);
             Assert.False(File.Exists(outputPath));
         } finally {
             File.Delete(inputPath);
@@ -225,10 +225,10 @@ public class PdfReadLimitTests {
         using var stream = new LengthOnlyReadStream(
             PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageEditor.DeletePages(stream, 1));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.False(stream.WasRead);
     }
 
@@ -351,11 +351,11 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxPages = 1 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfDocument.Load(preparation.PreparedPdf, readOptions)
                 .CompleteExternalSignature(new byte[] { 0x30, 0x01, 0x00 }));
 
-        Assert.Equal(PdfReadLimitKind.Pages, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), exception.LimitName);
     }
 
     [Fact]
@@ -365,9 +365,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxInputBytes = 16 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(pdf.Length, exception.Actual);
     }
@@ -380,9 +380,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxInputBytes = 16 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(stream, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(stream, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.Equal(0, stream.Position);
     }
 
@@ -400,16 +400,16 @@ public class PdfReadLimitTests {
             stream.Position = stream.Length;
             long originalPosition = stream.Position;
 
-            PdfReadLimitException byteException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException byteException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Load(pdf, options));
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Load(path, options));
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Load(stream, options));
 
-            Assert.Equal(PdfReadLimitKind.InputBytes, byteException.Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), byteException.LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.Equal(originalPosition, stream.Position);
         } finally {
             if (File.Exists(path)) {
@@ -428,10 +428,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxInputBytes = 16 }
         };
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(
             () => PdfDocument.LoadAsync(stream, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.Equal(originalPosition, stream.Position);
     }
 
@@ -443,10 +443,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxInputBytes = 16 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfDocument.Load(stream, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.InRange(stream.BytesRead, 17, 19);
     }
 
@@ -460,21 +460,21 @@ public class PdfReadLimitTests {
 
         try {
             File.WriteAllBytes(path, pdf);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Preflight(path, restrictive));
 
             using var seekable = new MemoryStream(pdf);
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Preflight(seekable, restrictive));
 
             using var nonSeekable = new ChunkedNonSeekableStream(pdf, maximumChunkSize: 3);
-            PdfReadLimitException nonSeekableException = Assert.Throws<PdfReadLimitException>(
+            OfficeLimitExceededException nonSeekableException = Assert.Throws<OfficeLimitExceededException>(
                 () => PdfDocument.Preflight(nonSeekable, restrictive));
 
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.Equal(0, seekable.Position);
-            Assert.Equal(PdfReadLimitKind.InputBytes, nonSeekableException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), nonSeekableException.LimitName);
             Assert.InRange(nonSeekable.BytesRead, 17, 19);
         } finally {
             if (File.Exists(path)) {
@@ -499,20 +499,20 @@ public class PdfReadLimitTests {
 
         try {
             File.WriteAllBytes(path, source);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(() => placement switch {
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() => placement switch {
                 "append" => target.Pages.Append(path, importOptions),
                 "prepend" => target.Pages.Prepend(path, importOptions),
                 _ => target.Pages.Insert(1, path, importOptions)
             });
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
 
             using var stream = new ChunkedNonSeekableStream(source, maximumChunkSize: 3);
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(() => placement switch {
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() => placement switch {
                 "append" => target.Pages.Append(stream, importOptions),
                 "prepend" => target.Pages.Prepend(stream, importOptions),
                 _ => target.Pages.Insert(1, stream, importOptions)
             });
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
         } finally {
             File.Delete(path);
@@ -522,10 +522,10 @@ public class PdfReadLimitTests {
     [Fact]
     public void MergeWithRejectsOversizedSeekableSourceBeforeReading() {
         using var stream = new LengthOnlyReadStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfDocument.Load(BuildPdf()).Append(stream));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.False(stream.WasRead);
     }
 
@@ -544,14 +544,14 @@ public class PdfReadLimitTests {
 
         try {
             File.WriteAllBytes(path, source);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
                 overlay ? target.Stamp.OverlayPage(path, options) : target.Stamp.UnderlayPage(path, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
 
             using var stream = new ChunkedNonSeekableStream(source, maximumChunkSize: 3);
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
                 overlay ? target.Stamp.OverlayPage(stream, options) : target.Stamp.UnderlayPage(stream, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
         } finally {
             File.Delete(path);
@@ -573,14 +573,14 @@ public class PdfReadLimitTests {
 
         try {
             File.WriteAllBytes(path, pdf);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
                 assertPreserved ? proof.AssertRewritePreserved(path, options) : proof.AssessRewritePreservation(path, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
 
             using var stream = new ChunkedNonSeekableStream(pdf, maximumChunkSize: 3);
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
                 assertPreserved ? proof.AssertRewritePreserved(stream, options) : proof.AssessRewritePreservation(stream, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
         } finally {
             File.Delete(path);
@@ -594,10 +594,10 @@ public class PdfReadLimitTests {
         using var stream = new LengthOnlyReadStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
         PdfDocumentProof proof = PdfDocument.Load(BuildPdf()).Proof;
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             assertPreserved ? proof.AssertRewritePreserved(stream) : proof.AssessRewritePreservation(stream));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.False(stream.WasRead);
     }
 
@@ -633,15 +633,15 @@ public class PdfReadLimitTests {
 
         try {
             File.WriteAllBytes(inputPath, pdf);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfLongTermValidationEnricher.Enrich(inputPath, outputPath, evidence, provider, readOptions));
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
             Assert.False(File.Exists(outputPath));
 
             using var stream = new ChunkedNonSeekableStream(pdf, maximumChunkSize: 3);
-            PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfLongTermValidationEnricher.Enrich(stream, evidence, provider, readOptions));
-            Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
             Assert.InRange(stream.BytesRead, 17, 19);
         } finally {
             File.Delete(inputPath);
@@ -655,10 +655,10 @@ public class PdfReadLimitTests {
         var evidence = new PdfLongTermValidationEvidence(1, certificates: new[] { new byte[] { 0x30, 0x00 } });
         var provider = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default, new CmsVerificationOptions());
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfLongTermValidationEnricher.Enrich(stream, evidence, provider));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.False(stream.WasRead);
     }
 
@@ -712,9 +712,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxIndirectObjects = 1 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.IndirectObjects, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -727,10 +727,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxIndirectObjects = 32 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.IndirectObjects, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
         Assert.Equal(32, exception.Limit);
         Assert.Equal(4_294_967_296L, exception.Actual);
     }
@@ -742,9 +742,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxRawStreamBytes = 4 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.RawStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RawStreamBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -761,10 +761,10 @@ public class PdfReadLimitTests {
             encoded = buffer.ToArray();
         }
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => StreamDecoder.Decode(dictionary, encoded, maxOutputBytes: 64));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
     }
 
@@ -808,13 +808,13 @@ public class PdfReadLimitTests {
         byte[] lzw = PackNineBitCodes(
             new[] { 256 }.Concat(Enumerable.Repeat(65, 64)).Concat(new[] { 257 }));
 
-        PdfReadLimitException runLengthException = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException runLengthException = Assert.Throws<OfficeLimitExceededException>(
             () => StreamDecoder.Decode(runLengthDictionary, new byte[] { 129, (byte)'A', 128 }, maxOutputBytes: 32));
-        PdfReadLimitException lzwException = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException lzwException = Assert.Throws<OfficeLimitExceededException>(
             () => StreamDecoder.Decode(lzwDictionary, lzw, maxOutputBytes: 32));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, runLengthException.Kind);
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, lzwException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), runLengthException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), lzwException.LimitName);
     }
 
     [Fact]
@@ -1090,9 +1090,9 @@ public class PdfReadLimitTests {
         Assert.Empty(StreamDecoder.GetUnsupportedFilters(dictionary));
 
         Assert.False(StreamDecoder.TryDecode(dictionary, original, 3, out _));
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => StreamDecoder.DecodeRequired(dictionary, original, maxOutputBytes: 3));
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(3, exception.Limit);
     }
 
@@ -1120,13 +1120,13 @@ public class PdfReadLimitTests {
         var ascii85Dictionary = new PdfDictionary();
         ascii85Dictionary.Items["Filter"] = new PdfName("ASCII85Decode");
 
-        PdfReadLimitException hexException = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException hexException = Assert.Throws<OfficeLimitExceededException>(() =>
             StreamDecoder.Decode(hexDictionary, Enumerable.Repeat((byte)'A', 64).ToArray(), maxOutputBytes: 8));
-        PdfReadLimitException ascii85Exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException ascii85Exception = Assert.Throws<OfficeLimitExceededException>(() =>
             StreamDecoder.Decode(ascii85Dictionary, Enumerable.Repeat((byte)'z', 4).ToArray(), maxOutputBytes: 8));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, hexException.Kind);
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, ascii85Exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), hexException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), ascii85Exception.LimitName);
         Assert.Equal(8, hexException.Limit);
         Assert.Equal(8, ascii85Exception.Limit);
     }
@@ -1137,10 +1137,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxRawStreamBytes = 16 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfSyntax.ParseObjects(BuildIndirectLengthBudgetPdf(), options));
 
-        Assert.Equal(PdfReadLimitKind.RawStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RawStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(128, exception.Actual);
     }
@@ -1151,10 +1151,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 16 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfSyntax.ParseObjects(BuildCompressedXrefStreamPdf(), options));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
     }
 
@@ -1168,10 +1168,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfRedactionApplier.Apply(pdf, plan, readOptions: options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.Equal(pdf.Length - 1, exception.Limit);
     }
 
@@ -1250,9 +1250,9 @@ public class PdfReadLimitTests {
         };
         PdfReadDocument document = PdfReadDocument.Open(pdf, options);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ExtractText());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ExtractText());
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(8, exception.Limit);
     }
 
@@ -1289,13 +1289,13 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxTokensPerObject = 4 }
         };
 
-        PdfReadLimitException characterException = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException characterException = Assert.Throws<OfficeLimitExceededException>(
             () => PdfSyntax.ParseObjects(characterHeavy, characterOptions));
-        PdfReadLimitException tokenException = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException tokenException = Assert.Throws<OfficeLimitExceededException>(
             () => PdfSyntax.ParseObjects(tokenHeavy, tokenOptions));
 
-        Assert.Equal(PdfReadLimitKind.ObjectCharacters, characterException.Kind);
-        Assert.Equal(PdfReadLimitKind.ObjectTokens, tokenException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectCharacters), characterException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectTokens), tokenException.LimitName);
     }
 
     [Fact]
@@ -1306,10 +1306,10 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxObjectCharacters = 64 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfSyntax.ParseObjects(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.ObjectCharacters, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -1319,9 +1319,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxObjectNestingDepth = 2 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfSyntax.ParseObjects(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfSyntax.ParseObjects(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.ObjectNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -1333,9 +1333,9 @@ public class PdfReadLimitTests {
             Limits = new PdfReadLimits { MaxRevisions = 1 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.Revisions, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Revisions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1349,19 +1349,19 @@ public class PdfReadLimitTests {
             .ToBytes();
         byte[] nestedTree = BuildNestedPageTreePdf();
 
-        PdfReadLimitException pageException = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException pageException = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             twoPages,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxPages = 1 } }));
-        PdfReadLimitException nodeException = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException nodeException = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             nestedTree,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageTreeNodes = 1 } }));
-        PdfReadLimitException depthException = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException depthException = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             nestedTree,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageTreeDepth = 1 } }));
 
-        Assert.Equal(PdfReadLimitKind.Pages, pageException.Kind);
-        Assert.Equal(PdfReadLimitKind.PageTreeNodes, nodeException.Kind);
-        Assert.Equal(PdfReadLimitKind.PageTreeDepth, depthException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), pageException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.PageTreeNodes), nodeException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.PageTreeDepth), depthException.LimitName);
     }
 
     [Fact]
@@ -1372,24 +1372,24 @@ public class PdfReadLimitTests {
             .ToBytes();
         byte[] nestedFields = BuildNestedFormFieldPdf();
 
-        PdfReadLimitException countException = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException countException = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             twoFields,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxFormFields = 1 } }).FormFields);
-        PdfReadLimitException depthException = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException depthException = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             nestedFields,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxFormFieldDepth = 1 } }).FormFields);
 
-        Assert.Equal(PdfReadLimitKind.FormFields, countException.Kind);
-        Assert.Equal(PdfReadLimitKind.FormFieldDepth, depthException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.FormFields), countException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.FormFieldDepth), depthException.LimitName);
     }
 
     [Fact]
     public void WidgetAppearanceStateBudgetStopsDictionaryExpansion() {
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(
             BuildWidgetAppearanceStatesPdf(),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxFormFieldAppearanceStates = 1 } }).FormFields);
 
-        Assert.Equal(PdfReadLimitKind.FormAppearanceStates, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.FormAppearanceStates), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1400,9 +1400,9 @@ public class PdfReadLimitTests {
             BuildOrphanWidgetAppearanceStatesPdf(),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxFormFieldAppearanceStates = 1 } });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToDrawing());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(PdfReadLimitKind.FormAppearanceStates, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.FormAppearanceStates), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1421,19 +1421,19 @@ public class PdfReadLimitTests {
             content,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 1 } });
 
-        PdfReadLimitException annotationException = Assert.Throws<PdfReadLimitException>(() => annotationDocument.Pages[0].GetAnnotations());
-        PdfReadLimitException annotationDrawingException = Assert.Throws<PdfReadLimitException>(() => annotationDocument.Pages[0].ToDrawing());
-        PdfReadLimitException contentException = Assert.Throws<PdfReadLimitException>(() => contentDocument.Pages[0].ExtractText());
-        PdfReadLimitException drawingException = Assert.Throws<PdfReadLimitException>(() => contentDocument.Pages[0].ToDrawing());
-        PdfReadLimitException operandException = Assert.Throws<PdfReadLimitException>(() => operandDocument.Pages[0].ExtractText());
-        PdfReadLimitException drawingOperandException = Assert.Throws<PdfReadLimitException>(() => operandDocument.Pages[0].ToDrawing());
+        OfficeLimitExceededException annotationException = Assert.Throws<OfficeLimitExceededException>(() => annotationDocument.Pages[0].GetAnnotations());
+        OfficeLimitExceededException annotationDrawingException = Assert.Throws<OfficeLimitExceededException>(() => annotationDocument.Pages[0].ToDrawing());
+        OfficeLimitExceededException contentException = Assert.Throws<OfficeLimitExceededException>(() => contentDocument.Pages[0].ExtractText());
+        OfficeLimitExceededException drawingException = Assert.Throws<OfficeLimitExceededException>(() => contentDocument.Pages[0].ToDrawing());
+        OfficeLimitExceededException operandException = Assert.Throws<OfficeLimitExceededException>(() => operandDocument.Pages[0].ExtractText());
+        OfficeLimitExceededException drawingOperandException = Assert.Throws<OfficeLimitExceededException>(() => operandDocument.Pages[0].ToDrawing());
 
-        Assert.Equal(PdfReadLimitKind.AnnotationsPerPage, annotationException.Kind);
-        Assert.Equal(PdfReadLimitKind.AnnotationsPerPage, annotationDrawingException.Kind);
-        Assert.Equal(PdfReadLimitKind.ContentOperations, contentException.Kind);
-        Assert.Equal(PdfReadLimitKind.ContentOperations, drawingException.Kind);
-        Assert.Equal(PdfReadLimitKind.ContentOperands, operandException.Kind);
-        Assert.Equal(PdfReadLimitKind.ContentOperands, drawingOperandException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.AnnotationsPerPage), annotationException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.AnnotationsPerPage), annotationDrawingException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperations), contentException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperations), drawingException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), operandException.LimitName);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), drawingOperandException.LimitName);
     }
 
     [Fact]
@@ -1442,9 +1442,9 @@ public class PdfReadLimitTests {
             BuildNestedFormXObjectPdf(),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentNestingDepth = 1 } });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ExtractText());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ExtractText());
 
-        Assert.Equal(PdfReadLimitKind.ContentNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1463,11 +1463,11 @@ public class PdfReadLimitTests {
         // Four authored saves plus the saves drawing adds to position and clip the content.
         PdfReadDocument sufficient = PdfReadDocument.Open(pdf, new PdfLoadOptions { Limits = new PdfReadLimits { MaxGraphicsStateDepth = 6 } });
 
-        PdfReadLimitException textException = Assert.Throws<PdfReadLimitException>(() => limited.Pages[0].ExtractText());
-        PdfReadLimitException drawingException = Assert.Throws<PdfReadLimitException>(() => limited.Pages[0].ToDrawing());
+        OfficeLimitExceededException textException = Assert.Throws<OfficeLimitExceededException>(() => limited.Pages[0].ExtractText());
+        OfficeLimitExceededException drawingException = Assert.Throws<OfficeLimitExceededException>(() => limited.Pages[0].ToDrawing());
 
-        foreach (PdfReadLimitException exception in new[] { textException, drawingException }) {
-            Assert.Equal(PdfReadLimitKind.GraphicsStateDepth, exception.Kind);
+        foreach (OfficeLimitExceededException exception in new[] { textException, drawingException }) {
+            Assert.Equal(nameof(PdfReadLimitKind.GraphicsStateDepth), exception.LimitName);
             Assert.Equal(3, exception.Limit);
             Assert.Equal(4, exception.Actual);
         }
@@ -1481,9 +1481,9 @@ public class PdfReadLimitTests {
             BuildNestedFormXObjectPdf(),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentNestingDepth = 1 } });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].GetImages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].GetImages());
 
-        Assert.Equal(PdfReadLimitKind.ContentNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }

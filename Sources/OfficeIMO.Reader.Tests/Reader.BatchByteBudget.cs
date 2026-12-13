@@ -44,7 +44,7 @@ public sealed class ReaderBatchByteBudgetTests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
             var options = new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 } };
             var batch = new ReaderBatchOptions { MaxTotalBytes = 100 };
-            await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "ordered") await reader.ReadDocumentsAsync(paths, options, batch);
                 else if (route == "detailed") await reader.ReadDocumentsDetailedAsync(paths, options, batch);
                 else await reader.ReadDocumentsAsCompletedAsync(paths, _ => { }, options, batch);

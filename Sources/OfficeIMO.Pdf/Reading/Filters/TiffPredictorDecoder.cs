@@ -136,6 +136,6 @@ internal static class TiffPredictorDecoder {
         }
     }
 
-    private static PdfReadLimitException CreateDecodedLimitException(int maximum, long actual) =>
-        PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
+    private static OfficeLimitExceededException CreateDecodedLimitException(int maximum, long actual) =>
+        PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
 }

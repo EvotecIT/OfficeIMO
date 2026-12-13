@@ -54,7 +54,7 @@ internal sealed class MimeWriterState : IDisposable {
                     if (read == 0) break;
                     copied = checked(copied + read);
                     if (copied > Options.MaxOutputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
+                        throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes),
                             copied, Options.MaxOutputBytes);
                     }
                     destination.Write(buffer, 0, read);

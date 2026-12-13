@@ -276,7 +276,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(30, rows);
             }
 
-            Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => sheet.ToDataTable(false, options));
+            Assert.Throws<OfficeLimitExceededException>(() => sheet.ToDataTable(false, options));
         }
 
         [Fact]
@@ -293,8 +293,8 @@ namespace OfficeIMO.Tests {
             using var exposed = ExcelDocument.Load(new MemoryStream(package));
             _ = exposed.WorkbookPartRoot;
 
-            Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => ReadFirstRow(exposed.Sheets[0], options));
-            Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => ReadFirstRow(loaded.Sheets[0], options));
+            Assert.Throws<OfficeLimitExceededException>(() => ReadFirstRow(exposed.Sheets[0], options));
+            Assert.Throws<OfficeLimitExceededException>(() => ReadFirstRow(loaded.Sheets[0], options));
         }
 
         [Theory]

@@ -11,7 +11,7 @@ internal sealed class HtmlRenderOperationBudget {
             LayoutOperations += count;
         }
         if (LayoutOperations > limit) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded,
                 "HTML layout exceeded the configured operation limit at " + source + ".",
                 nameof(HtmlRenderOptions.MaxLayoutOperations),

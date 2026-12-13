@@ -36,7 +36,7 @@ internal sealed class EmlxBinaryPlistReader {
         ulong table = Unsigned(trailer + 24, 8, data.Length);
         long maximumObjects = 2L * options.MaxPropertiesPerItem + 1;
         if (count > (ulong)maximumObjects) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                 count > long.MaxValue ? long.MaxValue : (long)count, maximumObjects);
         }
         if (count == 0 || root >= count || table < 8 || table > (ulong)(trailer - start) ||
@@ -62,7 +62,7 @@ internal sealed class EmlxBinaryPlistReader {
     private object? Parse(int reference, int depth) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxBTreeDepth) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxBTreeDepth), depth, _options.MaxBTreeDepth);
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth), depth, _options.MaxBTreeDepth);
         }
         if (reference < 0 || reference >= _offsets.Length) throw Invalid("A binary plist reference is outside the object table.");
         if (_scalars.TryGetValue(reference, out object? cached)) return cached;
@@ -109,7 +109,7 @@ internal sealed class EmlxBinaryPlistReader {
                 int length = Length(info, ref position);
                 Require(position, (long)length * _referenceWidth * (type == 13 ? 2 : 1), _objectEnd);
                 if (length > _options.MaxPropertiesPerItem - _propertyCount) {
-                    throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                         _propertyCount + (long)length, _options.MaxPropertiesPerItem);
                 }
                 _propertyCount += length;
@@ -143,7 +143,7 @@ internal sealed class EmlxBinaryPlistReader {
 
     private void ChargeDecodedBytes(long bytes) {
         if (bytes > _maxDecodedBytes - _decodedBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 _decodedBytes > long.MaxValue - bytes ? long.MaxValue : _decodedBytes + bytes,
                 _maxDecodedBytes);
         }

@@ -63,7 +63,7 @@ public sealed partial class CrystalReportProgramTests {
 
         var narrow = new CrystalPrintResources(compound, new LegacyImportLimits { MaxImagePixels = pixels - 1 }, 0, default);
         Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => narrow.ReadPicture(1)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => narrow.ReadPicture(1)).LimitName);
 
         var exact = new LegacyImportLimits { MaxImagePixels = pixels, MaxResourceBytes = bitmap.Length + pixels * 4 };
         var parent = new CrystalPrintResources(compound, exact, 0, default);
@@ -73,12 +73,12 @@ public sealed partial class CrystalReportProgramTests {
         var child = new CrystalPrintResources(compound, new LegacyImportLimits { MaxImagePixels = pixels }, 0, default,
             pixels: parent.Pixels);
         Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => child.ReadPicture(1)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => child.ReadPicture(1)).LimitName);
 
         var raster = new CrystalPrintResources(compound,
             new LegacyImportLimits { MaxResourceBytes = bitmap.Length + pixels * 4 - 1 }, 0, default);
         Assert.Equal(nameof(LegacyImportLimits.MaxResourceBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => raster.ReadPicture(1)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => raster.ReadPicture(1)).LimitName);
     }
 
     private static OfficeCompoundFileReader.ReadSession OpenPictureContainer(byte[] bitmap) {

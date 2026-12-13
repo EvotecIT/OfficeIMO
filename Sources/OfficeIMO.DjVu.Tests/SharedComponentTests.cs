@@ -43,11 +43,11 @@ public sealed class SharedComponentTests {
     public void ResolvedBytesAndDictionaryCodecMemoryStayBounded() {
         byte[] index = File.ReadAllBytes(Path.Combine(Folder, "Indirect", "index.djvu"));
         var components = Components();
-        Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(index, new DjVuLoadOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(index, new DjVuLoadOptions {
             MaxSourceBytes = index.Length, ComponentResolver = (id, _) => components[id]
         }));
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
-        Assert.Throws<DjVuResourceLimitException>(() => document.Pages[0].Render(new DjVuRenderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].Render(new DjVuRenderOptions {
             Region = new DjVuRectangle(0, 0, 1, 1), MaxWorkingBytes = 512
         }));
     }

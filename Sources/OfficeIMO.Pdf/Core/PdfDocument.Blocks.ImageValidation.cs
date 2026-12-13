@@ -137,7 +137,7 @@ public sealed partial class PdfDocument {
         } catch (ArgumentException ex) {
             unsupportedReason = ex.Message;
             return false;
-        } catch (OfficeImageExportLimitException ex) {
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.ImageExport) {
             unsupportedReason = ex.Message;
             return false;
         }
@@ -192,7 +192,7 @@ public sealed partial class PdfDocument {
         } catch (ArgumentException ex) {
             unsupportedReason = ex.Message;
             return false;
-        } catch (OfficeImageExportLimitException ex) {
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.ImageExport) {
             unsupportedReason = ex.Message;
             return false;
         }

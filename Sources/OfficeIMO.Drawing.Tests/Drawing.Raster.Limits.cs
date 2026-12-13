@@ -218,7 +218,7 @@ public sealed class DrawingRasterLimitTests {
             MaxRasterPixels = 1L
         };
 
-        OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterExportPlanner.Resolve(
                 logicalSize,
                 logicalSize,
@@ -236,15 +236,14 @@ public sealed class DrawingRasterLimitTests {
             MaxOutputHeight = 1
         };
 
-        OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterExportPlanner.Resolve(
                 1_000D,
                 1_000D,
                 OfficeImageExportFormat.Jpeg,
                 options));
 
-        Assert.Equal(OfficeImageExportFormat.Jpeg, exception.Format);
-        Assert.True(exception.EffectiveDpiX < exception.MinimumDpi);
+        Assert.Contains("Format=Jpeg", exception.Detail, StringComparison.Ordinal);
         Assert.Contains("minimum representable", exception.Message, StringComparison.Ordinal);
     }
 
@@ -255,7 +254,7 @@ public sealed class DrawingRasterLimitTests {
         OfficeRasterImage reduced = drawing.ToRasterImage(new OfficeImageExportOptions { MaxRasterPixels = 100L });
         Assert.True((long)reduced.Width * reduced.Height <= 100L);
 
-        Assert.Throws<OfficeImageExportLimitException>(() => drawing.ToRasterImage(new OfficeImageExportOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => drawing.ToRasterImage(new OfficeImageExportOptions {
             MaxRasterPixels = 100L, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         }));
 
@@ -276,16 +275,16 @@ public sealed class DrawingRasterLimitTests {
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         };
 
-        OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterExportPlanner.Resolve(
                 100D,
                 100D,
                 OfficeImageExportFormat.Png,
                 options));
 
-        Assert.Equal(10D, exception.RequestedScale);
-        Assert.Equal(1_000_000L, exception.RequestedPixels);
-        Assert.Equal(1_000L, exception.MaximumPixels);
+        Assert.Contains("Scale=10", exception.Detail, StringComparison.Ordinal);
+        Assert.Equal(1_000_000L, exception.Actual);
+        Assert.Equal(1_000L, exception.Limit);
     }
 
     private static void WriteBigEndian(byte[] bytes, int offset, int value) {

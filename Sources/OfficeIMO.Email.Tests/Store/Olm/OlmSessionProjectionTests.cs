@@ -61,18 +61,18 @@ public sealed class OlmSessionProjectionTests {
             .Add("Local/attachment", new byte[8]).Build();
         using var limitedSource = new MemoryStream(archive);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
-            Assert.Throws<EmailStoreLimitExceededException>(() => EmailStoreSession.Open(limitedSource, "archive.olm",
+            Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(limitedSource, "archive.olm",
                 new EmailStoreReaderOptions(maxPropertiesPerItem: 2), leaveOpen: true)).LimitName);
         using var source = new MemoryStream(archive);
         using var session = EmailStoreSession.Open(source, "archive.olm", new EmailStoreReaderOptions(maxTotalAttachmentBytes: 8), leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-            Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(reference,
+            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
                 new EmailStoreItemReadOptions(maxDecodedPropertyBytes: 1))).LimitName);
         var streaming = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true);
         EmailAttachment attachment = Assert.Single(session.ReadItem(reference, streaming).Document.Attachments);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
-            Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(reference, streaming)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, streaming)).LimitName);
         using Stream retained = attachment.ContentSource!.OpenRead();
         Assert.Equal(0, retained.ReadByte());
     }

@@ -129,6 +129,8 @@ public sealed partial class YamlDocument {
             built = true;
         } catch (YamlException exception) when (exception.AttachSource(text)) {
             throw;
+        } catch (OfficeLimitExceededException exception) when (YamlLimit.AttachSource(exception, text)) {
+            throw;
         } finally {
             if (!built) table.Release();
         }
@@ -169,7 +171,7 @@ public sealed partial class YamlDocument {
     }
 
     private static byte[] Grow(byte[] buffer, int count) {
-        if (count >= int.MaxValue - 64) throw new YamlLimitExceededException("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
+        if (count >= int.MaxValue - 64) throw YamlLimit.Exceeded("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
         byte[] larger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, int.MaxValue - 64));
         Buffer.BlockCopy(buffer, 0, larger, 0, count);
         ArrayPool<byte>.Shared.Return(buffer);
@@ -178,7 +180,7 @@ public sealed partial class YamlDocument {
 
     private static void CheckInputSize(int count, YamlLoadOptions options) {
         if (options.MaxInputBytes is long max && count > max) {
-            throw new YamlLimitExceededException(nameof(YamlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
+            throw YamlLimit.Exceeded(nameof(YamlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 }

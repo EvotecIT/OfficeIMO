@@ -223,7 +223,7 @@ internal ref struct YamlTreeBuilder {
         }
         long size = properties.ExpandedSize;
         _expansion = Saturate(_expansion + size);
-        if (_expansion > limit) throw new YamlLimitExceededException(nameof(YamlLoadOptions.MaxAliasExpansion), limit, Position(in ev));
+        if (_expansion > limit) throw YamlLimit.Exceeded(nameof(YamlLoadOptions.MaxAliasExpansion), limit, Position(in ev));
         Count(in ev);
         properties.Aliased = true;
         int record = _table.Add();
@@ -310,7 +310,7 @@ internal ref struct YamlTreeBuilder {
     }
 
     private void ThrowNodes(in YamlEvent ev) =>
-        throw new YamlLimitExceededException(nameof(YamlLoadOptions.MaxNodes), _maxNodes, Position(in ev));
+        throw YamlLimit.Exceeded(nameof(YamlLoadOptions.MaxNodes), _maxNodes, Position(in ev));
 
     /// <summary>Counts a scalar key already identified as a child of the innermost open mapping, as <see cref="AddToParent"/> does.</summary>
     private void AddKeyToParent(in KeyIdentity identity) {

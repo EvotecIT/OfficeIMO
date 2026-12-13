@@ -71,10 +71,10 @@ public sealed partial class PdfProvenanceTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 1024 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfProvenance.Inspect(pdf, options, readOptions));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
     }
 

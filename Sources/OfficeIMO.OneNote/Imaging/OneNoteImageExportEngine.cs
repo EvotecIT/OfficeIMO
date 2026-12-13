@@ -50,7 +50,7 @@ internal static class OneNoteImageExportEngine {
     private static OneNotePageReference[] Select(IReadOnlyList<OneNotePageReference> pages, OneNotePageRenderingOptions effective) {
         if (effective.PageSelector == null) {
             if (pages.Count > effective.MaxOutputs) {
-                throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputs), pages.Count, effective.MaxOutputs);
+                throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputs), pages.Count, effective.MaxOutputs);
             }
             return pages.ToArray();
         }

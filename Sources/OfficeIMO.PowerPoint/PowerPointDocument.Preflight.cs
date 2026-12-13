@@ -311,7 +311,7 @@ namespace OfficeIMO.PowerPoint {
                         shapeName: diagnostic.Source));
                 }
             } catch (Exception exception) when (exception is ArgumentException ||
-                                                exception is InvalidOperationException ||
+                                                exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } ||
                                                 exception is NotSupportedException) {
                 findings.Add(new PowerPointDeckPreflightFinding(PowerPointDeckPreflightSeverity.Error,
                     "visual-snapshot-failed", "Shared visual snapshot failed: " + exception.Message, slideIndex));

@@ -164,7 +164,7 @@ public sealed class HtmlEpubImageExportTests {
             new EpubLoadOptions { IncludeRawHtml = true });
         int consumed = 0;
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             book.ToImages(_ => consumed++,
                 new EpubImageExportOptions {
                     Mode = HtmlRenderMode.Continuous,
@@ -173,7 +173,7 @@ public sealed class HtmlEpubImageExportTests {
 
         Assert.Equal(0, consumed);
         Assert.Equal(2, exception.Actual);
-        Assert.Equal(1, exception.Maximum);
+        Assert.Equal(1, exception.Limit);
     }
 
     [Fact]

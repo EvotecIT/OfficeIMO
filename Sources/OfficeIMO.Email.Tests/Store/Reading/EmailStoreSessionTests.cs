@@ -113,7 +113,7 @@ public sealed class EmailStoreSessionTests {
         using var source = new VirtualLengthStream(PstTestFileBuilder.Create(), virtualLength);
         var options = new EmailStoreReaderOptions(maxInputBytes: 32L * 1024 * 1024 * 1024);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => EmailStoreSession.Open(source, "large.pst", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);
@@ -129,7 +129,7 @@ public sealed class EmailStoreSessionTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst", options);
         source.SetLength(store.Length + 9L);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => session.GetDurableSourceFingerprint());
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);
@@ -148,7 +148,7 @@ public sealed class EmailStoreSessionTests {
             using EmailStoreSession session = EmailStoreSession.Open(root, options);
             File.AppendAllText(message, "growth");
 
-            EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => session.GetDurableSourceFingerprint());
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);
@@ -174,7 +174,7 @@ public sealed class EmailStoreSessionTests {
         Assert.Equal("Synthetic PST message", result.Summary.Subject);
         Assert.Equal("IPM.Note", result.Summary.MessageClass);
         Assert.Null(result.Reference.Summary);
-        Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(result.Reference));
+        Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(result.Reference));
     }
 
     [Fact]

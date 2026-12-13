@@ -28,10 +28,10 @@ public partial class Word {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             if (loadStylesFirst) _ = WordPartXml.Styles(document);
-            var exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            var exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = styleElements - 1 }));
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Equal("/word/styles.xml", exception.LimitSource);
+            Assert.Equal("/word/styles.xml", exception.LimitName);
         }
     }
 

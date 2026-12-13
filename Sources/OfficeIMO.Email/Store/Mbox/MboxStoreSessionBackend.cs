@@ -125,7 +125,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
             } finally {
                 if (_openSource != null) source.Dispose();
             }
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
         AddDiagnostics(entry.Diagnostics, item.Id);
@@ -185,7 +185,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
                 offset = checked(offset + result.BytesRead);
                 index++;
             }
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         } catch (InvalidDataException exception) when (
             exception.Message.StartsWith("EMAIL_MBOX_ENVELOPE_MISSING", StringComparison.Ordinal)) {
@@ -251,7 +251,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         }
     }
 
-    private static EmailStoreLimitExceededException ConvertLimit(EmailLimitExceededException exception) {
+    private static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
         string name = exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMailboxBytes)
             ? nameof(EmailStoreReaderOptions.MaxInputBytes)
             : exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMessageCount)
@@ -265,7 +265,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
                             : exception.LimitName == nameof(EmailReaderOptions.MaxDecodedPropertyBytes)
                                 ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)
                             : exception.LimitName;
-        return new EmailStoreLimitExceededException(name, exception.ActualValue, exception.MaximumValue);
+        return EmailStoreLimit.Exceeded(name, exception.Actual, exception.Limit);
     }
 
     private sealed class MboxItem {

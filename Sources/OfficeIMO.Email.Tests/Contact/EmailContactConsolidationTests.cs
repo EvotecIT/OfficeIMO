@@ -91,9 +91,9 @@ public sealed class EmailContactConsolidationTests {
         Assert.Single(EmailContactConsolidation.Consolidate(review, 0).Cards);
         Assert.Throws<ArgumentException>(() => EmailContactConsolidation.Review(new[] { source, source }));
         var other = new EmailContactSource("other", EmailPortableContentExportTests.Contact("Other", "other@example.com"));
-        Assert.Throws<EmailLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source, other }, new EmailContactReviewOptions(maxContacts: 1)));
-        Assert.Throws<EmailLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxPropertiesPerCard: 1)));
-        Assert.Throws<EmailLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxTotalBytes: 10, maxContactBytes: 10)));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source, other }, new EmailContactReviewOptions(maxContacts: 1)));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxPropertiesPerCard: 1)));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailContactConsolidation.Review(new[] { source }, new EmailContactReviewOptions(maxTotalBytes: 10, maxContactBytes: 10)));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => EmailContactConsolidation.Review(new[] { source }, cancellationToken: cancellation.Token));
     }
@@ -108,10 +108,10 @@ public sealed class EmailContactConsolidationTests {
         Assert.Equal(2, IcsDocument.Load(collection.ToBytes()).Calendars.Count);
         Assert.Equal(new[] { "a", "b" }, collection.Document.GetComponents("VTIMEZONE").Select(zone => zone.GetFirstProperty("X-SOURCE")!.Value));
         long oneBytes = EmailPortableContentExport.ToCalendar(a.Document).ToBytes().LongLength;
-        Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentExportOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentExportOptions {
             MaxOutputBytes = oneBytes
         }));
-        Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, maxItems: 1));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, maxItems: 1));
         Assert.Equal(2, EmailPortableContentCollection.ToVCards(new[] { EmailPortableContentExportTests.Contact("A", "a@example.com"), EmailPortableContentExportTests.Contact("B", "b@example.com") }).Document.Cards.Count);
     }
 

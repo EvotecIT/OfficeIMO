@@ -437,10 +437,10 @@ namespace OfficeIMO.Excel.Tests {
         }
 
         private static void AssertXmlTextBudgetFailure(Action action) {
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(action);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(action);
             Assert.Equal("excel", error.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxXmlDataReaderBufferedCharacters), error.LimitName);
-            Assert.True(error.Maximum > 0);
+            Assert.True(error.Limit > 0);
         }
 
         private static void AssertXmlTextBudgetReaderIsTerminal(DbDataReader reader) {

@@ -54,7 +54,7 @@ public sealed partial class YamlReader : IDisposable {
         if (MemoryMarshal.TryGetString(yaml, out string? text, out int start, out int length) && start == 0 && length == text.Length) _string = text;
         if (_options.MaxInputBytes is long max && yaml.Length > max) {
             _c.Release();
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
+            throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 
@@ -180,6 +180,8 @@ public sealed partial class YamlReader : IDisposable {
         try {
             ReadCore();
         } catch (YamlException exception) when (_streamSource is null && exception.AttachSource(_memory.ToString())) {
+            throw;
+        } catch (OfficeLimitExceededException exception) when (_streamSource is null && YamlLimit.AttachSource(exception, _memory.ToString())) {
             throw;
         } catch (Exception) {
             _faulted = true;

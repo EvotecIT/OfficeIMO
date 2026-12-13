@@ -17,7 +17,7 @@ internal static class HtmlConversionSourceWriter {
 
     internal static void ValidateLength(long length, HtmlConversionLimits limits) {
         if (limits.MaxInputCharacters is int maximum && length > maximum)
-            throw new HtmlDomLimitException(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
+            throw HtmlDomLimit.Exceeded(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
                 "Owned HTML data or serialized source exceeded the configured conversion limit.",
                 nameof(HtmlConversionLimits.MaxInputCharacters), length, maximum);
     }

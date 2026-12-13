@@ -53,8 +53,8 @@ internal static class TomlReaderAdapter {
             UpdateSourceMetadataFromSeekableStream(source, parseStream, computeHashes);
             cancellationToken.ThrowIfCancellationRequested();
             document = TomlDocument.Load(parseStream, loadOptions);
-        } catch (TomlLimitExceededException ex) {
-            throw new ReaderResourceLimitException(ex.LimitName, ex.Limit, ex);
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Toml) {
+            throw ReaderLimit.Exceeded(ex.LimitName, ex.Limit, ex);
         } catch (TomlException ex) {
             parseError = "TOML parse error (" + ex.Code + "): " + ex.Message;
         } finally {

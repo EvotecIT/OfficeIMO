@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Ocr.Process;
 using PSWriteOffice.Cmdlets.Reader;
@@ -110,8 +111,8 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             Exception? failure = Record.Exception(() => shell.Invoke());
             var errors = shell.Streams.Error.Select(error => error.Exception).ToList();
             if (failure != null) errors.Add(failure);
-            Assert.Contains(errors.SelectMany(ExceptionChain), error => error is PdfReadLimitException limit &&
-                limit.Kind == PdfReadLimitKind.InputBytes && limit.Limit == 1);
+            Assert.Contains(errors.SelectMany(ExceptionChain), error => error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
+                limit.LimitName == nameof(PdfReadLimitKind.InputBytes) && limit.Limit == 1);
         } finally { Directory.Delete(root, true); }
     }
 

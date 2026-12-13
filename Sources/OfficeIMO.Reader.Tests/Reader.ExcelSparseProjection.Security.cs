@@ -12,11 +12,11 @@ public sealed class ReaderExcelSparseProjectionSecurityTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddLegacySpreadsheetHandler().Build();
 
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => reader.ReadDocument(source, "sparse.slk"));
 
         Assert.Equal("excel.MaxProjectedCells", error.LimitName);
-        Assert.Equal(1_000_000, error.Maximum);
+        Assert.Equal(1_000_000, error.Limit);
     }
 
     [Fact]

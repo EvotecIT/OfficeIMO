@@ -35,7 +35,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (width <= 0 || height <= 0 || x < 0 || y < 0 || x + (double)width > fullWidth || y + (double)height > fullHeight)
             throw new ArgumentOutOfRangeException(nameof(width), "The region must lie within the rendered drawing.");
         if ((long)width * height > options.MaximumRasterPixels)
-            throw new OfficeImageExportLimitException(scale, (long)width * height, options.MaximumRasterPixels, int.MaxValue);
+            throw OfficeImageRasterLimit.Exceeded(scale, (long)width * height, options.MaximumRasterPixels, int.MaxValue);
         // The drawing moves so the region's corner is the origin; the canvas clips everything outside it.
         var viewport = new OfficeDrawing(width / scale, height / scale) {
             TextShapingProvider = drawing.TextShapingProvider,

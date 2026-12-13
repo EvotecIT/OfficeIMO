@@ -47,9 +47,9 @@ public sealed partial class PdfStaticFormRecognizerTests {
         string backing = string.Concat(Enumerable.Repeat("1 g 0 0 240 200 re f ", 12));
         byte[] pdf = StaticPdf(backing + "0 G 1 w 80 80 120 20 re S");
         var labels = new[] { new PdfStaticFormTextEvidence(1, "Name", 10D, 100D, 70D, 120D, 1D) };
-        var error = Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
             new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 1000 }, labels));
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
         Assert.Single(PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
             new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 100000 }, labels).Proposals);
     }
@@ -124,9 +124,9 @@ public sealed partial class PdfStaticFormRecognizerTests {
             "0 g BT /F1 12 Tf 10 " + (160 - index * 30) + " Td (Name) Tj ET "));
         byte[] pdf = StaticPdf(fills + text,
             "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> ");
-        var error = Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
             new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 1500 }));
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
         Assert.Empty(PdfDocument.Load(pdf).Forms.RecognizeStaticLayout(
             new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 10000 }).Proposals);
     }

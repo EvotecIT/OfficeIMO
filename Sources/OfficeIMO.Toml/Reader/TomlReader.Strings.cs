@@ -168,7 +168,7 @@ public sealed partial class TomlReader {
     /// longer than <see cref="TomlReaderOptions.MaxScalarLength"/>. Returns how far the text moved.
     /// </summary>
     private int More(int start, int i, int line, int lineStart) {
-        if (i - start > _options.MaxScalarLength) throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start, line, lineStart));
+        if (i - start > _options.MaxScalarLength) throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start, line, lineStart));
         return Fill(start);
     }
 
@@ -179,13 +179,13 @@ public sealed partial class TomlReader {
     }
 
     private void Finish(TomlTokenType type, TomlStringStyle style, int start, int end) {
-        if (end - start > _options.MaxScalarLength) throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start));
+        if (end - start > _options.MaxScalarLength) throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start));
         _style = style;
         Token(type, start, end - start);
     }
 
     private void FinishMultiline(TomlStringStyle style, int start, int end, int line, int lineStart) {
-        if (end - start > _options.MaxScalarLength) throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start, line, lineStart));
+        if (end - start > _options.MaxScalarLength) throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxScalarLength), _options.MaxScalarLength, Position(start, line, lineStart));
         _style = style;
         _pos = end;
         Token(TomlTokenType.String, start, line, lineStart);

@@ -13,11 +13,11 @@ public sealed class EmailDecodedBodyBudgetTests {
             "Content-Transfer-Encoding: base64\r\n\r\nZWZnaA==\r\n--b--\r\n";
         var reader = new EmailDocumentReader(new EmailReaderOptions(maxDecodedPropertyBytes: 7));
         using var input = new MemoryStream(Encoding.ASCII.GetBytes(mime));
-        EmailLimitExceededException exceeded = streaming
-            ? await Assert.ThrowsAsync<EmailLimitExceededException>(() => reader.ReadDocumentAsync(input, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "budget.eml"))
-            : Assert.Throws<EmailLimitExceededException>(() => reader.ReadDocument(input));
+        OfficeLimitExceededException exceeded = streaming
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(input, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "budget.eml"))
+            : Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(input));
         Assert.Equal(nameof(EmailReaderOptions.MaxDecodedPropertyBytes), exceeded.LimitName);
-        Assert.Equal(8, exceeded.ActualValue);
+        Assert.Equal(8, exceeded.Actual);
         input.Position = 0;
         var exact = new EmailDocumentReader(new EmailReaderOptions(maxDecodedPropertyBytes: 8));
         using var result = streaming ? await exact.ReadDocumentAsync(input, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "budget.eml") : exact.ReadDocument(input);
@@ -55,7 +55,7 @@ public sealed class EmailDecodedBodyBudgetTests {
             }
             using var session = EmailStoreSession.Open(path);
             var reference = Assert.Single(session.EnumerateItems());
-            var exceeded = Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(reference,
+            var exceeded = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
                 new EmailStoreItemReadOptions(EmailStoreItemReadParts.Bodies, maxDecodedPropertyBytes: 5)));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), exceeded.LimitName);
             Assert.True(exceeded.Actual > 5);

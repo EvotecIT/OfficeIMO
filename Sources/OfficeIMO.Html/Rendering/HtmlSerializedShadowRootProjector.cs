@@ -21,7 +21,7 @@ internal static class HtmlSerializedShadowRootProjector {
             cancellationToken.ThrowIfCancellationRequested();
             IElement host = pending.Pop();
             if (++visited > options.MaxHtmlNodes) {
-                throw new HtmlDomLimitException(HtmlRenderDiagnosticCodes.NodeLimitExceeded,
+                throw HtmlDomLimit.Exceeded(HtmlRenderDiagnosticCodes.NodeLimitExceeded,
                     "Serialized shadow-root projection exceeded the configured DOM node limit.",
                     nameof(HtmlRenderOptions.MaxHtmlNodes), visited, options.MaxHtmlNodes);
             }

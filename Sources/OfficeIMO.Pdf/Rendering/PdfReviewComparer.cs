@@ -18,11 +18,11 @@ internal static class PdfReviewComparer {
             effective.Visual.IgnoredRegions.ToArray(), cancellationToken);
         PdfPageChange[] pairs = alignment.Changes.Where(static change => change.ExpectedPageNumber.HasValue && change.ActualPageNumber.HasValue).ToArray();
         if (pairs.Length > effective.MaxAlignedPagePairs) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxAlignedPagePairs, pairs.Length);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxAlignedPagePairs, pairs.Length);
         }
         int changedPairCount = pairs.Count(static pair => pair.Kind == PdfPageChangeKind.ModifiedCandidate);
         int maximumVisualPairs = Math.Min(effective.MaxChangedPagePairs, effective.Visual.MaxPages);
-        if (changedPairCount > maximumVisualPairs) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, maximumVisualPairs, changedPairCount);
+        if (changedPairCount > maximumVisualPairs) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, maximumVisualPairs, changedPairCount);
         if (pairs.Length == 0) return new PdfReviewComparisonReport(alignment, Array.Empty<PdfReviewPageComparison>());
 
         IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> expectedWidgets =
@@ -53,11 +53,11 @@ internal static class PdfReviewComparer {
                 if (visual is not null) {
                     totalOutputBytes = checked(totalOutputBytes + visual.OutputByteLength);
                     if (totalOutputBytes > effective.Visual.MaxTotalOutputBytes) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, effective.Visual.MaxTotalOutputBytes, totalOutputBytes);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, effective.Visual.MaxTotalOutputBytes, totalOutputBytes);
                     }
                 }
                 if (pair.Kind != PdfPageChangeKind.ModifiedCandidate && ++changedPairCount > effective.MaxChangedPagePairs) {
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxChangedPagePairs, changedPairCount);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxChangedPagePairs, changedPairCount);
                 }
                 pages.Add(page);
             }

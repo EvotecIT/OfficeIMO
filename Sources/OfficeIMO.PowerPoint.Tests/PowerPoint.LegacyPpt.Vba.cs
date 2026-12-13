@@ -298,11 +298,11 @@ namespace OfficeIMO.Tests {
                     ["PowerPoint Document"] = document
                 });
 
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyPptDocument.Load(malicious));
             Assert.Equal("powerpoint", error.Owner);
             Assert.Equal("MaxTotalStreamBytes", error.LimitName);
-            Assert.Equal((long)expandedStorage.Length, error.Maximum);
+            Assert.Equal((long)expandedStorage.Length, error.Limit);
         }
 
         [Fact]

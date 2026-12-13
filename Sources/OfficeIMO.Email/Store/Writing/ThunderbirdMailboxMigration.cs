@@ -287,7 +287,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return new EmailStoreMailboxMigrationVerification(verified.FolderCount, verified.ItemCount,
                 verified.AttachmentCount, Array.Empty<EmailStoreDiagnostic>());
         } catch (Exception exception) when (exception is InvalidDataException or IOException or
-            UnauthorizedAccessException or FormatException or ArgumentException or OverflowException or EmailLimitExceededException) {
+            UnauthorizedAccessException or FormatException or ArgumentException or OverflowException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             verified = null;
             return new EmailStoreMailboxMigrationVerification(0, 0, 0, new[] {
                 new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",

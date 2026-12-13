@@ -40,7 +40,7 @@ internal sealed class PdfPageDisplayRenderer {
             throw new ArgumentOutOfRangeException(nameof(scale), "The scale must be a finite positive number.");
         long pixels = (long)Math.Max(0, width) * Math.Max(0, height);
         if (pixels > limits.MaximumRegionPixels) {
-            throw new PdfReadLimitException(PdfReadLimitKind.RenderPixels, limits.MaximumRegionPixels, pixels,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPixels, limits.MaximumRegionPixels, pixels,
                 "The requested region exceeds the per-render pixel limit.");
         }
         using OfficeImageExportExecutionScope execution = OfficeImageExportExecutionScope.Start(limits.Timeout, cancellationToken);

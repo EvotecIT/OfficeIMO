@@ -258,7 +258,7 @@ Reading applies every TOML rule and the limits in `TomlSerializerOptions.ReaderO
 
 ## Safety and errors
 
-Invalid input throws `TomlException` with a stable `Code` from `TomlErrorCodes`, plus `Line`, `Column` and `Position`; `ToDiagnostic()` returns the failure as an error `OfficeDiagnostic` (code `toml-load-duplicate-key` for `Toml.Load.DuplicateKey`, location `line:column`) to report next to other documents' findings. `TomlLoadOptions` bounds nesting depth (256), node count (1,000,000), string length (16 MiB) and, when set, input size; exceeding a limit throws `TomlLimitExceededException` naming the limit. Use `TomlLoadOptions.UntrustedDefaults` for files from outside: 16 MiB of input, depth 64, 200,000 nodes and 1 MiB per string. Loading checks cancellation at bounded intervals.
+Invalid input throws `TomlException` with a stable `Code` from `TomlErrorCodes`, plus `Line`, `Column` and `Position`; `ToDiagnostic()` returns the failure as an error `OfficeDiagnostic` (code `toml-load-duplicate-key` for `Toml.Load.DuplicateKey`, location `line:column`) to report next to other documents' findings. `TomlLoadOptions` bounds nesting depth (256), node count (1,000,000), string length (16 MiB) and, when set, input size; exceeding a limit throws `OfficeLimitExceededException` naming the limit. Use `TomlLoadOptions.UntrustedDefaults` for files from outside: 16 MiB of input, depth 64, 200,000 nodes and 1 MiB per string. Loading checks cancellation at bounded intervals.
 
 ## Conformance
 

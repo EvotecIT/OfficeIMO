@@ -88,7 +88,7 @@ RtfReadResult read = await RtfDocument.LoadAsync(
     cancellationToken: cancellationToken);
 ```
 
-The profile caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `RtfReadLimitException` with a stable `Code`, `LimitSource`, observed value, configured limit, and source position.
+The profile caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `OfficeLimitExceededException` with a stable `Code`, `LimitName`, `Limit`, `Actual` and `Position`.
 
 The core never fetches external resources. `RtfLoadOptions.CreateCompatibilityProfile()` restores the former unbounded, object-materializing, all-schemes behavior for trusted legacy inputs only.
 

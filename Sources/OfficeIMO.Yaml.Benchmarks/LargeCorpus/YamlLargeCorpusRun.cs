@@ -455,7 +455,7 @@ internal static class YamlLargeCorpusRun {
         int newline = message.IndexOf('\n');
         if (newline >= 0) message = message.Substring(0, newline).TrimEnd('\r');
         if (message.Length > 200) message = message.Substring(0, 200) + "...";
-        string code = inner is YamlException yaml ? " [" + yaml.Code + "]" : string.Empty;
+        string code = inner is YamlException yaml ? " [" + yaml.Code + "]" : inner is OfficeLimitExceededException { Code: not null } limit ? " [" + limit.Code + "]" : string.Empty;
         return inner.GetType().Name + code + ": " + message;
     }
 

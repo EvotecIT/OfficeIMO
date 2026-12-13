@@ -71,10 +71,10 @@ public class RtfReadLimitTests {
             case "MaxTextCharacters": options.Limits.MaxTextCharacters = 3; break;
         }
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal(expectedCode, exception.Code);
-        Assert.Equal(limitSource, exception.LimitSource);
+        Assert.Equal(limitSource, exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -84,7 +84,7 @@ public class RtfReadLimitTests {
         using var stream = new MemoryStream(bytes);
         var options = new RtfLoadOptions { Limits = { MaxInputBytes = 4 }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Load(stream, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Load(stream, options));
 
         Assert.Equal("RtfInputByteLimitExceeded", exception.Code);
         Assert.Equal(0, stream.Position);
@@ -96,11 +96,11 @@ public class RtfReadLimitTests {
         using var stream = new MemoryStream(bytes);
         var options = new RtfLoadOptions { Limits = { MaxInputBytes = 4 }};
 
-        RtfReadLimitException exception = await Assert.ThrowsAsync<RtfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             RtfDocument.LoadAsync(stream, options));
 
         Assert.Equal("RtfInputByteLimitExceeded", exception.Code);
-        Assert.Equal(nameof(RtfReadLimits.MaxInputBytes), exception.LimitSource);
+        Assert.Equal(nameof(RtfReadLimits.MaxInputBytes), exception.LimitName);
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public class RtfReadLimitTests {
             MaxBinaryPayloadBytes = perPayload,
             MaxTotalBinaryBytes = total }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal(expectedCode, exception.Code);
         Assert.Equal(4, exception.Actual);
@@ -130,7 +130,7 @@ public class RtfReadLimitTests {
             MaxImageBytes = perImage,
             MaxTotalImageBytes = total }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal(expectedCode, exception.Code);
     }
@@ -147,7 +147,7 @@ public class RtfReadLimitTests {
             MaxTotalObjectBytes = total },
             ReadEmbeddedObjects = true};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal(expectedCode, exception.Code);
     }
@@ -157,10 +157,10 @@ public class RtfReadLimitTests {
         const string rtf = @"{\rtf1 One\par Two\par Three\par}";
         var options = new RtfLoadOptions { Limits = { MaxSemanticBlocks = 1 }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal("RtfSemanticBlockLimitExceeded", exception.Code);
-        Assert.Equal(nameof(RtfReadLimits.MaxSemanticBlocks), exception.LimitSource);
+        Assert.Equal(nameof(RtfReadLimits.MaxSemanticBlocks), exception.LimitName);
     }
 
     [Fact]
@@ -168,10 +168,10 @@ public class RtfReadLimitTests {
         const string rtf = @"{\rtf1\trowd\cellx1000\intbl Cell\cell\row}";
         var options = new RtfLoadOptions { Limits = { MaxSemanticBlocks = 1 }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal("RtfSemanticBlockLimitExceeded", exception.Code);
-        Assert.Equal(nameof(RtfReadLimits.MaxSemanticBlocks), exception.LimitSource);
+        Assert.Equal(nameof(RtfReadLimits.MaxSemanticBlocks), exception.LimitName);
     }
 
     [Theory]
@@ -181,7 +181,7 @@ public class RtfReadLimitTests {
     public void Semantic_Block_Limit_Counts_Paragraphs_In_Nested_Content(string rtf) {
         var options = new RtfLoadOptions { Limits = { MaxSemanticBlocks = 1 }};
 
-        RtfReadLimitException exception = Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(rtf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(rtf, options));
 
         Assert.Equal("RtfSemanticBlockLimitExceeded", exception.Code);
     }

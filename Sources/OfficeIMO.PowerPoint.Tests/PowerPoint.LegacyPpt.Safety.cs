@@ -775,24 +775,24 @@ namespace OfficeIMO.Tests {
             var importOptions = new LegacyPptImportOptions {
                 MaxInputBytes = expanded.Length
             };
-            OfficeInspectionResourceLimitException exception = Assert.Throws<
-                OfficeInspectionResourceLimitException>(() => LegacyPptDocument.Load(
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     expanded, importOptions));
 
             Assert.Equal("powerpoint", exception.Owner);
             Assert.Equal("MaxTotalStreamBytes", exception.LimitName);
-            Assert.Equal((long)expanded.Length, exception.Maximum);
+            Assert.Equal((long)expanded.Length, exception.Limit);
             using var encryptedRoute = new MemoryStream(expanded,
                 writable: false);
-            OfficeInspectionResourceLimitException routeException = Assert.Throws<
-                OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException routeException = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(encryptedRoute,
                     "password", new PowerPointLoadOptions {
                         LegacyPptImportOptions = importOptions
                     }));
             Assert.Equal(exception.Owner, routeException.Owner);
             Assert.Equal(exception.LimitName, routeException.LimitName);
-            Assert.Equal(exception.Maximum, routeException.Maximum);
+            Assert.Equal(exception.Limit, routeException.Limit);
         }
 
 #if POWERPOINT_PERFORMANCE_EVIDENCE

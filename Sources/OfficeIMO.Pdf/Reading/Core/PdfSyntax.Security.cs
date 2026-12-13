@@ -46,7 +46,7 @@ internal static partial class PdfSyntax {
         PdfReadLimits limits = options?.Limits ?? new PdfReadLimits();
         limits.Validate();
         if (pdf.Length > limits.MaxInputBytes) {
-            throw PdfReadLimitException.InputTooLarge(limits.MaxInputBytes, pdf.Length);
+            throw PdfReadLimit.InputTooLarge(limits.MaxInputBytes, pdf.Length);
         }
 
         // The raw marker phase scans bytes directly. Latin-1 maps every byte to the code unit with the same value,
@@ -618,7 +618,7 @@ internal static partial class PdfSyntax {
         while (TryReadNextStartXrefOffset(pdf, ref cursor, out int offset, cancellationToken)) {
             offsets.Add(offset);
             if (offsets.Count > maxRevisions) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.Revisions, maxRevisions, offsets.Count);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Revisions, maxRevisions, offsets.Count);
             }
         }
 
@@ -678,7 +678,7 @@ internal static partial class PdfSyntax {
             if (IsReferenceTail(pdf, nextIndex, cancellationToken)) continue;
             values.Add(value);
             if (values.Count > maxValues) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.Revisions, maxValues, values.Count);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Revisions, maxValues, values.Count);
             }
         }
 

@@ -182,8 +182,8 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions {
                 MaxOutputs = 1
             };
-            OfficeImageExportBatchLimitException exception =
-                Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(options));
+            OfficeLimitExceededException exception =
+                Assert.Throws<OfficeLimitExceededException>(() => document.ToImages(options));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         }

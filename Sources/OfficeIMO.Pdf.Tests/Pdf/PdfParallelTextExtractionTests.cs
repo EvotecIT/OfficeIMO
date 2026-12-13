@@ -32,11 +32,11 @@ public class PdfParallelTextExtractionTests {
             _ => string.Empty
         });
 
-        PdfReadLimitException sequential = Assert.Throws<PdfReadLimitException>(() => Extract(pdf, 1, limits));
-        Assert.Equal(PdfReadLimitKind.ContentOperations, sequential.Kind);
+        OfficeLimitExceededException sequential = Assert.Throws<OfficeLimitExceededException>(() => Extract(pdf, 1, limits));
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperations), sequential.LimitName);
         for (int run = 0; run < 5; run++) {
-            PdfReadLimitException parallel = Assert.Throws<PdfReadLimitException>(() => Extract(pdf, 4, limits));
-            Assert.Equal(sequential.Kind, parallel.Kind);
+            OfficeLimitExceededException parallel = Assert.Throws<OfficeLimitExceededException>(() => Extract(pdf, 4, limits));
+            Assert.Equal(sequential.LimitName, parallel.LimitName);
             Assert.Equal(sequential.Message, parallel.Message);
         }
     }

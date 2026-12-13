@@ -99,7 +99,7 @@ public sealed class RarLegacyMultiMemberTests {
         using var single = ArchiveReader.Open(standalone, options);
         Assert.True(Assert.Single(single.Entries).CanRead);
 
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(Fixture("native-mixed"), options));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(Fixture("native-mixed"), options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), limit.LimitName);
     }
 

@@ -317,7 +317,7 @@ namespace OfficeIMO.Word.Pdf {
                         "Word image was not drawn because the shared PDF image pipeline could not prepare it; its space on the page is kept. " + unsupportedReason);
                 bytes = (byte[])NativeTransparentPlaceholderImage.Clone();
                 return true;
-            } catch (InvalidOperationException ex) {
+            } catch (Exception ex) when (ex is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 bytes = System.Array.Empty<byte>();
                 if (options != null) {
                     AddNativeExportWarning(

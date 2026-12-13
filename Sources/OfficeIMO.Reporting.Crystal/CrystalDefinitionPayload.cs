@@ -55,7 +55,7 @@ internal static class CrystalDefinitionPayload {
         while (offset < logical.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             if (records == maximumRecords) {
-                throw new OfficeInspectionResourceLimitException("crystal-report-definition", nameof(LegacyImportLimits.MaxRecords), maximumRecords);
+                throw OfficeInspectionLimit.Exceeded("crystal-report-definition", nameof(LegacyImportLimits.MaxRecords), maximumRecords);
             }
             if (!CrystalRecordFrame.TryRead(logical, offset, logical.Length - offset, 0, out var frame)) {
                 throw new InvalidDataException("The Crystal definition contains a truncated or malformed record.");

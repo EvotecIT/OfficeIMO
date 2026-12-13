@@ -12,7 +12,7 @@ internal sealed partial class PdfAConverter {
         PdfFontResource resource;
         try {
             resource = ResourceResolver.CreateFontResource(use.ResourceName, font, _objects);
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or PdfReadLimitException) {
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             AddViolation(PdfAConversionRefusalReason.UnicodeMappingUnavailable, location, "The font cannot be read to determine Unicode values: " + exception.Message, font);
             return;
         }
@@ -45,7 +45,7 @@ internal sealed partial class PdfAConverter {
                 try {
                     string decoded = fallback(bytes, 64);
                     if (IsValidUnicode(decoded)) value = decoded;
-                } catch (Exception exception) when (exception is PdfUnsupportedTextMappingException or InvalidDataException or ArgumentException or PdfReadLimitException) {
+                } catch (Exception exception) when (exception is PdfUnsupportedTextMappingException or InvalidDataException or ArgumentException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 }
             }
             if (value is null) missing.Add(code);
@@ -76,7 +76,7 @@ internal sealed partial class PdfAConverter {
         ToUnicodeCMap? cmap;
         try {
             cmap = ResourceResolver.CreateFontResource(use.ResourceName, font, _objects).CMap;
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or PdfReadLimitException) {
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return;
         }
         if (cmap is null) return;

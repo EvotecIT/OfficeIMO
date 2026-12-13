@@ -107,7 +107,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                     "Existing-store mutation rejects password-protected PST files because the managed writer cannot preserve password protection.");
             }
             if (source.Folders.Count > effective.MaxFolderCount) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStorePstMutationOptions.MaxFolderCount),
                     source.Folders.Count, effective.MaxFolderCount);
             }
@@ -211,7 +211,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (items.Count >= _options.MaxItemCount) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStorePstMutationOptions.MaxItemCount),
                     items.Count + 1L, _options.MaxItemCount);
             }

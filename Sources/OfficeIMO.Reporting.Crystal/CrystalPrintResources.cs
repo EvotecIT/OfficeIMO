@@ -76,11 +76,11 @@ internal sealed class CrystalPrintResources {
         // Charge the identified raster before decoding it, so neither limit is exceeded by the decoder's allocation.
         long pixels = (long)info.Width * info.Height;
         if (pixels > Pixels.Remaining) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxImagePixels), _limits.MaxImagePixels);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxImagePixels), _limits.MaxImagePixels);
         }
         long rasterBytes = pixels * 4;
         if (rasterBytes > Allowance.Bytes) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }
         Pixels.Remaining -= pixels;
         Allowance.Bytes -= (int)rasterBytes;
@@ -100,7 +100,7 @@ internal sealed class CrystalPrintResources {
         if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");
         using Stream source = _compound.OpenStream(matches[0].Path);
         if (source.Length > Allowance.Bytes) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }
         var bytes = new byte[checked((int)source.Length)];
         source.ReadExactly(bytes);

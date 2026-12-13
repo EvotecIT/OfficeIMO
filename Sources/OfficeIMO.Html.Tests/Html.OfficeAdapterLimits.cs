@@ -632,11 +632,11 @@ public sealed class HtmlOfficeAdapterLimitTests {
         });
         HtmlWordExportOptions permissiveOptions = HtmlWordExportOptions.CreateTrustedDocumentProfile();
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => source.ConvertToWordWithEvidence(permissiveOptions));
 
         Assert.Equal(expectedCode, exception.Code);
-        Assert.Equal(expectedSource, exception.LimitSource);
+        Assert.Equal(expectedSource, exception.LimitName);
     }
 
     [Fact]

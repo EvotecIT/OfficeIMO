@@ -52,7 +52,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(duplicate)).Code);
         using var source = BlankSectionReport(DeclarativeDefinition());
         var options = new CrystalReportLoadOptions { Limits = new LegacyImportLimits { MaxItems = 3 } };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => CrystalReport.ReadParameters(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.ReadParameters(source, options));
         source.Position = 0;
         options.Limits.MaxItems = 4;
         Assert.Equal("LanguageCode", Assert.Single(CrystalReport.ReadParameters(source, options)).Name);

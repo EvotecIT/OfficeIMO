@@ -39,7 +39,7 @@ internal sealed class PstPropertyContextReader {
                 _cancellationToken.ThrowIfCancellationRequested();
                 scannedPropertyCount++;
                 if (scannedPropertyCount > _options.MaxPropertiesPerItem) {
-                    throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                         scannedPropertyCount, _options.MaxPropertiesPerItem);
                 }
                 ushort id = PstBinary.UInt16(record, 0);
@@ -112,7 +112,7 @@ internal sealed class PstPropertyContextReader {
                 rawData = _heap.ResolveHnid(rawValue, maximumDecodedBytes);
                 decodedBytes = checked(decodedBytes + rawData.Length);
                 if (decodedBytes > maximumDecodedBytes) {
-                    throw new EmailStoreLimitExceededException(
+                    throw EmailStoreLimit.Exceeded(
                         nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), decodedBytes,
                         maximumDecodedBytes);
                 }

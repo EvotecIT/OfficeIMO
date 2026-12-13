@@ -217,7 +217,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
     private long AddBounded(long current, long length) {
         if (length < 0 || current > _options.MaxInputBytes - length) {
             long actual = length > long.MaxValue - current ? long.MaxValue : current + length;
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxInputBytes), actual, _options.MaxInputBytes);
         }
         return current + length;
