@@ -187,9 +187,13 @@ namespace OfficeIMO.Access {
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
             Document.EditCaption(this, controlName, caption, cancellationToken);
 
-        private AccessNativeDatabase.CompactEdit GeometryEdit =>
-            Definition is { NativeKind: 151, RecordSource: null } root && root.Children.FirstOrDefault()?.NativeKind == 100
-                ? AccessNativeDatabase.CompactEdit.DesktopReportGeometry : AccessNativeDatabase.CompactEdit.Property;
+        private AccessNativeDatabase.CompactEdit GeometryEdit => Definition switch {
+            { NativeKind: 151, RecordSource: null } root when root.Children.FirstOrDefault()?.NativeKind == 100 =>
+                AccessNativeDatabase.CompactEdit.DesktopReportGeometry,
+            { } root when AccessNativeDesigner.HasReportTextBoxTemplate(root) =>
+                AccessNativeDatabase.CompactEdit.ExpandedReportGeometry,
+            _ => AccessNativeDatabase.CompactEdit.Property
+        };
 
         private void Resize(AccessSection? section, int size, CancellationToken cancellationToken) {
             var edit = Definition is { NativeKind: 150, RecordSource: null } root &&
@@ -212,7 +216,7 @@ namespace OfficeIMO.Access {
             var edit = GeometryEdit;
             Document.EditGeometry(this, "designer.bounds", (bytes, delta, limit) =>
                 AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken,
-                    edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry, delta), cancellationToken, edit);
+                    edit, delta), cancellationToken, edit);
         }
 
         /// <summary>Sets a calculation in Detail, a form or page section, or an aggregate in a report or group footer.</summary>

@@ -40,6 +40,27 @@ namespace OfficeIMO.Access {
                 root.Children.Skip(1).ToArray());
         }
 
+        // The qualified expanded text box stores a nonzero Top immediately before Width.
+        // All other properties, including the field metadata, stay byte-for-byte intact.
+        private static byte[] ChangeDesktopTopRecord(byte[] blob, AccessDesignerNode control, int top) {
+            int width = Dimension(control, 98, 150).RecordOffset;
+            int start = top == 0 ? Dimension(control, 97, 141).RecordOffset : width;
+            var result = new byte[checked(blob.Length + (top == 0 ? start - width : 20))];
+            using var output = new MemoryStream(result);
+            output.Write(blob, 0, start);
+            if (top != 0) {
+                using var writer = new BinaryWriter(output, System.Text.Encoding.Unicode, true);
+                writer.Write(97U);
+                writer.Write((ushort)141);
+                writer.Write(3U);
+                writer.Write(4U);
+                writer.Write(2);
+                writer.Write(checked((short)top));
+            }
+            output.Write(blob, width, blob.Length - width);
+            return result;
+        }
+
         internal static void ValidateExpandedReportControl(AccessDesignerNode control) {
             if (control.NativeKind == 100) return; // Normal label validation still applies.
             if (control.NativeKind != 109) throw new NotSupportedException("Expected a label or text box.");

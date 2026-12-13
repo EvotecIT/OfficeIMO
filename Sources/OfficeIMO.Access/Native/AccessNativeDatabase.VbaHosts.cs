@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal enum CompactEdit { None, Property, Event, AdditiveCaption, AdditivePageSettings, DesktopReportGeometry, EmptyFormSize }
+        internal enum CompactEdit { None, Property, Event, AdditiveCaption, AdditivePageSettings, DesktopReportGeometry, ExpandedReportGeometry, EmptyFormSize }
 
         internal byte[] GetApplicationBlob(AccessApplicationObject host, CompactEdit edit = CompactEdit.None) {
             bool additive = host is AccessDesigner { CanEditAdditiveBaseProperties: true } &&

@@ -101,6 +101,8 @@ namespace OfficeIMO.Access {
             byte[]? delta = null;
             if (compactEdit == AccessNativeDatabase.CompactEdit.EmptyFormSize)
                 AccessDesignReader.ValidateEmptyDesktopForm(host);
+            bool expandedReport = compactEdit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
+            if (expandedReport) host.PrepareReport(cancellationToken: cancellation);
             bool desktopReport = compactEdit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
             if (desktopReport) {
                 AccessDesignReader.ReadUnboundReport(host);
@@ -116,7 +118,8 @@ namespace OfficeIMO.Access {
                 AccessNativeDesigner.ValidateDesktopGeometry(changed, delta, native.MaxCatalogObjects, cancellation);
                 if (delta != null && native.ApplicationStreamEquals(host.StoragePath + "BlobDelta", delta)) delta = null;
             }
-            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation, delta);
+            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation, delta,
+                resizedReport: expandedReport ? host.Name : null);
         }
 
         internal void EditTextBoxExpression(AccessDesigner host, string controlName, AccessExpression expression,
@@ -236,9 +239,10 @@ namespace OfficeIMO.Access {
         }
 
         private void ReplaceApplicationBlob(AccessApplicationObject host, AccessNativeDatabase native, byte[] blob,
-            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? delta = null) {
+            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? delta = null,
+            string? resizedReport = null) {
             if (blob.SequenceEqual(changed)) return;
-            if (host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
+            if (resizedReport == null && host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
                 operation is "designer.width" or "designer.height" or "designer.bounds" or "designer.layout" &&
                 root.Properties.Any(p => p.NativeCode == 189))
                 AccessNativeDesigner.CheckSavedPrintLayout(changed, native.MaxCatalogObjects, cancellation);
@@ -248,7 +252,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, operation);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, operation, resizedReport: resizedReport);
         }
     }
 }

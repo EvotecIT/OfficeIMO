@@ -2,8 +2,12 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null) {
+        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null, string? resizedReport = null) {
             using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
+            if (resizedReport != null) {
+                var report = candidate.Reports[resizedReport];
+                report.PrepareReport(cancellationToken: cancellationToken).MeasurePage(report.ReadPageSettings());
+            }
             if (addedType == -32766 && Profile == AccessFormatProfile.Ace14)
                 ValidateScriptAppend(candidate);
             if (project != null) {

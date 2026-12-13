@@ -299,6 +299,8 @@ To change an existing total in a Jet 4 or ACE 12 database, call `database.Report
 
 To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section. To resize the form itself, use `form.SetWidth(7200)` and `form.SetSectionHeight(AccessSection.Detail, 1440)`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
 
+For a [supported table-bound desktop report](SUPPORT.md#report-section-evaluation), `report.SetControlBounds("Product", left: 150, top: 20, width: 3250, height: 380)` can move a text box even when Access omitted a zero top coordinate. The editor checks the saved column and page dimensions. Use `report.SetSectionHeight(AccessSection.Detail, 470)` and `report.SetWidth(8600)` to resize the layout in twips.
+
 Omit the control name to bind the form or report itself. Pass `null` as the expression to clear a binding. Read `EventBindings` on a designer node and use `Kind` to identify the event without parsing its name.
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.

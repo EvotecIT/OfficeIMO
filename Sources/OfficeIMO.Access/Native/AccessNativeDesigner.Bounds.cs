@@ -1,7 +1,9 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         internal static byte[] SetControlBounds(byte[] bytes, string controlName, int left, int top, int width, int height,
-            int maximumNodes, CancellationToken cancellation, bool desktopLabel, byte[]? delta) {
+            int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit, byte[]? delta) {
+            bool desktopLabel = edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
+            bool expanded = edit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
@@ -15,16 +17,16 @@ namespace OfficeIMO.Access {
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
             var (owner, target) = matches[0];
             bool hasTabs = ValidateGeometryTabs(root, owner);
-            uint first = desktopLabel ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs);
+            uint first = desktopLabel || expanded ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs);
             if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
                 throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
 
-            if (root.ExtendedCompact || desktopLabel) {
+            if (root.ExtendedCompact || desktopLabel || expanded) {
                 foreach (var other in owner.Children) {
                     if (other == target) continue;
-                    uint id = desktopLabel ? 96U : GeometryId(other, true);
-                    int x = Coordinate(other, id, 54), y = Coordinate(other, id + 1, 141);
+                    uint id = desktopLabel || expanded ? 96U : GeometryId(other, true);
+                    int x = Coordinate(other, id, 54), y = expanded ? other.LayoutTop : Coordinate(other, id + 1, 141);
                     int w = Coordinate(other, id + 2, 150), h = Coordinate(other, id + 3, 44);
                     AccessDesign.ValidateBounds(sectionWidth, sectionHeight, x, y, w, h);
                     if (x < left + width && left < x + w && y < top + height && top < y + h)
@@ -35,9 +37,12 @@ namespace OfficeIMO.Access {
             // Reuse the validated offsets from this exact payload. No unrelated record is re-encoded.
             var result = (byte[])bytes.Clone();
             Set(result, target, first, 54, left);
-            Set(result, target, first + 1, 141, top);
+            if (!expanded || target.Top.HasValue) Set(result, target, first + 1, 141, top);
             Set(result, target, first + 2, 150, width);
             Set(result, target, first + 3, 44, height);
+            if (expanded && target.NativeKind == 109 &&
+                (target.Top == null && top > 0 || target.Top > 0 && top == 0))
+                return ChangeDesktopTopRecord(result, target, top);
             if (desktopLabel) WriteLabelBounds(delta ?? result, target, left, top, width, height);
             return result;
         }
@@ -59,11 +64,13 @@ namespace OfficeIMO.Access {
             if (edit == AccessNativeDatabase.CompactEdit.EmptyFormSize)
                 return ResizeEmptyDesktopForm(bytes, root, section, size);
             bool desktopReport = edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
+            bool expanded = edit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
             if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
-                !desktopReport && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
+                !desktopReport && !expanded && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
                     !(root.NativeKind == 150 && p.NativeCode == 147)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
-            var sections = desktopReport ? DesktopSections(root) : GeometrySections(root);
+            var sections = expanded ? root.Children.Skip(1).ToArray() :
+                desktopReport ? DesktopSections(root) : GeometrySections(root);
             var kinds = sections.Select(n => n.NativeKind).ToArray();
             int index = 0;
             bool Take(ushort expected) {
@@ -96,8 +103,9 @@ namespace OfficeIMO.Access {
                 bool hasTabs = ValidateGeometryTabs(root, owner);
                 foreach (var control in owner.Children) {
                     cancellation.ThrowIfCancellationRequested();
-                    uint first = desktopReport ? 96U : GeometryId(control, root.ExtendedCompact, hasTabs);
-                    int start = section.HasValue ? Coordinate(control, first + 1, 141) : Coordinate(control, first, 54);
+                    uint first = desktopReport || expanded ? 96U : GeometryId(control, root.ExtendedCompact, hasTabs);
+                    int start = !section.HasValue ? Coordinate(control, first, 54) :
+                        expanded ? control.LayoutTop : Coordinate(control, first + 1, 141);
                     int extent = section.HasValue ? Coordinate(control, first + 3, 44) : Coordinate(control, first + 2, 150);
                     if (start < 0 || extent <= 0 || start + extent > size)
                         throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width", "The requested size would clip a control.");

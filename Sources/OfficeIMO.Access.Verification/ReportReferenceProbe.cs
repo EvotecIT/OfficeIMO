@@ -88,6 +88,40 @@ namespace OfficeIMO.Access.Verification {
                 details.Any(p => p.Top + p.Height > settings.Height - settings.BottomMargin) ||
                 count >= 72 && details.All(p => p.Left == settings.LeftMargin))
                 throw new InvalidDataException("A3 columns lost, reordered or misplaced Inventory rows.");
+            VerifyDesktopBounds(reopened);
+        }
+
+        private static void VerifyDesktopBounds(AccessDocument document) {
+            var report = document.Reports.Single();
+            var original = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            // Access omits the zero Top of Product. Moving it adds a record before Width.
+            try {
+                report.SetControlBounds("Product", 150, 20, 3500, 380);
+                throw new InvalidDataException("The product text box overlapped Quantity.");
+            } catch (NotSupportedException) when (!document.IsModified) { }
+            report.SetControlBounds("Product", 150, 20, 3250, 380);
+            report.SetControlBounds("Heading", 150, 70, 2960, 410);
+            report.SetSectionHeight(AccessSection.Detail, 470);
+            report.SetWidth(8600);
+            using var buffer = new MemoryStream();
+            document.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var saved = copy.Reports.Single();
+            var root = saved.Definition!;
+            var detail = root.Children.Single(n => n.Name == "Detail");
+            var product = detail.Children.Single(n => n.Name == "Product");
+            var heading = root.Children.SelectMany(n => n.Children).Single(n => n.Name == "Heading");
+            if (root.Width != 8600 || detail.Height != 470 ||
+                product is not { Left: 150, Top: 20, Width: 3250, Height: 380 } ||
+                heading is not { Left: 150, Top: 70, Width: 2960, Height: 410 })
+                throw new InvalidDataException("Desktop report bounds changed during save.");
+            saved.SetControlBounds("Product", 120, 0, 3300, 390);
+            saved.SetControlBounds("Heading", 120, 60, 3000, 420);
+            saved.SetSectionHeight(AccessSection.Detail, 420);
+            saved.SetWidth(8400);
+            if (saved.Streams.Count != original.Count || saved.Streams.Any(s => !original[s.Path].SequenceEqual(s.Payload.GetBytes())))
+                throw new InvalidDataException("Reversing the bounds did not restore the original report streams.");
         }
 
         internal static void Create(string directory, ReportOutputProbe? probe = null) {

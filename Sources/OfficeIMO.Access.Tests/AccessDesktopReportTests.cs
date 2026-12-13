@@ -26,6 +26,46 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(document.IsModified);
         }
 
+        [Fact]
+        public void DesktopBoundsRespectTheSavedGridAndRestoreTheImplicitOrigin() {
+            using var document = OpenReport();
+            var report = document.Reports["Listing"];
+            report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180, 0, 1200, 450)));
+            var originals = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Quantity", 210, 0, 1000, 400));
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Quantity", 100, 51, 1000, 400));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 399));
+            Assert.Throws<ArgumentException>(() => report.SetWidth(11900));
+            using (document.BeginUpdate()) {
+                report.SetControlBounds("Quantity", 200, 50, 1000, 400);
+                report.SetSectionHeight(AccessSection.Detail, 450);
+                report.SetWidth(2300);
+            }
+            Assert.All(report.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
+            report.SetControlBounds("Quantity", 200, 50, 1000, 400);
+            report.SetSectionHeight(AccessSection.Detail, 450);
+            report.SetWidth(2300);
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var edited = copy.Reports["Listing"];
+            var plan = edited.PrepareReport();
+            var page = Assert.Single(plan.Paginate("Items", new[] { Row(7) }, CultureInfo.InvariantCulture,
+                new DateTime(2026, 1, 1), edited.ReadPageSettings()));
+            var detail = Assert.Single(page.Sections).Content.Layout;
+            var control = Assert.Single(detail.Children);
+            Assert.Equal(2300, edited.Definition!.Width);
+            Assert.Equal(450, detail.Height);
+            Assert.Equal(200, control.Left);
+            Assert.Equal(50, control.Top);
+            edited.SetControlBounds("Quantity", 100, 0, 1000, 400);
+            edited.SetSectionHeight(AccessSection.Detail, 600);
+            edited.SetWidth(2400);
+            Assert.All(edited.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
+        }
+
         [Theory]
         [InlineData(1, -1)]
         [InlineData(0, 0)]
