@@ -20,14 +20,14 @@ namespace OfficeIMO.Access {
             if (Items.Any(i => i.IsPrimaryKey)) throw new InvalidOperationException("A table already has a primary key definition.");
             return AddCore(name, columns, true, true);
         }
-        /// <summary>Adds an ascending index. Native creation checks unique keys before producing output.</summary>
-        public AccessIndex Add(string name, bool unique, params string[] columns) {
-            _table.EnsureAttached(); return AddCore(name, columns, false, unique);
-        }
         /// <summary>Adds a non-unique ascending index over named fields.</summary>
-        public AccessIndex Add(string name, params string[] columns) => Add(name, false, columns);
-        /// <summary>Adds a unique ascending index over named fields.</summary>
-        public AccessIndex AddUnique(string name, params string[] columns) => Add(name, true, columns);
+        public AccessIndex Add(string name, params string[] columns) {
+            _table.EnsureAttached(); return AddCore(name, columns, false, false);
+        }
+        /// <summary>Adds a unique ascending index over named fields. Stored keys are checked before the index is added.</summary>
+        public AccessIndex AddUnique(string name, params string[] columns) {
+            _table.EnsureAttached(); return AddCore(name, columns, false, true);
+        }
         private AccessIndex AddCore(string name, string[] columns, bool primary, bool unique) {
             if (columns == null || columns.Length == 0 || columns.Length > 10) throw new ArgumentException("An index requires 1–10 fields.", nameof(columns));
             AccessColumn[] fields = columns.Select(c => _table.Columns[c]).ToArray();
@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Cascades require distinct tables and Int32 keys. An AutoNumber parent supports delete only.");
             int flags = ((cascade & AccessCascade.Update) != 0 ? 256 : 0) | ((cascade & AccessCascade.Delete) != 0 ? 4096 : 0);
             var relationship = new AccessRelationship(Document, name, new[] { new AccessRelationshipField(parent, child) }, flags);
-            if (Document.Inspection == null) AddItem(relationship);
+            if (Document.NativeDatabase == null) AddItem(relationship);
             else Document.ChangeNativeRelationship(relationship, false);
             return relationship;
         }
@@ -103,7 +103,7 @@ namespace OfficeIMO.Access {
         /// <summary>Removes the relationship and its owned index links without deleting the related records.</summary>
         public void Remove(string name) {
             var relation = this[name];
-            if (Document.Inspection != null) {
+            if (Document.NativeDatabase != null) {
                 Document.ChangeNativeRelationship(relation, true);
                 return;
             }

@@ -36,8 +36,8 @@ namespace OfficeIMO.Access {
                 Name = inspection.Name, CodePage = inspection.CodePage,
                 Modules = Array.AsReadOnly(inspection.Modules.Select(x => new AccessVbaModuleInfo(x, prefix)).ToArray()),
                 References = Array.AsReadOnly(inspection.References.Select(x => new AccessVbaReferenceInfo(x)).ToArray()),
-                Diagnostics = inspection.Limitation == null ? Array.AsReadOnly(Array.Empty<AccessDiagnostic>())
-                    : Array.AsReadOnly(new[] { new AccessDiagnostic("access.vba.directory-opaque", inspection.Limitation) })
+                Diagnostics = inspection.Limitation == null ? Array.AsReadOnly(Array.Empty<OfficeDiagnostic>())
+                    : Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.vba.directory-opaque", inspection.Limitation) })
             };
         }
         private void LoadApplicationCollection<T>(AccessObjectCollection<T> collection, int catalogType, string group,
@@ -76,25 +76,25 @@ namespace OfficeIMO.Access {
                     }
                 }
                 var diagnostic = model switch {
-                    AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
+                    AccessMacro { HasDefinition: true } => AccessDiagnostics.Create("access.application.action-macro-inert",
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
-                    AccessDesigner { CanEditAdditiveBaseProperties: true } => new AccessDiagnostic(
+                    AccessDesigner { CanEditAdditiveBaseProperties: true } => AccessDiagnostics.Create(
                         "access.application.compact-captions",
                         "Explicit host and label captions and qualified report print settings can change. Static report dimensions must fit the saved page. Label moves update the corresponding cached edges in the additive designer.", model.Id),
-                    AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
+                    AccessDesigner { CanEditCompactProperties: true } => AccessDiagnostics.Create(
                         "access.application.compact-properties",
                         "This compact layout supports inert events. Caption and dimension edits validate any attached class and its event procedures first.", model.Id),
-                    AccessDesigner { CanEditCompactEvents: true } => new AccessDiagnostic(
+                    AccessDesigner { CanEditCompactEvents: true } => AccessDiagnostics.Create(
                         "access.application.compact-events",
                         "Compact layouts with a class module or existing event bindings allow event edits after host validation.", model.Id),
-                    AccessDesigner { Definition: { ExtendedCompact: true } layout } => new AccessDiagnostic(
+                    AccessDesigner { Definition: { ExtendedCompact: true } layout } => AccessDiagnostics.Create(
                         "access.application.compact-inspection",
                         layout.IncludesDelta
                             ? "The compact layout includes matching additional properties. Only inspection and preservation are supported."
                             : "The compact layout supports inspection and preservation only.", model.Id),
-                    AccessDesigner { HasDefinition: true } => new AccessDiagnostic("access.application.partial-designer",
+                    AccessDesigner { HasDefinition: true } => AccessDiagnostics.Create("access.application.partial-designer",
                         "The designer tree is read inertly. Unknown/default properties and incremental deltas remain preserve-only; no events, expressions or controls are instantiated.", model.Id),
-                    _ => new AccessDiagnostic("access.application.preserve-only",
+                    _ => AccessDiagnostics.Create("access.application.preserve-only",
                         "This application's native payload remains preserve-only; typed designer semantics are unqualified.", model.Id)
                 };
                 model.Diagnostics = Array.AsReadOnly(new[] { diagnostic });

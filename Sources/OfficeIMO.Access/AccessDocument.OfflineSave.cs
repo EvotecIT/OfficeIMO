@@ -20,18 +20,26 @@ namespace OfficeIMO.Access {
 
         private static bool WindowsFileSharing => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
-        private static void WriteOffline(string path, Action<Stream> write, CancellationToken token,
-            OfficeFileCommit.ConflictPolicy conflict, string? expected = null) {
+        // Encoding is synchronous. An asynchronous save encodes into memory and awaits only the file writes.
+        private static async Task WriteOffline(string path, Action<Stream> write, CancellationToken token,
+            OfficeFileCommit.ConflictPolicy conflict, string? expected = null, bool asynchronous = false) {
             EnsureOfflineAccessSource(path);
             void Stage(Stream stream) {
                 write(stream);
                 token.ThrowIfCancellationRequested();
                 EnsureOfflineAccessSource(path);
             }
+            async Task StageAsync(Stream stream, CancellationToken cancellation) {
+                if (!asynchronous) { Stage(stream); return; }
+                using var buffer = new MemoryStream();
+                Stage(buffer);
+                await stream.WriteAsync(buffer.GetBuffer(), 0, checked((int)buffer.Length), cancellation).ConfigureAwait(false);
+            }
             if (conflict != OfficeFileCommit.ConflictPolicy.Replace || !File.Exists(path)) {
                 if (expected != null) throw new IOException("The associated Access database is missing.");
                 // A new destination must still be new at publication, even under an explicit replace policy.
-                OfficeFileCommit.WriteAtomically(path, Stage, token, OfficeFileCommit.ConflictPolicy.FailIfExists, EnsureOfflineAccessSource);
+                if (asynchronous) await OfficeFileCommit.WriteAtomicallyAsync(path, StageAsync, token, OfficeFileCommit.ConflictPolicy.FailIfExists).ConfigureAwait(false);
+                else OfficeFileCommit.WriteAtomically(path, Stage, token, OfficeFileCommit.ConflictPolicy.FailIfExists, EnsureOfflineAccessSource);
                 return;
             }
 
@@ -51,10 +59,7 @@ namespace OfficeIMO.Access {
                         expected, StringComparison.OrdinalIgnoreCase);
                 } catch (IOException) { return false; }
             }
-            OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, _) => {
-                Stage(stream);
-                return Task.CompletedTask;
-            }, Matches, token).GetAwaiter().GetResult();
+            await OfficeFileCommit.WriteIfUnchangedAsync(path, StageAsync, Matches, token).ConfigureAwait(false);
         }
 
         // The shared Unix regular-file opener returns an already-open descriptor. FileStream

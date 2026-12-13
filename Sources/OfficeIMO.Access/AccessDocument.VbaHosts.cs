@@ -45,7 +45,7 @@ namespace OfficeIMO.Access {
                     var streams = host.Streams;
                     var definition = read(host);
                     var diagnostics = host.Diagnostics;
-                    var nextDiagnostics = Array.AsReadOnly(next.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, host.Id)).ToArray());
+                    var nextDiagnostics = Array.AsReadOnly(next.Diagnostics.Select(x => AccessDiagnostics.Relocate(x, host.Id)).ToArray());
                     changes.Add((() => {
                         host.Streams = next.Streams;
                         assign(host, read(next));

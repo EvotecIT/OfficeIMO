@@ -6,7 +6,10 @@ namespace OfficeIMO.Access {
             20, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0, (byte)'p', 0, (byte)'n', 0, (byte)'g', 0, 0, 0
         };
 
-        internal AccessResourceInfo AddResourcePng(string name, byte[] png, CancellationToken token) {
+        internal AccessResourceInfo AddResourcePng(string name, byte[] png, CancellationToken token) =>
+            WithApplicationStorage(() => AddResourcePngCore(name, png, token), token);
+
+        private AccessResourceInfo AddResourcePngCore(string name, byte[] png, CancellationToken token) {
             EnsureMutationAllowed();
             token.ThrowIfCancellationRequested();
             AccessDesign.ValidateName(name);
@@ -16,7 +19,7 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase;
             if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) || native is not { DecodeApplicationObjects: true, SelectedTables: null,
                     ResourceDefinition.Kind: AccessComplexKind.Attachment })
-                throw new NotSupportedException("Load a complete ACE 12 or ACE 14 database with a shared resource catalog.");
+                throw new NotSupportedException("The database has no shared resource catalog. Set IncludeSharedResources when creating it, or load a complete ACE 12 or ACE 14 database that has one.");
             ValidateSourceIdentity(token);
             var options = new OfficeVbaEditOptions();
             ValidateNativeApplicationMutation(options);

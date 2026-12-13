@@ -104,8 +104,6 @@ namespace OfficeIMO.Access {
         }
         /// <summary>Event used by SetEventBinding.</summary>
         public AccessEventKind Kind { get; }
-        /// <summary>Qualified event name.</summary>
-        public string Name => Kind.ToString();
         /// <summary>Stored expression, procedure or action-macro binding.</summary>
         public string Expression { get; }
         /// <summary>Exact bytes for a single associated embedded payload, including unknown actions. Inspect node properties for conflicting records.</summary>

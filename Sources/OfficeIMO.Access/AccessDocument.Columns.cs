@@ -37,7 +37,7 @@ namespace OfficeIMO.Access {
             EditCatalog(field.Id, operation,
                 (writer, source) => {
                     using var model = Create(new AccessCreateOptions { Format = Format });
-                    var diagnostics = new List<AccessDiagnostic>();
+                    var diagnostics = new List<OfficeDiagnostic>();
                     long bytes = new AccessSaveOptions().MaxOutputBytes;
                     CopyConversionTable(model, table, diagnostics, ref bytes, default);
                     if (diagnostics.Count != 0) throw new NotSupportedException("The table rebuild would omit field properties.");

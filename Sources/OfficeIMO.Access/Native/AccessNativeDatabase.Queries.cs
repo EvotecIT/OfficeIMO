@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        private void LoadQueries(CancellationToken cancellation) {
+        private void LoadQueries(CancellationToken cancellation, AccessModelIdentities? identities) {
             Dictionary<int, List<AccessQueryRecord>> records = new Dictionary<int, List<AccessQueryRecord>>();
             HashSet<int> opaqueTextQueries = new HashSet<int>();
             HashSet<int> opaqueParameterQueries = new HashSet<int>();
@@ -27,10 +27,11 @@ namespace OfficeIMO.Access {
                 AccessQueryRecord[] ordered = definitions.OrderBy(x => x.GetOrderBytes(), QueryOrderComparer.Instance).ToArray();
                 bool opaqueText = opaqueTextQueries.Contains(record.Id);
                 string? sql = opaqueText ? null : QuerySql(record.Flags, ordered);
-                AccessQueryDefinition query = new AccessQueryDefinition(_document, record.Name, sql, ordered) { NativeFlags = record.Flags };
+                AccessQueryDefinition query = identities?.Query(record.Name) ?? new AccessQueryDefinition(_document, record.Name, sql, ordered);
+                query.BindNative(sql, ordered, record.Flags);
                 query.Parameters = Array.AsReadOnly((opaqueParameterQueries.Contains(record.Id) ? Array.Empty<AccessQueryRecord>() : ordered.Where(x => x.Attribute == 2)).Select(x => new AccessQueryParameter(x.Name1 ?? throw new InvalidDataException("Native Access query parameter has no name."), x.Flag ?? 0,
                     x.Flag < 0 || x.Flag > 255 ? AccessDataType.Unknown : DataType(new AccessNativeColumn { Type = (byte)(x.Flag ?? 0) }))).ToArray());
-                if (sql == null) query.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic(opaqueText ? "access.query.text-encoding-opaque" : "access.query.sql-not-decoded", opaqueText
+                if (sql == null) query.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create(opaqueText ? "access.query.text-encoding-opaque" : "access.query.sql-not-decoded", opaqueText
                     ? "Unqualified native query text remains available through the system-table reader and exact query records. SQL is not reconstructed from unavailable names or expressions; parameter inventory is unavailable when its names cannot be decoded."
                     : "The query records are retained exactly. SQL reconstruction for this definition is unqualified; no query is executed.", query.Id) });
                 _document.Queries.AddNativeItem(query);

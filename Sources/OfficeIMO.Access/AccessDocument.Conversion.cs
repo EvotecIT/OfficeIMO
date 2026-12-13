@@ -3,14 +3,14 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private AccessOperationReport AssessConversion(AccessFileFormat target, AccessFormatProfile profile, AccessSaveOptions options,
-            List<AccessDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
+            List<OfficeDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
             plan = null;
             if (diagnostics.Count == 0) {
                 try {
                     if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
                         profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                         throw new NotSupportedException("Native table conversion requires Jet 4 and ACE 12.");
-                    if (Inspection != null) {
+                    if (NativeDatabase != null) {
                         var source = _mutation?.ReadProjection ?? NativeDatabase!;
                         if (source.SelectedTables != null || !source.DecodeApplicationObjects || CodePage != 1252 || SortOrder != 1033)
                             throw new NotSupportedException("Conversion requires a complete catalog with the qualified sort order and code page.");
@@ -27,22 +27,22 @@ namespace OfficeIMO.Access {
                     foreach (var relation in Relationships) {
                         if (relation.Fields.Count != 1 || !relation.HasSupportedFlags)
                             throw new NotSupportedException("Only enforced single-field relationships can be converted.");
-                        if (Inspection != null)
+                        if (NativeDatabase != null)
                             RequireRelationshipLinks(relation, ResolveNativeReadTable(relation.Parent.Table, token)!,
                                 ResolveNativeReadTable(relation.Child.Table, token)!);
                         model.Relationships.Add(relation.Name,
                             model.Tables[relation.Parent.Table.Name].Columns[relation.Parent.Name],
                             model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name], relation.Cascade);
                     }
-                    if (diagnostics.Count == 0 || options.AllowLoss) {
+                    if (diagnostics.Count == 0 || options.LossPolicy != OfficeLossPolicy.Fail) {
                         // An existing database can contain zero-length strings from before its rule changed.
                         // Preserve the stored string and the rule that applies to future writes.
-                        plan = AccessNativeWriter.Build(model, options.MaxOutputBytes, token, preserveStoredEmptyText: Inspection != null);
-                        diagnostics.Add(new AccessDiagnostic("access.conversion.tables", "The target database includes the qualified tables, indexes, values and relationships.", Id));
+                        plan = AccessNativeWriter.Build(model, options.MaxOutputBytes, token, preserveStoredEmptyText: NativeDatabase != null);
+                        diagnostics.Add(AccessDiagnostics.Create("access.conversion.tables", "The target database includes the qualified tables, indexes, values and relationships.", Id));
                         return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly(), AccessOperationStatus.Supported);
                     }
                 } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentException or OverflowException) {
-                    diagnostics.Add(new AccessDiagnostic("access.conversion.unsupported", exception.Message, Id));
+                    diagnostics.Add(AccessDiagnostics.Blocker("access.conversion.unsupported", exception.Message, Id));
                 }
             }
             return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly());
@@ -50,11 +50,12 @@ namespace OfficeIMO.Access {
 
         // Collect independent blockers even when an earlier feature already rules out the target.
         // Object ids allow callers to resolve the finding without leaking SQL, connection strings or source.
-        private void AddConversionBlockers(List<AccessDiagnostic> diagnostics, AccessFormatProfile profile, CancellationToken token) {
+        private void AddConversionBlockers(List<OfficeDiagnostic> diagnostics, AccessFormatProfile profile, CancellationToken token) {
             bool jet = profile is AccessFormatProfile.Jet3 or AccessFormatProfile.Jet4;
             void Block(string feature, string message, Guid id, bool targetLoss = false) =>
-                diagnostics.Add(new AccessDiagnostic((targetLoss ? "access.conversion.loss." : "access.conversion.blocked.") +
-                    feature, message, id, OfficeConversionLossKind.Unassessed));
+                diagnostics.Add(targetLoss
+                    ? AccessDiagnostics.Create("access.conversion.loss." + feature, message, id, OfficeConversionLossKind.Unassessed)
+                    : AccessDiagnostics.Blocker("access.conversion.blocked." + feature, message, id, OfficeConversionLossKind.Unassessed));
 
             void Designer(AccessDesigner host, string feature, string message) {
                 token.ThrowIfCancellationRequested();
@@ -132,7 +133,7 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private void CopyConversionTable(AccessDocument target, AccessTable source, List<AccessDiagnostic> diagnostics,
+        private void CopyConversionTable(AccessDocument target, AccessTable source, List<OfficeDiagnostic> diagnostics,
             ref long remainingBytes, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (source.IsLinked || source.Diagnostics.Count != 0 || source.Properties.Count != 0)
@@ -147,7 +148,7 @@ namespace OfficeIMO.Access {
                 foreach (var property in field.Properties) {
                     if (property.Key is "AllowZeroLength" or "Required" && property.Value is bool) continue;
                     if (property.Key is "Caption" or "Description" && property.Value is string)
-                        diagnostics.Add(new AccessDiagnostic("access.conversion.loss." + property.Key.ToLowerInvariant(),
+                        diagnostics.Add(AccessDiagnostics.Create("access.conversion.loss." + property.Key.ToLowerInvariant(),
                             $"The target omits the field {property.Key} property.", field.Id, OfficeConversionLossKind.Omission));
                     else throw new NotSupportedException("An unmapped field property prevents conversion.");
                 }
@@ -175,7 +176,8 @@ namespace OfficeIMO.Access {
                 }
                 string[] fields = index.Columns.Select(field => field.Name).ToArray();
                 if (index.IsPrimaryKey) table.Indexes.AddPrimaryKey(index.Name, fields);
-                else table.Indexes.Add(index.Name, index.IsUnique, fields);
+                else if (index.IsUnique) table.Indexes.AddUnique(index.Name, fields);
+                else table.Indexes.Add(index.Name, fields);
             }
             using IAccessRowCursor rows = native == null
                 ? new AccessModeledRowCursor(source) : new AccessNativeRowCursor(native, token);

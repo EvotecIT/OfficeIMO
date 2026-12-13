@@ -18,10 +18,10 @@ namespace OfficeIMO.Access {
             var entry = Catalog.Single(e => e.NativeType == 1 && e.NativeId == table.NativeDefinitionPage);
             string propertyName = AccessNativeDataMacro.PropertyName(tableEvent);
             var existing = DataMacros.Where(m => m.CatalogEntry == entry).ToArray();
-            if (existing.Any(m => m.EventKind == null))
+            if (existing.Any(m => m.Event == null))
                 throw new NotSupportedException("The table has other, unqualified macro events.");
-            var prior = existing.SingleOrDefault(m => m.EventKind == tableEvent);
-            if (prior != null && prior.Body == null)
+            var prior = existing.SingleOrDefault(m => m.Event == tableEvent);
+            if (prior != null && prior.Statements == null)
                 throw new NotSupportedException("The selected definition contains unqualified statements.");
             var definitions = existing.Select(m => (m.NativePropertyName, m.Xml)).ToList();
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("The stored macro map contains other or unqualified properties.");
                 throw new KeyNotFoundException($"Table '{table.Name}' has no {tableEvent} definition.");
             }
-            if (prior?.Body != null && !Compatible(prior.Body))
+            if (prior?.Statements != null && !Compatible(prior.Statements))
                 throw new NotSupportedException("The selected definition contains an unresolved or unsupported field reference.");
 
             AccessDataType? FieldType(string name) =>
@@ -86,9 +86,9 @@ namespace OfficeIMO.Access {
             using var candidate = OpenCandidate(plan, limit, default);
             var result = candidate.DataMacros.Where(m => m.CatalogEntry.NativeId == entry.NativeId).ToArray();
             var nextEntry = candidate.Catalog.Single(e => e.NativeType == 1 && e.NativeId == entry.NativeId);
-            var next = result.SingleOrDefault(m => m.EventKind == tableEvent);
+            var next = result.SingleOrDefault(m => m.Event == tableEvent);
             if (!definitions.SequenceEqual(result.Select(m => (m.NativePropertyName, m.Xml))) ||
-                (statements == null ? next != null : next?.Body == null) ||
+                (statements == null ? next != null : next?.Statements == null) ||
                 nextEntry.NativePayloads.ContainsKey("LvExtra") != (payload != null) ||
                 candidate.DataMacros.Count != DataMacros.Count - existing.Length + definitions.Count)
                 throw new InvalidDataException("The candidate did not retain the requested table data macro.");
@@ -99,7 +99,7 @@ namespace OfficeIMO.Access {
             if (next == null) {
                 changes = previous.Where(m => m != prior);
             } else {
-                var updated = new AccessDataMacroInfo(entry, next.NativePropertyName, next.Xml, next.Statements.ToArray(), next.Body!.ToArray());
+                var updated = new AccessDataMacroInfo(entry, next.NativePropertyName, next.Xml, next.Statements!.ToArray());
                 changes = prior == null ? previous.Concat(new[] { updated }) : previous.Select(m => m == prior ? updated : m);
             }
             var macros = Array.AsReadOnly(changes.ToArray());

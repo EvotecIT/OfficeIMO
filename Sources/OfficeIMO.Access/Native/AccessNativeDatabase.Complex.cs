@@ -42,7 +42,7 @@ namespace OfficeIMO.Access {
                     : values.Length == 1 ? AccessComplexKind.MultiValue : AccessComplexKind.Unknown;
                 column.ComplexDefinition = new AccessComplexDefinition(flat, flat.Columns.IndexOf(foreign[0]), kind, values.Select(x => x.Model!).ToArray());
                 column.Model!.ComplexDefinition = column.ComplexDefinition;
-                if (kind == AccessComplexKind.Unknown) column.Model.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic("access.complex.opaque-structure", "The complex backing rows and exact field payloads remain available without coercion.", column.Model.Id) });
+                if (kind == AccessComplexKind.Unknown) column.Model.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.complex.opaque-structure", "The complex backing rows and exact field payloads remain available without coercion.", column.Model.Id) });
             }
         }
     }

@@ -61,8 +61,9 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Choose a simple designer.");
                 var module = VbaProject.Modules.FirstOrDefault(m => m.Name.Equals(designer.VbaClassName, StringComparison.OrdinalIgnoreCase));
                 if (!removeClass && module != null)
-                    throw new NotSupportedException("Use RemoveWithCodeBehind to remove a designer with its class.");
-                if (removeClass && (module == null || module.IsReadOnly))
+                    throw new NotSupportedException("This designer has code-behind. Pass removeCodeBehind to remove its class as well.");
+                removeClass = module != null;
+                if (removeClass && module!.IsReadOnly)
                     throw new NotSupportedException("Choose a designer with an editable document class.");
                 var layout = ValidateLayoutReferences(designer, native, cancellation, out var validated, new OfficeVbaReadOptions {
                     MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes

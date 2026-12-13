@@ -60,7 +60,10 @@ namespace OfficeIMO.Access {
             return blob;
         }
 
-        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {
+        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) =>
+            WithApplicationStorage(() => AddDesignerCore(report, name, layout), default);
+
+        private AccessDesigner AddDesignerCore(bool report, string name, AccessDesign layout) {
             EnsureMutationAllowed();
             AccessDesign.ValidateName(name);
             var objects = report ? Reports : Forms;

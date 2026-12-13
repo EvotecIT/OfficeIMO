@@ -25,13 +25,6 @@ namespace OfficeIMO.Access {
         Ace17
     }
 
-    /// <summary>Native storage to include when building an editable application.</summary>
-    [PowerForge.Fluent.Fluent]
-    public sealed class AccessApplicationOptions {
-        /// <summary>Include an empty shared resource catalog for embedded images. Requires ACCDB.</summary>
-        public bool IncludeSharedResources { get; set; }
-    }
-
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessCreateOptions : DocumentCreateOptions {
@@ -46,6 +39,8 @@ namespace OfficeIMO.Access {
         public DateTime? CreatedAt { get; set; }
         /// <summary>Optional inert AppTitle property for a newly created database. No startup action is authored.</summary>
         public string? DatabaseTitle { get; set; }
+        /// <summary>Adds an empty shared resource catalog, which embedded images need. Requires ACCDB. Default is false.</summary>
+        public bool IncludeSharedResources { get; set; }
         internal void Validate() {
             if (CreatedAt.HasValue) {
                 try { _ = CreatedAt.Value.ToOADate(); }
@@ -53,6 +48,8 @@ namespace OfficeIMO.Access {
             }
             if (DatabaseTitle != null && (DatabaseTitle.Length > 255 || DatabaseTitle.IndexOf('\0') >= 0)) throw new ArgumentException("DatabaseTitle must contain at most 255 non-null characters.", nameof(DatabaseTitle));
             if (!Enum.IsDefined(typeof(AccessFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+            if (IncludeSharedResources && Format != AccessFileFormat.Accdb)
+                throw new NotSupportedException("Shared application resources require ACCDB.");
             if (Profile.HasValue && Profile.Value != (Format == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12))
                 throw new NotSupportedException("New Access models currently target Jet4 MDB or Ace12 ACCDB; the explicit profile must agree with that family.");
             if (!Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
@@ -64,6 +61,17 @@ namespace OfficeIMO.Access {
     /// <summary>Bounded native inspection and document ownership options.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessLoadOptions : DocumentLoadOptions {
+        /// <summary>New options for databases from outside your organization: read-only access and tighter limits.</summary>
+        public static AccessLoadOptions UntrustedDefaults => new AccessLoadOptions {
+            AccessMode = DocumentAccessMode.ReadOnly,
+            MaxInputBytes = 16L * 1024 * 1024,
+            MaxPages = 4096,
+            MaxCatalogObjects = 1024,
+            MaxMetadataBytes = 2 * 1024 * 1024,
+            MaxValueBytes = 8 * 1024 * 1024,
+            MaxRows = 100_000,
+            MaxChainLength = 4096
+        };
         /// <summary>Decode qualified native catalogs and schema. Rows and long values remain lazy. False retains header-only inspection.</summary>
         public bool DecodeCatalog { get; set; } = true;
         /// <summary>Decode bounded application carriers, designers and VBA after the catalog. False retains their NotDecoded status while preserving the whole snapshot.</summary>
@@ -101,28 +109,48 @@ namespace OfficeIMO.Access {
         }
     }
 
-    /// <summary>Explicit save target and shared loss/conflict policy.</summary>
+    /// <summary>Target format and event checks for a save, on top of the shared output settings.</summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class AccessSaveOptions {
-        /// <summary>Maximum complete native output size. Creation allocation and whole-file preservation reject larger output before destination I/O.</summary>
-        public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;
-        /// <summary>Null retains the document family, or uses a recognized destination extension.</summary>
+    public sealed class AccessSaveOptions : OfficeOutputOptions {
+        /// <summary>Blocks lossy saves by default and limits output to 64 MiB.</summary>
+        public AccessSaveOptions() {
+            LossPolicy = OfficeLossPolicy.Fail;
+            MaxOutputBytes = 64L * 1024 * 1024;
+        }
+
+        /// <summary>Target file family. Null keeps the document's family, or follows the destination's extension.</summary>
         public AccessFileFormat? Format { get; set; }
-        /// <summary>Optional explicit target generation. It must agree with the destination family.</summary>
+        /// <summary>Target generation. It must belong to the target file family.</summary>
         public AccessFormatProfile? Profile { get; set; }
-        /// <summary>Allows a save that reports conversion loss. Unsupported codecs remain blocked either way. Default: false.</summary>
-        public bool AllowLoss { get; set; }
-        /// <summary>Require recognized form, report and control events to resolve before writing. Default is false.</summary>
+        /// <summary>Requires recognized form, report and control events to resolve before writing. Default is false.</summary>
         /// <remarks>Checks decoded named and embedded macros and supported private procedure declarations.
         /// Opaque designers, pending deltas and unverified expressions block this check. No code is run.</remarks>
         public bool RequireResolvedDesignerEvents { get; set; }
-        /// <summary>Existing-file policy for a qualified writer.</summary>
-        public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
-        internal void Validate() {
+
+        /// <summary>Creates an independent copy without validating it.</summary>
+        public AccessSaveOptions Clone() => (AccessSaveOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = (AccessSaveOptions)MemberwiseClone();
+            CopyOutputOptionsTo(copy);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Access");
+            if (Progress != null) throw new ArgumentException("Access saves do not report progress.", nameof(Progress));
             if (MaxOutputBytes < 4096 || MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
             if (Format.HasValue && !Enum.IsDefined(typeof(AccessFileFormat), Format.Value)) throw new ArgumentOutOfRangeException(nameof(Format));
             if (Profile.HasValue && (!Enum.IsDefined(typeof(AccessFormatProfile), Profile.Value) || Profile.Value == AccessFormatProfile.Unknown)) throw new ArgumentOutOfRangeException(nameof(Profile));
             OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        }
+
+        internal static AccessSaveOptions Prepare(AccessSaveOptions? options) {
+            var prepared = options?.Clone() ?? new AccessSaveOptions();
+            prepared.Validate();
+            return prepared;
         }
     }
 }

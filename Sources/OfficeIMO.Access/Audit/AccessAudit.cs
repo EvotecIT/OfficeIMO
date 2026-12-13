@@ -3,16 +3,29 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace OfficeIMO.Access {
-    /// <summary>Builds inert inventories and comparisons from the native typed Access model.</summary>
-    public static partial class AccessAudit {
-        private const int ReportSchemaVersion = 1;
+    public sealed partial class AccessDocument {
+        /// <summary>
+        /// Lists the decoded objects and the dependencies between them without running anything. Raw code, SQL,
+        /// connection strings, paths and table rows are left out; fingerprints stand in for them.
+        /// </summary>
+        public AccessAuditSnapshot Audit(CancellationToken cancellationToken = default) => AccessAudit.Inspect(this, cancellationToken);
 
         /// <summary>
-        /// Reports the decoded catalog, application objects and observed dependencies. Raw code, SQL,
-        /// connection strings, paths and table rows are excluded.
+        /// Compares this database with a later version of it: objects, their properties and references, and the rows of
+        /// one selected table. Row comparison needs a single-column primary key and scalar or binary fields.
         /// </summary>
-        public static AccessAuditSnapshot Inspect(AccessDocument document, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(document);
+        public AccessAuditComparison CompareTo(AccessDocument other, AccessCompareOptions? options = null,
+            CancellationToken cancellationToken = default) {
+            options ??= new AccessCompareOptions();
+            options.Validate();
+            return AccessAudit.Compare(this, other, options.TableName, options.MaxRows, cancellationToken);
+        }
+    }
+
+    internal static partial class AccessAudit {
+        private const int ReportSchemaVersion = 1;
+
+        internal static AccessAuditSnapshot Inspect(AccessDocument document, CancellationToken cancellationToken) {
             document.EnsureNotDisposed();
             if (document.HasActiveUpdate) throw new InvalidOperationException("Finish the Access update before running an audit.");
             cancellationToken.ThrowIfCancellationRequested();
@@ -79,12 +92,12 @@ namespace OfficeIMO.Access {
                 AuditIdentity? target = dependency.TargetObjectId is Guid targetId && identities.TryGetValue(targetId, out AuditIdentity? resolved) ? resolved : null;
                 references.Add(new AccessAuditReference(source.Kind, source.Name, dependency.Kind,
                     target == null ? "unresolved" : "resolved", target?.Kind, target?.Name, target?.Table,
-                    UnresolvedSha256: target == null ? DigestText(dependency.Reference) : null));
+                    unresolvedSha256: target == null ? DigestText(dependency.Reference) : null));
             }
 
-            return new AccessAuditSnapshot(ReportSchemaVersion, document.Format.ToString(), document.Profile.ToString(),
-                document.CatalogStatus.ToString(), document.Forms.CatalogStatus.ToString(), document.Reports.CatalogStatus.ToString(),
-                document.Macros.CatalogStatus.ToString(), document.VbaProject.CatalogStatus.ToString(),
+            return new AccessAuditSnapshot(ReportSchemaVersion, document.Format, document.Profile,
+                document.CatalogStatus, document.Forms.CatalogStatus, document.Reports.CatalogStatus,
+                document.Macros.CatalogStatus, document.VbaProject.CatalogStatus,
                 document.Inspection?.Sha256, document.Inspection?.Length, document.NativeDatabase?.SelectedTables != null,
                 objects.OrderBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Name, StringComparer.Ordinal).ToArray(),
                 SortReferences(references), diagnostics.ToArray());
@@ -228,8 +241,8 @@ namespace OfficeIMO.Access {
             bool hasClickPayload = node.Properties.Any(p => p.NativeCode == 491);
             if (hasClickPayload && !node.EventBindings.Any(e => e.Kind == AccessEventKind.Click))
                 AddEmbeddedBinding(node, null, path + ".events.Click", kind, item.Name, properties, references);
-            foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Name, StringComparer.Ordinal)) {
-                string member = path + ".events." + binding.Name;
+            foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Kind.ToString(), StringComparer.Ordinal)) {
+                string member = path + ".events." + binding.Kind;
                 Add(properties, member + ".sha256", DigestText(binding.Expression));
                 if (binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase) ||
                     (binding.Kind == AccessEventKind.Click && hasClickPayload)) {
@@ -272,11 +285,11 @@ namespace OfficeIMO.Access {
             properties.Add(new AccessAuditProperty(name, Convert.ToString(value, CultureInfo.InvariantCulture)));
         }
 
-        private static void AddDiagnostics(SortedSet<string> codes, IReadOnlyList<AccessDiagnostic> diagnostics) {
-            foreach (AccessDiagnostic diagnostic in diagnostics) codes.Add(diagnostic.Code);
+        private static void AddDiagnostics(SortedSet<string> codes, IReadOnlyList<OfficeDiagnostic> diagnostics) {
+            foreach (OfficeDiagnostic diagnostic in diagnostics) codes.Add(diagnostic.Code);
         }
 
-        private static AccessAuditReference[] SortReferences(IEnumerable<AccessAuditReference> references) => references.Distinct()
+        private static AccessAuditReference[] SortReferences(IEnumerable<AccessAuditReference> references) => references.Distinct(AccessAuditReferenceComparer.Instance)
             .OrderBy(item => item.SourceKind, StringComparer.Ordinal).ThenBy(item => item.SourceName, StringComparer.Ordinal)
             .ThenBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Status, StringComparer.Ordinal)
             .ThenBy(item => item.TargetKind, StringComparer.Ordinal).ThenBy(item => item.TargetName, StringComparer.Ordinal)

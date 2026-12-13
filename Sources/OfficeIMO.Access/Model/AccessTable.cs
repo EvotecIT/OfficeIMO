@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>A typed table in a document model.</summary>
-    public sealed class AccessTable : AccessNamedObject {
+    public sealed partial class AccessTable : AccessNamedObject {
         internal readonly List<Dictionary<string, object?>> Rows = new List<Dictionary<string, object?>>();
         internal int? NativeDefinitionPage;
         internal AccessTable(AccessDocument document, string name) : base(document, name) {

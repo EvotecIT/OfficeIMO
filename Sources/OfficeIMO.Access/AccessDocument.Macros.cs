@@ -46,7 +46,10 @@ namespace OfficeIMO.Access {
             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
                 Profile == AccessFormatProfile.Ace14 && HasSingleMacroStream(macro));
 
-        internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) {
+        internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) =>
+            WithApplicationStorage(() => AddMacroCore(name, actions), default);
+
+        private AccessMacro AddMacroCore(string name, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             AccessNamedObject.ValidateName(name);
             if (!AccessMacroCollection.IsBindableName(name) ||
