@@ -109,7 +109,7 @@
     {
       "operation": "application.macro.create",
       "supported": true,
-      "boundary": "Add a standalone non-automatic macro in a loaded Jet 4 or ACE 12 application or a complete ACE 14 application with populated, decoded single-stream scripts. Requires a qualified directory and permission profile."
+      "boundary": "Add a standalone non-automatic macro in a loaded Jet 4 or ACE 12 application or a complete ACE 14 application with single-stream scripts and at least one decoded macro. Requires a qualified directory and permission profile."
     },
     {
       "operation": "application.macro.remove",

@@ -52,12 +52,17 @@ function Read-ScriptStorage($Engine, [string] $Path) {
     } finally { $db.Close() }
 }
 
-function Test-ScriptStorage($Root, $Probe) {
+function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
+    $fixture = 'Designer/designer-ace12.accdb'
+    if ($OpaqueSibling) {
+        $Root = (New-Item -Path (Join-Path $Root 'opaque') -ItemType Directory).FullName
+        $fixture = 'CodeBehind/code-behind-ace12.accdb'
+    }
     $engine = New-Object -ComObject DAO.DBEngine.120
     try {
         $source = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures'
         $original = Join-Path $Root 'original.accdb'
-        Copy-Item -LiteralPath (Join-Path $source 'Designer/designer-ace12.accdb') -Destination $original
+        Copy-Item -LiteralPath (Join-Path $source $fixture) -Destination $original
         $originalHash = (Get-FileHash -LiteralPath $original).Hash
         $before = Read-ScriptStorage $engine $original
         $ace12 = Join-Path $Root 'ace12.accdb'
@@ -73,7 +78,11 @@ function Test-ScriptStorage($Root, $Probe) {
             (Get-FileHash -LiteralPath $ace14).Hash -ne $editedHash) {
             throw 'Unexpected changes to a macro fixture during verification.'
         }
-        if ($after.Blobs.Count -ne 5 -or $after.Entries.Count -ne $before.Entries.Count + 6) {
+        if ($OpaqueSibling -and (!$before.Blobs.ContainsKey('~TMPCLPMacro') -or
+            $after.Blobs['~TMPCLPMacro'].Id -ne $before.Blobs['~TMPCLPMacro'].Id)) {
+            throw 'Missing or relocated opaque script.'
+        }
+        if ($after.Blobs.Count -ne ($before.Blobs.Count + 3) -or $after.Entries.Count -ne $before.Entries.Count + 6) {
             throw 'Unexpected ACE 14 script or storage count.'
         }
         foreach ($entry in $before.Entries.Values) {

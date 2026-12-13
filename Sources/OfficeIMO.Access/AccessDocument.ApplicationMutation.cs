@@ -4,6 +4,8 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null) {
             using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
+            if (addedType == -32766 && Profile == AccessFormatProfile.Ace14)
+                ValidateScriptAppend(candidate);
             if (project != null) {
                 if (candidate.VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || candidate.VbaProject.Modules.Count != project.Modules.Count)
                     throw new InvalidDataException("The native candidate did not retain its complete VBA inventory.");

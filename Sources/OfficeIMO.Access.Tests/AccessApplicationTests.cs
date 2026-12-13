@@ -336,6 +336,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
         [InlineData("Designer/designer-ace12.accdb")]
+        [InlineData("CodeBehind/code-behind-ace12.accdb")]
         public void MacroCreationTracksIdentityThroughRollbackAndSave(string file) {
             using var document = AccessDocument.Load(Fixture(file));
             string existing = document.Profile == AccessFormatProfile.Ace14 ? "StopHere" : "FixtureMacro";
@@ -377,7 +378,13 @@ namespace OfficeIMO.Access.Tests {
                         Assert.Equal(prior.Payload.GetBytes(), bytes.Take(prior.Payload.Length));
                     else Assert.Equal(prior.Payload.GetBytes(), bytes);
                 }
-                Assert.Equal(baseline.DataMacros.Single().Xml, reopened.DataMacros.Single().Xml);
+                Assert.Equal(baseline.DataMacros.Select(m => m.Xml), reopened.DataMacros.Select(m => m.Xml));
+                foreach (var prior in baseline.Macros) {
+                    var saved = reopened.Macros[prior.Name];
+                    Assert.Equal(prior.CatalogEntry.NativeId, saved.CatalogEntry.NativeId);
+                    Assert.Equal(prior.StoragePath, saved.StoragePath);
+                    Assert.Equal(prior.HasDefinition, saved.HasDefinition);
+                }
                 Assert.False(reopened.Capabilities.Single(c => c.Operation == "application.macro.remove").IsSupported);
             }
         }
@@ -459,9 +466,10 @@ namespace OfficeIMO.Access.Tests {
             var source = document.VbaProject.Modules.Select(m => (m.Name, m.Source)).ToArray();
             if (document.Profile == AccessFormatProfile.Ace14) {
                 Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
-                Assert.False(document.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
+                Assert.False(document.Macros["~TMPCLPMacro"].HasDefinition);
                 Assert.Throws<NotSupportedException>(() => document.Macros["AutoExec"].SetActions(AccessMacroAction.Beep));
-                Assert.Throws<NotSupportedException>(() => document.Macros.Add("Another", AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => document.Macros["~TMPCLPMacro"].SetActions(AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => document.Macros.Remove("~TMPCLPMacro"));
             }
             Assert.Throws<ArgumentException>(() => macro.SetActions(new AccessMacroAction[] { null! }));
             using (document.BeginUpdate()) {

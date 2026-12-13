@@ -5,11 +5,33 @@ namespace OfficeIMO.Access {
             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
                 Profile == AccessFormatProfile.Ace14 && Macros.Count != 0 &&
                 NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true } &&
-                Macros.All(m => m.HasDefinition && HasSingleMacroStream(m)) &&
+                Macros.Any(m => m.HasDefinition) && Macros.All(HasSingleMacroStream) &&
                 SystemTables.Any(t => t.Name == "MSysAccessStorage"));
 
         private static bool HasSingleMacroStream(AccessMacro macro) =>
             macro.StoragePath != null && macro.Streams.Count == 1 && macro.Streams[0].Path == macro.StoragePath + "Blob";
+
+        private void ValidateScriptAppend(AccessDocument candidate) {
+            var scripts = candidate.Macros.ToDictionary(m => m.CatalogEntry.NativeId);
+            foreach (var original in Macros) {
+                if (!scripts.TryGetValue(original.CatalogEntry.NativeId, out var saved) ||
+                    original.Name != saved.Name || original.CatalogEntry.NativeParentId != saved.CatalogEntry.NativeParentId ||
+                    original.StoragePath != saved.StoragePath || original.HasDefinition != saved.HasDefinition ||
+                    !HasSingleMacroStream(saved))
+                    throw new InvalidDataException("Adding a macro changed an existing script identity or definition status.");
+            }
+
+            var streams = candidate.ApplicationStreams.ToDictionary(s => s.Path, StringComparer.Ordinal);
+            if (streams.Count != ApplicationStreams.Count + 1)
+                throw new InvalidDataException("Adding a macro must introduce exactly one script payload.");
+            foreach (var prior in ApplicationStreams) {
+                if (!streams.TryGetValue(prior.Path, out var saved) ||
+                    !(prior.Path == "Scripts/\u0003DirData"
+                        ? saved.Payload.GetBytes().Take(prior.Payload.Length).SequenceEqual(prior.Payload.GetBytes())
+                        : prior.Payload.ContentEquals(saved.Payload)))
+                    throw new InvalidDataException("Adding a macro changed existing application storage.");
+            }
+        }
 
         private bool SupportsMacroEdit(AccessMacro macro) =>
             macro.StoragePath != null && macro.HasDefinition &&
@@ -25,7 +47,7 @@ namespace OfficeIMO.Access {
                 Macros.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique, non-automatic macro name using letters A-Z, digits and underscores.", nameof(name));
             if (!SupportsMacroCreation())
-                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a populated, decoded single-stream macro catalog.");
+                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with single-stream scripts and at least one decoded macro.");
             byte[] payload = AccessNativeActionMacro.Write(actions);
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
