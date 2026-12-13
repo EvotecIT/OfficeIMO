@@ -354,7 +354,17 @@ var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
 File.WriteAllText("stock.svg", svg);
 ```
 
-For a classless, event-free compact Jet 4 form or expanded ACE 14 single form with supported combo boxes, the preview shows each bound key by default. Pass one entry in `lookups` per distinct pair of key and display fields. Controls sharing that pair reuse the same labels. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
+To add a lookup to a new Jet 4 or ACE 12 form, bind an Int32 field to a local key and a Short Text label. The lookup is stored as a two-column SELECT. Use `SetComboBoxRowSource` to change the lookup without changing the bound field.
+
+```csharp
+var contacts = document.Tables["Contacts"].Columns;
+var choices = document.Tables["Groups"].Columns;
+var editor = document.Forms.Add("MemberEditor", new AccessDesign("Members")
+    .ComboBox("GroupChoice", contacts["GroupId"], choices["Id"], choices["Label"],
+        120, 120, 3000, 360));
+```
+
+The static preview of a supported classless, event-free form shows each bound key by default. Pass one entry in `lookups` per distinct pair of key and display fields. Controls sharing that pair reuse the same labels. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
 
 ```csharp
 var groups = document.Tables["Groups"].Columns;

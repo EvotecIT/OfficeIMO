@@ -187,6 +187,15 @@ namespace OfficeIMO.Access {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
+            if (host.Definition is { NativeKind: 150, ExtendedCompact: false }) {
+                EditLayout(host, design => {
+                    if (!design.ComboSources.ContainsKey(controlName))
+                        throw new NotSupportedException("Choose a combo box bound to an Int32 field.");
+                    AccessNativeDesigner.ComboSource(this, valueField, displayField);
+                    design.ComboSources[controlName] = (valueField, displayField);
+                }, cancellation);
+                return;
+            }
             if (!host.CanEditCompactProperties || host.Definition is not { NativeKind: 150 } root)
                 throw new NotSupportedException("Choose a compact Jet form with control defaults and no pending changes.");
             AccessNativeDesigner.RequireDesktopTextSource(root);

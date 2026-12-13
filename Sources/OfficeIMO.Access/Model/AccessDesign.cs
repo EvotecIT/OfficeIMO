@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
         internal bool DesktopForm { get; set; }
         internal readonly Dictionary<AccessSection, string[]> StoredTabOrders = new();
         internal readonly Dictionary<AccessSection, string[]> RequestedTabOrders = new();
-        internal readonly Dictionary<string, string> AddedComboSources = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, (AccessColumn Key, AccessColumn Label)> ComboSources = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, AccessComboBoxLookup> PreviewLookups = new(StringComparer.OrdinalIgnoreCase);
 
         internal AccessTable? Source { get; private set; }
@@ -109,7 +109,7 @@ namespace OfficeIMO.Access {
             int index = Controls.FindIndex(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (index < 0) throw new ArgumentException("Choose an existing control.", nameof(name));
             Removed.Add(Controls[index].Name);
-            if (Controls[index].Kind == 111) AddedComboSources.Remove(name);
+            if (Controls[index].Kind == 111) ComboSources.Remove(name);
             Controls.RemoveAt(index);
             return this;
         }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Access {
 
         internal static bool SupportsTextBox(AccessDataType type) => type == AccessDataType.ShortText || IsReportKey(type);
 
-        /// <summary>Adds a two-column lookup to the Detail section during EditLayout on a qualified compact Jet form.</summary>
+        /// <summary>Adds a two-column lookup to the Detail section of a local table form.</summary>
         /// <remarks>Bind an Int32 field to a local Int32 or AutoNumber key and Short Text label.
         /// New combo boxes follow existing inputs unless TabOrder specifies another order. The lookup is stored without executing SQL.</remarks>
         public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
@@ -136,14 +136,19 @@ namespace OfficeIMO.Access {
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (valueField == null) throw new ArgumentNullException(nameof(valueField));
             if (displayField == null) throw new ArgumentNullException(nameof(displayField));
-            if (!DesktopForm || Source == null)
-                throw new NotSupportedException("Choose a compact Jet form with a local record source.");
-            if (field.Table != Source || field.DataType != AccessDataType.Int32)
+            if (Query != null || (DesktopForm && Source == null))
+                throw new NotSupportedException("Choose a form with a local table record source.");
+            if ((Source != null && field.Table != Source) || field.DataType != AccessDataType.Int32)
                 throw new ArgumentException("Bind an Int32 field from the form's local table.", nameof(field));
-            string sql = AccessNativeDesigner.ComboSource(field.Document, valueField, displayField);
+            AccessNativeDesigner.ComboSource(field.Document, valueField, displayField);
             Add(111, name, null, field, left, top, width, height, AccessSection.Detail);
-            AddedComboSources.Add(name, sql);
+            ComboSources.Add(name, (valueField, displayField));
             return this;
+        }
+
+        internal string ComboSql(string name) {
+            var fields = ComboSources[name];
+            return AccessNativeDesigner.ComboSource(Source!.Document, fields.Key, fields.Label);
         }
 
         /// <summary>Bind a text box to an integer, Single, Double, Short Text, Date/Time or Currency field in the record source.</summary>
@@ -445,6 +450,8 @@ namespace OfficeIMO.Access {
                     || name.Equals("FormFooter", StringComparison.OrdinalIgnoreCase)))
                 || (PageHeaderHeight > 0 && (name.Equals("PageHeaderSection", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));
+            if (ComboSources.Count != 0 && Query != null)
+                throw new NotSupportedException("Combo boxes require a local table record source.");
             if (Query != null) {
                 Query.EnsureAttached();
                 ValidateBindingName(Query.Name);

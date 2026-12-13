@@ -166,6 +166,10 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Unsupported compact control layout.");
                 return control.NativeKind == 111 ? 99U : 96U;
             }
+            if (control.NativeKind == 111 && control.Children.Count == 0) {
+                ValidateComboProperties(control);
+                return 99;
+            }
             if (control.NativeKind is not (100 or 104 or 106 or 109) || control.Children.Count != 0 ||
                 control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376) &&
                     !(hasTabs && p.NativeCode == 261) && !IsEventCode(p.NativeCode)))

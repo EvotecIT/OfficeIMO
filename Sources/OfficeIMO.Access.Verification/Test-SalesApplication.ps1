@@ -59,6 +59,50 @@ function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
     try { Test-MonthlyRevenue $db.QueryDefs } finally { $db.Close() }
 }
 
+function Test-SalesLookups($Database) {
+    # DAO exposes the carrier bytes without opening a form or running a lookup.
+    $expected = @{
+        CustomerKey = 'SELECT [CustomerId], [Company] FROM [Customers]; '
+        EmployeeKey = 'SELECT [EmployeeId], [FullName] FROM [Employees]; '
+        ProductKey = 'SELECT [ProductId], [Sku] FROM [Products]; '
+    }
+    $rows = $Database.OpenRecordset("SELECT [ParentId], [Name], [Lv] FROM [MSysAccessStorage] WHERE [Name] IN ('Blob','TypeInfo') AND [Lv] IS NOT NULL", 4)
+    $found = @{}
+    $types = @{}
+    try {
+        $count = 0
+        while (!$rows.EOF) {
+            if (++$count -gt 64) { throw 'Unexpected sales storage row count.' }
+            $id = [int]$rows.Fields.Item(0).Value
+            $field = $rows.Fields.Item(2)
+            $length = [int]$field.FieldSize()
+            if ($length -gt 1MB) { throw 'Oversized sales storage record.' }
+            if ($length -gt 0) {
+                $bytes = [byte[]]$field.GetChunk(0, $length)
+                $hex = [BitConverter]::ToString($bytes)
+                foreach ($name in $expected.Keys) {
+                    if ($rows.Fields.Item(1).Value -eq 'Blob') {
+                        $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($expected[$name]))
+                        if ($hex.Contains($pattern)) { $found.Add($name, $id) }
+                    } else {
+                        $pattern = [BitConverter]::ToString([Text.Encoding]::ASCII.GetBytes($name))
+                        if ($hex -match "6F-13-00-00-(?:[0-9A-F]{2}-){4}$pattern-00-00") { $types.Add($name, $id) }
+                    }
+                }
+            }
+            $rows.MoveNext()
+        }
+    } finally { $rows.Close() }
+    foreach ($name in $expected.Keys) {
+        if (!$found.ContainsKey($name) -or $found[$name] -ne $types[$name]) {
+            throw "Missing or mismatched native lookup records for $name."
+        }
+    }
+    if ($found.CustomerKey -ne $found.EmployeeKey -or $found.ProductKey -eq $found.CustomerKey) {
+        throw 'Lookup records belong to the wrong forms.'
+    }
+}
+
 function Test-SalesCatalog($Database) {
     $objects = @{
         Forms = 'CustomerEditor','OrderEditor','LineEditor'
@@ -110,6 +154,7 @@ try {
         $db = Open-AccessFixture $engine $path
         try {
             Test-SalesCatalog $db
+            Test-SalesLookups $db
             Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
             Test-SalesTotals $db 'SELECT [SalesMonth], Sum([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]' @(202601,202602) @(17,21)
             $rows = $db.OpenRecordset('SELECT [City] FROM [Customers] ORDER BY [CustomerId]', 4)

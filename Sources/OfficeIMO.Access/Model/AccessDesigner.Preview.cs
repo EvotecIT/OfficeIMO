@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Draws one supplied table, SELECT, two-table join or UNION record in points, without fetching records or invoking events.</summary>
-        /// <remarks>A supported desktop combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
+        /// <remarks>A supported combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
             CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null,
             IReadOnlyList<AccessComboBoxLookup>? lookups = null, CancellationToken cancellationToken = default) {

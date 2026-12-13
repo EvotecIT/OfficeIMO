@@ -81,7 +81,7 @@ namespace OfficeIMO.Access {
             return sql;
         }
 
-        private static (AccessColumn Key, AccessColumn Label) ValidateComboSource(AccessDocument document, string? sql) {
+        internal static (AccessColumn Key, AccessColumn Label) ValidateComboSource(AccessDocument document, string? sql) {
             // Accept only a plain SELECT of local columns. No expressions, parameters,
             // forms references, external names or SQL execution.
             var statement = (sql ?? "").Trim();
@@ -112,6 +112,11 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Preview requires a supported classless desktop form without events or pending changes.");
             RequireDesktopTextSource(root);
             var layout = ReadDesktopLayout(host, expandedPreview: host.Document.Profile == AccessFormatProfile.Ace14);
+            return ApplyLookups(host, layout, lookups);
+        }
+
+        internal static AccessDesign ApplyLookups(AccessDesigner host, AccessDesign layout, IReadOnlyList<AccessComboBoxLookup>? lookups) {
+            var root = host.Definition!;
             var supplied = new Dictionary<(AccessColumn Key, AccessColumn Label), AccessComboBoxLookup>();
             if (lookups != null) {
                 if (lookups.Count > layout.Controls.Count) throw new ArgumentException("Too many lookup sources.", nameof(lookups));
@@ -258,7 +263,7 @@ namespace OfficeIMO.Access {
                 if (slot == AccessSection.Detail) {
                     foreach (var combo in newCombos) {
                         cancellation.ThrowIfCancellationRequested();
-                        WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.AddedComboSources[combo.Name],
+                        WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.ComboSql(combo.Name),
                             combo.Left, combo.Top, combo.Width, combo.Height, tabs[combo.Name]);
                         if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
                     }
@@ -286,7 +291,7 @@ namespace OfficeIMO.Access {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var control in controls) {
                 if (desktop) GeometryId(control, true);
-                else if (control.NativeKind is not (100 or 104 or 106 or 109) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
+                else if (control.NativeKind is not (100 or 104 or 106 or 109 or 111) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
                     throw new NotSupportedException("Unsupported form control in the tab order.");
                 if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
                 if (control.NativeKind == 100) {
@@ -330,24 +335,54 @@ namespace OfficeIMO.Access {
 
         private static void WriteDesktopCombo(BinaryWriter writer, string name, string field, string sql,
             int left, int top, int width, int height, int tab) {
-            var unicode = new UnicodeEncoding(false, false, true);
-            void Number(int id, int value) => WriteCompactProperty(writer, id, BitConverter.GetBytes(checked((short)value)));
             writer.Write((short)111);
             WriteCompactProperty(writer, 53, new byte[] { 85 }); // OverlapFlags
             WriteCompactProperty(writer, 68, new byte[] { 3 });  // IMESentenceMode
-            Number(99, left);
-            Number(100, top);
-            Number(101, width);
-            Number(102, height);
-            if (tab != 0) Number(110, tab);
-            // ColumnInfo and the control GUID precede the usual variable-length text records.
-            WriteCompactProperty(writer, 188, unicode.GetBytes("\"\";\"\";\"4\";\"4\""), variableLength: true);
-            WriteCompactProperty(writer, 190, Guid.NewGuid().ToByteArray(), variableLength: true);
-            WriteCompactProperty(writer, 220, unicode.GetBytes(name));
-            WriteCompactProperty(writer, 221, unicode.GetBytes(field));
-            WriteCompactProperty(writer, 222, unicode.GetBytes("Table/Query"));
-            WriteCompactProperty(writer, 223, unicode.GetBytes(sql));
+            WriteComboProperties((id, _, _, _, value) => WriteCompactProperty(writer, id, value, variableLength: id is 188 or 190),
+                name, field, sql, left, top, width, height, tab, Guid.NewGuid().ToByteArray());
             writer.Write((byte)253);
+        }
+
+        internal static void ValidateComboProperties(AccessDesignerNode control) {
+            var properties = control.Properties.Where(p => !IsEventCode(p.NativeCode)).ToArray();
+            int position = 0;
+            void Require(uint id, ushort code, uint type, uint width, int length = -1, string? text = null) {
+                if (position >= properties.Length || properties[position++] is not { } p ||
+                    p.NativeId != id || p.NativeCode != code || p.NativeType != type || p.NativeDefaultWidth != width ||
+                    (length >= 0 && p.Payload.Length != length) || (text != null && p.Value as string != text))
+                    throw new NotSupportedException("Unsupported combo box property.");
+            }
+            Require(99, 54, 3, 4, 2);
+            Require(100, 141, 3, 4, 2);
+            Require(101, 150, 3, 4, 2);
+            Require(102, 44, 3, 4, 2);
+            if (properties.Any(p => p.NativeCode == 261)) Require(110, 261, 3, 4, 2);
+            Require(188, 346, 12, 4, text: ComboColumnInfo);
+            Require(190, 376, 9, 0, 16);
+            Require(220, 20, 10, 4);
+            Require(221, 27, 12, 4);
+            Require(222, 93, 10, 4, text: "Table/Query");
+            Require(223, 91, 12, 4);
+            if (position != properties.Length) throw new NotSupportedException("Unexpected combo box properties.");
+        }
+
+        internal const string ComboColumnInfo = "\"\";\"\";\"4\";\"4\"";
+
+        private static void WriteComboProperties(Action<int, short, int, int, byte[]> property,
+            string name, string field, string sql, int left, int top, int width, int height, int tab, byte[] identity) {
+            var unicode = new UnicodeEncoding(false, false, true);
+            void Number(int id, short code, int value) => property(id, code, 3, 4, BitConverter.GetBytes(checked((short)value)));
+            Number(99, 54, left);
+            Number(100, 141, top);
+            Number(101, 150, width);
+            Number(102, 44, height);
+            if (tab != 0) Number(110, 261, tab);
+            property(188, 346, 12, 4, unicode.GetBytes(ComboColumnInfo));
+            property(190, 376, 9, 0, identity);
+            property(220, 20, 10, 4, unicode.GetBytes(name));
+            property(221, 27, 12, 4, unicode.GetBytes(field));
+            property(222, 93, 10, 4, unicode.GetBytes("Table/Query"));
+            property(223, 91, 12, 4, unicode.GetBytes(sql));
         }
 
         private static void WriteDesktopControl(BinaryWriter writer, short kind, string name, string text, int left, int top, int width, int height, int tab = 0) {

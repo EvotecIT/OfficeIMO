@@ -5,8 +5,8 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForPreview(AccessDesigner host, IReadOnlyList<AccessComboBoxLookup>? lookups = null) {
             if (host.Definition is { ExtendedCompact: true } || host.Document.Profile == AccessFormatProfile.Ace14)
                 return AccessNativeDesigner.ReadDesktopPreview(host, lookups);
-            if (lookups is { Count: > 0 }) throw new ArgumentException("The form has no supported combo box.", nameof(lookups));
-            return Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+            var layout = Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+            return AccessNativeDesigner.ApplyLookups(host, layout, lookups);
         }
 
         internal static Dictionary<AccessSection, AccessDesignerNode> ReadUnboundReport(AccessDesigner host) {
@@ -195,6 +195,14 @@ namespace OfficeIMO.Access {
                     } else if (control.NativeKind == 106 && control.ControlSource is string flag) {
                         CheckInput(27);
                         layout.CheckBox(name, RequireField(flag), x, y, w, h, section.Key);
+                    } else if (root.NativeKind == 150 && table != null && section.Key == AccessSection.Detail &&
+                        control.NativeKind == 111 && control.ControlSource is string bound) {
+                        ValidateEvents(host, control, purpose == Purpose.Edit, handlers);
+                        AccessNativeDesigner.ValidateComboProperties(control);
+                        var lookup = AccessNativeDesigner.ValidateComboSource(host.Document, control.RowSource);
+                        layout.ComboBox(name, RequireField(bound), lookup.Key, lookup.Label, x, y, w, h);
+                        if (layout.ComboSql(name) != control.RowSource)
+                            throw new NotSupportedException("The lookup requires a canonical row source.");
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {
                         CheckInput(27);
                         if (source.StartsWith("=", StringComparison.Ordinal)) {

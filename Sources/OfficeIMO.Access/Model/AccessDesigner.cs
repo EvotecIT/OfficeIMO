@@ -218,7 +218,7 @@ namespace OfficeIMO.Access {
             Document.EditTextBoxExpression(this, controlName, expression, cancellationToken);
         }
 
-        /// <summary>Changes the two-column lookup of a compact Jet form combo box without changing its bound field.</summary>
+        /// <summary>Changes the two-column lookup of a table-bound form combo box without changing its bound field.</summary>
         /// <remarks>Choose a local Int32 or AutoNumber key and a Short Text display field from the same table.
         /// The row source is stored without running a query.</remarks>
         public void SetComboBoxRowSource(string controlName, AccessColumn valueField, AccessColumn displayField,

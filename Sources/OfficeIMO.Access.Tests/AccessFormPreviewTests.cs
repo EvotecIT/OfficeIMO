@@ -8,6 +8,63 @@ namespace OfficeIMO.Access.Tests {
     public sealed class AccessFormPreviewTests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, "designer-jet4.mdb")]
+        [InlineData(AccessFileFormat.Accdb, "designer-ace12.accdb")]
+        public void NewLookupRetainsDesktopPropertyTypesAndBindsSuppliedLabelsAfterEditing(AccessFileFormat format, string fixture) {
+            using var reference = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", fixture));
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Contacts").Columns.Add("GroupId", AccessDataType.Int32);
+            var names = model.Tables.Add("Groups").Columns;
+            names.AddAutoNumber("Id");
+            names.Add("Label", AccessDataType.ShortText, 50);
+            names.Add("Other", AccessDataType.ShortText, 50);
+            using var app = model.BuildApplication();
+            var groups = app.Tables["Groups"].Columns;
+            var key = app.Tables["Contacts"].Columns["GroupId"];
+            AccessDesign Layout() => new AccessDesign("Members", 7200, 1800)
+                .ComboBox("Choice", key, groups["Id"], groups["Label"], 120, 1320, 3000, 360)
+                .TextBox("Number", key, 120, 120, 3000, 360).TabOrder("Number", "Choice");
+            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", Layout()));
+            var form = app.Forms.Add("Members", Layout());
+            AccessDesignerNode Lookup(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
+                .Children.Single(n => n.NativeKind == 111);
+            var desktop = Lookup(reference.Forms["BoundForm1"]);
+            var created = Lookup(form);
+            foreach (var property in desktop.Properties.Where(p => p.NativeCode is not (0 or 159 or 379))) {
+                var saved = Assert.Single(created.Properties, p => p.NativeId == property.NativeId);
+                Assert.Equal((property.NativeCode, property.NativeType, property.NativeDefaultWidth),
+                    (saved.NativeCode, saved.NativeType, saved.NativeDefaultWidth));
+                if (property.NativeCode is not (20 or 91 or 376)) Assert.Equal(property.Value, saved.Value);
+            }
+            Assert.Equal(new[] { "Number", "Choice" }, form.GetTabOrder());
+            using (app.BeginUpdate()) {
+                form.SetComboBoxRowSource("Choice", groups["Id"], groups["Other"]);
+                Assert.Equal("SELECT [Id], [Other] FROM [Groups]; ", Lookup(form).RowSource);
+            }
+            Assert.Equal("SELECT [Id], [Label] FROM [Groups]; ", Lookup(form).RowSource);
+            Assert.Throws<ArgumentException>(() => form.SetComboBoxRowSource("Choice", groups["Id"], names["Other"]));
+            form.SetComboBoxRowSource("Choice", groups["Id"], groups["Other"]);
+            form.SetControlBounds("Choice", 160, 800, 2400, 360);
+            form.EditLayout(layout => layout.TabOrder("Choice", "Number"));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var editor = copy.Forms["Members"];
+            Assert.Equal(new[] { "Choice", "Number" }, editor.GetTabOrder());
+            Assert.Equal(160, Lookup(editor).Left);
+            Assert.Equal("GroupId", Lookup(editor).ControlSource);
+            var fields = copy.Tables["Groups"].Columns;
+            var labels = new Dictionary<int, string?> { [7] = "Łódź" };
+            string[] Preview(params AccessComboBoxLookup[] maps) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
+                editor.CreateFormPreview("Contacts", new AccessRowValues { ["GroupId"] = 7 }, CultureInfo.InvariantCulture,
+                    Clock, lookups: maps))).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            Assert.Equal(new[] { "7", "7" }, Preview());
+            Assert.Throws<ArgumentException>(() => Preview(new AccessComboBoxLookup(fields["Id"], fields["Label"], labels)));
+            Assert.Equal(new[] { "Łódź", "7" }, Preview(new AccessComboBoxLookup(fields["Id"], fields["Other"], labels)));
+        }
+
         [Fact]
         public void MultipleComboPreviewsResolveBySourceAndLeaveUnmappedKeysVisible() {
             using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));

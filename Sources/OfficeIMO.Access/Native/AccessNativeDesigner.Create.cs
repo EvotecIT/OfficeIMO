@@ -70,8 +70,8 @@ namespace OfficeIMO.Access {
 
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact,
             LayoutState? state = null) {
-            if (layout.Controls.Any(c => c.Kind == 111))
-                throw new NotSupportedException("Combo boxes require a compact desktop form with control defaults.");
+            if (report && layout.Controls.Any(c => c.Kind == 111))
+                throw new NotSupportedException("Combo boxes require a form.");
             var tabs = FormTabs(layout, report);
             byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
                 ? value : Guid.NewGuid().ToByteArray();
@@ -80,7 +80,7 @@ namespace OfficeIMO.Access {
             using var writer = new BinaryWriter(blob, unicode, true);
             void Property(int id, short code, int type, int defaultWidth, byte[] value) {
                 if (compact) {
-                    WriteCompactProperty(writer, id, value);
+                    WriteCompactProperty(writer, id, value, variableLength: id is 188 or 190);
                     return;
                 }
                 writer.Write(id);
@@ -162,6 +162,15 @@ namespace OfficeIMO.Access {
                 Marker(255);
                 writer.Write((ushort)controls.Length);
                 foreach (var control in controls) {
+                    if (control.Kind == 111) {
+                        writer.Write(control.Kind);
+                        WriteComboProperties(Property, control.Name, control.Field!.Name, layout.ComboSql(control.Name),
+                            control.Left, control.Top, control.Width, control.Height, tabs.TryGetValue(control.Name, out int index) ? index : 0,
+                            Identity("control:" + control.Name));
+                        Events("control:" + control.Name);
+                        Marker(253);
+                        continue;
+                    }
                     WriteControl(writer, unicode, Property, control.Kind, control.Name,
                         control.Field != null ? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
                         control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
@@ -186,7 +195,7 @@ namespace OfficeIMO.Access {
             if (reportSections) SectionType(154, "ReportFooter");
             foreach (var control in layout.Controls) {
                 types.Write((byte)control.Kind);
-                types.Write((byte)(report ? 27 : control.Kind switch { 100 => 13, 104 => 11, 106 => 6, 109 => 18, _ => throw new InvalidDataException() }));
+                types.Write((byte)(report ? 27 : control.Kind switch { 100 => 13, 104 => 11, 106 => 6, 109 => 18, 111 => 19, _ => throw new InvalidDataException() }));
                 types.Write((short)0);
                 types.Write(++ordinal);
                 types.Write(Encoding.ASCII.GetBytes(control.Name));

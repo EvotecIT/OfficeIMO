@@ -102,18 +102,20 @@ internal static class SalesApplicationProbe {
         var orders = app.Tables["Orders"].Columns;
         var lines = app.Tables["OrderLines"].Columns;
         var products = app.Tables["Products"].Columns;
+        var employees = app.Tables["Employees"].Columns;
         var review = app.Macros.Add("ReviewOrder", AccessMacroAction.MessageBox("Check the order details."), AccessMacroAction.StopMacro);
         var customer = app.Forms.Add("CustomerEditor", new AccessDesign("Customer")
             .TextBox("CompanyText", customers["Company"], 100, 100, 3000, 360)
             .TextBox("CityText", customers["City"], 100, 560, 3000, 360)
             .TabOrder("CompanyText", "CityText"));
         var order = app.Forms.Add("OrderEditor", new AccessDesign("Order")
-            .TextBox("CustomerKey", orders["CustomerId"], 100, 100, 2000, 360)
+            .ComboBox("CustomerKey", orders["CustomerId"], customers["CustomerId"], customers["Company"], 100, 100, 2400, 360)
+            .ComboBox("EmployeeKey", orders["EmployeeId"], employees["EmployeeId"], employees["FullName"], 2700, 100, 2400, 360)
             .TextBox("StatusText", orders["OrderStatus"], 100, 560, 2000, 360)
-            .Button("Review", "Review", 100, 1020, 1800, 360).TabOrder("CustomerKey", "StatusText", "Review"));
+            .Button("Review", "Review", 100, 1020, 1800, 360).TabOrder("CustomerKey", "EmployeeKey", "StatusText", "Review"));
         order.BindMacro(AccessEventKind.Click, review, "Review");
         app.Forms.Add("LineEditor", new AccessDesign("Order lines", 7200, 600).FormView(AccessFormView.Continuous)
-            .TextBox("ProductKey", lines["ProductId"], 100, 100, 1400, 360)
+            .ComboBox("ProductKey", lines["ProductId"], products["ProductId"], products["Sku"], 100, 100, 1400, 360)
             .TextBox("Quantity", lines["Units"], 1600, 100, 1400, 360)
             .TextBox("PriceText", lines["UnitPrice"], 3100, 100, 1400, 360).TabOrder("ProductKey", "Quantity", "PriceText"));
         app.Reports.Add("Invoice", new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
@@ -167,6 +169,19 @@ internal static class SalesApplicationProbe {
         // Assemble explicit input rows without running the saved join or any action query.
         var products = Read("Products", "ProductId", "Sku").ToDictionary(r => (int)r["ProductId"]!);
         var lines = Read("OrderLines", "OrderId", "ProductId", "Units", "UnitPrice");
+        var productFields = app.Tables["Products"].Columns;
+        var lookup = new AccessComboBoxLookup(productFields["ProductId"], productFields["Sku"],
+            products.ToDictionary(p => p.Key, p => (string?)p.Value["Sku"]));
+        var editor = app.Forms["LineEditor"];
+        var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
+            new DateTime(2026, 1, 1), lookups: new[] { lookup });
+        string preview = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
+        var codes = XDocument.Parse(preview).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
+            .Select(t => t.Value).Where(t => t.StartsWith("P", StringComparison.Ordinal));
+        if (!codes.SequenceEqual(new[] { "P01", "P02", "P01", "P02" }) ||
+            !app.Forms["OrderEditor"].GetTabOrder().SequenceEqual(new[] { "CustomerKey", "EmployeeKey", "StatusText", "Review" }))
+            throw new InvalidDataException("Unexpected combo box labels or input order.");
+        File.WriteAllText($"{path}-LineEditor.svg", preview);
         foreach (var line in lines) {
             line["Sku"] = products[(int)line["ProductId"]!]["Sku"];
             line.Remove("ProductId");
