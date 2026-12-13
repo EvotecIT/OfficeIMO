@@ -86,7 +86,7 @@ foreach (OfficeImageExportResult preview in previews) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeVisioImageOptions -Font Arial -NoConnectorLabels
+$options = New-OfficeVisioImageOptions -Font Arial -Content ShapeText, StencilArtwork
 Export-OfficeDocumentImage -Path .\runbook.vsdx -Format Jpeg -OutputDirectory .\runbook-pages -Options $options
 ```
 

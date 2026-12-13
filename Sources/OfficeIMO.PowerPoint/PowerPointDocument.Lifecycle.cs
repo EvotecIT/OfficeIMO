@@ -116,6 +116,7 @@ namespace OfficeIMO.PowerPoint {
         public static PowerPointDocument Create(string filePath, PowerPointCreateOptions? options = null) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            OfficeDestinationFormat.RequireOwn(filePath, "PowerPoint", WritableFormats);
             return CreateInternal(filePath, sourceStream: null, options ?? new PowerPointCreateOptions());
         }
 

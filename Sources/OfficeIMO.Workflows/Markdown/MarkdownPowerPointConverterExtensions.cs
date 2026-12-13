@@ -65,10 +65,11 @@ public static class MarkdownPowerPointConverterExtensions {
     /// <summary>Converts an outline and atomically saves it without replacing existing output.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this MarkdownDocument document, string path,
         MarkdownToPowerPointOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         var converted = await document.ToPowerPointAsync(options, cancellationToken).ConfigureAwait(false);
         using PowerPointDocument value = converted.Value;
-        await OfficeConversionFailures.RunAsync(converted.Report, () => OfficeFileCommit.WriteAsync(path,
-            (output, token) => value.SaveAsync(output, token), OfficeFileCommit.ConflictPolicy.FailIfExists, cancellationToken)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(converted.Report, () => OfficeFileCommit.WriteAllBytesAsync(path,
+            value.EncodeForPath(path), OfficeFileCommit.ConflictPolicy.FailIfExists, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport(converted.Report.Source, converted.Report.Target, path, converted.Report.ItemsWritten,
             converted.Report.Elapsed, converted.Report.Diagnostics);
     }
