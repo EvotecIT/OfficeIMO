@@ -1,3 +1,5 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
@@ -39,18 +41,21 @@ Usage:
              [--report <new-report.json>]
   officeimo workflow job report <run-report.json>
   officeimo workflow printers [--capabilities <printer> | --paper-sources <printer> | --status <printer>] [--format json|text]
-  officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media]
+  officeimo workflow print <document> [--printer <queue|ipp://uri>] [print-plan options; --paper defaults to the printer's media]
              [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale]
-             [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--use-queue | --prefer-direct]
-             [--preflight] [--require-exact] [--require-encrypted-ipp]
+             [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--prefer-direct]
+             [--preflight] [--require-exact]
              [--output-file <new-local-path>] [--format json|text]
   officeimo workflow print-job status|wait|cancel --printer <queue|ipp://uri> --job <id> [--timeout <seconds>] [--format json|text]
 
 Page selections accept document-relative expressions such as 1-3,last.
 print accepts PDF and every format the conversion catalog turns into PDF; --password-env applies to PDF input.
-Printers are installed queue names or ipp:// and ipps:// printer URIs. Queue acceptance is not completion; use print-job.
+Printers are installed queue names or ipp:// and ipps:// printer URIs; print uses the default printer unless --printer names one.
+A setting the printer does not support is left out and reported; --require-exact refuses the job instead.
+Queue acceptance is not completion; use print-job.
 printers, print and print-job accept --printer-user <name> --printer-password-env <name> for printers that ask for a password,
-and --trust-certificate <sha256> for a self-signed ipps:// printer certificate.
+--trust-certificate <sha256> for a self-signed ipps:// printer certificate, --require-encryption to refuse connections
+that are not encrypted, and --allow-unencrypted-credentials to send the password to an ipp:// printer.
 Folders and supported archive bundles are expanded in deterministic path order.
 Existing output is refused unless --force is supplied.
 compare, optimize-images, export-pages, assemble, print-plan, printers, print and print-job write one JSON result
@@ -72,7 +77,7 @@ Passwords are read only from the environment variables named by --source-passwor
         TextWriter standardError,
         CancellationToken cancellationToken = default,
         IOfficeOutputWorkflowRunner? runner = null,
-        Func<PrintPlanRequest, CancellationToken, Task<PrintPlan>>? printPlanner = null,
+        Func<string, CancellationToken, Task<PdfDocument>>? printSource = null,
         IPrintService? printerService = null) {
         WorkflowCommandKind activeCommand = WorkflowCommandKind.Help;
         try {
@@ -98,7 +103,7 @@ Passwords are read only from the environment variables named by --source-passwor
                 WorkflowCommandKind.PrintPlan => await PrintPlanAsync(
                     parsed,
                     standardOutput,
-                    printPlanner ?? PrintPlanner.CreateAsync,
+                    printSource,
                     cancellationToken).ConfigureAwait(false),
                 _ => (int)OfficeImoToolExitCode.Usage
             };
@@ -173,11 +178,16 @@ Passwords are read only from the environment variables named by --source-passwor
     private static async Task<int> PrintPlanAsync(
         WorkflowArguments parsed,
         TextWriter output,
-        Func<PrintPlanRequest, CancellationToken, Task<PrintPlan>> printPlanner,
+        Func<string, CancellationToken, Task<PdfDocument>>? source,
         CancellationToken cancellationToken) {
-        PrintPlanRequest request = parsed.CreatePrintRequest();
-        PrintPlan plan = await printPlanner(request, cancellationToken).ConfigureAwait(false);
-        await WorkflowOutput.WritePrintPlanAsync(output, plan, request.InputPath, parsed.Json).ConfigureAwait(false);
+        string input = Path.GetFullPath(parsed.Inputs[0]);
+        PrintLayoutOptions layout = parsed.CreatePrintLayout();
+        string? password = parsed.ReadPassword();
+        using PdfDocument document = source is null
+            ? await PdfDocument.LoadAsync(input, new PdfLoadOptions { Password = password }, cancellationToken).ConfigureAwait(false)
+            : await source(input, cancellationToken).ConfigureAwait(false);
+        PrintPlan plan = PrintPlan.Create(document, layout, cancellationToken);
+        await WorkflowOutput.WritePrintPlanAsync(output, plan, input, parsed.Json).ConfigureAwait(false);
         return (int)OfficeImoToolExitCode.Success;
     }
 

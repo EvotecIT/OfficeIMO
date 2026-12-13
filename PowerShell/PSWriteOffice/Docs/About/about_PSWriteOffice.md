@@ -89,7 +89,7 @@ Get-Help Convert-OfficeDocument -Examples
 
 PSWriteOffice runs on PowerShell 7.6 and later, and on Windows PowerShell
 5.1. Export-OfficeProjectReport and the printing commands (Get-OfficePrinter,
-Get-OfficePrinterCapability, Test-OfficePrintJob, Send-OfficePrinter,
+Get-OfficePrinterCapability, Test-OfficePrintJob, Send-OfficePrintJob,
 Get-OfficePrintJob and Stop-OfficePrintJob) require PowerShell 7.6 or later.
 
 OfficeIMO processes documents without Microsoft Office installed.

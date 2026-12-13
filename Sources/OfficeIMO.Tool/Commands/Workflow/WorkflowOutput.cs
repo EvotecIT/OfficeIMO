@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
@@ -17,7 +18,7 @@ internal static class WorkflowOutput {
     internal const string PrinterCapabilitiesSchema = "officeimo.workflow.printer-capabilities.v1";
     internal const string PrintJobSchema = "officeimo.workflow.print-job.v1";
     internal const string PrinterStatusSchema = "officeimo.workflow.printer-status.v1";
-    internal const string PrintSchema = "officeimo.workflow.print.v1";
+    internal const string PrintSchema = "officeimo.workflow.print.v2";
 
     /// <summary>Reads a --format value; <paramref name="otherUse"/> names the option for a non-output value, if any.</summary>
     internal static bool ParseJson(string value, string? otherUse = null) => value.ToLowerInvariant() switch {
@@ -102,9 +103,9 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePaperSourcesAsync(TextWriter output, string printer, IReadOnlyList<PrintPaperSourceInfo> sources, bool json) {
+    internal static async Task WritePaperSourcesAsync(TextWriter output, string printer, IReadOnlyList<PrinterPaperSource> sources, bool json) {
         if (!json) {
-            foreach (PrintPaperSourceInfo source in sources)
+            foreach (PrinterPaperSource source in sources)
                 await output.WriteLineAsync(source.Id + ": " + source.Name).ConfigureAwait(false);
             return;
         }
@@ -112,7 +113,7 @@ internal static class WorkflowOutput {
             writer.WriteString("schema", PaperSourcesSchema);
             writer.WriteString("printer", printer);
             writer.WriteStartArray("paperSources");
-            foreach (PrintPaperSourceInfo source in sources) {
+            foreach (PrinterPaperSource source in sources) {
                 writer.WriteStartObject();
                 writer.WriteString("id", source.Id);
                 writer.WriteString("name", source.Name);
@@ -133,7 +134,7 @@ internal static class WorkflowOutput {
                     : string.Empty;
                 await output.WriteLineAsync("Media: " + media.Id + ": " + media.Name + size).ConfigureAwait(false);
             }
-            foreach (PrintPaperSourceInfo source in capabilities.PaperSources)
+            foreach (PrinterPaperSource source in capabilities.PaperSources)
                 await output.WriteLineAsync("Paper source: " + source.Id + ": " + source.Name).ConfigureAwait(false);
             await output.WriteLineAsync("Duplex: " + State(capabilities.SupportsDuplex)).ConfigureAwait(false);
             await output.WriteLineAsync("Color: " + State(capabilities.SupportsColor)).ConfigureAwait(false);
@@ -184,7 +185,7 @@ internal static class WorkflowOutput {
             }
             writer.WriteEndArray();
             writer.WriteStartArray("paperSources");
-            foreach (PrintPaperSourceInfo source in capabilities.PaperSources) {
+            foreach (PrinterPaperSource source in capabilities.PaperSources) {
                 writer.WriteStartObject();
                 writer.WriteString("id", source.Id);
                 writer.WriteString("name", source.Name);
@@ -258,7 +259,7 @@ internal static class WorkflowOutput {
     }
 
     /// <summary>An enum name the way the command line spells it: StapleTopLeft becomes staple-top-left.</summary>
-    private static string Kebab<T>(T value) where T : struct, Enum {
+    internal static string Kebab<T>(T value) where T : struct, Enum {
         string name = value.ToString();
         var text = new System.Text.StringBuilder(name.Length + 4);
         for (int index = 0; index < name.Length; index++) {
@@ -271,7 +272,7 @@ internal static class WorkflowOutput {
     private static string Points(OfficeIMO.Pdf.PdfPageSize size) =>
         size.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " + size.Height.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " pt";
 
-    internal static async Task WritePrintJobAsync(TextWriter output, PrintJobSnapshot status, bool json) {
+    internal static async Task WritePrintJobAsync(TextWriter output, PrintJobStatus status, bool json) {
         if (!json) {
             await output.WriteLineAsync("Job " + status.JobId + " on " + status.PrinterName + ": " + status.State
                 + (status.StateReasons.Count > 0 ? " (" + string.Join(", ", status.StateReasons) + ")" : "")
@@ -295,7 +296,7 @@ internal static class WorkflowOutput {
         if (!json) {
             await output.WriteLineAsync($"{check.Destination} ({check.Validation}), can submit: {check.CanSubmit}, sheets: {check.TotalPhysicalSheets?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}").ConfigureAwait(false);
             foreach (var setting in check.Settings)
-                await output.WriteLineAsync($"{setting.Attribute}: {setting.Requested} -> {setting.Effective ?? "unknown"}{(setting.Ignored ? " (ignored)" : "")}").ConfigureAwait(false);
+                await output.WriteLineAsync($"{setting.Attribute ?? Kebab(setting.Kind)}: {setting.Requested} -> {setting.Effective ?? "unknown"}{(setting.IsIgnored ? " (ignored)" : "")}").ConfigureAwait(false);
             return;
         }
         await WriteJsonAsync(output, writer => {
@@ -321,14 +322,7 @@ internal static class WorkflowOutput {
                 writer.WriteEndObject();
             } else writer.WriteNull("printableAreaPoints");
             writer.WriteStartArray("settings");
-            foreach (var setting in check.Settings) {
-                writer.WriteStartObject();
-                writer.WriteString("attribute", setting.Attribute);
-                writer.WriteString("requested", setting.Requested);
-                writer.WriteString("effective", setting.Effective);
-                writer.WriteBoolean("ignored", setting.Ignored);
-                writer.WriteEndObject();
-            }
+            foreach (PrintSetting setting in check.Settings) WriteSetting(writer, setting);
             writer.WriteEndArray();
         }).ConfigureAwait(false);
     }
@@ -344,13 +338,23 @@ internal static class WorkflowOutput {
             writer.WriteString("printer", receipt.PrinterName);
             writer.WriteString("jobId", receipt.JobId);
             writer.WriteNumber("sheetCount", receipt.SheetCount);
-            writer.WriteBoolean("usedXps", receipt.UsedXps);
+            writer.WriteString("deliveryFormat", Kebab(receipt.DeliveryFormat));
             writer.WriteNumber("copies", receipt.Copies);
             writer.WriteString("outputFilePath", receipt.OutputFilePath);
-            writer.WriteStartArray("ignoredAttributes");
-            foreach (string ignored in receipt.IgnoredAttributes) writer.WriteStringValue(ignored);
+            writer.WriteStartArray("ignoredSettings");
+            foreach (PrintSetting setting in receipt.IgnoredSettings) WriteSetting(writer, setting);
             writer.WriteEndArray();
         }).ConfigureAwait(false);
+    }
+
+    private static void WriteSetting(Utf8JsonWriter writer, PrintSetting setting) {
+        writer.WriteStartObject();
+        writer.WriteString("setting", Kebab(setting.Kind));
+        writer.WriteString("requested", setting.Requested);
+        writer.WriteString("effective", setting.Effective);
+        writer.WriteBoolean("ignored", setting.IsIgnored);
+        writer.WriteString("attribute", setting.Attribute);
+        writer.WriteEndObject();
     }
 
     internal static async Task WriteExportPagesAsync(TextWriter output, PdfPageImageExportResult result, string inputPath, bool json) {

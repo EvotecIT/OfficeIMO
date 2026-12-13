@@ -83,30 +83,6 @@ public sealed class ProviderPageOutputTests {
         } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
-    [Fact]
-    public void PrintPlanningUsesTheOpenedDocumentForAProviderReference() {
-        var document = PdfDocument.Load(CreatePdf(3));
-        var plan = PrintPlanner.Create(document, new() {
-            InputPath = "content://provider/opaque", Pages = "1,3", PagesPerSheet = 2
-        });
-        Assert.Equal(new[] { 1, 3 }, plan.SelectedPages);
-        Assert.Equal(2, Assert.Single(plan.Sheets).Placements.Count);
-        Assert.Equal(3, plan.SourcePageCount);
-    }
-
-    [Fact]
-    public void OpenedDocumentPlanningPreservesAuthenticatedPrintingRestrictions() {
-        byte[] bytes = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400))),
-            new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
-                OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
-            })).ToBytes();
-        var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "reader" });
-        var exception = Assert.Throws<PdfPermissionDeniedException>(() => PrintPlanner.Create(document, new() {
-            InputPath = "content://provider/protected", PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
-        }));
-        Assert.Equal(PdfStandardPermissions.Print, exception.Permission);
-    }
-
     private static byte[] CreatePdf(int count) => PdfDocument.Create(compose => {
         for (int index = 0; index < count; index++) compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)));
     }).ToBytes();

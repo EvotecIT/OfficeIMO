@@ -13,6 +13,7 @@ using OfficeIMO.GoogleWorkspace.Auth.GoogleApis;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 ArchiveScenario.Run();
@@ -194,10 +195,7 @@ try {
         throw new InvalidOperationException("The PDF authoring structure did not survive NativeAOT.");
     }
 
-    PrintPlan printPlan = PrintPlanner.Create(new PrintPlanRequest {
-        InputPath = sourcePdf,
-        PagesPerSheet = 1
-    });
+    PrintPlan printPlan = PrintPlan.Create(PdfDocument.Load(sourcePdf));
     if (printPlan.SourcePageCount != 1 || printPlan.Sheets.Count != 1) {
         throw new InvalidOperationException("The PDF print workflow did not produce one NativeAOT sheet.");
     }

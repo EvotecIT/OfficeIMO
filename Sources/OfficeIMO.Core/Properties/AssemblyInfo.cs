@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("OfficeIMO.Reader.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.Reader.Latex")]
 [assembly: InternalsVisibleTo("OfficeIMO.Shared.Tests")]
+[assembly: InternalsVisibleTo("OfficeIMO.Printing")]
+[assembly: InternalsVisibleTo("OfficeIMO.Printing.Tests")]
 [assembly: InternalsVisibleTo("OfficeIMO.Workflows")]
 [assembly: InternalsVisibleTo("OfficeIMO.Web.Converter")]
 [assembly: InternalsVisibleTo("OfficeIMO.Visio")]

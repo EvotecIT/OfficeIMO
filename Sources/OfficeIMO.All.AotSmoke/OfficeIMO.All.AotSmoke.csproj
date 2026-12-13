@@ -309,6 +309,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.Word.OpenDocument" />
     <TrimmerRootAssembly Include="OfficeIMO.Word.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Word.Rtf" />
+    <TrimmerRootAssembly Include="OfficeIMO.Printing" />
     <TrimmerRootAssembly Include="OfficeIMO.Workflows" />
     <TrimmerRootAssembly Include="OfficeIMO.Xps" />
     <TrimmerRootAssembly Include="OfficeIMO.Xps.Pdf" />

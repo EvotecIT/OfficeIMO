@@ -1606,7 +1606,7 @@ Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]
         New-OfficePdf -Path $pdf { PdfParagraph 'Check printer' } | Out-Null
         $parameters = @{ Path = $pdf; PrinterName = 'ipp://127.0.0.1:1/ipp/print'; RequireEncryptedIpp = $true; ErrorAction = 'Stop' }
         { Test-OfficePrintJob @parameters } | Should -Throw '*requires an ipps://*'
-        { Send-OfficePrinter @parameters -Confirm:$false } | Should -Throw '*requires an ipps://*'
+        { Send-OfficePrintJob @parameters -Confirm:$false } | Should -Throw '*requires an ipps://*'
     }
 
     It 'rejects a password for non-PDF input before submitting any document' {
@@ -1615,13 +1615,13 @@ Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]
         $docx = Join-Path $TestDrive 'second.docx'
         Set-Content -LiteralPath $docx -Value 'not opened'
         # The PDF comes first; validation must fail before any document is considered for submission.
-        { Send-OfficePrinter -Path $pdf, $docx -PrinterName 'officeimo-unused-queue' -Password (ConvertTo-SecureString 'secret' -AsPlainText -Force) -WhatIf } |
+        { Send-OfficePrintJob -Path $pdf, $docx -PrinterName 'officeimo-unused-queue' -Password (ConvertTo-SecureString 'secret' -AsPlainText -Force) -WhatIf } |
             Should -Throw '*Password applies only to PDF documents*'
     }
 
-    It 'binds the 3.5 parameter names of Send-OfficePrinter' {
+    It 'binds the 3.5 parameter names of Send-OfficePrintJob' {
         $pdf = Join-Path $TestDrive 'aliases.pdf'
         New-OfficePdf -Path $pdf { PdfParagraph 'Aliases' } | Out-Null
-        { Send-OfficePrinter -Path $pdf -PrinterName 'officeimo-unused-queue' -Pages '1' -OutputFilePath (Join-Path $TestDrive 'out.prn') -WhatIf } | Should -Not -Throw
+        { Send-OfficePrintJob -Path $pdf -PrinterName 'officeimo-unused-queue' -Pages '1' -OutputFilePath (Join-Path $TestDrive 'out.prn') -WhatIf } | Should -Not -Throw
     }
 }
