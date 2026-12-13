@@ -90,11 +90,15 @@ The directory must be new. The result maps generated names to the stored file me
 
 ### Export an Access report
 
-`AccessReportWorkflow.CreatePdf` and `ToFixedHtml` take [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. For PDF, supply a regular TrueType font that you have permission to embed. HTML uses inline SVG and requests the page’s default font on the viewer’s system. Printing at the intended size requires a browser that supports named CSS pages. PDF and image output use the supplied face at each page’s default point size.
+Use `AccessReportWorkflow.Prepare` to capture [paginated Access report pages](../OfficeIMO.Access/README.md) once. The returned `ReportResult` supports PDF, fixed HTML and PNG exports after the database has closed. It keeps paper dimensions, margins, clipping, page numbers and control positions. It contains no datasets or editable report definition.
+
+Reference `OfficeIMO.Reporting.Html` for `SaveAsFixedHtml`. Supply a regular TrueType font that you have permission to embed for PDF and raster output. Fixed HTML uses inline SVG and requests that family on the viewer’s system. Printing at the intended size requires a browser that supports named CSS pages.
 
 ```csharp
 using OfficeIMO.Access;
 using OfficeIMO.Pdf;
+using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Workflows;
 using System.Globalization;
 
@@ -108,18 +112,17 @@ var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
 var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
     new DateTime(2025, 1, 23), paper);
 var font = PdfEmbeddedFontFamily.FromFiles("Arial", "arial.ttf");
-using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: 100);
-pdf.Save("StockSummary.pdf");
-
-// The example uses an array, so it can paginate the rows again for HTML.
-var htmlPages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
-    new DateTime(2025, 1, 23), paper);
-File.WriteAllText("StockSummary.html", AccessReportWorkflow.ToFixedHtml(htmlPages, maxPages: 100));
+var result = AccessReportWorkflow.Prepare(pages, font, maxPages: 100);
+result.SaveAsPdf("StockSummary.pdf");
+result.SaveAsFixedHtml("StockSummary.html");
+result.SavePageAsPng(1, "StockSummary.png", dpi: 144);
 ```
 
 The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to `Paginate` and your chosen export method to cancel either step.
 
-For page images, supply a list of paginated pages and register the report font. A scale of 1 produces 96 dpi. The example uses 144 dpi and limits the input to 100 pages before writing any files.
+Preparation defaults to 1,000 pages and accepts up to 100,000 controls and four million characters in string values across the report. To work directly with a PDF document use `AccessReportWorkflow.CreatePdf`. To generate an HTML string with each page’s default font use `AccessReportWorkflow.ToFixedHtml`.
+
+For batch image export, supply a list of paginated pages and register the report font. A scale of 1 produces 96 dpi. The example uses 144 dpi and limits the input to 100 pages before writing any files.
 
 ```csharp
 var imagePages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,

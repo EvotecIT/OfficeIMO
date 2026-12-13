@@ -543,7 +543,7 @@ foreach (var page in pages) {
 }
 ```
 
-For searchable PDF output, pass a fresh page sequence to [`AccessReportWorkflow.CreatePdf`](../OfficeIMO.Workflows/README.md#export-an-access-report) with a regular TrueType font. For self-contained HTML with inline SVG, pass the pages to `AccessReportWorkflow.ToFixedHtml`. Use `AccessReportWorkflow.ToImages` or `SaveAsImages` for ordered page selection and image output with batch limits.
+To reuse a single page sequence for PDF, PNG and fixed HTML, call [`AccessReportWorkflow.Prepare`](../OfficeIMO.Workflows/README.md#export-an-access-report). For searchable PDF output alone, pass a fresh page sequence to [`AccessReportWorkflow.CreatePdf`](../OfficeIMO.Workflows/README.md#export-an-access-report) with a regular TrueType font. For self-contained HTML with inline SVG, pass the pages to `AccessReportWorkflow.ToFixedHtml`. Use `AccessReportWorkflow.ToImages` or `SaveAsImages` for ordered page selection and image output with batch limits.
 
 For direct PNG output from a drawing, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
 

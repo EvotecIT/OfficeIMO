@@ -39,13 +39,23 @@ internal sealed class ReportFixedHtmlWriter {
         token.ThrowIfCancellationRequested();
         // Validate every page first, so a caller-owned stream receives nothing when the report cannot be represented.
         var imageTypes = Validate(report.Pages, token);
+        string[]? fixedPages = null;
+        if (report.FixedFont != null) {
+            fixedPages = new string[report.PageCount];
+            for (int index = 0; index < fixedPages.Length; index++) {
+                token.ThrowIfCancellationRequested();
+                string prefix = "sheet" + index.ToString(CultureInfo.InvariantCulture) + "-";
+                fixedPages[index] = OfficeDrawingSvgExporter.ToSvg(report.Pages[index].FixedDrawing!,
+                    1, OfficeSvgSizeUnit.Point, null, prefix, token);
+            }
+        }
         string language = report.Culture.Name.Length == 0 ? "en" : report.Culture.Name;
         using var writer = XmlWriter.Create(destination, new XmlWriterSettings {
             Encoding = ReportDataValue.Utf8,
             OmitXmlDeclaration = true,
             CloseOutput = false
         });
-        new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language);
+        new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language, fixedPages);
     }
 
     private static Dictionary<byte[], string> Validate(IReadOnlyList<ReportPage> pages, CancellationToken token) {
@@ -114,7 +124,7 @@ internal sealed class ReportFixedHtmlWriter {
         }
     }
 
-    private void WriteDocument(IReadOnlyList<ReportPage> pages, string language) {
+    private void WriteDocument(IReadOnlyList<ReportPage> pages, string language, string[]? fixedPages) {
         var pageSizes = new Dictionary<(double Width, double Height), int>();
         var css = new StringBuilder(Styles);
         foreach (var page in pages) {
@@ -150,6 +160,7 @@ internal sealed class ReportFixedHtmlWriter {
             _writer.WriteStartElement("section");
             _writer.WriteAttributeString("class", "report-page report-size-" + pageSizes[(page.Width, page.Height)].ToString(CultureInfo.InvariantCulture));
             _writer.WriteAttributeString("aria-label", "Page " + (index + 1).ToString(CultureInfo.InvariantCulture));
+            if (fixedPages != null) _writer.WriteRaw(fixedPages[index]);
             foreach (var item in page.Items) {
                 _token.ThrowIfCancellationRequested();
                 switch (item) {

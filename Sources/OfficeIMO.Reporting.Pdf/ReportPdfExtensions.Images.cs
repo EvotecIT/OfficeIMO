@@ -71,8 +71,19 @@ public static partial class ReportPdfExtensions {
             // RDL can still render through the document font on a host without a standard face.
             useStandardFonts = false;
         }
-        using var pdf = CreateDocument(pages, useStandardFonts, token);
         try {
+            if (report.FixedFont is { } font) {
+                if (pages.Count > options.MaxOutputs)
+                    throw new ReportException("REPORT_PAGE_RENDER", location, "The report exceeds the image output limit.");
+                options.Fonts.Add(font.FamilyName, font.Data);
+                var images = new OfficeImageExportResult[pages.Count];
+                for (int i = 0; i < pages.Count; i++) {
+                    token.ThrowIfCancellationRequested();
+                    images[i] = pages[i].FixedDrawing!.ToImage(options, token);
+                }
+                return images;
+            }
+            using var pdf = CreateDocument(pages, useStandardFonts, token);
             return pdf.ToImages(options, token);
         } catch (OfficeImageExportPolicyException ex) {
             var first = ex.Diagnostics[0];

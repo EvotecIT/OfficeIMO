@@ -1,4 +1,5 @@
 #:project ../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj
+#:project ../../Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj
 #:property TargetFramework=net10.0
 #:property Nullable=enable
 #:property ImplicitUsings=enable
@@ -15,6 +16,8 @@ using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
+using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Pdf;
 
 bool sales = args.Length == 4 && args[3] == "--sales";
 if (!sales && args.Length != 3) throw new ArgumentException("Supply the reference directory, a new output directory, arial.ttf and optionally --sales.");
@@ -24,8 +27,7 @@ if (Directory.Exists(output)) throw new IOException("Use a fresh output director
 using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(references, sales ? "sales.json" : "reports.json")));
 var culture = CultureInfo.GetCultureInfo(sales ? "pl-PL" : manifest.RootElement.GetProperty("culture").GetString()!);
 var font = PdfEmbeddedFontFamily.FromFiles("Arial", args[2]);
-var imageOptions = new AccessReportImageOptions();
-imageOptions.Fonts.Add("Arial", File.ReadAllBytes(args[2]));
+
 var results = new List<object>();
 Directory.CreateDirectory(output);
 if (sales) RenderSales();
@@ -64,18 +66,16 @@ void RenderInventory(JsonElement entry) {
 
 string Export(string name, AccessReportPage[] pages, int limit, string source, string? report = null) {
     string html = Path.Combine(output, name + ".html");
-    string content = AccessReportWorkflow.ToFixedHtml(pages, maxPages: limit);
-    File.WriteAllText(html, content);
-    using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: limit);
+    var result = AccessReportWorkflow.Prepare(pages, font, maxPages: limit);
+    result.SaveAsFixedHtml(html);
+    string content = File.ReadAllText(html);
     string target = Path.Combine(output, name + ".pdf");
-    pdf.Save(target);
+    result.SaveAsPdf(target);
     var images = new List<object>();
     foreach (int dpi in new[] { 96, 144, 192 }) {
         string directory = Directory.CreateDirectory(Path.Combine(output, $"png-{dpi}")).FullName;
-        imageOptions.Scale = dpi / 96d;
-        imageOptions.MaxOutputs = limit;
         int number = 0;
-        AccessReportWorkflow.ToImages(pages, image => {
+        foreach (var image in result.ToPagePngs(dpi)) {
             if (image.Diagnostics.Count != 0 || Math.Abs(image.DpiX - dpi) > 0.02 || Math.Abs(image.DpiY - dpi) > 0.02)
                 throw new InvalidDataException($"Unexpected image resolution or diagnostics for {name} at {dpi} dpi.");
             string file = Path.Combine(directory, $"{name}-page-{++number}.png");
@@ -90,7 +90,7 @@ string Export(string name, AccessReportPage[] pages, int limit, string source, s
                     pngSelectedArea = png.Selected, pngClearArea = png.Clear,
                     pdfSelectedArea = reference.Selected, pdfClearArea = reference.Clear });
             } else images.Add(new { dpi, page = number, sha256 = Hash(file) });
-        }, imageOptions);
+        }
         if (number != limit) throw new InvalidDataException($"Unexpected number of images for {name}.");
     }
     if (report == null)
@@ -230,6 +230,9 @@ if (results.Count == 0) throw new InvalidDataException("Missing report reference
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {
     access = Hash(typeof(AccessDocument).Assembly.Location),
     workflows = Hash(typeof(AccessReportWorkflow).Assembly.Location),
+    reporting = Hash(typeof(OfficeIMO.Reporting.ReportResult).Assembly.Location),
+    reportingPdf = Hash(typeof(ReportPdfExtensions).Assembly.Location),
+    reportingHtml = Hash(typeof(ReportHtmlExtensions).Assembly.Location),
     pdf = Hash(typeof(PdfDocument).Assembly.Location),
     font = Hash(args[2]), culture = culture.Name, results
 }, new JsonSerializerOptions { WriteIndented = true }));

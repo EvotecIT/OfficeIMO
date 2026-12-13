@@ -34,6 +34,19 @@ namespace OfficeIMO.Access.Verification {
             if ((string?)section.Attribute("class") != "report-page report-size-1")
                 throw new InvalidDataException($"Unexpected page size class in {name} page {page.Number}.");
             var items = section.Elements().ToArray();
+            XNamespace svg = "http://www.w3.org/2000/svg";
+            if (items.Length == 1 && items[0].Name == svg + "svg") {
+                // Compare the entire page with the direct Access drawing, including
+                // the paper, each clipped group and page-specific clip references.
+                string prefix = "sheet" + (page.Number - 1).ToString(CultureInfo.InvariantCulture) + "-";
+                var expected = XElement.Parse(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point, null, prefix));
+                if (!XNode.DeepEquals(items[0], expected) || section.Nodes().Count() != 1)
+                    throw new InvalidDataException($"Fixed SVG differs in {name} page {page.Number}.");
+                Pages.Add(new { file = name + ".html", candidate = _hash, page.Number,
+                    texts = items[0].Descendants(svg + "text").Count(),
+                    frames = items[0].Elements(svg + "rect").Skip(1).Count() });
+                return;
+            }
             int index = 0, frames = 0, texts = 0;
             foreach (var element in drawing.Elements.Skip(1)) {
                 InvalidDataException Mismatch() => new($"HTML item {index} differs in {name} page {page.Number}.");

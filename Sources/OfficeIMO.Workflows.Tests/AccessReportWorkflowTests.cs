@@ -3,6 +3,8 @@ using System.Xml.Linq;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.TestAssets;
 
 namespace OfficeIMO.Workflows.Tests;
@@ -25,6 +27,59 @@ public sealed class AccessReportWorkflowTests {
         var settings = new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400);
         foreach (var page in report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
             new DateTime(2026, 1, 1), settings)) yield return page;
+    }
+
+    [Theory]
+    [InlineData(AccessFileFormat.Mdb)]
+    [InlineData(AccessFileFormat.Accdb)]
+    public void PreparedPagesExportAfterSourceDisposalWithoutReevaluation(AccessFileFormat format) {
+        int passes = 0;
+        IEnumerable<AccessReportPage> ReadOnce() {
+            Assert.Equal(1, ++passes);
+            foreach (var page in Pages(format, numbered: true)) yield return page;
+        }
+        var result = AccessReportWorkflow.Prepare(ReadOnce(), Font(), maxPages: 2);
+        Assert.Equal(2, result.PageCount);
+        Assert.Empty(result.DatasetNames);
+        Assert.Equal(ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml, result.Outputs);
+        Assert.Throws<ReportException>(() => result.CopyData("Items"));
+
+        using var buffer = new MemoryStream();
+        result.SaveAsPdf(buffer);
+        using var saved = PdfDocument.Load(buffer.ToArray());
+        var text = saved.Read().Text;
+        Assert.Contains("Sheet1/2", text);
+        Assert.Contains("Sheet2/2", text);
+        Assert.Contains("Second", text);
+        var images = result.ToPagePngs(144);
+        Assert.Equal(2, images.Count);
+        Assert.All(images, image => {
+            Assert.Equal(600, image.Width);
+            Assert.Equal(180, image.Height);
+            Assert.Empty(image.Diagnostics);
+        });
+        using var selected = new MemoryStream();
+        result.SavePageAsPng(2, selected, 144);
+        Assert.Equal(images[1].Bytes, selected.ToArray());
+        Assert.False(images[0].Bytes.SequenceEqual(images[1].Bytes));
+        Assert.Equal(1, passes);
+    }
+
+    [Fact]
+    public void PreparationChecksBoundsAndStopsBeforeRequestingAnotherPageOnCancellation() {
+        var font = Font();
+        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.Prepare(Array.Empty<AccessReportPage>(), font));
+        Assert.Throws<InvalidOperationException>(() =>
+            AccessReportWorkflow.Prepare(Pages(AccessFileFormat.Mdb), font, maxPages: 1));
+        using var stop = new CancellationTokenSource();
+        IEnumerable<AccessReportPage> Interrupted() {
+            var first = Pages(AccessFileFormat.Accdb).First();
+            stop.Cancel();
+            yield return first;
+            throw new InvalidOperationException("Read past cancellation.");
+        }
+        Assert.Throws<OperationCanceledException>(() =>
+            AccessReportWorkflow.Prepare(Interrupted(), font, cancellationToken: stop.Token));
     }
 
     [Theory]
