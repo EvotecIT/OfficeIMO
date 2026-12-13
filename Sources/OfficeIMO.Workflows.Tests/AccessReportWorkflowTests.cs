@@ -105,6 +105,7 @@ public sealed class AccessReportWorkflowTests {
         const string title = "A&B</text><script>1</script>";
         var html = AccessReportWorkflow.ToFixedHtml(Pages(format, title, numbered: true), maxPages: 2);
         Assert.DoesNotContain("<script", html);
+        Assert.DoesNotContain("img-src", html);
         var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal))
             .Replace("</html>", ""));
         var sections = body.Elements("section").ToArray();
@@ -121,6 +122,30 @@ public sealed class AccessReportWorkflowTests {
                 Assert.Contains(svg.Descendants(), element => element.Attribute("clip-path")?.Value == $"url(#{clip})");
             }
         }
+    }
+
+    [Fact]
+    public void FixedHtmlAllowsEmbeddedReportPixelsWithoutExternalImageSources() {
+        using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
+        model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
+        using var app = model.BuildApplication();
+        var logo = new OfficeRasterImage(16, 16);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++) logo.SetPixel(x, y, OfficeColor.FromRgb(20, 70, 120));
+        var report = app.Reports.Add("Listing", new AccessDesign("Items", 5000, 1000)
+            .TextBox("Item", app.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
+            .EmbeddedImage("Logo", logo, 4200, 0, AccessSection.Detail));
+        var rows = new[] { new AccessRowValues { ["Title"] = "Example" } };
+        var pages = report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
+            new DateTime(2026, 1, 1), new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400));
+        var html = AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Mdb).Concat(pages));
+        Assert.Contains("default-src 'none'; style-src 'unsafe-inline'; img-src data:\"", html);
+        var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal)).Replace("</html>", ""));
+        var href = body.Descendants().Single(e => e.Name.LocalName == "image").Attribute("href")!.Value;
+        const string prefix = "data:image/png;base64,";
+        Assert.StartsWith(prefix, href);
+        var decoded = OfficeRasterImageDecoder.Decode(Convert.FromBase64String(href.Substring(prefix.Length)));
+        Assert.Equal(logo.GetPixels(), decoded.GetPixels());
     }
 
     [Theory]

@@ -49,10 +49,8 @@ public static partial class AccessReportWorkflow {
         if (maxPages <= 0) throw new ArgumentOutOfRangeException(nameof(maxPages));
         cancellationToken.ThrowIfCancellationRequested();
 
-        var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\">" +
-            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">" +
-            "<title>Access report</title><style>body{margin:0}svg{display:block}section{overflow:hidden}" +
-            "section+section{break-before:page}");
+        bool hasImages = false;
+        var styles = new StringBuilder("body{margin:0}svg{display:block}section{overflow:hidden}section+section{break-before:page}");
         var body = new StringBuilder();
         int index = 0;
         foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
@@ -60,14 +58,19 @@ public static partial class AccessReportWorkflow {
             string name = "access-" + (++index).ToString(CultureInfo.InvariantCulture);
             string width = drawing.Width.ToString(CultureInfo.InvariantCulture) + "pt";
             string height = drawing.Height.ToString(CultureInfo.InvariantCulture) + "pt";
-            html.Append("@page ").Append(name).Append("{margin:0;size:").Append(width).Append(' ').Append(height)
+            hasImages |= drawing.Images.Count != 0;
+            styles.Append("@page ").Append(name).Append("{margin:0;size:").Append(width).Append(' ').Append(height)
                 .Append("}#").Append(name).Append("{page:").Append(name).Append(";width:").Append(width)
                 .Append(";height:").Append(height).Append('}');
             body.Append("<section id=\"").Append(name).Append("\">")
                 .Append(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point, null, name + "-", cancellationToken))
                 .Append("</section>");
         }
-        return html.Append("</style></head><body>").Append(body.ToString()).Append("</body></html>").ToString();
+        var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\">" +
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'");
+        if (hasImages) html.Append("; img-src data:");
+        return html.Append("\"><title>Access report</title><style>").Append(styles.ToString())
+            .Append("</style></head><body>").Append(body.ToString()).Append("</body></html>").ToString();
     }
 
     private static IEnumerable<AccessReportPage> CheckedPages(IEnumerable<AccessReportPage> pages, int? maxPages,
