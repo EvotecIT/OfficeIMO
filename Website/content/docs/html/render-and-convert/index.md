@@ -37,9 +37,9 @@ There are two ways to turn HTML into something else. Visual rendering keeps the 
 
 `ToImage` returns one image; `SaveAsImage` writes it. `Mode = HtmlRenderMode.Continuous` captures one long screenshot instead of paged output.
 
-<figure class="imo-docs-result"><a href="/images/docs/html-image.webp" data-pf-media><img src="/images/docs/html-image.webp" alt="A status heading and sentence rendered as an image" width="871" height="178" loading="lazy" decoding="async" /></a><figcaption><code>status.png</code>.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/html-image.webp" data-pf-media><img src="/images/docs/html-image.webp" alt="A status heading and sentence rendered as an image" width="871" height="178" loading="lazy" decoding="async" /></a><figcaption><code>status.png</code>.</figcaption></figure>
 
 <!-- docs-picture: html-image status.png -->
 ```csharp

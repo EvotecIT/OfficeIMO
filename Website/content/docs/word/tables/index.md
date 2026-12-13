@@ -23,9 +23,9 @@ verified: 2026-11-14
 
 Each public property becomes a column, and the property names become the header row. `WordTableOptions` adds a style, a caption, and column selection on top of the shared `OfficeTableOptions`.
 
-<figure class="imo-docs-result"><a href="/images/docs/word-tables.webp" data-pf-media><img src="/images/docs/word-tables.webp" alt="A team directory table with banded rows and a caption" width="1008" height="425" loading="lazy" decoding="async" /></a><figcaption>One row per object, one column per property.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/word-tables.webp" data-pf-media><img src="/images/docs/word-tables.webp" alt="A team directory table with banded rows and a caption" width="1008" height="425" loading="lazy" decoding="async" /></a><figcaption>One row per object, one column per property.</figcaption></figure>
 
 <!-- docs-picture: word-tables employees.docx -->
 ```csharp

@@ -2477,32 +2477,32 @@
     {
       "id": "rtf-support-bulletin-example.rtf",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/example.rtf",
-      "bytes": 2032,
-      "sha256": "43cbb44696fd150047d7ab48825f0f5c3f8e7ca351c5916132d81cd453f4d207",
+      "bytes": 2034,
+      "sha256": "0d7bdcde726d7cc9876dd05aa13de3c02a02a871279220d9dd6a54ac9b1d2a5a",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-support-bulletin",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-preview.png",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/preview.png",
-      "bytes": 84951,
-      "sha256": "94e141ef9d10b58e77fe016fa9acf3a5a4d8866c8680384a8556ad426357d7f2",
+      "bytes": 85252,
+      "sha256": "4246c5f5dde51aa8dcd4701b5b4f3f6cbb47d897a9ce5cbe53a632230e0c9656",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-preview.pdf",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/preview.pdf",
-      "bytes": 35016,
-      "sha256": "afcdb509514d78d44108437d263c62941bde63796159a55d866b9d647b2bd36e",
+      "bytes": 35250,
+      "sha256": "9b00bcfed368ed5eef815129c301df79c70d381f5f508e76326b246c94e43cf8",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-support-bulletin",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 2674,
-      "sha256": "f23e2ad8751b71f42aa2d7c3056f8ae20029c0ae4dd4c9f25903ac5ccd7e8741",
+      "bytes": 2675,
+      "sha256": "8b60ada72c7dd00874ace027d767b07b2c0c805c05abe0b94acd2c6f48f15fe5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3541,8 +3541,8 @@
     {
       "id": "excel-object-export-powershell.xlsx",
       "path": "/downloads/showcase/workflows/excel-object-export/powershell.xlsx",
-      "bytes": 7699,
-      "sha256": "0fad81201cddde895b4664c3f2e30d2e12cb1d437257b9871f5c2837e6643d94",
+      "bytes": 7698,
+      "sha256": "d93398852f1350ba1bd6dcadee9124a6c03a2705d5be65f2a816290a7c5b95f0",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-object-export",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -3637,8 +3637,8 @@
     {
       "id": "html-course-certificate-powershell.html",
       "path": "/downloads/showcase/workflows/html-course-certificate/powershell.html",
-      "bytes": 1279,
-      "sha256": "f3d431a20eba3bc74227eee99a36c2c2cd22b1d452b5126fe49ce985dcc1925a",
+      "bytes": 1297,
+      "sha256": "631d2431fbc83720d62f02bc7b5cd96559eb915523a26c95f085f6d41af6f407",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId html-course-certificate",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4133,16 +4133,16 @@
     {
       "id": "visio-team-organisation-powershell.vsdx",
       "path": "/downloads/showcase/workflows/visio-team-organisation/powershell.vsdx",
-      "bytes": 7988,
-      "sha256": "090e77cd055a94e5d4aba890c0e95abad2c02a007d70facd45f0508aa0509eba",
+      "bytes": 9190,
+      "sha256": "0a2211a09f09b35f8c36292d4e5f6c2b48e00cd8b9e0f8c61c233a78c8e65613",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-team-organisation",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
     {
       "id": "visio-team-organisation-powershell.webp",
       "path": "/downloads/showcase/workflows/visio-team-organisation/powershell.webp",
-      "bytes": 16448,
-      "sha256": "a193ef8563d7e03127bb084becb982c5d16c744e6741d982b29c3e86129788fb",
+      "bytes": 22090,
+      "sha256": "8522be16676690327409f0394ddbb8deb1820f86e90940a8724b20f6fc26fe56",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-team-organisation",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
     },
@@ -4229,8 +4229,8 @@
     {
       "id": "word-onboarding-checklist-powershell.docx",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.docx",
-      "bytes": 17851,
-      "sha256": "a69aede5d8218b614a8e20412ef8835a4b0a9b08ae8be86d1026642d62a3a765",
+      "bytes": 17850,
+      "sha256": "88f9c66d0e7e1fe08ac6e1db5b71be73a4127582cfcda2fe8237a06c37a1dc3c",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-onboarding-checklist",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },

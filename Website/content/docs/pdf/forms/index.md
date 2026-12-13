@@ -100,9 +100,9 @@ Import-OfficePdfXfdf -Path .\Application.pdf -XfdfPath .\Application.xfdf -Outpu
 
 ## Add form fields to a new PDF
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-forms.webp" data-pf-media><img src="/images/docs/pdf-forms.webp" alt="A training application with two text fields, one of them filled" width="432" height="305" loading="lazy" decoding="async" /></a><figcaption>Readers can type into the fields. The names are the ones used to fill the form above.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/pdf-forms.webp" data-pf-media><img src="/images/docs/pdf-forms.webp" alt="A training application with two text fields, one of them filled" width="432" height="305" loading="lazy" decoding="async" /></a><figcaption>Readers can type into the fields. The names are the ones used to fill the form above.</figcaption></figure>
 
 <!-- docs-picture: pdf-forms Application.pdf -->
 ```csharp

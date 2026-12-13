@@ -15,7 +15,7 @@ OfficeIMO.Excel supports structured Excel tables with AutoFilter, built-in table
 
 Tables in Excel provide structured references, automatic filtering, and styling. Create a table by defining the data range and applying a style:
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-tables.webp" data-pf-media><img src="/images/docs/excel-tables.webp" alt="A sales table with a colored header row and filter buttons" width="552" height="120" loading="lazy" decoding="async" /></a><figcaption>A native Excel table with filters and a name that formulas can use.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/excel-tables.webp" data-pf-media><img src="/images/docs/excel-tables.webp" alt="A sales table with a colored header row" width="552" height="120" loading="lazy" decoding="async" /></a><figcaption>A native Excel table with filters and a name that formulas can use.</figcaption></figure>
 
 <!-- docs-picture: excel-tables tables.xlsx -->
 ```csharp

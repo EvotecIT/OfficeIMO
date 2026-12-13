@@ -18,6 +18,9 @@ string outputRoot = Path.GetFullPath(args[0]);
 string currentDirectory = Directory.GetCurrentDirectory();
 string inputs = Path.Combine(currentDirectory, "Build", "DocsExamples", "Inputs");
 
+// Samples run with one culture, so a picture does not depend on the machine that made it.
+CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
 string[] implicitUsings = [
     "System", "System.Collections.Generic", "System.IO", "System.Linq",
     "System.Net.Http", "System.Threading", "System.Threading.Tasks"

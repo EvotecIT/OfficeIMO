@@ -24,9 +24,9 @@ Tables and charts written by `OfficeIMO.PowerPoint` are native PowerPoint object
 
 Each public property becomes a column. The callback controls header text and column order.
 
-<figure class="imo-docs-result"><a href="/images/docs/powerpoint-table.webp" data-pf-media><img src="/images/docs/powerpoint-table.webp" alt="A Sales by product slide with a table of quarterly units" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>Property names become the header row.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-table.webp" data-pf-media><img src="/images/docs/powerpoint-table.webp" alt="A Sales by product slide with a table of quarterly units" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>Property names become the header row.</figcaption></figure>
 
 <!-- docs-picture: powerpoint-table sales.pptx -->
 ```csharp
@@ -154,9 +154,9 @@ record Device(string Name, string State);
 
 `OfficeChartData` holds the categories and one `OfficeSeries` per data series. `PowerPointChartOptions` places the chart on the slide.
 
-<figure class="imo-docs-result"><a href="/images/docs/powerpoint-chart.webp" data-pf-media><img src="/images/docs/powerpoint-chart.webp" alt="A Quarterly performance slide with a clustered column chart" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The chart keeps its data sheet, so PowerPoint can edit it.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-chart.webp" data-pf-media><img src="/images/docs/powerpoint-chart.webp" alt="A Quarterly performance slide with a clustered column chart" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The chart keeps its data sheet, so PowerPoint can edit it.</figcaption></figure>
 
 <!-- docs-picture: powerpoint-chart chart.pptx -->
 ```csharp

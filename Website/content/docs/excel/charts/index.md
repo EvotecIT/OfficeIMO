@@ -20,9 +20,9 @@ OfficeIMO.Excel writes native Excel charts. They stay editable in Excel and keep
 
 Pass the objects, the category property, and one or more value properties. The data is written to the sheet and the chart references it.
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-charts.webp" data-pf-media><img src="/images/docs/excel-charts.webp" alt="A worksheet with a sales table and a column chart of revenue against target" width="1395" height="540" loading="lazy" decoding="async" /></a><figcaption>The chart stays linked to the cells, so it follows later edits.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/excel-charts.webp" data-pf-media><img src="/images/docs/excel-charts.webp" alt="A worksheet with a sales table and a column chart of revenue against target" width="1395" height="540" loading="lazy" decoding="async" /></a><figcaption>The chart stays linked to the cells, so it follows later edits.</figcaption></figure>
 
 <!-- docs-picture: excel-charts Sales.xlsx -->
 ```csharp

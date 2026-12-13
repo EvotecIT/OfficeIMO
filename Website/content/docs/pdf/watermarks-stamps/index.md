@@ -17,9 +17,9 @@ A watermark is drawn across the page, usually behind or over the content with lo
 
 ## Watermark a new PDF
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-watermark.webp" data-pf-media><img src="/images/docs/pdf-watermark.webp" alt="A service review page with a light DRAFT watermark behind the text" width="601" height="632" loading="lazy" decoding="async" /></a><figcaption>The watermark repeats on every page.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/pdf-watermark.webp" data-pf-media><img src="/images/docs/pdf-watermark.webp" alt="A service review page with a light DRAFT watermark behind the text" width="601" height="632" loading="lazy" decoding="async" /></a><figcaption>The watermark repeats on every page.</figcaption></figure>
 
 <!-- docs-picture: pdf-watermark draft.pdf -->
 ```csharp

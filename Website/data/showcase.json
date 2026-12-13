@@ -741,7 +741,7 @@
           },
           {
             "title": "Use the same table each time",
-            "body": "One loop creates the heading and table for every stage, so the document keeps one look."
+            "body": "Give every stage the same heading level, columns and table style, so the document keeps one look."
           },
           {
             "title": "Leave an editable working record",
@@ -5453,18 +5453,18 @@
         "steps": [
           {
             "title": "Declare the contents",
-            "body": "Place TableOfContents near the start so readers can see the document structure."
+            "body": "Put the contents on the first page so readers can see the document structure. C# builds it with TableOfContents; PowerShell lists the stages as links."
           },
           {
             "title": "Create semantic sections",
-            "body": "Wrap each stage in Section to supply the titles and destinations used by the contents and outline."
+            "body": "Give each stage a heading and a destination, so the contents and the outline lead to it. Section does both in C#; PowerShell uses PdfHeading and PdfBookmark."
           },
           {
             "title": "Control the handout break",
             "body": "Start the follow-up section on a new page and include page numbers for printed copies."
           }
         ],
-        "adapt": "Keep section titles short and distinct. Add chapters through Section instead of manually maintaining page numbers in a contents table.",
+        "adapt": "Keep section titles short and distinct, and add each new chapter to the contents.",
         "related": [
           "pdf-workshop-pack",
           "pdf-linked-resource-guide"
@@ -6254,7 +6254,7 @@
             "body": "Write example.odt for normal OpenDocument editing and sharing."
           },
           {
-            "title": "Export flat XML",
+            "title": "Export flat XML from C#",
             "body": "Call SaveFlatXml to write example.fodt from the same document model."
           }
         ],
@@ -6274,7 +6274,7 @@
         "image": "/downloads/showcase/workflows/opendocument-workshop-agenda/powershell.webp",
         "image_width": 794,
         "image_height": 1123,
-        "image_alt": "Workshop agenda in ODT and flat XML, written by the PowerShell version of the example",
+        "image_alt": "Workshop agenda in ODT, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/open-text-formats/"
       },
       "languages": [
@@ -6525,7 +6525,7 @@
       ],
       "walkthrough_url": "/showcase/visio-team-organisation/",
       "walkthrough": {
-        "use_case": "Show both the reporting structure and the roles that still need an owner without drawing every box and connector by hand.",
+        "use_case": "Show the reporting structure and the roles that still need an owner on one page. C# describes the people and lets the diagram builder place them; PowerShell places the same boxes with Visio cmdlets.",
         "steps": [
           {
             "title": "Create the reporting hierarchy",

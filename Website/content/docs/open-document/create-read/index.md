@@ -35,9 +35,9 @@ search_terms:
 
 ## Create an ODT text document
 
-<figure class="imo-docs-result"><a href="/images/docs/opendocument-text.webp" data-pf-media><img src="/images/docs/opendocument-text.webp" alt="An ODT report with a heading, link, table and footnote" width="1009" height="1481" loading="lazy" decoding="async" /></a><figcaption>The ODT file, shown through the PDF conversion.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/opendocument-text.webp" data-pf-media><img src="/images/docs/opendocument-text.webp" alt="An ODT report with a heading, link, table and footnote" width="1009" height="1481" loading="lazy" decoding="async" /></a><figcaption>The ODT file, shown through the PDF conversion.</figcaption></figure>
 
 <!-- docs-picture: opendocument-text report.odt -->
 ```csharp

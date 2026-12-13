@@ -34,9 +34,9 @@ dotnet add package OfficeIMO.Html.Pdf
 
 ## Convert an HTML string or file to PDF
 
-<figure class="imo-docs-result"><a href="/images/docs/html-to-pdf.webp" data-pf-media><img src="/images/docs/html-to-pdf.webp" alt="A PDF page with a heading and a table styled by CSS" width="1095" height="465" loading="lazy" decoding="async" /></a><figcaption>Page one of the PDF, with the CSS applied.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/html-to-pdf.webp" data-pf-media><img src="/images/docs/html-to-pdf.webp" alt="A PDF page with a heading and a table styled by CSS" width="1095" height="465" loading="lazy" decoding="async" /></a><figcaption>Page one of the PDF, with the CSS applied.</figcaption></figure>
 
 <!-- docs-picture: html-to-pdf quarterly-update.pdf -->
 ```csharp

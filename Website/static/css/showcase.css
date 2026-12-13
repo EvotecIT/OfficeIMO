@@ -123,7 +123,7 @@
 .imo-walkthrough button { border:1px solid var(--imo-border); border-radius:7px; background:var(--imo-bg); color:var(--imo-text); padding:.55rem .85rem; font:inherit; font-size:.8rem; font-weight:650; cursor:pointer; flex-shrink:0; }
 .imo-walkthrough button:hover,.imo-walkthrough button.is-copied { color:var(--imo-primary); border-color:var(--imo-primary); }
 .imo-walkthrough pre { max-width:100%; max-height:42rem; overflow:auto; padding:1.1rem; margin:1rem 0; border:1px solid var(--imo-border); border-radius:10px; background:var(--imo-bg-alt); font-size:.82rem; line-height:1.6; tab-size:4; }
-.imo-walkthrough pre code { display:block; white-space:pre; overflow-wrap:normal; word-break:normal; }
+.imo-walkthrough pre code { display:block; background:none; white-space:pre; overflow-wrap:normal; word-break:normal; }
 .imo-walkthrough p code { font-size:.85em; overflow-wrap:anywhere; }
 .imo-walkthrough__command { display:flex; align-items:stretch; gap:.6rem; }
 .imo-walkthrough__command pre { flex:1; min-width:0; margin:0; }

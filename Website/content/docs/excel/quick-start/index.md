@@ -27,9 +27,9 @@ dotnet add package OfficeIMO.Excel
 
 `AddTable` writes a header row from the property names, typed cells, and a table style. `AddChart` plots the same data and anchors the chart at a row and column.
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-quick-start.webp" data-pf-media><img src="/images/docs/excel-quick-start.webp" alt="An Orders worksheet with a styled table and a chart of revenue by customer" width="1394" height="540" loading="lazy" decoding="async" /></a><figcaption>The finished workbook.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/excel-quick-start.webp" data-pf-media><img src="/images/docs/excel-quick-start.webp" alt="An Orders worksheet with a styled table and a chart of revenue by customer" width="1394" height="540" loading="lazy" decoding="async" /></a><figcaption>The finished workbook.</figcaption></figure>
 
 <!-- docs-picture: excel-quick-start Orders.xlsx -->
 ```csharp

@@ -68,9 +68,9 @@ document.Save();
 
 Any wrapping other than `InLineWithText` anchors the image so text flows around it. Available modes are `InLineWithText`, `Square`, `Tight`, `Through`, `TopAndBottom`, `BehindText`, and `InFrontOfText`.
 
-<figure class="imo-docs-result"><a href="/images/docs/word-images.webp" data-pf-media><img src="/images/docs/word-images.webp" alt="A revenue chart with the paragraph flowing around it" width="1000" height="409" loading="lazy" decoding="async" /></a><figcaption>Square wrapping lets the paragraph flow beside the chart.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/word-images.webp" data-pf-media><img src="/images/docs/word-images.webp" alt="A revenue chart with the paragraph flowing around it" width="1000" height="409" loading="lazy" decoding="async" /></a><figcaption>Square wrapping lets the paragraph flow beside the chart.</figcaption></figure>
 
 <!-- docs-picture: word-images wrapped.docx -->
 ```csharp

@@ -33,8 +33,8 @@
     PdfFormField 'follow-up' -Width 450 -Height 48
 }
 
-# Fill a copy of the same form.
-Set-OfficePdfFormField -Path .\equipment-inspection.pdf -OutputPath .\equipment-inspection-completed.pdf -Value @{
+# Fill a copy of the same form, then keep a flattened record that can no longer be edited.
+$answers = @{
     'inspector'           = 'Marta Nowak'
     'inspection-date'     = '2026-09-17'
     'casing-checked'      = 'Yes'
@@ -43,3 +43,5 @@ Set-OfficePdfFormField -Path .\equipment-inspection.pdf -OutputPath .\equipment-
     'disposition'         = 'Return to pool'
     'follow-up'           = 'All accessories returned. Ready for the next booking.'
 }
+Set-OfficePdfFormField -Path .\equipment-inspection.pdf -OutputPath .\equipment-inspection-completed.pdf -Value $answers
+Set-OfficePdfFormField -Path .\equipment-inspection.pdf -OutputPath .\equipment-inspection-record.pdf -Value $answers -Flatten

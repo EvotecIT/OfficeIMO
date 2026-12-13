@@ -65,12 +65,13 @@ New-OfficeExcel -Path .\Budget.xlsx {
 
 When the data came from objects, style a column by its header name instead of by address. The builder applies number formats such as `Currency`, `Percent`, `Number`, `Date`, and `Integer`.
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-column-formats.webp" data-pf-media><img src="/images/docs/excel-column-formats.webp" alt="A table with currency and percentage columns and one overdue row filled red" width="447" height="150" loading="lazy" decoding="async" /></a><figcaption>Formats follow the column names, so moving a column does not break them.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/excel-column-formats.webp" data-pf-media><img src="/images/docs/excel-column-formats.webp" alt="A table with currency and percentage columns and one overdue row filled red" width="441" height="150" loading="lazy" decoding="async" /></a><figcaption>Formats follow the column names, so moving a column does not break them.</figcaption></figure>
 
 <!-- docs-picture: excel-column-formats Regions.xlsx -->
 ```csharp
+using System.Globalization;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
@@ -85,7 +86,7 @@ using var book = ExcelDocument.Create("Regions.xlsx", new ExcelCreateOptions { T
 ExcelSheet sheet = book.AddSheet("Regions");
 sheet.AddTable(rows, new ExcelTableOptions { Name = "Regions", Style = ExcelTableStyle.TableStyleMedium2 });
 
-sheet.ColumnStyleByHeader("Revenue").Currency(decimals: 0);
+sheet.ColumnStyleByHeader("Revenue").Currency(decimals: 0, CultureInfo.GetCultureInfo("en-US"));
 sheet.ColumnStyleByHeader("Margin").Percent(decimals: 1);
 sheet.ColumnStyleByHeader("Status").FillColorWhenTextEquals("Overdue", OfficeColor.Parse("FEE2E2"));
 sheet.AutoFitColumns();

@@ -18,9 +18,9 @@ Formulas are stored as Excel formulas, so Excel and other spreadsheet applicatio
 
 Write the formula text without the leading `=`.
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-formulas.webp" data-pf-media><img src="/images/docs/excel-formulas.webp" alt="A small invoice with line totals and a grand total" width="552" height="180" loading="lazy" decoding="async" /></a><figcaption><code>Calculate</code> stores the results, so viewers that do not calculate still show them.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/excel-formulas.webp" data-pf-media><img src="/images/docs/excel-formulas.webp" alt="A small invoice with line totals and a grand total" width="552" height="180" loading="lazy" decoding="async" /></a><figcaption><code>Calculate</code> stores the results, so viewers that do not calculate still show them.</figcaption></figure>
 
 <!-- docs-picture: excel-formulas Invoice.xlsx -->
 ```csharp

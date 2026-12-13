@@ -15,5 +15,6 @@ New-OfficeExcel -Path .\object-export.xlsx -Theme Modern {
     ExcelSheet 'Assets' {
         ExcelTable $assets -Name Assets -TableStyle TableStyleMedium2 -ColumnFormat @{ Purchased = 'd mmm yyyy'; Cost = '#,##0.00' }
         foreach ($column in 'A', 'B', 'C', 'D', 'E', 'F') { Set-OfficeExcelColumn $column -Width 17 }
+        Set-OfficeExcelSheetView -FreezeRows 1
     }
 }

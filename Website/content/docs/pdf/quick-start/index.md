@@ -24,9 +24,9 @@ dotnet add package OfficeIMO.Pdf
 
 `PdfDocument.Create` takes a builder callback. Content flows down the page and breaks onto new pages automatically.
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-quick-start.webp" data-pf-media><img src="/images/docs/pdf-quick-start.webp" alt="A service review page with a heading, table and logo" width="1040" height="398" loading="lazy" decoding="async" /></a><figcaption>Page one of the PDF.</figcaption></figure>
-
 ### C#
+
+<figure class="imo-docs-result"><a href="/images/docs/pdf-quick-start.webp" data-pf-media><img src="/images/docs/pdf-quick-start.webp" alt="A service review page with a heading, table and logo" width="1040" height="398" loading="lazy" decoding="async" /></a><figcaption>Page one of the PDF.</figcaption></figure>
 
 <!-- docs-picture: pdf-quick-start Service-review.pdf -->
 ```csharp

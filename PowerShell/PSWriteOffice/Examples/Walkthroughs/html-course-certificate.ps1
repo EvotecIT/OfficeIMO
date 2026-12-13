@@ -1,5 +1,5 @@
-$learner = 'Maya Ellis'
-$course = 'Practical document automation'
+$learner = [System.Net.WebUtility]::HtmlEncode('Maya Ellis')
+$course = [System.Net.WebUtility]::HtmlEncode('Practical document automation')
 
 @"
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Course completion</title>
