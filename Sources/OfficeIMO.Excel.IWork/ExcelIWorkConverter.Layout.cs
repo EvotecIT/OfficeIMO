@@ -5,7 +5,10 @@ namespace OfficeIMO.Excel.IWork;
 public static partial class ExcelIWorkConverter {
     /// <summary>Builds the in-memory workbook for a PDF renderer that carries the source cell padding.</summary>
     internal static NumbersToExcelResult ToExcelPdfSource(this IWorkSourceDocument source,
-        IWorkConversionOptions options) => ProjectNumbers(source, options, renderSourcePadding: true);
+        IWorkConversionOptions options) {
+        NumbersToExcelResult result = ProjectNumbers(source, options, renderSourcePadding: true);
+        return options.ApplyLossPolicy(result, result.Report);
+    }
 
     private static IEnumerable<IWorkDiagnostic> WorkbookLayoutDiagnostics(IWorkNumbersProjection projection,
         bool renderSourcePadding) {
