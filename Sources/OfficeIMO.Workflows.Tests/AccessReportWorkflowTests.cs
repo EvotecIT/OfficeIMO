@@ -24,13 +24,12 @@ public sealed class AccessReportWorkflowTests {
     private static IEnumerable<AccessReportPage> Pages(AccessFileFormat format, string first = "First", bool numbered = false) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
-        using var database = model.BuildApplication();
         var layout = new AccessDesign("Items", 5000, numbered ? 500 : 1000)
-            .TextBox("Item", database.Tables["Items"].Columns["Title"], 0, 0, 4500, 400);
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4500, 400);
         if (numbered)
             layout.PageSections(100, 400).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page] & \"/\" & [Pages]"),
                 0, 0, 2000, 400, AccessSection.PageFooter);
-        var report = database.Reports.Add("Listing", layout);
+        var report = model.Reports.Add("Listing", layout);
         var rows = new[] { new AccessRowValues { ["Title"] = first }, new AccessRowValues { ["Title"] = "Second" } };
         var settings = new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400);
         foreach (var page in report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
@@ -139,14 +138,13 @@ public sealed class AccessReportWorkflowTests {
     public void PreparedReportCountsRepeatedImagesAndStopsAtTheFirstOverBudgetPage() {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
-        using var app = model.BuildApplication();
         var image = new OfficeRasterImage(320, 320);
         var random = new Random(37);
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++)
                 image.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
-        var report = app.Reports.Add("Listing", new AccessDesign("Items", 5000, 5400)
-            .TextBox("Item", app.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
+        var report = model.Reports.Add("Listing", new AccessDesign("Items", 5000, 5400)
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
             .EmbeddedImage("Picture", image, 0, 500));
         var page = report.PrepareReport().Paginate("Items", new[] { new AccessRowValues { ["Title"] = "Example" } },
             CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), new AccessReportPageSettings(6000, 6600, 400, 400, 400, 400)).Single();
@@ -173,12 +171,11 @@ public sealed class AccessReportWorkflowTests {
     public void FixedHtmlAllowsEmbeddedReportPixelsWithoutExternalImageSources() {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
-        using var app = model.BuildApplication();
         var logo = new OfficeRasterImage(16, 16);
         for (int y = 0; y < 16; y++)
             for (int x = 0; x < 16; x++) logo.SetPixel(x, y, OfficeColor.FromRgb(20, 70, 120));
-        var report = app.Reports.Add("Listing", new AccessDesign("Items", 5000, 1000)
-            .TextBox("Item", app.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
+        var report = model.Reports.Add("Listing", new AccessDesign("Items", 5000, 1000)
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
             .EmbeddedImage("Logo", logo, 4200, 0, AccessSection.Detail));
         var rows = new[] { new AccessRowValues { ["Title"] = "Example" } };
         var pages = report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,

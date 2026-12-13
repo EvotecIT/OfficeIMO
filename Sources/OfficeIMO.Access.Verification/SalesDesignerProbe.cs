@@ -16,7 +16,7 @@ internal static class SalesDesignerProbe {
     internal static void VerifyCaptionComparison(AccessDocument original, string path) {
         using var sample = AccessDocument.Load(path);
         foreach (var host in sample.Forms.Concat(sample.Reports))
-            host.SetCaption("Verified " + host.Name);
+            host.Caption = "Verified " + host.Name;
 
         AccessDocument Reopen() {
             using var buffer = new MemoryStream();
@@ -27,7 +27,7 @@ internal static class SalesDesignerProbe {
 
         using var captions = Reopen();
         Compare(original, captions, path, "caption control", AccessEventKind.Click, true, SalesOrigin.NewModel);
-        sample.Reports["CustomerDirectory"].SetSectionHeight(AccessSection.Detail, 700);
+        sample.Reports["CustomerDirectory"].Sections[AccessSection.Detail].Height = Twips(700);
         using var altered = Reopen();
         var directory = altered.Reports["CustomerDirectory"];
         if (directory.Definition?.Children.Single(n => n.NativeKind == 152).Height != 700)
@@ -77,7 +77,7 @@ internal static class SalesDesignerProbe {
             saved.Forms.Count != 0 || saved.VbaProject.Modules.Count != 0 || saved.DataMacros.Count != 0 ||
             saved.Macros.Count != 0 || saved.Queries.Count != 2 || saved.Tables.Any(t => t.IsLinked) ||
             saved.ValidateDesignerEvents().Count != 0 ||
-            AccessAudit.Inspect(saved).References.Any(r => r.Kind == "event-binding"))
+            saved.Audit().References.Any(r => r.Kind == "event-binding"))
             throw new InvalidDataException("Expected four event-free reports and two local queries in the same profile.");
     }
 
@@ -105,7 +105,7 @@ internal static class SalesDesignerProbe {
             if (table.Name == "Products") {
                 if (saved.Tables["Products"].Columns.Count != 4 || !Products(expected).SequenceEqual(Products(saved)))
                     throw new InvalidDataException("Changed Products report input.");
-            } else if (AccessAudit.Compare(expected, saved, table.Name, maxRows: 10).RowChanges.Count != 0) {
+            } else if (expected.CompareTo(saved, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 }).RowChanges.Count != 0) {
                 throw new InvalidDataException($"Changed {table.Name} report input.");
             }
         }
@@ -154,7 +154,7 @@ internal static class SalesDesignerProbe {
             before.Relationships.Count + (desktopSave ? 2 : 0) != after.Relationships.Count)
             throw new InvalidDataException("Changed table, query or relationship inventory.");
         foreach (var table in before.Tables) {
-            var audit = AccessAudit.Compare(before, after, table.Name, maxRows: 10);
+            var audit = before.CompareTo(after, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 });
             if (audit.RowChanges.Count != 0)
                 throw new InvalidDataException($"Changed {table.Name} data.");
             if (audit.ObjectChanges.Any(c => c.Kind == "relationship" &&

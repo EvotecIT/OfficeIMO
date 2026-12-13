@@ -38,18 +38,17 @@ internal static class SalesApplicationProbe {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         DefineData(model);
         DefineQueries(model, reportsOnly: true);
-        using var app = model.BuildApplication();
-        var cover = DefineReports(app);
+        var cover = DefineReports(model);
         foreach (bool edited in new[] { false, true }) {
             string name = (edited ? "EditedSales" : "Sales") + (format == AccessFileFormat.Mdb ? ".mdb" : ".accdb");
             if (edited) {
-                cover.SetCaption("Sales summary");
-                cover.BindTextBox("OrderTally", "PricedCount");
+                cover.Caption = "Sales summary";
+                cover.Controls["OrderTally"].Bind("PricedCount");
                 if (format == AccessFileFormat.Accdb)
-                    EditInvoiceLogo(app);
+                    EditInvoiceLogo(model);
             }
             string path = Path.Combine(output, name);
-            app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+            model.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             VerifyPrintCopy(directory, path, edited);
         }
     }
@@ -66,12 +65,12 @@ internal static class SalesApplicationProbe {
             var order = loaded.Forms["OrderEditor"];
             order.SetEventBinding(AccessEventKind.Click, null, "Review");
             order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
-            loaded.Forms["CustomerEditor"].SetCaption("Customer details");
-            loaded.Reports["SalesCover"].SetCaption("Sales summary");
-            loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
+            loaded.Forms["CustomerEditor"].Caption = "Customer details";
+            loaded.Reports["SalesCover"].Caption = "Sales summary";
+            loaded.Reports["SalesCover"].Controls["OrderTally"].Bind("PricedCount");
             if (loaded.Format == AccessFileFormat.Accdb) {
                 if (origin == SalesOrigin.NewModel) loaded.Resources.Single().ReplacePng(Logo(true));
-                loaded.Forms["LineEditor"].SetControlBounds("LineLogo", 300, 30, 720, 720);
+                loaded.Forms["LineEditor"].Controls["LineLogo"].Bounds = Bounds(300, 30, 720, 720);
                 EditInvoiceLogo(loaded);
             }
             loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
@@ -338,7 +337,7 @@ internal static class SalesApplicationProbe {
                 throw new InvalidDataException($"Unexpected replacement or changed catalog identity for {query.Name}.");
         }
         foreach (var table in original.Tables) {
-            var audit = AccessAudit.Compare(original, saved, table.Name, maxRows: 10);
+            var audit = original.CompareTo(saved, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 });
             if (audit.RowChanges.Count != 0)
                 throw new InvalidDataException($"Query replacement changed rows in {table.Name}.");
             if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != "modified"))
@@ -348,9 +347,8 @@ internal static class SalesApplicationProbe {
             VerifyStreams(original, saved, destination);
             return;
         }
-        using var app = saved.BuildApplication();
-        DefineDesigners(app);
-        app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+        DefineDesigners(saved);
+        saved.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(application);
         Verify(reopened, application, AccessEventKind.Click, SalesOrigin.Dao);
         CheckCatalogCopy(saved, reopened);
@@ -474,8 +472,8 @@ internal static class SalesApplicationProbe {
 
     private static void EditInvoiceLogo(AccessDocument app) {
         var invoice = app.Reports["Invoice"];
-        invoice.SetControlBounds("InvoiceLogo", 6040, 0, 360, 360);
-        invoice.ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+        invoice.Controls["InvoiceLogo"].Bounds = Bounds(6040, 0, 360, 360);
+        invoice.Controls["InvoiceLogo"].ReplaceImage(LogoImage(true, 2));
     }
 
     private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
@@ -530,7 +528,7 @@ internal static class SalesApplicationProbe {
             app.Macros["ReviewOrder"].Definition?.Actions is not [AccessMessageBoxAction prompt, var stop] ||
             prompt.Message != message || stop != AccessMacroAction.StopMacro)
             throw new InvalidDataException($"Unexpected Sales class or macro in {path}.");
-        var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();
+        var events = app.Audit().References.Where(r => r.Kind == "event-binding").ToArray();
         if (events.Length != 5 || events.Any(r => r.Status != "resolved") ||
             !events.Select(r => r.TargetName).OrderBy(n => n, StringComparer.Ordinal)
                 .SequenceEqual(new[] { "Form_CustomerEditor", "Form_CustomerEditor", "Form_CustomerEditor", "Report_SalesCover", "ReviewOrder" }))

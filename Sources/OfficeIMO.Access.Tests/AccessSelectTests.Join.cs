@@ -69,17 +69,16 @@ namespace OfficeIMO.Access.Tests {
                 .WhereEqual(name, "Category")
                 .WhereEqual(date, "AsOfDate").OrderBy(name).ThenBy(units, descending: true).As(units, "Quantity");
             schema.Queries.Add("Listing", listing);
-            using var app = schema.BuildApplication();
-            var query = app.Queries["Listing"];
+            var query = schema.Queries["Listing"];
             Assert.Contains("[Parents].[Title] = [Children].[ParentTitle]", query.Sql);
             Assert.Contains("[Parents].[Active] = [Children].[Enabled]", query.Sql);
             Assert.Equal(new[] { AccessDataType.ShortText, AccessDataType.DateTime }, query.Parameters.Select(p => p.DataType));
             var layout = new AccessDesign("Example").Bind(query)
                 .CalculatedTextBox("Pairs", AccessExpression.Parse("=[Quantity]*2"), 0, 0, 1200, 360);
-            var plan = app.Reports.Add("Summary", layout).PrepareReport();
+            var plan = schema.Reports.Add("Summary", layout).PrepareReport();
             Assert.Equal("Quantity", Assert.Single(plan.RequiredFields).Key);
             var rows = new[] { new AccessRowValues { ["Quantity"] = 4 }, new AccessRowValues { ["Quantity"] = 7 } };
-            var details = plan.Evaluate("Listing", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
+            var details = plan.Evaluate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
             Assert.Equal(new object?[] { 8, 14 }, details.Select(d => d.Values["Pairs"]));
         }
 
@@ -208,17 +207,16 @@ namespace OfficeIMO.Access.Tests {
             var join = keepLeft ? AccessJoin.Left(id, child, name, child).AndOn(office, branch)
                 : AccessJoin.Right(child, id, name, child).AndOn(branch, office);
             schema.Queries.Add("Listing", join.As(child, "MatchedId"));
-            using var app = schema.BuildApplication();
-            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(app.Queries["Listing"])
-                .TextBox("Person", app.Tables["Parents"].Columns["DisplayName"], 0, 0, 1800, 360)
-                .TextBox("Code", app.Tables["Children"].Columns["ParentId"], 1900, 0, 900, 360)
+            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(schema.Queries["Listing"])
+                .TextBox("Person", schema.Tables["Parents"].Columns["DisplayName"], 0, 0, 1800, 360)
+                .TextBox("Code", schema.Tables["Children"].Columns["ParentId"], 1900, 0, 900, 360)
                 .CalculatedTextBox("DoubleId", AccessExpression.Parse("=[MatchedId]*2"), 2900, 0, 1000, 360);
-            app.Forms.Add("Entry", Layout());
-            app.Reports.Add("Summary", Layout().ReportSections(360, 360)
+            schema.Forms.Add("Entry", Layout());
+            schema.Reports.Add("Summary", Layout().ReportSections(360, 360)
                 .CalculatedTextBox("Matched", AccessExpression.Parse("=Count([MatchedId])"), 0, 0, 1800, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("AllRows", AccessExpression.Parse("=Count(*)"), 1900, 0, 1800, 360, AccessSection.ReportFooter));
             using var output = new MemoryStream();
-            app.Save(output);
+            schema.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             Assert.Contains(keepLeft ? "LEFT JOIN" : "RIGHT JOIN", copy.Queries["Listing"].Sql);
@@ -229,7 +227,7 @@ namespace OfficeIMO.Access.Tests {
             var clock = new DateTime(2026, 1, 1);
             var culture = CultureInfo.InvariantCulture;
             var report = copy.Reports["Summary"].PrepareReport();
-            var sections = report.Evaluate("Listing", new[] { unmatched, matched }, culture, clock).ToArray();
+            var sections = report.Evaluate(new[] { unmatched, matched }, culture, clock).ToArray();
             Assert.Equal(4, sections.Length);
             Assert.Equal("Lee", sections[1].Values["Person"]);
             Assert.Null(sections[1].Values["Code"]);
@@ -237,11 +235,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(8, sections[2].Values["DoubleId"]);
             Assert.Equal(1, sections[3].Values["Matched"]);
             Assert.Equal(2, sections[3].Values["AllRows"]);
-            var drawing = copy.Forms["Entry"].CreateFormPreview("Listing", unmatched, culture, clock);
+            var drawing = copy.Forms["Entry"].CreateFormPreview(unmatched, culture, clock);
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
             Assert.Equal("Lee", Assert.Single(svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))).Value);
             unmatched.Remove("MatchedId");
-            Assert.Throws<KeyNotFoundException>(() => report.Evaluate("Listing", new[] { unmatched }, culture, clock).ToArray());
+            Assert.Throws<KeyNotFoundException>(() => report.Evaluate(new[] { unmatched }, culture, clock).ToArray());
         }
 
         [Theory]
@@ -287,18 +285,17 @@ namespace OfficeIMO.Access.Tests {
             var ambiguous = AccessJoin.Inner(id, key, label, title, amount, id, item);
             Assert.Throws<ArgumentException>(() => schema.Queries.Add("Listing", ambiguous));
             schema.Queries.Add("Listing", ambiguous.As(title, "GroupName").As(id, "GroupNumber"));
-            using var app = schema.BuildApplication();
-            var f = app.Tables["Items"].Columns;
-            var g = app.Tables["Groups"].Columns;
-            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(app.Queries["Listing"])
+            var f = schema.Tables["Items"].Columns;
+            var g = schema.Tables["Groups"].Columns;
+            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(schema.Queries["Listing"])
                 .TextBox("ItemTitle", f["Title"], 0, 0, 1800, 360)
                 .TextBox("GroupTitle", g["Title"], 1900, 0, 1400, 360)
                 .CalculatedTextBox("Twice", AccessExpression.Parse("=[Amount]*2"), 3400, 0, 1300, 360);
             Assert.Throws<ArgumentException>(() => Layout().OrderBy(f["GroupId"]));
-            app.Forms.Add("Entry", Layout());
-            app.Reports.Add("Summary", Layout().OrderBy(f["Id"]).GroupBy(g["Id"], 360));
+            schema.Forms.Add("Entry", Layout());
+            schema.Reports.Add("Summary", Layout().OrderBy(f["Id"]).GroupBy(g["Id"], 360));
             using var output = new MemoryStream();
-            app.Save(output);
+            schema.Save(output);
             output.Position = 0;
             using var db = AccessDocument.Load(output);
             var report = db.Reports["Summary"];
@@ -310,16 +307,16 @@ namespace OfficeIMO.Access.Tests {
                 ["Id"] = 2, ["Amount"] = 5m };
             var clock = new DateTime(2026, 1, 1);
             var culture = CultureInfo.InvariantCulture;
-            var result = plan.Evaluate("Listing", new[] { row }, culture, clock).ToArray();
+            var result = plan.Evaluate(new[] { row }, culture, clock).ToArray();
             Assert.Equal(new[] { AccessSection.GroupHeader, AccessSection.Detail }, result.Select(r => r.Section));
             Assert.Equal("Pear", result[1].Values["ItemTitle"]);
             Assert.Equal("Fruit", result[1].Values["GroupTitle"]);
             Assert.Equal(10m, result[1].Values["Twice"]);
-            var drawing = db.Forms["Entry"].CreateFormPreview("Listing", row, culture, clock);
+            var drawing = db.Forms["Entry"].CreateFormPreview(row, culture, clock);
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
             Assert.Equal(new[] { "Pear", "Fruit", "10" }, svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value));
             row.Remove("GroupName");
-            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate("Listing", new[] { row }, culture, clock).ToArray());
+            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate(new[] { row }, culture, clock).ToArray());
         }
     }
 }

@@ -3,6 +3,16 @@ namespace OfficeIMO.Access {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
         internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
+            if (query.Model is { } model) {
+                model.Validate(document);
+                return model switch {
+                    AccessTotals totals => totals.Projection(),
+                    AccessJoin join => new AccessRecordProjection(join.Columns, join.Alias),
+                    AccessUnion union => new AccessRecordProjection(union.First.Columns, union.First.Alias, union.First.OutputType),
+                    AccessSelect select => new AccessRecordProjection(select.Columns, select.Alias, select.OutputType),
+                    _ => throw new NotSupportedException($"Query '{query.Name}' does not return rows that a form or report can use.")
+                };
+            }
             if (query.NativeFlags == 0 && query.NativeRecords.Any(r => r.Attribute == 9)) {
                 if (!query.HasSql) throw new NotSupportedException("Unqualified totals records.");
                 return ReadTotals(document, query.NativeRecords).Projection();

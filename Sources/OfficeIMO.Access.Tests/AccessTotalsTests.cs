@@ -48,15 +48,14 @@ namespace OfficeIMO.Access.Tests {
             using var reloaded = AccessDocument.Load(saved);
             Assert.Equal(expected, reloaded.Queries["Monthly"].Sql);
 
-            using var app = model.BuildApplication();
-            source = app.Tables["Orders"].Columns;
-            app.Reports.Add("Summary", new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+            source = model.Tables["Orders"].Columns;
+            model.Reports.Add("Summary", new AccessDesign("Summary", 7200, 500).Bind(model.Queries["Monthly"])
                 .TextBox("Total", "Revenue", 0, 0, 1500, 360)
                 .TextBox("Low", "Lowest", 3200, 0, 1500, 360)
                 .TextBox("High", "Highest", 4800, 0, 1500, 360)
                 .TextBox("Number", source["OrderId"], 1600, 0, 1500, 360));
             using var output = new MemoryStream();
-            app.Save(output);
+            model.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             Assert.Equal(expected, copy.Queries["Monthly"].Sql);
@@ -68,7 +67,7 @@ namespace OfficeIMO.Access.Tests {
             var rows = new[] { new AccessRowValues {
                 ["Revenue"] = 17.50m, ["Entries"] = 2, ["Lowest"] = -2.5001m, ["Highest"] = 20.0001m
             } };
-            var detail = Assert.Single(plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
+            var detail = Assert.Single(plan.Evaluate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
             Assert.Equal(17.50m, detail.Values["Total"]);
             Assert.Equal(-2.5001m, detail.Values["Low"]);
             Assert.Equal(20.0001m, detail.Values["High"]);
@@ -87,27 +86,25 @@ namespace OfficeIMO.Access.Tests {
             model.Queries.Add("Gross", group.Sum(amount, "Revenue"));
             model.Queries.Add("Counts", group.Count(amount, "Revenue"));
             model.Queries.Add("Both", group.Sum(amount, "Revenue").Count(amount, "Priced"));
-            using var app = model.BuildApplication();
-            var design = new AccessDesign("Summary").Bind(app.Queries["Gross"])
+            var design = new AccessDesign("Summary").Bind(model.Queries["Gross"])
                 .TextBox("ValueBox", "Revenue", 0, 0, 1500, 360);
-            Assert.Throws<ArgumentException>(() => design.Bind(app.Queries["Counts"]));
-            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
-            app.Reports.Add("Original", design);
-            var report = app.Reports.Add("Summary", design.Bind(app.Queries["Both"]));
-            var form = app.Forms.Add("Entry", new AccessDesign("Entry")
-                .TextBox("AmountBox", app.Tables["Orders"].Columns["Amount"], 0, 0, 1500, 360));
-            Assert.Throws<InvalidOperationException>(() => form.BindTextBox("AmountBox", "Revenue"));
-            Assert.Throws<ArgumentException>(() => report.BindTextBox("ValueBox", app.Tables["Orders"].Columns["Amount"]));
-            Assert.Throws<ArgumentException>(() => report.BindTextBox("ValueBox", "Missing"));
-            Assert.Throws<OperationCanceledException>(() => report.BindTextBox("ValueBox", "Priced", new CancellationToken(true)));
-            using (app.BeginUpdate()) {
-                report.BindTextBox("ValueBox", "priced");
+            Assert.Throws<ArgumentException>(() => design.Bind(model.Queries["Counts"]));
+            Assert.Throws<InvalidOperationException>(() => design.Bind(model.Tables["Orders"]));
+            model.Reports.Add("Original", design);
+            var report = model.Reports.Add("Summary", design.Bind(model.Queries["Both"]));
+            var form = model.Forms.Add("Entry", new AccessDesign("Entry")
+                .TextBox("AmountBox", model.Tables["Orders"].Columns["Amount"], 0, 0, 1500, 360));
+            Assert.Throws<InvalidOperationException>(() => form.Controls["AmountBox"].Bind("Revenue"));
+            Assert.Throws<ArgumentException>(() => report.Controls["ValueBox"].Bind(model.Tables["Orders"].Columns["Amount"]));
+            Assert.Throws<ArgumentException>(() => report.Controls["ValueBox"].Bind("Missing"));
+            using (model.BeginUpdate()) {
+                report.Controls["ValueBox"].Bind("priced");
                 Assert.Equal(AccessDataType.Int32, report.PrepareReport().RequiredFields["Priced"]);
             }
             Assert.Equal(AccessDataType.Currency, report.PrepareReport().RequiredFields["Revenue"]);
-            report.BindTextBox("ValueBox", "priced");
+            report.Controls["ValueBox"].Bind("priced");
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var original = reopened.Reports["Original"];
@@ -127,16 +124,15 @@ namespace OfficeIMO.Access.Tests {
             var key = fields.Add("Period", AccessDataType.Int32);
             var amount = fields.Add("Amount", AccessDataType.Currency);
             model.Queries.Add("Monthly", AccessTotals.GroupBy(key).Sum(amount, "Revenue").Count(amount, "Priced"));
-            using var app = model.BuildApplication();
-            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+            var design = new AccessDesign("Summary", 7200, 500).Bind(model.Queries["Monthly"])
                 .TextBox("Total", "revenue", 0, 0, 1500, 360)
                 .TextBox("Number", "Priced", 1600, 0, 1500, 360)
                 .CalculatedTextBox("PlusOne", AccessExpression.Parse("=[Priced]+1"), 3200, 0, 1500, 360);
-            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
-            app.Forms.Add("Overview", design);
-            app.Reports.Add("Summary", design);
+            Assert.Throws<InvalidOperationException>(() => design.Bind(model.Tables["Orders"]));
+            model.Forms.Add("Overview", design);
+            model.Reports.Add("Summary", design);
             using var output = new MemoryStream();
-            app.Save(output);
+            model.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             var report = copy.Reports["Summary"];
@@ -145,13 +141,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Revenue"]);
             Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Priced"]);
             var rows = new[] { new AccessRowValues { ["Revenue"] = 17.50m, ["Priced"] = 2, ["Period"] = 1 } };
-            var detail = Assert.Single(plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
+            var detail = Assert.Single(plan.Evaluate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
             Assert.Equal(17.50m, detail.Values["Total"]);
             Assert.Equal(2, detail.Values["Number"]);
             Assert.Equal(3, detail.Values["PlusOne"]);
             Assert.Equal(1, detail.Values["MonthNumber"]);
-            var preview = copy.Forms["Overview"].CreateFormPreview("Monthly",
-                new AccessRowValues { ["Revenue"] = 17.50m, ["Priced"] = 2 }, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
+            var preview = copy.Forms["Overview"].CreateFormPreview(new AccessRowValues { ["Revenue"] = 17.50m, ["Priced"] = 2 }, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
             var text = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(preview))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             Assert.Equal(new[] { 17.50m.ToString("C", CultureInfo.InvariantCulture), "2", "3" }, text);
@@ -169,17 +164,16 @@ namespace OfficeIMO.Access.Tests {
             var period = fields.Add("Period", AccessDataType.Int32);
             var amount = fields.Add("Amount", AccessDataType.Currency);
             model.Queries.Add("Monthly", AccessTotals.GroupBy(period).Sum(amount, "Revenue").Count(amount, "Priced"));
-            using var app = model.BuildApplication();
-            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+            var design = new AccessDesign("Summary", 7200, 500).Bind(model.Queries["Monthly"])
                 .GroupBy("priced", 420, 420, AccessGroupKeepTogether.WholeGroup)
-                .TextBox("MonthNumber", app.Tables["Orders"].Columns["Period"], 0, 0, 1500, 360)
+                .TextBox("MonthNumber", model.Tables["Orders"].Columns["Period"], 0, 0, 1500, 360)
                 .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Revenue])"), 0, 0, 1500, 360, AccessSection.GroupFooter);
             Assert.Throws<ArgumentException>(() => design.OrderBy("PRICED"));
             Assert.Throws<ArgumentException>(() => design.OrderBy("Amount"));
-            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
-            app.Reports.Add("Summary", design.OrderBy("revenue"));
+            Assert.Throws<InvalidOperationException>(() => design.Bind(model.Tables["Orders"]));
+            model.Reports.Add("Summary", design.OrderBy("revenue"));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var report = copy.Reports["Summary"];
@@ -196,8 +190,7 @@ namespace OfficeIMO.Access.Tests {
                 d.Reference == "Revenue" && d.TargetObjectId == target);
             AccessRowValues Row(int month, int count, decimal sum) =>
                 new() { ["Period"] = month, ["Priced"] = count, ["Revenue"] = sum };
-            decimal[] Totals(params AccessRowValues[] rows) => plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture,
-                new DateTime(2026, 1, 1)).Where(s => s.Section == AccessSection.GroupFooter)
+            decimal[] Totals(params AccessRowValues[] rows) => plan.Evaluate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)).Where(s => s.Section == AccessSection.GroupFooter)
                 .Select(s => (decimal)s.Values["Total"]!).ToArray();
             Assert.Equal(new[] { 15m, 2m }, Totals(Row(1, 1, 5m), Row(2, 1, 10m), Row(3, 2, 2m)));
             Assert.Throws<ArgumentException>(() => Totals(Row(1, 1, 10m), Row(2, 1, 5m)));
@@ -224,16 +217,15 @@ namespace OfficeIMO.Access.Tests {
             var price = archive.Add("Price", AccessDataType.Currency);
             model.Queries.Add("Monthly", AccessTotals.GroupBy(period).Sum(amount, "Revenue").Count(amount, "Priced"));
             model.Queries.Add("History", AccessTotals.GroupBy(month).Sum(price, "Gross").Count(price, "Entries"));
-            using var app = model.BuildApplication();
-            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+            var design = new AccessDesign("Summary", 7200, 500).Bind(model.Queries["Monthly"])
                 .GroupBy("Priced", 420, 420).OrderBy("Revenue").PageSections(360, 360)
                 .CalculatedTextBox("Sheet", AccessExpression.Parse("=[Page]"), 0, 0, 1200, 360, AccessSection.PageHeader)
                 .CalculatedTextBox("Sheets", AccessExpression.Parse("=[Pages]"), 0, 0, 1200, 360, AccessSection.PageFooter)
                 .TextBox("ValueBox", "Revenue", 0, 0, 1600, 360)
                 .CalculatedTextBox("CaptionText", AccessExpression.Parse(@"=""[Priced] "" & [Priced]"), 1800, 0, 2000, 360)
                 .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Revenue])"), 0, 0, 1500, 360, AccessSection.GroupFooter);
-            var report = app.Reports.Add("Summary", design);
-            var history = app.Queries["History"];
+            var report = model.Reports.Add("Summary", design);
+            var history = model.Queries["History"];
             var map = new Dictionary<string, string> { ["priced"] = "entries" };
             Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(history, map)));
             map["Revenue"] = "Entries";
@@ -243,14 +235,14 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Monthly", report.PrepareReport().RecordSource);
             map["priced"] = "entries";
             map["Revenue"] = "GROSS";
-            using (app.BeginUpdate()) {
+            using (model.BeginUpdate()) {
                 report.EditLayout(d => d.Bind(history, map));
                 Assert.Equal("Entries", report.PrepareReport().GroupField);
             }
             Assert.Equal("Priced", report.PrepareReport().GroupField);
             report.EditLayout(d => d.Bind(history, map));
             using var output = new MemoryStream();
-            app.Save(output);
+            model.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             var saved = copy.Reports["Summary"];
@@ -258,8 +250,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Entries", plan.GroupField);
             Assert.Equal("Gross", plan.OrderField);
             var rows = new[] { new AccessRowValues { ["Entries"] = 2, ["Gross"] = 17.50m } };
-            var page = Assert.Single(plan.Paginate("History", rows, CultureInfo.InvariantCulture,
-                new DateTime(2026, 1, 1), new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360)));
+            var page = Assert.Single(plan.Paginate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360)));
             var values = page.Sections.SelectMany(s => s.Content.Values).ToDictionary(p => p.Key, p => p.Value);
             Assert.Equal(1, values["Sheet"]);
             Assert.Equal(1, values["Sheets"]);
@@ -281,14 +272,13 @@ namespace OfficeIMO.Access.Tests {
             model.Tables.Add("Customers").Columns.Add("Active", AccessDataType.Boolean);
             var current = model.Tables.Add("Archive").Columns.Add("CurrentFlag", AccessDataType.Boolean);
             model.Queries.Add("Listing", new AccessSelect(current).As(current, "Enabled"));
-            using var app = model.BuildApplication();
-            var form = app.Forms.Add("Editor", new AccessDesign("Customers")
-                .CheckBox("ActiveBox", app.Tables["Customers"].Columns["Active"], 0, 0, 360, 360));
-            form.EditLayout(d => d.Bind(app.Queries["Listing"], new Dictionary<string, string> { ["Active"] = "Enabled" }));
+            var form = model.Forms.Add("Editor", new AccessDesign("Customers")
+                .CheckBox("ActiveBox", model.Tables["Customers"].Columns["Active"], 0, 0, 360, 360));
+            form.EditLayout(d => d.Bind(model.Queries["Listing"], new Dictionary<string, string> { ["Active"] = "Enabled" }));
             var box = form.Definition!.Children.Single(section => section.Name == "Detail").Children.Single();
             Assert.Equal("Enabled", box.ControlSource);
             var row = new AccessRowValues { ["Enabled"] = true };
-            Assert.NotEmpty(form.CreateFormPreview("Listing", row, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)).Elements);
+            Assert.NotEmpty(form.CreateFormPreview(row, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)).Elements);
         }
 
         [Fact]

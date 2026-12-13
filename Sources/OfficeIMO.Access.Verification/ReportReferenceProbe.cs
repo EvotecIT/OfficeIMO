@@ -95,13 +95,13 @@ namespace OfficeIMO.Access.Verification {
             var original = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             // Access omits the zero Top of Product. Moving it adds a record before Width.
             try {
-                report.SetControlBounds("Product", 150, 20, 3500, 380);
+                report.Controls["Product"].Bounds = Bounds(150, 20, 3500, 380);
                 throw new InvalidDataException("The product text box overlapped Quantity.");
             } catch (NotSupportedException) when (!document.IsModified) { }
-            report.SetControlBounds("Product", 150, 20, 3250, 380);
-            report.SetControlBounds("Heading", 150, 70, 2960, 410);
-            report.SetSectionHeight(AccessSection.Detail, 470);
-            report.SetWidth(8600);
+            report.Controls["Product"].Bounds = Bounds(150, 20, 3250, 380);
+            report.Controls["Heading"].Bounds = Bounds(150, 70, 2960, 410);
+            report.Sections[AccessSection.Detail].Height = Twips(470);
+            report.Width = Twips(8600);
             using var buffer = new MemoryStream();
             document.Save(buffer);
             buffer.Position = 0;
@@ -115,10 +115,10 @@ namespace OfficeIMO.Access.Verification {
                 product is not { Left: 150, Top: 20, Width: 3250, Height: 380 } ||
                 heading is not { Left: 150, Top: 70, Width: 2960, Height: 410 })
                 throw new InvalidDataException("Desktop report bounds changed during save.");
-            saved.SetControlBounds("Product", 120, 0, 3300, 390);
-            saved.SetControlBounds("Heading", 120, 60, 3000, 420);
-            saved.SetSectionHeight(AccessSection.Detail, 420);
-            saved.SetWidth(8400);
+            saved.Controls["Product"].Bounds = Bounds(120, 0, 3300, 390);
+            saved.Controls["Heading"].Bounds = Bounds(120, 60, 3000, 420);
+            saved.Sections[AccessSection.Detail].Height = Twips(420);
+            saved.Width = Twips(8400);
             if (saved.Streams.Count != original.Count || saved.Streams.Any(s => !original[s.Path].SequenceEqual(s.Payload.GetBytes())))
                 throw new InvalidDataException("Reversing the bounds did not restore the original report streams.");
         }
@@ -256,8 +256,7 @@ namespace OfficeIMO.Access.Verification {
             }
             // Store in reverse order so a missing native sort cannot pass by accident.
             foreach (var row in rows.Reverse()) stock.AppendRow(row);
-            using var app = model.BuildApplication();
-            var fields = app.Tables["Stock"].Columns;
+            var fields = model.Tables["Stock"].Columns;
             var layout = new AccessDesign("Inventory", 8400, 420)
                 .PageSections(600, 480)
                 .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.PageHeader)
@@ -284,9 +283,9 @@ namespace OfficeIMO.Access.Verification {
                 .Label("GrandLabel", "Grand", 120, 60, 1800, 390, AccessSection.ReportFooter)
                 .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units]*[Price])"),
                     5700, 60, 2400, 390, AccessSection.ReportFooter);
-            var report = app.Reports.Add("Inventory", layout);
-            if (rows.Length == 13) report.BindTextBox("Amount", fields["Cost"]);
-            app.Save(path);
+            var report = model.Reports.Add("Inventory", layout);
+            if (rows.Length == 13) report.Controls["Amount"].Bind(fields["Cost"]);
+            model.Save(path);
         }
     }
 }

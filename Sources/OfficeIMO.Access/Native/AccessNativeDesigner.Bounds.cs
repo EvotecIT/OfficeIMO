@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
             bool expanded = edit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
             var root = Read(bytes, maximumNodes, cancellation);
-            if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
+            if (root?.NativeKind is not (150 or 151) || root.WidthTwips is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
             if (delta != null)
                 root = ReadAdditiveDelta(root, delta, maximumNodes, cancellation)
@@ -18,11 +18,11 @@ namespace OfficeIMO.Access {
             var (owner, target) = matches[0];
             bool hasTabs = ValidateGeometryTabs(root, owner);
             uint first = desktopLabel || expanded ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs, profile);
-            if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
+            if (owner.HeightTwips is not int sectionHeight || sectionHeight is < 1 or > 31680)
                 throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
-            if (target.NativeKind == 103 && (target.Width != width || target.Height != height))
-                throw new ArgumentException("Keep the embedded image at its native size.", target.Width != width ? nameof(width) : nameof(height));
+            if (target.NativeKind == 103 && (target.WidthTwips != width || target.HeightTwips != height))
+                throw new ArgumentException("Keep the embedded image at its native size.", target.WidthTwips != width ? nameof(width) : nameof(height));
 
             if (root.ExtendedCompact || desktopLabel || expanded) {
                 foreach (var other in owner.Children) {
@@ -39,11 +39,11 @@ namespace OfficeIMO.Access {
             // Reuse the validated offsets from this exact payload. No unrelated record is re-encoded.
             var result = (byte[])bytes.Clone();
             Set(result, target, first, 54, left);
-            if (!expanded || target.Top.HasValue) Set(result, target, first + 1, 141, top);
+            if (!expanded || target.TopTwips.HasValue) Set(result, target, first + 1, 141, top);
             Set(result, target, first + 2, 150, width);
             Set(result, target, first + 3, 44, height);
             if (expanded && target.NativeKind == 109 &&
-                (target.Top == null && top > 0 || target.Top > 0 && top == 0))
+                (target.TopTwips == null && top > 0 || target.TopTwips > 0 && top == 0))
                 return ChangeDesktopTopRecord(result, target, top);
             if (desktopLabel) WriteLabelBounds(delta ?? result, target, left, top, width, height);
             return result;
@@ -123,8 +123,8 @@ namespace OfficeIMO.Access {
         // The Jet overlay is already validated as additive. Both dimensions must be
         // present in the base stream so its offsets never refer to overlay bytes.
         private static byte[] ResizeEmptyDesktopForm(byte[] bytes, AccessDesignerNode? root, AccessSection? section, int size) {
-            if (root is not { NativeKind: 150, FormView: AccessFormView.Single, RecordSource: null, Width: > 0 } ||
-                root.Children.Count != 1 || root.Children[0] is not { NativeKind: 152, Name: "Detail", Height: > 0 } detail ||
+            if (root is not { NativeKind: 150, FormView: AccessFormView.Single, RecordSource: null, WidthTwips: > 0 } ||
+                root.Children.Count != 1 || root.Children[0] is not { NativeKind: 152, Name: "Detail", HeightTwips: > 0 } detail ||
                 detail.Children.Count != 0 || root.EventBindings.Count != 0 || detail.EventBindings.Count != 0)
                 throw new NotSupportedException("Expected a single, empty desktop form without events.");
             bool known = root.ExtendedCompact

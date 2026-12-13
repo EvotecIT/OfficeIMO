@@ -4,8 +4,8 @@ namespace OfficeIMO.Access {
             IEnumerable<(AccessReportSection Section, int Required)> sections, AccessReportPageSettings settings,
             AccessReportColumns columns, int width, int height, CancellationToken cancellation) {
             bool across = columns.Order == AccessReportColumnOrder.AcrossThenDown;
-            int bottom = settings.Height - settings.BottomMargin - (PageFooter?.Height ?? 0);
-            long step = (long)width + columns.ColumnSpacing;
+            int bottom = settings.HeightTwips - settings.BottomMarginTwips - (PageFooter?.HeightTwips ?? 0);
+            long step = (long)width + columns.ColumnSpacingTwips;
             int column = 0, start = 0, top = 0, lowest = 0;
             bool previousDetail = false;
             bool detailOnly = GroupField == null && !_sections.ContainsKey(AccessSection.ReportFooter);
@@ -14,12 +14,12 @@ namespace OfficeIMO.Access {
             void Start(AccessReportSection? title) {
                 column = 0;
                 previousDetail = false;
-                start = settings.TopMargin;
+                start = settings.TopMarginTwips;
                 if (title != null) {
-                    page.Add(title, settings.LeftMargin, start, title.Layout.Height!.Value);
-                    start += title.Layout.Height.Value;
+                    page.Add(title, settings.LeftMarginTwips, start, title.Layout.HeightTwips!.Value);
+                    start += title.Layout.HeightTwips.Value;
                 }
-                start += PageHeader?.Height ?? 0;
+                start += PageHeader?.HeightTwips ?? 0;
                 lowest = top = start;
             }
 
@@ -45,7 +45,7 @@ namespace OfficeIMO.Access {
                     top = lowest;
                 }
                 if (detail && previousDetail && (!across || column == 0)) {
-                    int gap = columns.RowSpacing;
+                    int gap = columns.RowSpacingTwips;
                     top = gap > bottom - top ? bottom : top + gap;
                 }
                 if (required > bottom - top) {
@@ -58,8 +58,8 @@ namespace OfficeIMO.Access {
                         Start(null);
                     }
                 }
-                int size = detail ? height : section.Layout.Height!.Value;
-                int left = checked((int)(settings.LeftMargin + column * step));
+                int size = detail ? height : section.Layout.HeightTwips!.Value;
+                int left = checked((int)(settings.LeftMarginTwips + column * step));
                 page.Add(section, left, top, size);
                 lowest = Math.Max(lowest, top + size);
                 if (across && detail) {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Access {
                 // Without group bands or totals a full sheet can be returned
                 // immediately, before asking the caller for another record.
                 if (detailOnly && (across ? column == 0 : column == columns.Count - 1) &&
-                    (long)height + columns.RowSpacing > bottom - top) {
+                    (long)height + columns.RowSpacingTwips > bottom - top) {
                     yield return Finish();
                     cancellation.ThrowIfCancellationRequested();
                 }

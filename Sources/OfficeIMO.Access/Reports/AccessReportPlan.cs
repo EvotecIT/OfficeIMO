@@ -6,9 +6,9 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
         /// <summary>The native layout, including page headers and footers for a paginator.</summary>
         public AccessDesignerNode Definition { get; }
-        /// <summary>Repeating page header in twips, or null when the report has no page sections.</summary>
+        /// <summary>Repeating page header, or null when the report has no page sections.</summary>
         public AccessDesignerNode? PageHeader => _sections.TryGetValue(AccessSection.PageHeader, out var header) ? header : null;
-        /// <summary>Repeating page footer in twips, or null when the report has no page sections.</summary>
+        /// <summary>Repeating page footer, or null when the report has no page sections.</summary>
         public AccessDesignerNode? PageFooter => _sections.TryGetValue(AccessSection.PageFooter, out var footer) ? footer : null;
         /// <summary>Whether a page expression uses [Pages], requiring bounded buffering before the first page is returned.</summary>
         public bool RequiresPageCount { get; }
@@ -70,18 +70,16 @@ namespace OfficeIMO.Access {
             return row;
         }
 
-        /// <summary>Streams report and group sections around the supplied details in caller order. Supply ascending group and detail keys with nulls first.</summary>
-        public IEnumerable<AccessReportSection> Evaluate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
-            CultureInfo culture, DateTime asOf, CancellationToken cancellationToken = default) {
-            if (!RecordSource.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException($"Supply records for {RecordSource}.", nameof(recordSource));
+        /// <summary>Streams report and group sections around the supplied details in caller order. Supply ascending group and detail keys with nulls first, or use SortRows.</summary>
+        /// <param name="rows">Records of the table or query named by RecordSource.</param>
+        /// <param name="cancellationToken">Cancels evaluation.</param>
+        public IEnumerable<AccessReportSection> Evaluate(IEnumerable<IReadOnlyDictionary<string, object?>> rows, CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
             cancellationToken.ThrowIfCancellationRequested();
-            var inputs = new AccessExpressionContext(culture, asOf);
-            return Read(rows, inputs, cancellationToken);
+            return Read(rows, _options.CreateContext(), cancellationToken);
         }
 
-        private IEnumerable<AccessReportSection> Read(IEnumerable<IReadOnlyDictionary<string, object?>> rows,
+        internal IEnumerable<AccessReportSection> Read(IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             AccessExpressionContext inputs, CancellationToken cancellation) {
             cancellation.ThrowIfCancellationRequested();
             AccessAggregateScope.Group? Totals(AccessSection section) =>
@@ -171,7 +169,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Role of this section.</summary>
         public AccessSection Section { get; }
-        /// <summary>Section height and control positions in twips.</summary>
+        /// <summary>Section height and control positions.</summary>
         public AccessDesignerNode Layout { get; }
         /// <summary>Grouping value (Int32 including widened Byte and Int16, Single, Double, Decimal or DateTime), null for the null group or an ungrouped report. See <see cref="AccessReportPlan.RequiredFields"/> for the declared field type.</summary>
         public object? GroupKey { get; }

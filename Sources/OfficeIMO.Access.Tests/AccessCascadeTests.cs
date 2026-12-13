@@ -46,7 +46,7 @@ namespace OfficeIMO.Access.Tests {
             data[link + (delete ? 22 : 21)] = 0;
             using var damaged = AccessDocument.Load(new MemoryStream(data));
             foreach (bool allowLoss in new[] { false, true }) {
-                var options = new AccessSaveOptions { Format = target, AllowLoss = allowLoss };
+                var options = new AccessSaveOptions { Format = target, LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
                 Assert.NotEqual(AccessOperationStatus.Supported, damaged.AssessSave(options).Status);
                 using var output = new MemoryStream(new byte[] { 1, 2, 3 });
                 Assert.Throws<AccessOperationNotSupportedException>(() => damaged.Save(output, options));

@@ -19,19 +19,15 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void NewApplicationStoresImagesWithoutExposingStorageAsUserTables() {
-            using var model = AccessDocument.Create();
-            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
-            using var plain = model.BuildApplication();
-            Assert.False(plain.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
-            var options = new AccessApplicationOptions { IncludeSharedResources = true };
-            using var app = model.BuildApplication(options);
+            using var plain = AccessDocument.Create();
+            Assert.Throws<NotSupportedException>(() => plain.Resources.AddPng("Logo", Png()));
+            using var app = AccessDocument.Create(new AccessCreateOptions { IncludeSharedResources = true });
+            app.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
             Assert.Empty(app.Resources);
-            Assert.True(app.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
             byte[] png = Png();
             var logo = app.Resources.AddPng("SalesLogo", png);
             Assert.Equal(1, logo.NativeId);
             Assert.Equal(1, logo.Data!.ForeignKey);
-            Assert.Empty(model.Resources);
             using var buffer = new MemoryStream();
             app.Save(buffer);
             buffer.Position = 0;
@@ -43,10 +39,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, next.Data!.ForeignKey);
 
             using var mdb = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
-            Assert.Throws<NotSupportedException>(() => mdb.BuildApplication(options));
-            using var jet = mdb.BuildApplication();
-            Assert.False(jet.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
-            Assert.Throws<NotSupportedException>(() => jet.Resources.AddPng("Logo", png));
+            Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb, IncludeSharedResources = true }));
+            Assert.False(mdb.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported);
+            Assert.Throws<NotSupportedException>(() => mdb.Resources.AddPng("Logo", png));
         }
 
         [Fact]
@@ -86,7 +81,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(replacement, File(banner).GetBytes());
             copy.Resources.Single(r => r.NativeId == first.NativeId).ReplacePng(replacement);
             Assert.Equal(themeBytes, File(copy.Resources.Single(r => r.NativeId == theme.NativeId)).GetEncodedBytes());
-            Assert.Equal(3, AccessAudit.Inspect(copy).Objects.Count(o => o.Kind == "resource"));
+            Assert.Equal(3, copy.Audit().Objects.Count(o => o.Kind == "resource"));
         }
 
         [Fact]
@@ -113,7 +108,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(original, File(logo).GetBytes());
             }
             Assert.Equal(replacement, File(logo).GetBytes());
-            Assert.Equal(2, AccessAudit.Inspect(source).Objects.Count(o => o.Kind == "resource"));
+            Assert.Equal(2, source.Audit().Objects.Count(o => o.Kind == "resource"));
             using var buffer = new MemoryStream();
             source.Save(buffer);
             buffer.Position = 0;

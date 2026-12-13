@@ -10,7 +10,7 @@ namespace OfficeIMO.Access {
             // BlobDelta, whose payload offsets must never be used to write the base stream.
             var saved = AccessNativeReportSettings.Read(definition);
             var report = ReadReport(blob, limit, cancellation);
-            if (settings.Width != saved.Width || settings.Height != saved.Height)
+            if (settings.WidthTwips != saved.WidthTwips || settings.HeightTwips != saved.HeightTwips)
                 throw new NotSupportedException("Retain the saved paper size and orientation when editing margins or columns.");
             if (HasReportTextBoxTemplate(report))
                 host.PrepareReport(cancellationToken: cancellation).MeasurePage(settings);
@@ -56,10 +56,10 @@ namespace OfficeIMO.Access {
                 nodes[2].NativeKind != 152 || nodes[3].NativeKind != 156)
                 throw new NotSupportedException("Use an ungrouped desktop report with a label template and paired page sections.");
             int width = Coordinate(report, 99, 150);
-            int printable = settings.Width - settings.LeftMargin - settings.RightMargin;
+            int printable = settings.WidthTwips - settings.LeftMarginTwips - settings.RightMarginTwips;
             if (width <= 0 || width > printable)
                 throw new ArgumentException("The saved report must fit between the side margins.", nameof(settings));
-            int capacity = settings.Height - settings.TopMargin - settings.BottomMargin;
+            int capacity = settings.HeightTwips - settings.TopMarginTwips - settings.BottomMarginTwips;
             foreach (var section in nodes.Skip(1)) {
                 int height = Coordinate(section, 96, 44);
                 if (height <= 0) throw new NotSupportedException("Expected a positive explicit section height.");
@@ -72,7 +72,7 @@ namespace OfficeIMO.Access {
                 }
             }
             if (settings.Columns != null) settings.Columns.Measure(nodes[2], width, settings, capacity);
-            else if (nodes[2].Height > capacity)
+            else if (nodes[2].HeightTwips > capacity)
                 throw new ArgumentException("Detail must fit between the page header and footer.", nameof(settings));
         }
     }

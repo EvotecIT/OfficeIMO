@@ -232,8 +232,8 @@ namespace OfficeIMO.Access {
             cancellationToken.ThrowIfCancellationRequested();
             Add(properties, path + ".nativeKind", node.NativeKind);
             Add(properties, path + ".name", node.Name);
-            Add(properties, path + ".width", node.Width);
-            Add(properties, path + ".height", node.Height);
+            Add(properties, path + ".width", node.WidthTwips);
+            Add(properties, path + ".height", node.HeightTwips);
             Add(properties, path + ".captionSha256", DigestText(node.Caption));
             Add(properties, path + ".recordSourceSha256", DigestText(node.RecordSource));
             Add(properties, path + ".controlSourceSha256", DigestText(node.ControlSource));

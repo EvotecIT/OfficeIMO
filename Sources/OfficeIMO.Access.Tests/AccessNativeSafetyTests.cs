@@ -42,7 +42,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(changed > 0); using MemoryStream input = new MemoryStream(bytes); using AccessDocument document = AccessDocument.Load(input);
             AccessTable table = document.Tables["Scalars"]; Assert.NotNull(table.NativeProperties); Assert.Equal((byte)'X', table.NativeProperties!.GetBytes()[0]);
             Assert.Contains(table.Diagnostics, x => x.Code == "access.properties.opaque");
-            Assert.Contains(document.AssessSave("target.mdb").Diagnostics, x => x.Code == "access.conversion.loss.opaque-properties" && x.ObjectId == table.Id);
+            Assert.Contains(document.AssessSave("target.mdb").Diagnostics, x => x.Code == "access.conversion.loss.opaque-properties" && x.Location == table.Id.ToString());
             using AccessDataReader rows = table.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal(int.MaxValue, rows["Whole"]);
         }
         [Theory]
@@ -82,7 +82,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(99u, Assert.IsType<AccessOpaqueValue>(properties[property]).NativeType);
             Assert.Empty(document.Diagnostics); Assert.Empty(table.Diagnostics); Assert.NotNull(document.NativeProperties); Assert.NotNull(table.NativeProperties);
             Guid identity = owner == "database" ? document.Id : table.Id;
-            Assert.Contains(document.AssessSave("target.accdb").Diagnostics, x => x.Code == "access.conversion.loss.opaque-properties" && x.ObjectId == identity);
+            Assert.Contains(document.AssessSave("target.accdb").Diagnostics, x => x.Code == "access.conversion.loss.opaque-properties" && x.Location == identity.ToString());
             using AccessDataReader rows = table.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal("Zażółć 漢字", rows["Label"]);
         }
         private static (int Start, int End, int Number, int VariableIndex) RelationshipRow(byte[] bytes, string field) {

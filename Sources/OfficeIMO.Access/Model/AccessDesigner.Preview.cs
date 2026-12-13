@@ -3,57 +3,38 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesigner {
-#pragma warning disable RS0026 // The bound overload requires a record source, row, culture and clock.
-        /// <summary>Draws a static, unbound form in points. Buttons have no behavior.</summary>
-        public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null,
-            AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellationToken = default) {
-            var layout = PreviewLayout(mode, cancellationToken);
-            if (layout.Source != null) throw new InvalidOperationException("Supply one record for this bound form.");
-            return DrawForm(layout, 1, _ => null, font, cancellationToken);
-        }
-
-        /// <summary>Draws one supplied table, SELECT, two-table join or UNION record in points, without fetching records or invoking events.</summary>
-        /// <remarks>A supported combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
-        public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
-            CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null,
-            IReadOnlyList<AccessComboBoxLookup>? lookups = null, AccessPreviewMode mode = AccessPreviewMode.RequireEventFree,
-            CancellationToken cancellationToken = default) {
-            if (row == null) throw new ArgumentNullException(nameof(row));
-            var layout = PreviewLayout(mode, cancellationToken, lookups);
-            if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
-            var context = new AccessExpressionContext(culture, asOf, row);
-            context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
-            return DrawForm(layout, 1, _ => context, font, cancellationToken);
-        }
-#pragma warning restore RS0026
-
-        /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
-        /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>
-        public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
-            CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null,
-            IReadOnlyList<AccessComboBoxLookup>? lookups = null, AccessPreviewMode mode = AccessPreviewMode.RequireEventFree,
-            CancellationToken cancellationToken = default) {
-            if (rows == null) throw new ArgumentNullException(nameof(rows));
-            var layout = PreviewLayout(mode, cancellationToken, lookups);
-            if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
-            if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
-            int count = rows.Count;
+        /// <summary>Draws a static form preview in points. No records are fetched, no events run and buttons have no behavior.</summary>
+        /// <param name="rows">One record for a single form, one to 1,000 for a continuous form, or null for an unbound form. Names match the table or query behind the form.</param>
+        /// <param name="options">Culture, time, font, lookups and event policy.</param>
+        /// <param name="cancellationToken">Cancels the preview.</param>
+        /// <remarks>Totals in the form header and footer include every supplied row. A preview holds up to 10,000 control instances.</remarks>
+        public OfficeDrawing CreateFormPreview(IEnumerable<IReadOnlyDictionary<string, object?>>? rows = null,
+            AccessPreviewOptions? options = null, CancellationToken cancellationToken = default) {
+            var settings = AccessPreviewOptions.Copy(options);
+            var layout = PreviewLayout(settings.Mode, cancellationToken, settings.Lookups);
+            if (layout.Source == null) {
+                if (rows != null) throw new ArgumentException("This form has no record source.", nameof(rows));
+                return DrawForm(layout, 1, _ => null, settings.Font, cancellationToken);
+            }
+            if (rows == null) throw new ArgumentNullException(nameof(rows), $"Supply records from '{layout.RecordSource}' for this bound form.");
+            bool single = layout.View == AccessFormView.Single;
+            var records = rows.Take(single ? 2 : 1001).ToArray();
+            if (single && records.Length != 1)
+                throw new ArgumentException("This form shows one record at a time. Supply one row.", nameof(rows));
             int details = layout.Controls.Count(c => c.Section == AccessSection.Detail);
-            if (count is < 1 or > 1000 || layout.Controls.Count + (count - 1) * details > 10000)
+            if (records.Length is < 1 or > 1000 || layout.Controls.Count + (records.Length - 1) * details > 10000)
                 throw new ArgumentOutOfRangeException(nameof(rows), "Supply 1 to 1,000 rows and at most 10,000 control instances.");
-            if (currentRecordIndex < 0 || currentRecordIndex >= count)
-                throw new ArgumentOutOfRangeException(nameof(currentRecordIndex));
+            if (settings.CurrentRecordIndex < 0 || settings.CurrentRecordIndex >= records.Length)
+                throw new ArgumentOutOfRangeException(nameof(options), "CurrentRecordIndex must select one of the supplied rows.");
             var fields = layout.RequiredFields();
-            var inputs = new AccessExpressionContext(culture, asOf);
+            var inputs = settings.CreateContext();
             AccessExpressionContext Record(int index) {
-                var values = rows[index] ?? throw new ArgumentException($"Missing row {index + 1}.", nameof(rows));
+                var values = records[index] ?? throw new ArgumentException($"Missing row {index + 1}.", nameof(rows));
                 var context = new AccessExpressionContext(inputs, values);
                 context.ValidateRow(fields, index + 1, nameof(rows));
                 return context;
             }
-            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex);
+            return DrawForm(layout, records.Length, Record, settings.Font, cancellationToken, settings.CurrentRecordIndex);
         }
 
         internal bool HasPreviewLayout(bool report) {
@@ -79,8 +60,8 @@ namespace OfficeIMO.Access {
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
             CancellationToken cancellation, int currentRecordIndex = 0) {
             const double twipsPerPoint = 20;
-            int footerTop = layout.FormHeaderHeight + count * layout.DetailHeight;
-            var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
+            int footerTop = layout.FormHeaderHeight + count * layout.DetailHeightTwips;
+            var drawing = new OfficeDrawing(layout.WidthTwips / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
             var paper = OfficeShape.Rectangle(drawing.Width, drawing.Height);
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
@@ -105,7 +86,7 @@ namespace OfficeIMO.Access {
                 DrawSection(AccessSection.FormHeader, 0, fixedValues);
             }
             for (int i = 0; i < count; i++)
-                DrawSection(AccessSection.Detail, layout.FormHeaderHeight + i * layout.DetailHeight, details);
+                DrawSection(AccessSection.Detail, layout.FormHeaderHeight + i * layout.DetailHeightTwips, details);
             if (layout.FormFooterHeight > 0) {
                 Capture(AccessSection.FormFooter, current, fixedValues);
                 DrawSection(AccessSection.FormFooter, footerTop, fixedValues);
