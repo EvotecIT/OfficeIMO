@@ -10,7 +10,7 @@ public class RtfHtmlCharacterFormatTests {
         const string rtf = @"{\rtf1\ansi\deflang0 External producer text.}";
 
         RtfDocument document = RtfDocument.Parse(rtf).Document;
-        string html = document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
+        string html = document.ToHtml(new RtfHtmlExportOptions());
 
         Assert.Contains("External producer text.", html, StringComparison.Ordinal);
         Assert.DoesNotContain("lang=", html, StringComparison.OrdinalIgnoreCase);

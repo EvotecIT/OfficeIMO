@@ -47,7 +47,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         master.MarkEdited();
         table.GetCell(0, 3).Paragraphs[0].Level = 1;
 
-        string html = presentation.ToHtml(styledProfile ? PowerPointHtmlExportOptions.CreateSemanticSlidesProfile() : null);
+        string html = presentation.ToHtml(styledProfile ? new PowerPointHtmlExportOptions() : null);
         var parsed = HtmlConversionDocument.Parse(html);
         var computed = HtmlComputedStyleEngine.Compute(parsed);
         var cells = parsed.Document.QuerySelectorAll(".officeimo-slide td").ToArray();
@@ -501,7 +501,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
         string[] sourceRelationships = readOnlyPart.InternalRelationships().Select(part => part.Id).OrderBy(id => id).ToArray();
 
-        string html = readOnly.ToHtml(PowerPointHtmlExportOptions.CreateVisualReviewProfile(), out OfficeConversionReport report);
+        string html = readOnly.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }, out OfficeConversionReport report);
 
         var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
         var cells = parsed.QuerySelectorAll("td");

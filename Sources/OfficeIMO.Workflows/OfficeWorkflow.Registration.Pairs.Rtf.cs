@@ -22,8 +22,8 @@ public static partial class OfficeWorkflow {
                 source.AddReadDiagnostics(read.Diagnostics, options.SourceName);
                 if (Id == "rtf-html") {
                     RtfHtmlExportOptions conversion = settings.RtfHtml ?? new();
-                    conversion.FailOnLoss |= options.FailOnLoss;
-                    return await RetainSourceAsync(source, () => document.SaveAsHtmlAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    return await RetainSourceAsync(source, () => document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 if (Id == "rtf-markdown") {
                     RtfMarkdownExportOptions conversion = settings.RtfMarkdown ?? new();
@@ -61,7 +61,7 @@ public static partial class OfficeWorkflow {
                     HtmlWordExportOptions import = settings.HtmlRtfImport ?? new();
                     if (settings.HtmlRtf != null) throw new ArgumentException("Choose semantic HtmlRtf options or the HtmlRtfImport Word import path.");
                     import.BasePath ??= options.ResourceDirectory;
-                    import.FailOnLoss |= options.FailOnLoss;
+                    if (options.FailOnLoss) import.LossPolicy = OfficeLossPolicy.Fail;
                     OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(import, token).ConfigureAwait(false);
                     using WordDocument word = converted.Value;
                     WordRtfExportOptions export = settings.WordRtf ?? new();
@@ -71,7 +71,7 @@ public static partial class OfficeWorkflow {
                         options.FailOnLoss).ConfigureAwait(false);
                 }
                 HtmlRtfExportOptions conversion = settings.HtmlRtf ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 conversion.SaveOptions = settings.RtfSave ?? conversion.SaveOptions;
                 return await document.SaveAsRtfAsync(output, conversion, token).ConfigureAwait(false);
             }

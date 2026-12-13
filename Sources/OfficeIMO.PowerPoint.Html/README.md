@@ -59,12 +59,12 @@ and resolved CSS custom properties. Heading titles retain their own text and fon
 
 ## Positioned review
 
-Use `PowerPointHtmlExportOptions.CreateVisualReviewProfile()` or set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation. `SharedProfile` exposes the corresponding generic engine lane. `DocumentOutput` controls full-document versus fragment output, title, language, theme, default styles, and newlines. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
+Use `new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }` or set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation. `SharedProfile` exposes the corresponding generic engine lane. `DocumentOutput` controls full-document versus fragment output, title, language, theme, default styles, and newlines. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
 
 Both profiles start with an `h1` heading showing `Title`, or a profile name when no title is set; set `IncludeHeading = false` to omit it. Each slide starts with an `h2` such as "Slide 1"; set `IncludeSlideHeadings = false` to omit those. Visual review lists each slide's render diagnostics as visible text below the slide; set `IncludeRenderDiagnostics = false` to leave them out of the HTML. They are still reported in the conversion report. The following settings omit the presentation and slide headings, snapshot diagnostic lists, master inventory, and extraction proof; enabled SmartArt or media review sections remain:
 
 ```csharp
-var options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+var options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 options.IncludeHeading = false;
 options.IncludeSlideHeadings = false;
 options.IncludeRenderDiagnostics = false;
@@ -78,7 +78,7 @@ Each visual-review slide embeds an SVG snapshot whose text is measured and drawn
 ```csharp
 using OfficeIMO.Drawing;
 
-var options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+var options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 options.Fonts = new OfficeFontFaceCollection()
     .Add("Calibri", File.ReadAllBytes("Fonts/Calibri.ttf"))
     .Add("Calibri", File.ReadAllBytes("Fonts/Calibri-Bold.ttf"), OfficeFontStyle.Bold);

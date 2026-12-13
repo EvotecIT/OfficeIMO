@@ -43,7 +43,7 @@ public static partial class ProjectReportWorkflow {
         if (view.Rows.Any(r => r.BaselineStart.HasValue || r.BaselineFinish.HasValue)) AppendHtmlTable(body, "Baseline dates", new[] { "UID", "Name", "Baseline start", "Baseline finish" },
             view.Rows.Select(row => new[] { row.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Name, row.BaselineStart?.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "", row.BaselineFinish?.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "" }), cancellationToken);
         body.Append("</main>");
-        return OfficeHtmlDocumentShell.WrapBody(body.ToString(), new OfficeHtmlDocumentOptions { Title = view.Title, IncludeDefaultStyles = false });
+        return OfficeHtmlDocumentShell.WrapBody(body.ToString(), new OfficeHtmlDocumentOptions { Title = view.Title, DefaultStyles = OfficeHtmlStyleDelivery.None });
     }
 
     private static void AppendHtmlTable(StringBuilder body, string title, IEnumerable<string> headers, IEnumerable<IEnumerable<string>> rows, CancellationToken token) {

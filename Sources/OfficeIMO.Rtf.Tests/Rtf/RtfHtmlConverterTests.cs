@@ -13,7 +13,7 @@ public partial class RtfHtmlConverterTests {
         paragraph.AddText("Za").FontSize(11).FontId = fontId;
         paragraph.AddText("żółć").FontSize(11).FontId = fontId;
 
-        string semanticHtml = document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
+        string semanticHtml = document.ToHtml(new RtfHtmlExportOptions());
         string roundTripHtml = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 
         Assert.Equal("<p><span style=\"font-family:&quot;Calibri&quot;;font-size:11pt;\">Zaż&#243;łć</span></p>", semanticHtml);

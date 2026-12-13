@@ -235,7 +235,7 @@ public class PdfTableStreamExportContracts {
             });
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.Contains("<table", html.Value, StringComparison.Ordinal);
         Assert.Contains("50.00 PLN", html.Value, StringComparison.Ordinal);
 

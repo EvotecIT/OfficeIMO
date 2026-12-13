@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Rtf;
 public class RtfHtmlOptionsTests {
     [Fact]
     public void HtmlToRtfOptions_Profiles_Expose_Bounded_Untrusted_Profile() {
-        HtmlRtfExportOptions defaultProfile = HtmlRtfExportOptions.CreateOfficeIMOProfile();
+        HtmlRtfExportOptions defaultProfile = new HtmlRtfExportOptions();
         HtmlRtfExportOptions untrustedProfile = HtmlRtfExportOptions.UntrustedDefaults;
 
         Assert.Null(defaultProfile.MaxHtmlNodes);
@@ -83,7 +83,7 @@ public class RtfHtmlOptionsTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Premium RTF review");
 
-        RtfHtmlExportOptions options = RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.GitHubLike);
+        RtfHtmlExportOptions options = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.GitHubLike };
         string html = document.ToHtml(options);
 
         Assert.Equal(OfficeHtmlConversionProfile.RtfPrintReview, options.Profile);
@@ -98,9 +98,9 @@ public class RtfHtmlOptionsTests {
     [Fact]
     public void RtfPrintReviewProfile_RoundTripsStructuredHtmlThroughNativeRtf() {
         const string sourceHtml = "<h1>Review</h1><ul><li>Ready</li><li>Verified</li></ul><table><thead><tr><th>State</th><th>Count</th></tr></thead><tbody><tr><td>Open</td><td>2</td></tr></tbody></table>";
-        HtmlToRtfResult import = HtmlConversionDocument.Parse(sourceHtml).ConvertToRtfWithEvidence(HtmlRtfExportOptions.CreateOfficeIMOProfile());
+        HtmlToRtfResult import = HtmlConversionDocument.Parse(sourceHtml).ConvertToRtfWithEvidence(new HtmlRtfExportOptions());
 
-        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report));
+        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.Report });
         string html = export.RequireValue();
 
         Assert.Contains("<h1", html, StringComparison.Ordinal);

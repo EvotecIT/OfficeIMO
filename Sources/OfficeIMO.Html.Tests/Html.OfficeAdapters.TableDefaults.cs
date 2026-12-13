@@ -148,14 +148,14 @@ public partial class HtmlOfficeAdapters {
             table.Rows[0].Cells[0].Text = "Qty";
             table.Rows[1].Cells[0].Text = "12";
             plain = document.ToHtml();
-            styled = document.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+            styled = document.ToHtml(new PowerPointHtmlExportOptions());
         } else {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Qty");
             sheet.Cell(2, 1).Value(12);
             plain = document.ToHtml();
-            styled = document.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+            styled = document.ToHtml(new ExcelHtmlExportOptions());
         }
 
         var parser = new HtmlParser();

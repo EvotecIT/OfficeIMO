@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -196,5 +197,13 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         if (MaxAnnotationMatchWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(MaxAnnotationMatchWork), "Maximum annotation matching work must be positive.");
         }
+    }
+
+    /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+    internal static PdfHtmlExportOptions CreateEffective(PdfHtmlExportOptions? options, string? path = null) {
+        PdfHtmlExportOptions effective = options?.Clone() ?? new PdfHtmlExportOptions();
+        effective.Validate();
+        OfficeHtmlStylesheetFile.Bind(effective.DocumentOutput, path, effective.FileConflict);
+        return effective;
     }
 }

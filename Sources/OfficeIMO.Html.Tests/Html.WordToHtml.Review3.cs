@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_DefaultsToTrackedChangeMarkup() {
             Assert.Equal(WordTrackedChangeExportPolicy.Markup, new WordHtmlExportOptions().TrackedChangePolicy);
-            Assert.Equal(WordTrackedChangeExportPolicy.Markup, WordHtmlExportOptions.CreateSemanticDocumentProfile().TrackedChangePolicy);
+            Assert.Equal(WordTrackedChangeExportPolicy.Markup, new WordHtmlExportOptions().TrackedChangePolicy);
             Assert.Equal(WordTrackedChangeExportPolicy.Markup, WordHtmlExportOptions.CreatePrintReviewProfile().TrackedChangePolicy);
         }
 

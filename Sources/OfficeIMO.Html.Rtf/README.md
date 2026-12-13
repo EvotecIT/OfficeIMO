@@ -17,7 +17,7 @@ HtmlConversionDocument html = HtmlConversionDocument.Parse(
     "<p>Hello <strong>RTF</strong></p>");
 RtfDocument rtf = html.ToRtf();
 
-var options = RtfHtmlExportOptions.CreateWebSafeProfile();
+var options = new RtfHtmlExportOptions();
 options.FailOnLoss = true;
 string roundTrip = rtf.ToHtml(options, out OfficeConversionReport report);
 ```
@@ -26,7 +26,7 @@ For a complete responsive and print-aware review document, select the named prin
 
 ```csharp
 string reviewHtml = rtf.ToHtml(
-    RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.WordLike));
+    new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.WordLike });
 ```
 
 `CreateWebSafeProfile()` is the bounded semantic publishing profile. `CreateRoundTripProfile()` emits a complete HTML document with trusted private metadata and embedded payloads for editable HTML/RTF workflows. The document shell retains resource tables and document-level settings; set `FragmentOnly = true` when the consumer requires a fragment. `CreatePrintReviewProfile()` emits a complete static document with the shared OfficeIMO stylesheet; it never enables script execution or remote browser behavior. `RtfHtmlExportProfile` prevents selecting another adapter's profile, while `SharedProfile` exposes the generic engine mapping. `DocumentOutput` composes full-document versus fragment output, title, language, theme, default styles, and newlines. Conversion results retain per-construct preserved, simplified, omitted, and rejected diagnostics.

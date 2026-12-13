@@ -252,7 +252,7 @@ public class HtmlTextFormattingConversionTests {
                 VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript
             });
 
-        string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+        string html = source.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains("data-officeimo-excel-underline=\"DoubleAccounting\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-excel-underline=\"SingleAccounting\"", html, StringComparison.Ordinal);
         Assert.Contains("text-decoration-line:underline;text-decoration-style:double", html, StringComparison.Ordinal);
@@ -291,7 +291,7 @@ public class HtmlTextFormattingConversionTests {
             .Underline(ExcelUnderlineStyle.DoubleAccounting).Strikethrough()
             .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
-        string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+        string html = source.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains("data-officeimo-empty=\"true\"", html, StringComparison.Ordinal);
 
         using ExcelDocument imported = HtmlConversionDocument
@@ -336,7 +336,7 @@ public class HtmlTextFormattingConversionTests {
     public void ExcelHtmlImportWalksPlainAndNestedStyledTextInDomOrder() {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Text").Cell(1, 1).Value("Placeholder");
-        ExcelHtmlExportOptions options = ExcelHtmlExportOptions.CreateSemanticTablesProfile();
+        ExcelHtmlExportOptions options = new ExcelHtmlExportOptions();
         options.HeaderMode = ExcelHtmlHeaderMode.None;
         string html = source.ToHtml(options)
             .Replace("data-officeimo-value=\"Placeholder\"", "data-officeimo-value=\"plain bold nested tail\"")
@@ -393,7 +393,7 @@ public class HtmlTextFormattingConversionTests {
             .FontSize(global::OfficeIMO.OfficeLength.Points(15))
             .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
-        string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+        string html = source.ToHtml(new ExcelHtmlExportOptions());
         using ExcelDocument imported = HtmlConversionDocument
             .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
@@ -429,7 +429,7 @@ public class HtmlTextFormattingConversionTests {
             .Bold().Italic().Underline().Strikethrough().Superscript();
         sheet.Cell(2, 1).Value("Plain script").Subscript();
 
-        string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+        string html = source.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains("font-weight:normal", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("font-style:normal", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("text-decoration-line:none", html, StringComparison.OrdinalIgnoreCase);
@@ -506,7 +506,7 @@ public class HtmlTextFormattingConversionTests {
         authored.FontSize = global::OfficeIMO.OfficeLength.Points(14.5D);
         authored.Color = OfficeColor.Parse("336699");
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-powerpoint-underline=\"WavyDouble\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-strike=\"Double\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-capitalization=\"SmallCaps\"", html, StringComparison.Ordinal);
@@ -554,7 +554,7 @@ public class HtmlTextFormattingConversionTests {
         second.Color = OfficeColor.Parse("336699");
         second.Hyperlink = new Uri("https://example.com/styled", UriKind.Absolute);
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-layer-kind=\"table\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-underline=\"WavyDouble\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-strike=\"Double\"", html, StringComparison.Ordinal);
@@ -597,7 +597,7 @@ public class HtmlTextFormattingConversionTests {
             .Paragraphs.Single().Runs.Single();
         run.Hyperlink = new Uri("javascript:alert(1)", UriKind.Absolute);
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
 
         Assert.Contains("data-officeimo-powerpoint-hyperlink=\"javascript:alert(1)\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"javascript:", html, StringComparison.OrdinalIgnoreCase);
@@ -651,7 +651,7 @@ public class HtmlTextFormattingConversionTests {
         authored.Text = "Polski";
         authored.Language = "pl-PL";
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-powerpoint-language=\"pl-PL\"", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
@@ -670,7 +670,7 @@ public class HtmlTextFormattingConversionTests {
         paragraph.AddField("1", "slidenum", "{11111111-1111-1111-1111-111111111111}");
         paragraph.AddText(" after");
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-powerpoint-field=\"true\"", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
@@ -699,7 +699,7 @@ public class HtmlTextFormattingConversionTests {
             run.Hyperlink = new Uri("https://example.com/field", UriKind.Absolute);
         });
 
-        string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-powerpoint-field=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-underline=\"WavyDouble\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-baseline-percent=\"30\"", html, StringComparison.Ordinal);
@@ -732,7 +732,7 @@ public class HtmlTextFormattingConversionTests {
         excelSource.AddSheet("Text").Cell(1, 1).RichText(
             new ExcelRichTextRun("Ex") { Bold = true },
             new ExcelRichTextRun("cel") { Italic = true });
-        string excelHtml = excelSource.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile())
+        string excelHtml = excelSource.ToHtml(new ExcelHtmlExportOptions())
             .Replace("<span", "<span data-officeimo-excel-underline=\"999\"");
         using ExcelDocument excel = HtmlConversionDocument.Parse(excelHtml, HtmlConversionDocumentOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence().RequireValue();
@@ -740,7 +740,7 @@ public class HtmlTextFormattingConversionTests {
 
         using PowerPointDocument powerPointSource = PowerPointDocument.Create();
         powerPointSource.AddSlide().AddTextBox("PowerPoint");
-        string powerPointHtml = powerPointSource.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile())
+        string powerPointHtml = powerPointSource.ToHtml(new PowerPointHtmlExportOptions())
             .Replace("<span", "<span data-officeimo-powerpoint-underline=\"999\" data-officeimo-powerpoint-strike=\"999\" data-officeimo-powerpoint-capitalization=\"999\"");
         using PowerPointDocument powerPoint = HtmlConversionDocument.Parse(
             powerPointHtml, HtmlConversionDocumentOptions.CreateTrustedProfile())
@@ -761,12 +761,12 @@ public class HtmlTextFormattingConversionTests {
 
         using ExcelDocument excel = ExcelDocument.Create();
         excel.AddSheet("Text").Cell(1, 1).Value("Excel").FontFamily(hostile);
-        string excelHtml = excel.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+        string excelHtml = excel.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains(OfficeHtmlText.EscapeAttribute(quoted), excelHtml, StringComparison.Ordinal);
 
         using PowerPointDocument powerPoint = PowerPointDocument.Create();
         powerPoint.AddSlide().AddTextBox("PowerPoint").Paragraphs[0].Runs[0].FontFamily = hostile;
-        string powerPointHtml = powerPoint.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+        string powerPointHtml = powerPoint.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains(OfficeHtmlText.EscapeAttribute(quoted), powerPointHtml, StringComparison.Ordinal);
     }
 

@@ -187,7 +187,7 @@ public sealed partial class OfficeConversionOptions {
         copy.WordSave = WordSave?.Clone(); copy.ExcelSave = ExcelSave?.Clone(); copy.PowerPointSave = PowerPointSave?.Clone();
         copy.WordMarkdown = WordMarkdown?.Clone();
         copy.MarkdownWord = MarkdownWord?.Clone();
-        copy.WordHtml = WordHtml?.CloneForConversion(); copy.HtmlWord = HtmlWord?.Clone();
+        copy.WordHtml = WordHtml?.Clone(); copy.HtmlWord = HtmlWord?.Clone();
         copy.PowerPointHtml = PowerPointHtml?.Clone();
         copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
         copy.RouteOptions = RouteOptions?.Clone();

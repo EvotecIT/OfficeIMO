@@ -189,7 +189,7 @@ public class RtfHtmlFieldTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Page ").AddPageNumber("7 < 8");
 
-        string html = document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
+        string html = document.ToHtml(new RtfHtmlExportOptions());
 
         Assert.Equal("<p>Page 7 &lt; 8</p>", html);
         Assert.DoesNotContain("data-officeimo-rtf-generated-text", html, StringComparison.Ordinal);

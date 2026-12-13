@@ -23,10 +23,10 @@ public static partial class BookManuscriptImporter {
         if (fallbackTitle != null && !string.IsNullOrWhiteSpace(document.Properties.Title))
             options.Title ??= document.Properties.Title;
         cancellationToken.ThrowIfCancellationRequested();
-        var wordOptions = WordHtmlExportOptions.CreateSemanticDocumentProfile();
-        wordOptions.IncludeDefaultCss = includeWordShellStyles;
-        wordOptions.Title = options.Title;
-        wordOptions.Language = options.Language;
+        var wordOptions = new WordHtmlExportOptions();
+        wordOptions.DocumentOutput.DefaultStyles = includeWordShellStyles ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None;
+        wordOptions.DocumentOutput.Title = options.Title;
+        wordOptions.DocumentOutput.Language = options.Language;
         wordOptions.MaxEmbeddedImageBytes = options.MaxResourceBytes;
         wordOptions.MaxTotalEmbeddedImageBytes = options.MaxTotalResourceBytes;
         wordOptions.ExportFootnotes = true;

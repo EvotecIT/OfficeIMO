@@ -56,8 +56,8 @@ public sealed partial class BookProject {
             var entry = archive.GetEntry(_publication.PackagePath)
                 ?? throw new InvalidDataException("The exported EPUB does not contain its selected package.");
             byte[] bytes = Read(entry, MaximumDeliveryMetadataBytes, cancellationToken);
-            using var metadata = new MemoryStream(bytes, false);
-            using var reader = XmlReader.Create(metadata, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            using var packageStream = new MemoryStream(bytes, false);
+            using var reader = XmlReader.Create(packageStream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
             package = XDocument.Load(reader);
         }
         XNamespace opf = "http://www.idpf.org/2007/opf", dc = "http://purl.org/dc/elements/1.1/";

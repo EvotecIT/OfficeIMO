@@ -48,9 +48,9 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.Equal(1, limited.Summary.ImagePlaceholderCount);
         Assert.Contains(limited.Report.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ImageDataTooLarge);
         options.MaxEmbeddedImageBytes = null;
-        options.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        options.ImageExportMode = OfficeImageExportMode.Placeholder;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
-        options.ImageExportMode = PdfHtmlImageExportMode.EmbeddedDataUri;
+        options.ImageExportMode = OfficeImageExportMode.Embedded;
         options.IncludeImagePlaceholders = false;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
     }
@@ -254,7 +254,7 @@ public sealed class PdfHtmlPageAppearanceTests {
 
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         options.IncludeImagePlaceholders = false;
-        options.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        options.ImageExportMode = OfficeImageExportMode.Placeholder;
         options.MaxEmbeddedImageBytes = 0;
         PdfHtmlConversionResult result = PdfDocument.Load(source).ToHtmlResult(options);
         using var html = new HtmlParser().ParseDocument(result.Value);
@@ -268,11 +268,11 @@ public sealed class PdfHtmlPageAppearanceTests {
     }
 
     [Theory]
-    [InlineData(false, PdfHtmlImageExportMode.EmbeddedDataUri)]
-    [InlineData(true, PdfHtmlImageExportMode.PlaceholderOnly)]
+    [InlineData(false, OfficeImageExportMode.Embedded)]
+    [InlineData(true, OfficeImageExportMode.Placeholder)]
     public void ImageOptionsDoNotDiscardImageFreeVectorArtwork(
         bool includeImagePlaceholders,
-        PdfHtmlImageExportMode imageExportMode) {
+        OfficeImageExportMode imageExportMode) {
         var pdf = PdfDocument.Load(Source());
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         options.IncludeImagePlaceholders = includeImagePlaceholders;

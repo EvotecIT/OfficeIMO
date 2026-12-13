@@ -15,7 +15,7 @@ public static partial class PdfHtmlConverterExtensions {
     /// <summary>Renders a PDF as HTML and returns its completed fidelity findings.</summary>
     public static string ToHtml(this PdfDocument document, PdfHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        PdfHtmlExportOptions effective = CreateEffective(options);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
         report = CompleteHtml(result, effective, timer.Elapsed);
@@ -25,19 +25,12 @@ public static partial class PdfHtmlConverterExtensions {
     /// <summary>Returns HTML and its completed fidelity findings together.</summary>
     public static async Task<OfficeConversionResult<string>> ToHtmlAsync(this PdfDocument document,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfHtmlExportOptions effective = CreateEffective(options);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         return await Task.Run(() => {
             string value = document.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return new OfficeConversionResult<string>(value, report);
         }, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static PdfHtmlExportOptions CreateEffective(PdfHtmlExportOptions? options, string? path = null) {
-        PdfHtmlExportOptions effective = (options ?? new PdfHtmlExportOptions()).Clone();
-        effective.Validate();
-        OfficeHtmlStylesheetFile.Bind(effective.DocumentOutput, path, effective.FileConflict);
-        return effective;
     }
 
     private static OfficeConversionReport CompleteHtml(PdfHtmlConversionResult result, PdfHtmlExportOptions options,
@@ -60,7 +53,7 @@ public static partial class PdfHtmlConverterExtensions {
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfDocument document, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfHtmlExportOptions effective = CreateEffective(options, path);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options, path);
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
@@ -76,7 +69,7 @@ public static partial class PdfHtmlConverterExtensions {
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfDocument document, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfHtmlExportOptions effective = CreateEffective(options, path);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options, path);
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
@@ -95,7 +88,7 @@ public static partial class PdfHtmlConverterExtensions {
     public static OfficeConversionReport SaveAsHtml(this PdfDocument document, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        PdfHtmlExportOptions effective = CreateEffective(options);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
@@ -109,7 +102,7 @@ public static partial class PdfHtmlConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfDocument document, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        PdfHtmlExportOptions effective = CreateEffective(options);
+        PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);

@@ -98,7 +98,7 @@ public class HtmlExcelSemanticPresentation {
         ExcelSheet sheet = workbook.AddSheet("Fonts");
         sheet.Cell(1, 1).Value("Workbook default");
         sheet.Cell(2, 1).Value("Authored serif").FontFamily("Georgia");
-        var options = themed ? ExcelHtmlExportOptions.CreateSemanticTablesProfile() : new ExcelHtmlExportOptions();
+        var options = themed ? new ExcelHtmlExportOptions() : new ExcelHtmlExportOptions();
 
         var html = new HtmlParser().ParseDocument(workbook.ToHtml(options));
         string defaultStyle = html.QuerySelector("[data-officeimo-cell=A1]")!.GetAttribute("style")!;

@@ -11,13 +11,13 @@ public static partial class OfficeWorkflow {
             if (Id == "xlsx-html") {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, OfficeConverter.ExcelInputOptions(options), token).ConfigureAwait(false);
                 ExcelHtmlExportOptions conversion = settings.ExcelHtml ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                    () => document.SaveAsHtmlAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    () => document.SaveAsHtmlAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             HtmlConversionDocument html = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
             HtmlExcelExportOptions import = settings.HtmlExcel ?? new();
-            import.FailOnLoss |= options.FailOnLoss;
+            if (options.FailOnLoss) import.LossPolicy = OfficeLossPolicy.Fail;
             return await SaveModelAsync(await html.ToExcelAsync(import, token).ConfigureAwait(false),
                 model => model.SaveAsync(output, null, token), token).ConfigureAwait(false);
         }

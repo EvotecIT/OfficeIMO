@@ -53,7 +53,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void RenderDiagnosticsAreVisibleByDefaultAndCanBeLeftOutWhileStillReported() {
         using var presentation = CreateWithOffSlideShape();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 
         string visible = presentation.ToHtml(options, out OfficeConversionReport visibleReport);
         options.IncludeRenderDiagnostics = false;
@@ -81,7 +81,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void VisualReviewSnapshotEmbedsSuppliedFonts() {
         using var presentation = CreateWithCalibriText();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
         string installed = presentation.ToHtml(options);
         var fonts = new OfficeFontFaceCollection().Add("Calibri", ReadBaselineSans());
         options.Fonts = fonts;
@@ -96,7 +96,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void VisualReviewSnapshotKeepsPlatformFontsWithoutFonts() {
         using var presentation = CreateWithCalibriText();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 
         string html = presentation.ToHtml(options);
 

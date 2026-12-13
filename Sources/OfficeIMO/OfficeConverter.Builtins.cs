@@ -116,7 +116,7 @@ public static partial class OfficeConverter {
                     WordPdfExportOptions options = settings.Word ?? new WordPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "docx-html") {
-                    WordHtmlExportOptions options = settings.WordHtml ?? (settings.Theme == null ? new() : WordHtmlExportOptions.CreateSemanticDocumentProfile()); options.FailOnLoss |= settings.FailOnLoss;
+                    WordHtmlExportOptions options = settings.WordHtml ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 } else {
                     WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
@@ -229,7 +229,7 @@ public static partial class OfficeConverter {
                 var document = await HtmlConversionDocument.LoadAsync(input, sourceOptions, cancellationToken: token).ConfigureAwait(false);
                 if (settings.Theme != null && id == "html-pdf") document = document.WithTheme(settings.Theme);
                 if (id == "html-docx") {
-                    HtmlWordExportOptions options = settings.HtmlWord ?? new(); options.FailOnLoss |= settings.FailOnLoss;
+                    HtmlWordExportOptions options = settings.HtmlWord ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     options.Theme ??= settings.Theme;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
