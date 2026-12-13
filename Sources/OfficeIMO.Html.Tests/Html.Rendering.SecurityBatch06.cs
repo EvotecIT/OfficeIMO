@@ -80,7 +80,7 @@ public sealed partial class HtmlRenderingTests {
             MaxColumns = 2
         };
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html.ToString(), options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html.ToString(), options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, exception.Code);
         Assert.Equal(3L, exception.Actual);

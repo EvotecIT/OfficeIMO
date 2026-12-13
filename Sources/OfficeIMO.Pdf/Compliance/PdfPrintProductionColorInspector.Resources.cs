@@ -356,9 +356,9 @@ internal static partial class PdfPrintProductionColorInspector {
                 if (isPageContent) activePageFontObject = activeFontObject;
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
-                exception is PdfReadLimitException limit &&
-                    limit.Kind != PdfReadLimitKind.PrintProductionContexts &&
-                    limit.Kind != PdfReadLimitKind.PrintProductionOperations ||
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
+                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionContexts) &&
+                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionOperations) ||
                 exception is FormatException) {
                 // Resource traversal owns reachability. If it cannot resolve a referenced
                 // resource, the later color pass cannot recover that missing evidence.

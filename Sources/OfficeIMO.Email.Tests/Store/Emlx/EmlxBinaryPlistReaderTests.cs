@@ -23,7 +23,7 @@ public class EmlxBinaryPlistReaderTests {
         var bounded = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Default,
             CancellationToken.None, maxDecodedBytes: 28);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-            Assert.Throws<EmailStoreLimitExceededException>(() => bounded.Read()).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => bounded.Read()).LimitName);
 
         var allowed = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Default,
             CancellationToken.None, maxDecodedBytes: 42);

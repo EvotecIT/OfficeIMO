@@ -159,7 +159,7 @@ public sealed class ZipEncryptionTests {
                 continue;
             }
             Assert.True(error is ArchivePasswordException or ArchiveCorruptionException or InvalidDataException
-                    or NotSupportedException or OfficeInspectionResourceLimitException,
+                    or NotSupportedException or OfficeLimitExceededException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
         }
     }

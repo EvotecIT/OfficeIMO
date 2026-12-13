@@ -19,10 +19,10 @@ public sealed class OpenDocumentReviewRegressionTests {
 
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(document.ToBytes()));
 
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => reopened.Paragraphs.Single().Text);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => reopened.Paragraphs.Single().Text);
         Assert.Equal("opendocument", exception.Owner);
         Assert.Equal("MaximumDecodedCharacters", exception.LimitName);
-        Assert.Equal(16 * 1024 * 1024, exception.Maximum);
+        Assert.Equal(16 * 1024 * 1024, exception.Limit);
     }
 
     [Fact]

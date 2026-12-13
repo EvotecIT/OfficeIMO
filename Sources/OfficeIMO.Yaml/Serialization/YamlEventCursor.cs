@@ -272,7 +272,7 @@ internal sealed class YamlEventCursor {
     /// </summary>
     public void ChargeAlias(YamlRecording target) {
         _expanded += target.Weight;
-        if (_expanded > _maxExpansion) throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxAliasExpansion), _maxExpansion, Position);
+        if (_expanded > _maxExpansion) throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxAliasExpansion), _maxExpansion, Position);
     }
 
     private bool InExpansion() {
@@ -431,7 +431,7 @@ internal sealed class YamlEventCursor {
         _live = false;
         if (frame.CountsExpansion && _current.Type is YamlTokenType.Scalar or YamlTokenType.Alias or YamlTokenType.MappingStart or YamlTokenType.SequenceStart) {
             if (++_expanded > _maxExpansion) {
-                throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxAliasExpansion), _maxExpansion, Position);
+                throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxAliasExpansion), _maxExpansion, Position);
             }
         }
         if (_captures is { Count: > 0 }) {

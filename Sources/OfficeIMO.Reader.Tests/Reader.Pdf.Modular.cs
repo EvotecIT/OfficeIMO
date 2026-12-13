@@ -1069,14 +1069,14 @@ public sealed class ReaderPdfModularTests {
         using var stream = new MemoryStream(prefix.Concat(pdf).ToArray(), writable: false);
         stream.Position = prefix.Length;
 
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.Read(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.Read(
                 stream,
                 sourceName: "embedded-limited.pdf",
                 readerOptions: new ReaderOptions { MaxInputBytes = pdf.Length })
             .ToList());
         Assert.Equal(prefix.Length, stream.Position);
-        Assert.Equal(PdfReadLimitKind.InputBytes, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
-        Assert.Equal(pdf.Length, error.Maximum);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(pdf.Length, error.Limit);
         Assert.Equal(prefix.Length + pdf.Length, error.Actual);
     }
 
@@ -2169,14 +2169,14 @@ public sealed class ReaderPdfModularTests {
         byte[] pdf = BuildTwoPagePdf();
         using var stream = new NonSeekableReadStream(pdf);
 
-        var ex = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.Read(
             stream,
             sourceName: "nonseekable.pdf",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 }).ToList());
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, Assert.IsType<PdfReadLimitException>(ex.InnerException).Kind);
-        Assert.Equal(16, ex.Maximum);
-        Assert.True(ex.Actual > ex.Maximum);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(ex.InnerException).LimitName);
+        Assert.Equal(16, ex.Limit);
+        Assert.True(ex.Actual > ex.Limit);
     }
 
     [Fact]

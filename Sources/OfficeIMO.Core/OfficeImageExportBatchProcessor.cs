@@ -232,7 +232,7 @@ internal static class OfficeImageExportBatchProcessor {
         if (!expectedOutputCount.HasValue) return;
         ArgumentOutOfRangeException.ThrowIfNegative(expectedOutputCount.Value, nameof(expectedOutputCount));
         if (expectedOutputCount.Value > options.MaxOutputs) {
-            throw new OfficeImageExportBatchLimitException(
+            throw OfficeImageBatchLimit.Exceeded(
                 nameof(OfficeImageExportOptions.MaxOutputs),
                 expectedOutputCount.Value,
                 options.MaxOutputs);

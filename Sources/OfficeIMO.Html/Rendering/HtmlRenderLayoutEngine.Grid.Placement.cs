@@ -301,7 +301,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void EnsureGridPlacementLimit(long count) {
         if (count <= _options.MaxGridTracks) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.GridTrackLimitExceeded,
             "Grid placement exceeded the configured maximum track count.",
             nameof(HtmlRenderOptions.MaxGridTracks),

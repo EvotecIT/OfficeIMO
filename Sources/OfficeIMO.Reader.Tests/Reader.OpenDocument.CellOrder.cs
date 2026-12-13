@@ -37,7 +37,7 @@ public sealed class ReaderOdtCellOrderTests {
         paragraph.Value = "  a  b  ";
         Assert.Equal("a b", document.ReadDocument(formatOptions: options).Tables.Single().Rows.Single().Single());
         paragraph.Value = "a bc";
-        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument(formatOptions: options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(formatOptions: options));
         Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName);
     }
 
@@ -59,7 +59,7 @@ public sealed class ReaderOdtCellOrderTests {
         Assert.Equal(string.Empty, result.Tables.Last().Rows.Last().Last());
 
         header.Descendants(table + "table-cell").First().SetAttributeValue(table + "number-columns-repeated", 251);
-        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument(options: options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(options: options));
         Assert.Equal("OpenDocument.MaxTableCells", error.LimitName);
     }
 
@@ -98,7 +98,7 @@ public sealed class ReaderOdtCellOrderTests {
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(
             new ReaderOpenDocumentOptions { MaxExtractedCharacters = limit }).Build();
         var bytes = MixedCell(copies, depth);
-        var error = Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(bytes, "mixed.odt").ToArray());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(bytes, "mixed.odt").ToArray());
         Assert.Equal(name, error.LimitName);
     }
 }

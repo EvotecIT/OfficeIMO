@@ -216,7 +216,7 @@ public sealed class EmailDocumentWriter {
 
     private void EnsureOutputLimit(long length) {
         if (length > _options.MaxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
         }
     }
 

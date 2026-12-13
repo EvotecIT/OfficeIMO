@@ -103,8 +103,8 @@ public sealed class PdfManagedInspectionEvidenceTests {
         PdfDocument limited = PdfDocument.Load(bytes, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxPageContentBytes = 16 }
         });
-        Assert.Equal(PdfReadLimitKind.PageContentBytes,
-            Assert.Throws<PdfReadLimitException>(() => limited.ReadForInspection(recovery)).Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => limited.ReadForInspection(recovery)).LimitName);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => pdf.ReadForInspection(recovery, cancellation.Token));
@@ -235,9 +235,9 @@ public sealed class PdfManagedInspectionEvidenceTests {
     [Fact]
     public void InspectionDoesNotConvertResourceCancellationParsingOrPermissionFailuresToPartialSuccess() {
         byte[] bytes = BuildMixedDocument();
-        Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(bytes,
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(bytes,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxPages = 2 } }).ReadForInspection());
-        Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(bytes).ReadForInspection(
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(bytes).ReadForInspection(
             new PdfLoadOptions { Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 2 } }));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

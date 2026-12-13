@@ -17,11 +17,11 @@ public partial class Excel {
         }));
         var readOptions = new ExcelReaderOptions { MaxInputBytes = inputLimitBinds ? 64 : 128 };
         var httpOptions = new ExcelLoadOptions { HttpMessageHandler = handler, MaxBytes = inputLimitBinds ? 128 : 64 };
-        OfficeInspectionResourceLimitException error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             ExcelDocument.OpenReaderAsync(new Uri("https://example.test/workbook.xlsx"),WithTransport(readOptions, httpOptions)));
         Assert.Equal("excel", error.Owner);
         Assert.Equal(inputLimitBinds ? nameof(ExcelReaderOptions.MaxInputBytes) : nameof(ExcelLoadOptions.MaxBytes), error.LimitName);
-        Assert.Equal(64, error.Maximum);
+        Assert.Equal(64, error.Limit);
         Assert.IsType<IOException>(error.InnerException);
     }
 
@@ -35,9 +35,9 @@ public partial class Excel {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[65]) });
         });
         httpOptions.HttpMessageHandler = handler;
-        OfficeInspectionResourceLimitException error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             ExcelDocument.OpenReaderAsync(new Uri("https://example.test/workbook.xlsx"),WithTransport(readOptions, httpOptions)));
-        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(64, error.Maximum);
+        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(64, error.Limit);
     }
 
     [Theory]
@@ -45,10 +45,10 @@ public partial class Excel {
     [InlineData(false)]
     public async Task HttpDocumentLoadSharesTheConfiguredByteClassification(bool inputLimitBinds) {
         using var handler = new FakeWorkbookHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[65]) }));
-        OfficeInspectionResourceLimitException error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.LoadAsync(
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(
             new Uri("https://example.test/workbook.xlsx"),            new ExcelLoadOptions { HttpMessageHandler = handler,MaxBytes = inputLimitBinds ? 128 : 64 ,MaxInputBytes = inputLimitBinds ? 64 : 128 }));
         Assert.Equal("excel", error.Owner);
-        Assert.Equal(inputLimitBinds ? nameof(ExcelLoadOptions.MaxInputBytes) : nameof(ExcelLoadOptions.MaxBytes), error.LimitName); Assert.Equal(64, error.Maximum);
+        Assert.Equal(inputLimitBinds ? nameof(ExcelLoadOptions.MaxInputBytes) : nameof(ExcelLoadOptions.MaxBytes), error.LimitName); Assert.Equal(64, error.Limit);
     }
 
     [Theory]
@@ -69,9 +69,9 @@ public partial class Excel {
     [InlineData(false)]
     public async Task HttpDocumentLoadDoesNotAttributeAStricterByteLimitToPackagePolicy(bool httpLimitBinds) {
         using var handler = new FakeWorkbookHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[65]) }));
-        OfficeInspectionResourceLimitException error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.LoadAsync(
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(
             new Uri("https://example.test/workbook.xlsx"),            new ExcelLoadOptions { HttpMessageHandler = handler,MaxBytes = httpLimitBinds ? 32 : 128 ,MaxInputBytes = httpLimitBinds ? 128 : 32,PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = 64 } }));
-        Assert.Equal("excel", error.Owner); Assert.Equal(httpLimitBinds ? nameof(ExcelLoadOptions.MaxBytes) : nameof(ExcelLoadOptions.MaxInputBytes), error.LimitName); Assert.Equal(32, error.Maximum);
+        Assert.Equal("excel", error.Owner); Assert.Equal(httpLimitBinds ? nameof(ExcelLoadOptions.MaxBytes) : nameof(ExcelLoadOptions.MaxInputBytes), error.LimitName); Assert.Equal(32, error.Limit);
     }
 
     [Fact]

@@ -129,9 +129,9 @@ internal static class HtmlRenderCssValues {
             if (!resolved.IsResolved || !resolved.Value.HasValue) return false;
             result = resolved.Value.Value;
             return true;
-        } catch (HtmlCssMathLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssMath) {
             return false;
-        } catch (HtmlCssTokenizationLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
             return false;
         }
     }
@@ -156,9 +156,9 @@ internal static class HtmlRenderCssValues {
                 ContainerInlineSize = containerWidth, ContainerBlockSize = containerHeight,
                 CharacterAdvance = characterAdvance, UprightVerticalText = uprightVerticalText
             });
-        } catch (HtmlCssMathLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssMath) {
             return false;
-        } catch (HtmlCssTokenizationLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
             return false;
         }
     }

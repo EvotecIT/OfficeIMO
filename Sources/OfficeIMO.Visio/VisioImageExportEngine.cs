@@ -93,7 +93,7 @@ internal static class VisioImageExportEngine {
     private static byte[] EncodeSvgWithinLimit(string svg, long maximumBytes) {
         long byteCount = Encoding.UTF8.GetByteCount(svg);
         if (byteCount > maximumBytes) {
-            throw new OfficeImageExportBatchLimitException(
+            throw OfficeImageBatchLimit.Exceeded(
                 nameof(OfficeImageExportOptions.MaxOutputBytes),
                 byteCount,
                 maximumBytes);

@@ -1,9 +1,9 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.SourceFormat == ExcelFileFormat.Xls);
                 Assert.Equal(sourcePath, document.FilePath);
-                Assert.DoesNotContain(document.LegacyXlsImportDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(document.LegacyXlsImportDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
                 Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? header));
                 Assert.Equal("Name", header);
 
@@ -553,7 +553,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NormalLoad_PreservesMixedWorksheetAndChartSheetOrder() {
             var workbook = new LegacyXlsWorkbook();
             workbook.MutableWorksheets.Add(new LegacyXlsWorksheet("DataBefore", streamOffset: 100, visibility: 0x00, sheetType: 0x00));
-            workbook.MutableChartSheets.Add(new LegacyXlsChartSheet("ChartBetween", streamOffset: 200, visibility: 0x00, sheetType: 0x02));
+            workbook.MutableChartSheets.Add(new XlsChartSheet("ChartBetween", streamOffset: 200, visibility: 0x00, sheetType: 0x02));
             workbook.MutableWorksheets.Add(new LegacyXlsWorksheet("DataAfter", streamOffset: 300, visibility: 0x00, sheetType: 0x00));
             workbook.SetSheetTabIds(new LegacyXlsSheetTabIdCollection(new ushort[] { 7, 9, 12 }));
 

@@ -77,7 +77,7 @@ public sealed class RarLegacySolidTests {
         using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { OperationBudget = budget });
         long openingWork = budget.Usage.DecompressionWorkBytes;
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => {
             using var batch = limited.ReadMembers(ordinals, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         });
 

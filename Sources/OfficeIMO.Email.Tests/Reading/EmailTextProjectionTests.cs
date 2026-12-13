@@ -79,7 +79,7 @@ public sealed class EmailTextProjectionTests {
         Assert.Equal("café", result.Text);
         Assert.Equal("utf-16", result.Charset);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_BOM_OVERRIDES_CHARSET");
-        Assert.Throws<EmailLimitExceededException>(() => EmailAttachmentTextReader.Read(attachment, attachment.Content.Length - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailAttachmentTextReader.Read(attachment, attachment.Content.Length - 1));
         Assert.Throws<OperationCanceledException>(() => EmailAttachmentTextReader.Read(attachment, cancellationToken: new CancellationToken(true)));
     }
 

@@ -177,18 +177,18 @@ public sealed class IWorkReaderDirectoryBundleTests {
         using var bundle = new ExtractedBundle("nim-iwork/simple.pages", ".pages");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddIWorkHandler().Build();
         var options = new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 0 } };
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(bundle.Path, options).ToArray());
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(bundle.Path, options).ToArray());
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bundle.Path, options));
-        await Assert.ThrowsAsync<ReaderResourceLimitException>(() => reader.ReadDocumentAsync(bundle.Path, options));
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadFolderDetailed(bundle.Root, options: options));
-        Assert.Throws<ReaderResourceLimitException>(() => reader.EnumerateFolderDocuments(bundle.Root, options: options).ToArray());
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadPathDocumentsDetailed(bundle.Path, options: options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(bundle.Path, options).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(bundle.Path, options).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bundle.Path, options));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(bundle.Path, options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(bundle.Root, options: options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolderDocuments(bundle.Root, options: options).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadPathDocumentsDetailed(bundle.Path, options: options));
         int chunksPerBundle = reader.ReadDocument(bundle.Path).Chunks.Count;
         options.ResourceLimits.MaxChunks = chunksPerBundle;
         Assert.Equal(1, reader.ReadFolderDetailed(bundle.Root, options: options).FilesParsed);
         ZipFile.ExtractToDirectory(Fixture("nim-iwork/simple.pages"), System.IO.Path.Combine(bundle.Root, "second.pages"));
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadFolderDetailed(bundle.Root, options: options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(bundle.Root, options: options));
     }
 
     private static string Fixture(string name) => System.IO.Path.Combine(AppContext.BaseDirectory,

@@ -101,7 +101,7 @@ internal static partial class OpenDocumentReaderAdapter {
             };
             ReaderChunkHierarchyResult split = ReaderHierarchicalChunker.Chunk(new[] { source }, chunking, cancellationToken);
             if (split.Diagnostics.Any(diagnostic => diagnostic.Code == "hierarchical-output-chunk-limit")) {
-                throw new ReaderResourceLimitException("OpenDocument.MaxOutputChunks", chunking.MaxOutputChunks);
+                throw ReaderLimit.Exceeded("OpenDocument.MaxOutputChunks", chunking.MaxOutputChunks);
             }
             foreach (ReaderChunk chunk in split.Chunks) {
                 chunk.TokenEstimate = ReaderHeuristicTokenCounter.Instance.CountTokens(chunk.Text ?? string.Empty);
@@ -117,7 +117,7 @@ internal static partial class OpenDocumentReaderAdapter {
         private int _remainingCells = MaximumTableCells;
 
         internal void CheckTableCells(int count) {
-            if (count > _remainingCells) throw new ReaderResourceLimitException("OpenDocument.MaxTableCells", MaximumTableCells);
+            if (count > _remainingCells) throw ReaderLimit.Exceeded("OpenDocument.MaxTableCells", MaximumTableCells);
         }
 
         internal void ReserveTableCells(int count) {
@@ -138,7 +138,7 @@ internal static partial class OpenDocumentReaderAdapter {
         }
 
         internal string Read(string text) {
-            if (text.Length > _remaining) throw new ReaderResourceLimitException("OpenDocument.MaxExtractedCharacters", _maximum);
+            if (text.Length > _remaining) throw ReaderLimit.Exceeded("OpenDocument.MaxExtractedCharacters", _maximum);
             _remaining -= text.Length;
             return text;
         }

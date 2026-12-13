@@ -169,7 +169,7 @@ public static partial class OfficeSvgDrawingReader {
             return IsSupportedSvgViewport(viewportWidth, viewportHeight, maximumViewportDimension, maximumViewportPixels);
         } catch (XmlException) {
             return false;
-        } catch (InvalidOperationException) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             return false;
         } catch (ArgumentException) {
             return false;

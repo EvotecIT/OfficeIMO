@@ -77,7 +77,7 @@ public static partial class ProjectReportExtensions {
         var pages = view.Render(typography, token);
         IReadOnlyList<int> selected = effective.PageSelector?.Resolve(pages.Count, effective.MaxOutputs)
             ?? Enumerable.Range(1, pages.Count).ToArray();
-        if (selected.Count > effective.MaxOutputs) throw new OfficeImageExportBatchLimitException(nameof(effective.MaxOutputs), selected.Count, effective.MaxOutputs);
+        if (selected.Count > effective.MaxOutputs) throw OfficeImageBatchLimit.Exceeded(nameof(effective.MaxOutputs), selected.Count, effective.MaxOutputs);
         // Each page owns a detached drawing, so pages can render concurrently up to MaxDegreeOfParallelism.
         OfficeImageExportBatchProcessor.ForEachOrdered(selected, effective.MaxDegreeOfParallelism, (number, index, pageToken) =>
             OfficeImageExportEvidence.AttachSourceReport(

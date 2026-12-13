@@ -143,8 +143,8 @@ public class RtfHtmlObjectsAndShapesTests {
         string html = "<div data-officeimo-rtf-object=\"embedded\" data-officeimo-rtf-object-result=\"" + encodedObjectResult + "\"></div>";
         var options = new HtmlRtfExportOptions { MaxHtmlNodes = 10 };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() => HtmlConversionDocument.Parse(html).ToRtf(options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(html).ToRtf(options));
 
-        Assert.Equal("MaxHtmlNodes", exception.LimitSource);
+        Assert.Equal("MaxHtmlNodes", exception.LimitName);
     }
 }

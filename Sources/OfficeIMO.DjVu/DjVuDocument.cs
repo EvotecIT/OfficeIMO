@@ -72,13 +72,13 @@ public sealed class DjVuDocument {
                 ? OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, snapshot.MaxSourceBytes)
                 : OfficeStreamReader.ReadForwardBytes(stream, cancellationToken, snapshot.MaxSourceBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxSourceBytes));
+            throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSourceBytes), snapshot.MaxSourceBytes);
         }
         return new DjVuDocument(source, snapshot, cancellationToken);
     }
 
     private static void CheckSource(long length, DjVuLoadOptions options) {
-        if (length > options.MaxSourceBytes) throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxSourceBytes));
+        if (length > options.MaxSourceBytes) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSourceBytes), options.MaxSourceBytes, length);
     }
 
     internal IEnumerable<DjVuChunk> PageChunks(DjVuComponent component, CancellationToken cancellation) {
@@ -87,11 +87,11 @@ public sealed class DjVuDocument {
         return Enumerate(component, 1);
         IEnumerable<DjVuChunk> Enumerate(DjVuComponent current, int depth) {
             cancellation.ThrowIfCancellationRequested();
-            if (depth > ReadOptions.MaxDepth) throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxDepth));
+            if (depth > ReadOptions.MaxDepth) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxDepth), ReadOptions.MaxDepth, depth);
             if (!includedComponents.Add(current.Id)) yield break;
             foreach (var chunk in current.Form.Children) {
                 cancellation.ThrowIfCancellationRequested();
-                if (++visits > ReadOptions.MaxChunks) throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxChunks));
+                if (++visits > ReadOptions.MaxChunks) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxChunks), ReadOptions.MaxChunks, visits);
                 if (chunk.Id == "INCL") {
                     string id = DjVuBinary.Utf8.GetString(chunk.Source, chunk.Offset, chunk.Length);
                     foreach (var included in Enumerate(Components[id], depth + 1)) yield return included;
@@ -106,7 +106,7 @@ public sealed class DjVuDocument {
         foreach (var component in Components.Values) Visit(component, 1);
         int Visit(DjVuComponent component, int depth) {
             budget.Cancellation.ThrowIfCancellationRequested();
-            if (depth > ReadOptions.MaxDepth) throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxDepth));
+            if (depth > ReadOptions.MaxDepth) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxDepth), ReadOptions.MaxDepth, depth);
             if (state.TryGetValue(component.Id, out int current)) {
                 if (current == 1) throw new InvalidDataException("Cyclic DjVu component inclusion.");
                 return heights[component.Id];
@@ -118,7 +118,7 @@ public sealed class DjVuDocument {
                 string id = DjVuBinary.Utf8.GetString(chunk.Source, chunk.Offset, chunk.Length);
                 if (!Components.TryGetValue(id, out var included) || included.Kind != 0) throw new InvalidDataException("DjVu INCL does not identify a shared component.");
                 height = Math.Max(height, Visit(included, depth + 1) + 1);
-                if (height > ReadOptions.MaxDepth) throw new DjVuResourceLimitException(nameof(DjVuLoadOptions.MaxDepth));
+                if (height > ReadOptions.MaxDepth) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxDepth), ReadOptions.MaxDepth, height);
             }
             state[component.Id] = 2;
             return heights[component.Id] = height;

@@ -14,9 +14,9 @@ public partial class PdfExternalDocumentCompatibilityTests {
     public void DashProjectionBudgetSpansRepeatedPaintAndFormInvocations(bool nested, bool scaled) {
         var page = CreateDashProjectionPage(nested, scaled, stroke: true);
 
-        var error = Assert.Throws<PdfReadLimitException>(() => page.ToDrawing());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing());
 
-        Assert.Equal(PdfReadLimitKind.ContentOperands, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), error.LimitName);
         Assert.Equal(64, error.Limit);
         Assert.True(error.Actual > error.Limit);
     }

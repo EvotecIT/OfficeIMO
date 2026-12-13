@@ -27,7 +27,7 @@ public sealed class PdfInspectionProjectionHtmlOptionsTests {
     public void OpenedHtmlExportPreservesBothSkippedProjectionsBeforeOptionalImageBudget() {
         PdfDocument pdf = PdfDocument.Load(PdfInspectionProjectionFixture.Build(32),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 20 } });
-        Assert.Throws<PdfReadLimitException>(() => pdf.ToHtmlResult());
+        Assert.Throws<OfficeLimitExceededException>(() => pdf.ToHtmlResult());
         var options = new PdfHtmlExportOptions {
             ReadOptions = new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false },
             PageRanges = new[] { PdfPageRange.From(1, 1) }

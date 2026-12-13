@@ -154,7 +154,7 @@ public sealed class OlmStoreReaderTests {
         }
         var options = new EmailStoreReaderOptions(maxArchiveEntries: 1);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() => Read(archive, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(archive, options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxArchiveEntries), exception.LimitName);
     }
@@ -188,7 +188,7 @@ public sealed class OlmStoreReaderTests {
 
         var decodedOptions = new EmailStoreReaderOptions(maxArchiveDecodedBytes: 16);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes),
-            Assert.Throws<EmailStoreLimitExceededException>(() => Read(archive, decodedOptions)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => Read(archive, decodedOptions)).LimitName);
 
         var xmlOptions = new EmailStoreReaderOptions(maxXmlCharactersPerItem: 24);
         EmailStoreReadResult result = Read(archive, xmlOptions);
@@ -202,8 +202,8 @@ public sealed class OlmStoreReaderTests {
             new MemoryStream(new byte[6], writable: false), 5,
             nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes),
             new OlmDecodedArchiveBudget(100))) {
-            EmailStoreLimitExceededException entryLimit =
-                Assert.Throws<EmailStoreLimitExceededException>(() =>
+            OfficeLimitExceededException entryLimit =
+                Assert.Throws<OfficeLimitExceededException>(() =>
                     entry.CopyTo(Stream.Null));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes),
                 entryLimit.LimitName);
@@ -213,8 +213,8 @@ public sealed class OlmStoreReaderTests {
             new MemoryStream(new byte[6], writable: false), 100,
             nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes),
             new OlmDecodedArchiveBudget(5))) {
-            EmailStoreLimitExceededException aggregateLimit =
-                Assert.Throws<EmailStoreLimitExceededException>(() =>
+            OfficeLimitExceededException aggregateLimit =
+                Assert.Throws<OfficeLimitExceededException>(() =>
                     entry.CopyTo(Stream.Null));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes),
                 aggregateLimit.LimitName);

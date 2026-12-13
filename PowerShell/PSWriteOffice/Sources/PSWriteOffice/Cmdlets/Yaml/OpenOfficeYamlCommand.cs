@@ -79,7 +79,7 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
                 WriteObject(YamlDocument.Load(Stream!, options));
                 return;
             }
-        } catch (YamlException error) {
+        } catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
             ThrowTerminatingError(OfficeYamlDocuments.Error(error, ParameterSetName == "Text" ? Text : Stream));
         }
         if (Content == null && WriteOptions != null) {
@@ -92,7 +92,7 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
                 RunDocument(source, isNew: false, force: false,
                     path => YamlDocument.Load(path!, options),
                     (document, path, _) => { document.Save(path, WriteOptions); return null; });
-            } catch (YamlException error) {
+            } catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
                 WriteError(OfficeYamlDocuments.Error(error, source));
             }
         }

@@ -55,7 +55,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         bool useAsync, CancellationToken cancellationToken) {
         long? declaredLength = attachment.Content?.LongLength ?? attachment.ContentSource?.Length;
         if (declaredLength.HasValue && declaredLength.Value > _options.MaxAttachmentBytes) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 nameof(EmailSemanticComparisonOptions.MaxAttachmentBytes),
                 declaredLength.Value, _options.MaxAttachmentBytes);
         }
@@ -85,7 +85,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
 
         _attachmentBytesHashed = checked(_attachmentBytesHashed + bytesRead);
         if (_attachmentBytesHashed > _options.MaxTotalAttachmentBytes) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 nameof(EmailSemanticComparisonOptions.MaxTotalAttachmentBytes),
                 _attachmentBytesHashed, _options.MaxTotalAttachmentBytes);
         }

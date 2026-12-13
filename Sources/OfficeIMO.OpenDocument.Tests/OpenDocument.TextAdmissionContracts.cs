@@ -136,10 +136,10 @@ public sealed class OpenDocumentTextAdmissionContractTests {
     }
 
     private static void AssertLimit(Func<object?> read, string name, long maximum) {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(read);
         Assert.Equal("opendocument", error.Owner);
         Assert.Equal(name, error.LimitName);
-        Assert.Equal(maximum, error.Maximum);
+        Assert.Equal(maximum, error.Limit);
     }
 
     private static OdfDocument LoadTextDocument(string family) {

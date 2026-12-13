@@ -26,9 +26,9 @@ public sealed partial class HtmlRenderingTests {
 
         // The limit still stops the same document when the budget cannot cover ten operations per page.
         options.MaxLayoutOperations = 10_000;
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(document, options));
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 }

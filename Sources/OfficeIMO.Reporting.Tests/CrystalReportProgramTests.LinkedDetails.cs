@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
@@ -44,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeDetailLinkBindsAnOtherwiseUnreferencedParentField() {
         var (report, decodedBytes) = LinkedDetailReport();
         using var source = report;
-        var limits = new OfficeLegacyImportLimits { MaxResourceBytes = decodedBytes };
+        var limits = new LegacyImportLimits { MaxResourceBytes = decodedBytes };
 
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 240, limits);
         using var rows = new DataTable();

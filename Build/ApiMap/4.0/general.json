@@ -513,6 +513,169 @@
           "new": "IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
         }
       ]
+    },
+    {
+      "id": "one-exception-for-resource-limits",
+      "title": "One exception for resource limits",
+      "action": "merge",
+      "old": [
+        "OfficeInspectionResourceLimitException",
+        "OfficeImageExportLimitException",
+        "OfficeImageExportBatchLimitException",
+        "OfficeScanProcessingLimitException",
+        "DjVuResourceLimitException",
+        "EmailLimitExceededException",
+        "EmailStoreLimitExceededException",
+        "OfflineAddressBookLimitExceededException",
+        "HtmlCssMathLimitException",
+        "HtmlCssSelectorLimitException",
+        "HtmlCssSyntaxLimitException",
+        "HtmlCssTokenizationLimitException",
+        "HtmlParseLimitException",
+        "HtmlDomLimitException",
+        "HtmlRenderArchiveLimitException",
+        "HtmlRtfConversionLimitException",
+        "HtmlConversionLimitException",
+        "PdfReadLimitException",
+        "ReaderResourceLimitException",
+        "ReaderAdmissionLimitException",
+        "RtfReadLimitException",
+        "RtfWriteLimitException",
+        "TomlLimitExceededException",
+        "YamlLimitExceededException"
+      ],
+      "new": [
+        "OfficeLimitExceededException",
+        "OfficeLimitOwners"
+      ],
+      "replacement": "Every package throws `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.\nThe type derives from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.",
+      "renames": [
+        {
+          "old": "OfficeInspectionResourceLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "The package's owner, such as `OfficeLimitOwners.Archives`, `OpenDocument`, `Word`, `Excel`, `PowerPoint`, `ContentSafety` or `TextIntegrity`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "OfficeImageExportLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `ImageExport`; `RequestedPixels` and `MaximumPixels` are `Actual` and `Limit`, and `Detail` holds the scale, maximum dimension, format and density."
+        },
+        {
+          "old": "OfficeImageExportBatchLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `ImageExportBatch`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "OfficeScanProcessingLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `ScanProcessing`."
+        },
+        {
+          "old": "DjVuResourceLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `DjVu`."
+        },
+        {
+          "old": "EmailLimitExceededException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Email`; `ActualValue` and `MaximumValue` are `Actual` and `Limit`, and `EmailDiagnostic.FromLimit` returns the diagnostic."
+        },
+        {
+          "old": "EmailStoreLimitExceededException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `EmailStore`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "OfflineAddressBookLimitExceededException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `OfflineAddressBook`; `ActualValue`, `LimitValue` and `Location` are `Actual`, `Limit` and `Detail`."
+        },
+        {
+          "old": "HtmlCssMathLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `CssMath`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "HtmlCssSelectorLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `CssSelector`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "HtmlCssSyntaxLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `CssSyntax`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "HtmlCssTokenizationLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `CssTokens`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "HtmlParseLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `HtmlParser`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "HtmlDomLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Html`; `LimitSource` is `LimitName`."
+        },
+        {
+          "old": "HtmlRenderArchiveLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `HtmlRenderArchive`."
+        },
+        {
+          "old": "HtmlRtfConversionLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `HtmlRtf`; `LimitSource` is `LimitName`."
+        },
+        {
+          "old": "HtmlConversionLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `HtmlWord`; `LimitSource` is `LimitName`."
+        },
+        {
+          "old": "PdfReadLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Pdf`; `LimitName` is the name of the `PdfReadLimitKind` value."
+        },
+        {
+          "old": "ReaderResourceLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Reader`; `Maximum` is `Limit`."
+        },
+        {
+          "old": "ReaderAdmissionLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `ReaderAdmission`; `Maximum` is `Limit`, and a measured ratio is rounded up."
+        },
+        {
+          "old": "RtfReadLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `RtfRead`; `LimitSource` is `LimitName`, and `Position` is an `OfficeTextPosition` whose `Offset` is the old value."
+        },
+        {
+          "old": "RtfWriteLimitException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `RtfWrite`."
+        },
+        {
+          "old": "TomlLimitExceededException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Toml`; no longer a `TomlException`."
+        },
+        {
+          "old": "YamlLimitExceededException",
+          "new": "OfficeLimitExceededException",
+          "note": "Owner `Yaml`; no longer a `YamlException`."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "try {\n    document = PdfDocument.Load(path, options);\n} catch (PdfReadLimitException exception) {\n    Report(exception.Kind, exception.Actual, exception.Limit);\n}",
+        "after": "try {\n    document = PdfDocument.Load(path, options);\n} catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {\n    Report(exception.LimitName, exception.Actual, exception.Limit);\n}"
+      }
     }
   ]
 }

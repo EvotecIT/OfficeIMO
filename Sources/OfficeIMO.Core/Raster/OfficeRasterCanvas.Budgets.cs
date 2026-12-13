@@ -13,7 +13,7 @@ internal sealed partial class OfficeRasterCanvas {
     internal void ChargeTransformedTextIntermediatePixels(long pixels, long maximumRasterPixels) {
         long consumed = _transformedTextBudget.Pixels;
         if (pixels < 0L || pixels > MaximumTransformedTextIntermediatePixels - consumed) {
-            throw new OfficeImageExportLimitException(1D,
+            throw OfficeImageRasterLimit.Exceeded(1D,
                 pixels > long.MaxValue - consumed ? long.MaxValue : consumed + pixels,
                 MaximumTransformedTextIntermediatePixels,
                 OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));

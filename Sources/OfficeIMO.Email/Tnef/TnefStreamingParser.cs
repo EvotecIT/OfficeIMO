@@ -60,7 +60,7 @@ internal sealed class TnefStreamingParser {
                 }
                 attributeCount++;
                 if (attributeCount > _options.MaxTnefAttributeCount) {
-                    throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTnefAttributeCount),
+                    throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxTnefAttributeCount),
                         attributeCount, _options.MaxTnefAttributeCount);
                 }
                 if (level == (byte)TnefAttributeLevel.Attachment && tag == TnefConstants.AttachRendData) {
@@ -155,12 +155,12 @@ internal sealed class TnefStreamingParser {
 
     private void EnsureAttachmentLimits(long length) {
         if (length > _options.MaxAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxAttachmentBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxAttachmentBytes), length,
                 _options.MaxAttachmentBytes);
         }
         long total = checked(_totalAttachmentBytes + length);
         if (total > _options.MaxTotalAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
                 _options.MaxTotalAttachmentBytes);
         }
         _totalAttachmentBytes = total;

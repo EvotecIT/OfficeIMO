@@ -134,9 +134,9 @@ public sealed class ReaderJsonModularTests {
             return;
         }
 
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => read());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => read());
         Assert.Equal(limit, error.LimitName);
-        Assert.Equal(value, error.Maximum);
+        Assert.Equal(value, error.Limit);
         Assert.Contains("Raise " + limit, error.Message, StringComparison.Ordinal);
     }
 

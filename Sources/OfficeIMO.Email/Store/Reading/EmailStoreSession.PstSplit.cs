@@ -223,7 +223,7 @@ public sealed partial class EmailStoreSession {
                         item = ReadItem(reference, readOptions, cancellationToken);
                     } catch (Exception exception) when (options.ContinueOnItemError &&
                         (exception is InvalidDataException || exception is NotSupportedException ||
-                         exception is IOException || exception is EmailStoreLimitExceededException)) {
+                         exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                         skipped++;
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_ITEM_SKIPPED",

@@ -141,9 +141,9 @@ public partial class Excel {
                 Assert.Equal("Trailing ", reader.GetString(0));
                 Assert.False(reader.Read());
             }
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(
+            var error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(
                 path, new ExcelReaderOptions { MaxSharedStringItems = 2 }); _ = reader.FieldCount; });
-            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(2, error.Maximum);
+            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(2, error.Limit);
 
             PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(
                 root + "<si><t>Value</t></si><si><t>" + encoded + "</t></si>" + suffix));

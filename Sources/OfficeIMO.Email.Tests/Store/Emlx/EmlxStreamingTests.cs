@@ -86,7 +86,7 @@ public sealed class EmlxStreamingTests {
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         var options = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true);
         IEmailContentSource source = session.ReadItem(reference, options).Document.Attachments.Single().ContentSource!;
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(reference, options));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, options));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), error.LimitName);
         using Stream content = source.OpenRead();
         Assert.Equal(16, content.Length);

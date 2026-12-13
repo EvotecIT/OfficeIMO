@@ -91,19 +91,19 @@ public sealed class HtmlCssLengthValuesTests {
         canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("1px", cancellationToken: canceled.Token));
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("123px", new HtmlCssMathOptions { MaxInputCharacters = 4 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("    1px", new HtmlCssMathOptions { MaxInputCharacters = 4 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxInputCharacters), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("     ", new HtmlCssMathOptions { MaxInputCharacters = 4 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxTokens), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxTokens), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("calc(1px + 2px)", new HtmlCssMathOptions { MaxTokens = 2 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxNestingDepth), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxNestingDepth), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("calc(((1px)))", new HtmlCssMathOptions { MaxNestingDepth = 2 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxOperations), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxOperations), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("calc(1px + 2px)", new HtmlCssMathOptions { MaxOperations = 1 })).LimitName);
-        Assert.Equal(nameof(HtmlCssMathOptions.MaxArguments), Assert.Throws<HtmlCssMathLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssMathOptions.MaxArguments), Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssMathParser.ParseLengthPercentage("min(1px,2px,3px)", new HtmlCssMathOptions { MaxArguments = 2 })).LimitName);
     }
 

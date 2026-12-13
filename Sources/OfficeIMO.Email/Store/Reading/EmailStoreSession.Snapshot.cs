@@ -39,7 +39,7 @@ public sealed partial class EmailStoreSession {
             cancellationToken.ThrowIfCancellationRequested();
             if (stream.CanSeek) {
                 if (stream.Length > effective.MaxInputBytes)
-                    throw new EmailStoreLimitExceededException(nameof(effective.MaxInputBytes), stream.Length, effective.MaxInputBytes);
+                    throw EmailStoreLimit.Exceeded(nameof(effective.MaxInputBytes), stream.Length, effective.MaxInputBytes);
                 stream.Position = 0;
             }
             workspace = new EmailReadWorkspace();
@@ -57,7 +57,7 @@ public sealed partial class EmailStoreSession {
                     if (count == 0) break;
                     total += count;
                     if (total > effective.MaxInputBytes)
-                        throw new EmailStoreLimitExceededException(nameof(effective.MaxInputBytes), total, effective.MaxInputBytes);
+                        throw EmailStoreLimit.Exceeded(nameof(effective.MaxInputBytes), total, effective.MaxInputBytes);
                     output.Write(buffer, 0, count);
                     hash.AppendData(buffer, 0, count);
                 }

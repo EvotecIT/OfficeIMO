@@ -378,8 +378,8 @@ public partial class PdfOutputIntentRenderingTests {
         PdfOutputIntentInfo intent = Assert.Single(document.OutputIntents);
         Assert.True(intent.HasDestinationOutputProfile);
         Assert.Equal(6, intent.DestinationOutputProfileObjectNumber);
-        Assert.Throws<PdfReadLimitException>(() => _ = intent.DestinationOutputProfileSizeBytes);
-        Assert.Throws<PdfReadLimitException>(() => PdfPageImageRenderer.RenderPage(document));
+        Assert.Throws<OfficeLimitExceededException>(() => _ = intent.DestinationOutputProfileSizeBytes);
+        Assert.Throws<OfficeLimitExceededException>(() => PdfPageImageRenderer.RenderPage(document));
     }
 
     [Fact]
@@ -437,10 +437,10 @@ public partial class PdfOutputIntentRenderingTests {
 
         Assert.Equal(2, document.OutputIntents.Count);
         Assert.Equal(profileBytes.Length, document.OutputIntents[0].DestinationOutputProfileSizeBytes);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             _ = document.OutputIntents[1].DestinationOutputProfileSizeBytes);
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(profileBytes.Length + 16, exception.Limit);
         Assert.Equal(profileBytes.Length * 2L, exception.Actual);
     }

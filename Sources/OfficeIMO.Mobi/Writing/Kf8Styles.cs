@@ -27,7 +27,7 @@ internal sealed class Kf8Styles(Kf8Resources resources, Action<string, string, s
         try {
             syntax = inline ? HtmlCssSyntaxParser.ParseStyleBlock(css, settings, token)
                 : HtmlCssSyntaxParser.ParseStyleSheet(css, settings, token);
-        } catch (HtmlCssSyntaxLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
             omit("AZW3_CSS_LIMIT", "A stylesheet exceeded the bounded CSS syntax profile.", path);
             return string.Empty;
         }

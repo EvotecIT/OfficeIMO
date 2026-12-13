@@ -151,7 +151,7 @@ public partial class Word {
         Assert.Equal(original.Length, hashed[0].Length);
         Assert.Equal(64, hashed[0].Sha256!.Length);
         using (Stream payload = loaded.OpenEmbeddedPayload(listed.Id, original.Length)) Assert.Equal(original, ReadAll(payload));
-        OfficeInspectionResourceLimitException limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             loaded.OpenEmbeddedPayload(listed.Id, original.Length - 1));
         Assert.Equal("MaxPayloadBytes", limit.LimitName);
         Assert.Throws<KeyNotFoundException>(() => loaded.OpenEmbeddedPayload("/word/document.xml#missing", 10));

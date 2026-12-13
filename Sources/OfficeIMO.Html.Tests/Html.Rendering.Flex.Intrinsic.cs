@@ -205,11 +205,11 @@ public sealed partial class HtmlRenderingTests {
         string html = "<div style='display:flex'>" + string.Concat(Enumerable.Repeat("<span style='display:inline-block'>", 12))
             + "text" + string.Concat(Enumerable.Repeat("</span>", 12)) + "</div>";
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutDepth = 8 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.DepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitName);
     }
     [Theory]
     [InlineData("row")]

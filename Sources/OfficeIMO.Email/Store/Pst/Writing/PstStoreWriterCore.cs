@@ -294,7 +294,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
 
     private void EnsureOutputLimit() {
         if (_file.Length > _options.MaxOutputBytes)
-            throw new EmailLimitExceededException(nameof(EmailStorePstWriterOptions.MaxOutputBytes), _file.Length, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailStorePstWriterOptions.MaxOutputBytes), _file.Length, _options.MaxOutputBytes);
     }
 
     private void CommitTemporaryFile() {

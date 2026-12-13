@@ -1,6 +1,7 @@
 using System.Collections;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Internal;
 
 namespace OfficeIMO.Publisher.Tests;
@@ -29,7 +30,7 @@ public sealed class PublisherNativeCreationTests {
     public void Reduced_creation_limits_keep_semantic_pages_and_multiple_tabs_without_spending_source_records() {
         var options = new PublisherLoadOptions {
             MaxPages = 2,
-            Limits = new OfficeLegacyImportLimits { MaxItems = 8, MaxTextCharacters = 64, MaxRecords = 1 }
+            Limits = new LegacyImportLimits { MaxItems = 8, MaxTextCharacters = 64, MaxRecords = 1 }
         };
         PublisherDocument document = FrameDocument(options);
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.FrameLayouts(document),
@@ -54,7 +55,7 @@ public sealed class PublisherNativeCreationTests {
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.FrameLayouts(FrameDocument(new PublisherLoadOptions()));
         var options = new PublisherLoadOptions {
             MaxPages = 2,
-            Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 5 }
+            Limits = new LegacyImportLimits { MaxTextCharacters = 5 }
         };
         byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
@@ -140,7 +141,7 @@ public sealed class PublisherNativeCreationTests {
 
     [Fact]
     public void Table_utility_creation_uses_the_supplied_item_allowance() {
-        var options = new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 7 } };
+        var options = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 7 } };
         PublisherDocument document = TableDocument(options);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.Tables(document);
         byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
@@ -148,7 +149,7 @@ public sealed class PublisherNativeCreationTests {
         Assert.Equal((1, 1, 1), (table.RowCount, table.ColumnCount, table.Cells.Count));
         Assert.Equal("Cell", table.Cells[0].Text);
         Assert.Equal(new[] { 120D }, table.ColumnWidths); Assert.Equal(new[] { 42D }, table.RowHeights);
-        var smaller = new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 6 } };
+        var smaller = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 6 } };
         PublisherNativeCreationPlan bounded = PublisherNativeCreationProjection.Tables(TableDocument(smaller));
         Assert.Throws<NotSupportedException>(() => PublisherNativeCreationCodec.Create(bounded, smaller, MaximumBytes, CancellationToken.None));
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));

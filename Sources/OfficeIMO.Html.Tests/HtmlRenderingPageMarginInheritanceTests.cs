@@ -293,10 +293,10 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Single(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(Source(string.Empty), parsing),
             PageMarginTypographyOptions()).Pages);
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderEngine.Render(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(Source(marginRules), parsing), PageMarginTypographyOptions()));
 
-        Assert.Equal("MaxCssDeclarations", error.LimitSource);
+        Assert.Equal("MaxCssDeclarations", error.LimitName);
     }
 
     [Fact]

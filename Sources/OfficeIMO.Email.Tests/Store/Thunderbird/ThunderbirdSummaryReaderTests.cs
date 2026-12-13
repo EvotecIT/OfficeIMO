@@ -236,12 +236,12 @@ public sealed class ThunderbirdSummaryReaderTests {
             "< <(a=c)> (80=ns:msg:db:row:scope:msgs:all)(81=subject)>\n" +
             "{1:^80 [1(^81=a)] [2(^81=b)] }\n";
 
-        var rows = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        var rows = Assert.Throws<OfficeLimitExceededException>(() =>
             Read(text, new ThunderbirdSummaryReaderOptions(maxRows: 1)));
         Assert.Equal(nameof(ThunderbirdSummaryReaderOptions.MaxRows), rows.LimitName);
-        Assert.Throws<EmailStoreLimitExceededException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             Read(text, new ThunderbirdSummaryReaderOptions(maxInputBytes: 16)));
-        Assert.Throws<EmailStoreLimitExceededException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             Read(text, new ThunderbirdSummaryReaderOptions(maxValueBytes: 4)));
     }
 

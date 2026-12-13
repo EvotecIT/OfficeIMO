@@ -257,7 +257,7 @@ public class PdfOcrTests {
             .ToBytes();
         var provider = new StubOcrEngine(_ => Result(Array.Empty<OcrTextSpan>()));
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
                 MaxPages = 10,
                 ReadOptions = new PdfLoadOptions {
@@ -265,7 +265,7 @@ public class PdfOcrTests {
                 }
             }));
 
-        Assert.Equal(PdfReadLimitKind.Pages, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(0, provider.CallCount);
     }
@@ -298,12 +298,12 @@ public class PdfOcrTests {
             Word("two", 30, 10, 10, 10, 0.9)
         }));
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
                 MaxOcrWordsPerPage = 1
             }));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -317,12 +317,12 @@ public class PdfOcrTests {
             new[] { At(request, "text", 20D, 20D, 10D, 10D) },
             provider: padded));
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             PdfDocument.Load(new System.IO.MemoryStream(pdf)).ReadWithOcrAsync(provider, new PdfOcrMergeOptions {
                 MaxProviderMetadataCharactersPerPage = 16
             }));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(16, exception.Limit);
     }
 
@@ -336,12 +336,12 @@ public class PdfOcrTests {
             Word("scanned", 10, 10, 10, 10, 0.9)
         }));
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
                 MaxNativeTextOverlapComparisonsPerPage = 1
             }));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -1355,12 +1355,12 @@ public class PdfOcrTests {
             At(request, "text", 20D, 20D, 10D, 10D, blockId: "b", paragraphId: "p", lineId: "l")
         }));
 
-        PdfReadLimitException exception = await Assert.ThrowsAsync<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             PdfDocument.Load(new System.IO.MemoryStream(pdf)).ReadWithOcrAsync(
                 provider,
                 new PdfOcrMergeOptions { MaxOcrHierarchyCharactersPerPage = 2 }));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }

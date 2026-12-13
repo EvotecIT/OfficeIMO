@@ -329,7 +329,7 @@ internal static partial class OfficeArchiveSafety {
                 return ZipCentralDirectoryScanResult.Invalid("The ZIP central directory must precede its end record.",
                     originalPosition + endOfCentralDirectoryOffset);
             if (centralDirectorySize > (ulong)maximumMetadataBytes)
-                throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximumMetadataBytes);
+                throw OfficeInspectionLimit.Exceeded("archives", "MaxMetadataBytes", maximumMetadataBytes);
             // A list of records grows once to the declared count, which a file header of at least 46 bytes bounds by the
             // directory's size. Past a few thousand entries the list grows as records are read, so a declared count
             // reserves memory only up to that point.

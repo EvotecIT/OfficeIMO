@@ -45,7 +45,7 @@ internal static partial class StreamDecoder {
         const int maximumDiagnosticFilterStages = 256;
         if (filters.Count > maximumDiagnosticFilterStages) return "filter-chain-too-long";
         string? feature = null;
-        if (!TryDecodeCore(stream, maximumBytes, out _, out PdfReadLimitException? limit, objects,
+        if (!TryDecodeCore(stream, maximumBytes, out _, out OfficeLimitExceededException? limit, objects,
                 cancellationToken, beforeFilter: (index, current, original, offset, length) => {
                     if (GetFilterKind(filters[index]) == DecodeFilterKind.Jbig2)
                         feature = InspectJbig2Headers(stream.Dictionary, index,
@@ -67,7 +67,7 @@ internal static partial class StreamDecoder {
             byte[] globals;
             try {
                 globals = DecodeJbig2Globals(globalsStream, objects, maximumBytes, cancellationToken);
-            } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException || exception is IOException && exception is not PdfReadLimitException) {
+            } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException || exception is IOException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 return "malformed";
             }
             string? globalFeature = Jbig2Decoder.FindUnsupportedFeature(globals, cancellationToken);

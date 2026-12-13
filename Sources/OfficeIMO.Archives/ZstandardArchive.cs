@@ -44,7 +44,7 @@ public sealed class ZstandardDictionary {
     /// number are used as raw content, which must be at least 8 bytes. The content is held to
     /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> of <paramref name="options"/> before it is copied.</summary>
     /// <exception cref="ArchiveCorruptionException">The dictionary header or tables are malformed.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">The content is larger than the window limit.</exception>
+    /// <exception cref="OfficeLimitExceededException">The content is larger than the window limit.</exception>
     public static ZstandardDictionary Load(byte[] dictionary, ArchiveDecompressionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(dictionary);
         return new ZstandardDictionary(ZstandardDictionaryData.Parse(dictionary, MaxContent(options)), (byte[])dictionary.Clone());
@@ -54,7 +54,7 @@ public sealed class ZstandardDictionary {
     /// number, as <c>zstd</c>'s raw dictionary mode does. Raw content must be at least 8 bytes and has dictionary ID zero.
     /// It is held to <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> of <paramref name="options"/> before it is copied.</summary>
     /// <exception cref="ArchiveCorruptionException"><paramref name="content"/> is shorter than 8 bytes.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">The content is larger than the window limit.</exception>
+    /// <exception cref="OfficeLimitExceededException">The content is larger than the window limit.</exception>
     public static ZstandardDictionary LoadRaw(byte[] content, ArchiveDecompressionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(content);
         return new ZstandardDictionary(ZstandardDictionaryData.Raw(content, MaxContent(options)), (byte[])content.Clone());
@@ -152,7 +152,7 @@ internal static class ZstandardArchive {
     /// partial result in the destination. <paramref name="destination"/> must be a different stream from
     /// <paramref name="source"/> and must not write over the data being read.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not Zstandard, is truncated, or fails a checksum.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static ZstandardReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) =>
         Decode(source, destination, null, options, cancellationToken);

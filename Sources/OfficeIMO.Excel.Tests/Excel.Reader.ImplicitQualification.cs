@@ -219,8 +219,8 @@ public partial class Excel {
             if (columnBudget) options.MaxDataReaderColumns = 2;
             else options.MaxDataReaderBufferedCells = 2;
 
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(path, options); _ = reader.FieldCount; });
-            Assert.Equal("excel", error.Owner); Assert.Equal(2, error.Maximum);
+            var error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(path, options); _ = reader.FieldCount; });
+            Assert.Equal("excel", error.Owner); Assert.Equal(2, error.Limit);
             Assert.Equal(columnBudget ? nameof(ExcelReaderOptions.MaxDataReaderColumns) : nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), error.LimitName);
         } finally {
             File.Delete(path);

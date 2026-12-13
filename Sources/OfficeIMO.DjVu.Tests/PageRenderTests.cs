@@ -80,8 +80,8 @@ public sealed class PageRenderTests {
     [Fact]
     public void RenderingRejectsExcessiveOutputsRegionsAndCancellation() {
         var page = Assert.Single(DjVuDocument.Load(Fixture("gradient.djvu")).Pages);
-        Assert.Equal(nameof(DjVuRenderOptions.MaxPixels), Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxPixels = 10 })).LimitName);
-        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 1024 }));
+        Assert.Equal(nameof(DjVuRenderOptions.MaxPixels), Assert.Throws<OfficeLimitExceededException>(() => page.Render(new DjVuRenderOptions { MaxPixels = 10 })).LimitName);
+        Assert.Throws<OfficeLimitExceededException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 1024 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => page.Render(new DjVuRenderOptions { Region = new DjVuRectangle(64, 0, 2, 1) }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => page.Render(cancellationToken: cancellation.Token));
@@ -95,7 +95,7 @@ public sealed class PageRenderTests {
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
         byte[] native = expected.GetPixels(), owned = actual.GetPixels();
         Assert.True(native.Zip(owned, (a, b) => Math.Abs(a - b)).Max() <= 2);
-        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 70_000 }));
+        Assert.Throws<OfficeLimitExceededException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 70_000 }));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class PageRenderTests {
         for (int i = layer.Offset; i < layer.Offset + layer.Length - 8; i++) if (jpeg[i] == 255 && jpeg[i + 1] == 192) { sof = i; break; }
         Assert.True(sof >= 0);
         jpeg[sof + 5] = jpeg[sof + 6] = jpeg[sof + 7] = jpeg[sof + 8] = 255;
-        Assert.Equal(nameof(DjVuLoadOptions.MaxPagePixels), Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(jpeg).Pages[0].Render()).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxPagePixels), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(jpeg).Pages[0].Render()).LimitName);
     }
 
     [Fact]

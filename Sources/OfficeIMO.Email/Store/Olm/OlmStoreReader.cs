@@ -128,7 +128,7 @@ internal sealed partial class OlmStoreReader {
 
     private void IndexArchive(ZipArchive archive) {
         if (archive.Entries.Count > _options.MaxArchiveEntries) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxArchiveEntries),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxArchiveEntries),
                 archive.Entries.Count, _options.MaxArchiveEntries);
         }
 
@@ -137,7 +137,7 @@ internal sealed partial class OlmStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             long length = entry.Length;
             if (length > _options.MaxArchiveEntryBytes) {
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes),
                     length, _options.MaxArchiveEntryBytes);
             }
             decodedBytes = AddBounded(decodedBytes, length,
@@ -205,11 +205,11 @@ internal sealed partial class OlmStoreReader {
                     "This XML entry is outside the supported OLM item collections and was not projected.",
                     EmailStoreDiagnosticSeverity.Warning, location));
             }
-        } catch (EmailStoreLimitExceededException exception) when (_isolateItemFailures &&
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore && _isolateItemFailures &&
                                                                  exception.LimitName != nameof(EmailStoreReaderOptions.MaxItemCount)) {
             AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
                 EmailStoreDiagnosticSeverity.Error, location));
-        } catch (EmailStoreLimitExceededException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException ||
                                              exception is IOException) {
@@ -229,7 +229,7 @@ internal sealed partial class OlmStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             _itemCount++;
             if (_itemCount > _options.MaxItemCount) {
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxItemCount),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                     _itemCount, _options.MaxItemCount);
             }
 
@@ -239,7 +239,7 @@ internal sealed partial class OlmStoreReader {
             long attachmentBytes = _totalAttachmentBytes;
             try {
                 projected = CreateItem(item, kind, id, folder.Id, entry.FullName, location);
-            } catch (Exception exception) when (_isolateItemFailures && (exception is EmailStoreLimitExceededException ||
+            } catch (Exception exception) when (_isolateItemFailures && (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
                                                                          exception is XmlException)) {
@@ -301,7 +301,7 @@ internal sealed partial class OlmStoreReader {
         long bytes = 0;
         long properties = item.Descendants().LongCount() + item.DescendantsAndSelf().Attributes().LongCount();
         if (properties > _options.MaxPropertiesPerItem)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), properties, _options.MaxPropertiesPerItem);
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), properties, _options.MaxPropertiesPerItem);
         long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         foreach (string value in item.DescendantsAndSelf().Select(element => element.Name.ToString())
@@ -310,7 +310,7 @@ internal sealed partial class OlmStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             bytes = checked(bytes + Encoding.UTF8.GetByteCount(value));
             if (bytes > maximum)
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), bytes, maximum);
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), bytes, maximum);
         }
         return bytes;
     }
@@ -330,7 +330,7 @@ internal sealed partial class OlmStoreReader {
             currentPath = currentPath.Length == 0 ? part : string.Concat(currentPath, "/", part);
             if (!_folders.TryGetValue(currentPath, out folder)) {
                 if (_folders.Count >= _options.MaxFolderCount) {
-                    throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
                         _folders.Count + 1L, _options.MaxFolderCount);
                 }
                 string id = string.Concat("olm:folder:", currentPath);
@@ -388,7 +388,7 @@ internal sealed partial class OlmStoreReader {
     private static long AddBounded(long current, long value, string limitName, long limit) {
         if (value < 0 || current > limit - value) {
             long actual = value > long.MaxValue - current ? long.MaxValue : current + value;
-            throw new EmailStoreLimitExceededException(limitName, actual, limit);
+            throw EmailStoreLimit.Exceeded(limitName, actual, limit);
         }
         return current + value;
     }

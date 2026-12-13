@@ -3,6 +3,7 @@ using System.IO.Packaging;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Experimental;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word;
 using Xunit;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -60,7 +61,7 @@ public partial class Word {
             Assert.Single(archive.Entries, entry => entry.FullName.Equals("udata/data.bin", StringComparison.OrdinalIgnoreCase));
             Assert.Single(archive.Entries, entry => entry.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase));
         } else {
-            LegacyDocWriteAssessment assessment = target.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = target.AssessLegacyDocWrite();
             Assert.True(assessment.IsSupported, assessment.Message);
             Assert.True(assessment.EncodedByteCount > 0);
         }
@@ -125,7 +126,7 @@ public partial class Word {
             Assert.NotNull(saved.ExtendedFilePropertiesPart!.Properties);
             Assert.NotEmpty(saved.MainDocumentPart!.Document.Descendants<W.InsertedRun>());
         } else {
-            LegacyDocWriteAssessment result = target.AssessLegacyDocWrite();
+            DocWriteAssessment result = target.AssessLegacyDocWrite();
             Assert.True(result.IsSupported, result.Message);
         }
         using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(target.CurrentPackageBytes()), false);

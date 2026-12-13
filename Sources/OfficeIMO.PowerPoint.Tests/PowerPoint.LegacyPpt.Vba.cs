@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OpenMcdf;
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("VBA");
                 created.VbaProject(projectBytes);
 
-                LegacyPptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                 PowerPointPackageFixture.DocumentType(projected));
             Assert.Equal(projectBytes, projected.GetVbaProjectBytes());
             Assert.Empty(projected.ValidateWithSchema());
-            LegacyPptWritePreflightReport projectedPreflight = projected
+            PptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
             Assert.Contains(projectedPreflight.Findings, finding =>
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument.Load(
                        sourceStream)) {
                 imported.VbaProject(replacementProject);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument.Load(
                        replacedStream)) {
                 Assert.True(imported.RemoveVbaProject());
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.VbaProject(projectBytes);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -298,11 +298,11 @@ namespace OfficeIMO.Tests {
                     ["PowerPoint Document"] = document
                 });
 
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyPptDocument.Load(malicious));
             Assert.Equal("powerpoint", error.Owner);
             Assert.Equal("MaxTotalStreamBytes", error.LimitName);
-            Assert.Equal((long)expandedStorage.Length, error.Maximum);
+            Assert.Equal((long)expandedStorage.Length, error.Limit);
         }
 
         [Fact]
@@ -329,7 +329,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
-                LegacyPptWritePreflightReport exactPreflight = imported
+                PptWritePreflightReport exactPreflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, finding =>
@@ -342,7 +342,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox title = Assert.Single(imported.Slides[0]
                     .TextBoxes, item => item.Text == "Compressed VBA");
                 title.Left+= OfficeIMO.OfficeLength.Emus(15875L);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-preserved-vba");
@@ -367,16 +367,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsVbaProjectParity() {
-            LegacyPptCapability capability = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.VbaProjects);
+            PptCapability capability = PptCapabilityCatalog.Get(
+                PptFeature.VbaProjects);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 capability.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.PptxToBinary);
             Assert.Contains("compressed or uncompressed", capability.Note);
             Assert.Contains("replacement, addition, and removal",

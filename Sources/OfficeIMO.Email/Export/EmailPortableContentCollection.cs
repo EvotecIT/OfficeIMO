@@ -42,8 +42,8 @@ public static class EmailPortableContentCollection {
         int count = 0; long bytes = 0; bool retained = true;
         foreach (EmailDocument document in documents) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (count == maxItems) throw new EmailLimitExceededException(nameof(maxItems), count + 1, maxItems);
-            if (bytes == policy.MaxOutputBytes) throw new EmailLimitExceededException(nameof(policy.MaxOutputBytes), bytes + 1, policy.MaxOutputBytes);
+            if (count == maxItems) throw EmailLimit.Exceeded(nameof(maxItems), count + 1, maxItems);
+            if (bytes == policy.MaxOutputBytes) throw EmailLimit.Exceeded(nameof(policy.MaxOutputBytes), bytes + 1, policy.MaxOutputBytes);
             var item = project(document, new EmailPortableContentExportOptions {
                 LossPolicy = policy.LossPolicy, MaxSourceBytes = policy.MaxSourceBytes, MaxOutputBytes = policy.MaxOutputBytes - bytes
             });

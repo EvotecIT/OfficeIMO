@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -229,7 +230,7 @@ public sealed class CrystalCrossTabBindingTests {
 
     [Fact]
     public void ChartRejectsReportSelectionInsideItsObjectScope() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(Definition(), limits, default);
         var error = Assert.Throws<ReportException>(() =>
             CrystalReportProgram.Read(Definition(chartSource: 0, chartBodyExtra: Selection()), fields, 0, limits, default));
@@ -238,7 +239,7 @@ public sealed class CrystalCrossTabBindingTests {
     }
 
     private static CrystalCompiledDefinition Compile(byte[] definition, long? promptStreamLength = 0) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
         return CrystalReportProgram.Read(definition, fields, promptStreamLength, limits, default);
     }

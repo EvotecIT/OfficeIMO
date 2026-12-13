@@ -1,6 +1,6 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                     });
 
                 Assert.Equal(2, slide.ClassicAnimations.Count);
-                LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
                 var sourceErrors = source.ValidateWithSchema();
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.Slides[0].Shapes[0].Left+= OfficeIMO.OfficeLength.Emus(1588);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -254,7 +254,7 @@ namespace OfficeIMO.Tests {
                 using var audio = new MemoryStream(replacement, writable: false);
                 slide.ClassicAnimationSound(shape, audio,
                     "Replacement Animation", stopExistingSounds: false);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -391,7 +391,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(2, savedPart.Slide!.Timing!
                         .Descendants<P.Command>().Count()));
                 Assert.True(slide.HasOnlyClassicAnimationTiming());
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -430,7 +430,7 @@ namespace OfficeIMO.Tests {
                         .Elements<P.SlideExtension>()
                         ?? Enumerable.Empty<P.SlideExtension>()));
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -467,13 +467,13 @@ namespace OfficeIMO.Tests {
             timing.Descendants<P.ChildTimeNodeList>().Last().Append(new P.AnimateMotion());
             PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
                 finding.Code == "ppt-write-timing"
-                && finding.Feature == LegacyPptFeature.Animations);
+                && finding.Feature == PptFeature.Animations);
         }
 
         [Fact]

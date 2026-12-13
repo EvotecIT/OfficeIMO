@@ -17,8 +17,8 @@ public class PdfAnnotationMetadataInputLimitTests {
             using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 4);
             input.Position = 3;
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -42,8 +42,8 @@ public class PdfAnnotationMetadataInputLimitTests {
                 () => PdfMetadataEditor.SynchronizeMetadataToBytes(inputPath, title: "synchronized")
             };
             foreach (Action route in byteRoutes) {
-                PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(route);
-                Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+                OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(route);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             }
 
             Action[] outputRoutes = {
@@ -55,8 +55,8 @@ public class PdfAnnotationMetadataInputLimitTests {
                 () => PdfMetadataEditor.SynchronizeMetadata(inputPath, Path.Combine(outputDirectory, "synchronized.pdf"), title: "updated")
             };
             foreach (Action route in outputRoutes) {
-                PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(route);
-                Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+                OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(route);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
                 Assert.False(Directory.Exists(outputDirectory));
             }
         } finally {

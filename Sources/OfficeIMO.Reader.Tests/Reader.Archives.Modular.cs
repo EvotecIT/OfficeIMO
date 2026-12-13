@@ -62,7 +62,7 @@ public sealed class ReaderArchivesModularTests {
                 Assert.Equal(3, accepted.VisitedEntryCount);
             }
 
-            var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(
+            var limit = Assert.Throws<OfficeLimitExceededException>(
                 () => ArchiveReader.Open(zipPath, new ArchiveReaderOptions { MaxEntryCount = 2 }));
             Assert.Contains("MaxEntryCount", limit.LimitName, StringComparison.Ordinal);
         } finally {
@@ -79,7 +79,7 @@ public sealed class ReaderArchivesModularTests {
         }
 
         using var oversized = new NonSeekableReadStream(source);
-        var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() =>
+        var limit = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(oversized, new ArchiveReaderOptions { MaxInputBytes = source.Length - 1 }));
         Assert.Contains("MaxInputBytes", limit.LimitName, StringComparison.Ordinal);
     }
@@ -157,7 +157,7 @@ public sealed class ReaderArchivesModularTests {
 
         options.MaxEntryCount = 1;
         using var rejected = new MemoryStream(outer, writable: false);
-        Assert.Throws<ReaderResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReaderAdapter.Read(rejected, "outer.zip", readerOptions: null, zipOptions: null, readerArchiveOptions: options).ToArray());
     }
 

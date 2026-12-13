@@ -50,7 +50,7 @@ namespace OfficeIMO.PowerPoint {
                 read = OfficeCompoundFileReader.TryRead(bytes, LegacyPptPackage.CreateCompoundReadOptions(resolved, preserveResourceLimits: true),
                     out compound, out error);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
             if (!read
                 || compound == null
@@ -84,7 +84,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeCompoundDocumentDetector.DocumentKind DetectCompound(byte[] bytes, out string? error) {
             try { return OfficeCompoundDocumentDetector.Detect(bytes, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
         }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.PowerPoint {
             int maximumDirectoryEntries, CancellationToken cancellationToken, out string? error) {
             try { return OfficeCompoundDocumentDetector.Detect(source, maximumInputBytes, maximumDirectoryEntries, cancellationToken, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
         }
 

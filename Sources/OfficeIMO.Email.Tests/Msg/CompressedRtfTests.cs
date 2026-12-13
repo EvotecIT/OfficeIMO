@@ -85,7 +85,7 @@ public sealed class CompressedRtfTests {
 
         byte[] oversized = (byte[])OfficialSimpleExample.Clone();
         MsgBinary.WriteUInt32(oversized, 4, 2048);
-        Assert.Throws<EmailLimitExceededException>(() => MapiCompressedRtfCodec.TryDecompress(
+        Assert.Throws<OfficeLimitExceededException>(() => MapiCompressedRtfCodec.TryDecompress(
             oversized, 1024, diagnostics, "oversized", CancellationToken.None, out _));
     }
 

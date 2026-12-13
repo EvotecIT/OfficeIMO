@@ -71,10 +71,9 @@ internal static partial class MarkdownReader {
             try {
                 toml = TomlDocument.Parse(rawText, TomlLoadOptions.UntrustedDefaults);
             } catch (TomlException exception) {
-                OfficeDiagnostic tomlDiagnostic = exception.ToDiagnostic();
-                var diagnostic = CreateFrontMatterDiagnostic(OfficeDiagnosticCodes.MarkdownFrontMatterInvalidToml, "TOML",
-                    tomlDiagnostic.Code, tomlDiagnostic.Message, exception.Line, exception.Column, bodyLine);
-                return FrontMatterBlock.FromInvalid(MarkdownFrontMatterFormat.Toml, rawText, bodySpan, diagnostic, openingFence, closingFence);
+                return InvalidToml(exception.ToDiagnostic(), exception.Position);
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Toml) {
+                return InvalidToml(exception.ToDiagnostic(), exception.Position ?? default);
             }
 
             Dictionary<string, FrontMatterBlock.EntrySpans>? keySpans = state.CaptureSyntaxTree
@@ -87,16 +86,25 @@ internal static partial class MarkdownReader {
         try {
             yaml = YamlDocument.Parse(rawText, CreateFrontMatterLoadOptions());
         } catch (YamlException exception) {
-            OfficeDiagnostic yamlDiagnostic = exception.ToDiagnostic();
-            var diagnostic = CreateFrontMatterDiagnostic(OfficeDiagnosticCodes.MarkdownFrontMatterInvalidYaml, "YAML",
-                yamlDiagnostic.Code, yamlDiagnostic.Message, exception.Line, exception.Column, bodyLine);
-            return FrontMatterBlock.FromInvalid(MarkdownFrontMatterFormat.Yaml, rawText, bodySpan, diagnostic, openingFence, closingFence);
+            return InvalidYaml(exception.ToDiagnostic(), exception.Position);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
+            return InvalidYaml(exception.ToDiagnostic(), exception.Position ?? default);
         }
 
         Dictionary<YamlNode, FrontMatterBlock.EntrySpans>? spans = state.CaptureSyntaxTree
             ? CreateFrontMatterEntrySpans(yaml, rawText, bodyLine, state)
             : null;
         return FrontMatterBlock.FromParsed(yaml, rawText, bodySpan, spans, openingFence, closingFence);
+
+        FrontMatterBlock InvalidToml(OfficeDiagnostic failure, OfficeTextPosition position) =>
+            FrontMatterBlock.FromInvalid(MarkdownFrontMatterFormat.Toml, rawText, bodySpan,
+                CreateFrontMatterDiagnostic(OfficeDiagnosticCodes.MarkdownFrontMatterInvalidToml, "TOML", failure.Code, failure.Message,
+                    position.Line, position.Column, bodyLine), openingFence, closingFence);
+
+        FrontMatterBlock InvalidYaml(OfficeDiagnostic failure, OfficeTextPosition position) =>
+            FrontMatterBlock.FromInvalid(MarkdownFrontMatterFormat.Yaml, rawText, bodySpan,
+                CreateFrontMatterDiagnostic(OfficeDiagnosticCodes.MarkdownFrontMatterInvalidYaml, "YAML", failure.Code, failure.Message,
+                    position.Line, position.Column, bodyLine), openingFence, closingFence);
     }
 
     private static OfficeDiagnostic CreateFrontMatterDiagnostic(string code, string language, string engineCode, string message,

@@ -110,7 +110,7 @@ public sealed partial class PdfRendererFidelityTests {
         Assert.Contains(unicode ? "/F1 " : "/Helv ", content);
         Assert.Contains(unicode ? "<1234>" : "<41>", content);
         if (unicode) {
-            Assert.Throws<PdfReadLimitException>(() => PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
+            Assert.Throws<OfficeLimitExceededException>(() => PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
                 (PdfDictionary)document.Objects[5].Value, acroForm, out _, maximumDecodedBytes: 8));
         }
     }

@@ -122,7 +122,7 @@ config.Save("pyproject.merged.toml");
 
 ## Load TOML from outside safely
 
-Invalid input throws `TomlException` with a stable `Code`, `Line` and `Column`. Exceeding a limit throws `TomlLimitExceededException` naming the limit.
+Invalid input throws `TomlException` with a stable `Code`, `Line` and `Column`. Exceeding a limit throws `OfficeLimitExceededException` naming the limit.
 
 ### C#
 

@@ -148,7 +148,7 @@ public static partial class PdfProvenance {
             if (additional > options.MaxExpandedContainerBytes - used)
                 throw new InvalidDataException("PDF revision inspection exceeds the cumulative expanded-data limit.");
             if (timer.Elapsed > readOptions.Limits.MaxObjectParsingTime)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectParsingTime,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectParsingTime,
                     (long)readOptions.Limits.MaxObjectParsingTime.TotalMilliseconds, (long)timer.Elapsed.TotalMilliseconds);
         }
     }

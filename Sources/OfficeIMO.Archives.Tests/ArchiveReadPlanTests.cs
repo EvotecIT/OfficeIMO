@@ -14,7 +14,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(0, plan.CabinetFolderCount); Assert.Equal(0, plan.CabinetFrameCount);
             Assert.Equal(before.InputBytes, budget.Usage.InputBytes); Assert.Equal(before.EntryCount, budget.Usage.EntryCount);
             Assert.Equal(0, budget.Usage.SelectedBytes); Assert.Equal(0, budget.Usage.ExpandedBytes); Assert.Equal(0, budget.Usage.DecompressionWorkBytes);
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1, 0 }, 11));
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 1, 0 }, 11));
             inspection.Dispose();
             Assert.Equal("same", plan.Entries[0].RawName); Assert.Equal(11, plan.DecodedBytes);
             Assert.Throws<ObjectDisposedException>(() => inspection.PlanRead(new[] { 0 }));

@@ -25,9 +25,9 @@ internal sealed class OpenDocumentRichResources {
 
     internal void AddLink(string target, string text, ReaderLocation location) {
         _token.ThrowIfCancellationRequested();
-        if (_links.Count >= _options.MaxLinks) throw new ReaderResourceLimitException("OpenDocument.MaxLinks", _options.MaxLinks);
+        if (_links.Count >= _options.MaxLinks) throw ReaderLimit.Exceeded("OpenDocument.MaxLinks", _options.MaxLinks);
         long characters = (long)target.Length + text.Length;
-        if (characters > _options.MaxLinkCharacters - _linkCharacters) throw new ReaderResourceLimitException("OpenDocument.MaxLinkCharacters", _options.MaxLinkCharacters);
+        if (characters > _options.MaxLinkCharacters - _linkCharacters) throw ReaderLimit.Exceeded("OpenDocument.MaxLinkCharacters", _options.MaxLinkCharacters);
         _linkCharacters += characters;
         bool local = target.StartsWith("#", StringComparison.Ordinal);
         _links.Add(new OfficeDocumentLink {
@@ -39,7 +39,7 @@ internal sealed class OpenDocumentRichResources {
 
     internal void AddImage(string reference, ReaderLocation location, OfficeDocumentRegion? region = null) {
         _token.ThrowIfCancellationRequested();
-        if (_assets.Count >= _options.MaxImageAssets) throw new ReaderResourceLimitException("OpenDocument.MaxImageAssets", _options.MaxImageAssets);
+        if (_assets.Count >= _options.MaxImageAssets) throw ReaderLimit.Exceeded("OpenDocument.MaxImageAssets", _options.MaxImageAssets);
         byte[]? bytes = null; string? mediaType = null;
         string path = reference;
         if (!Uri.TryCreate(reference, UriKind.Absolute, out _)) {
@@ -48,8 +48,8 @@ internal sealed class OpenDocumentRichResources {
                 AddDiagnostic("ODF_IMAGE_RESOURCE_UNAVAILABLE", "An image reference has no loaded package resource; its descriptor was retained without a payload.", location);
             } else if (!_payloads.TryGetValue(path, out bytes)) {
                 long length = _document.GetPackageEntryByteLength(path);
-                if (length > _options.MaxImageBytes) throw new ReaderResourceLimitException("OpenDocument.MaxImageBytes", _options.MaxImageBytes);
-                if (length > _options.MaxTotalImageBytes - _retainedBytes) throw new ReaderResourceLimitException("OpenDocument.MaxTotalImageBytes", _options.MaxTotalImageBytes);
+                if (length > _options.MaxImageBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxImageBytes", _options.MaxImageBytes);
+                if (length > _options.MaxTotalImageBytes - _retainedBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxTotalImageBytes", _options.MaxTotalImageBytes);
                 bytes = _document.GetPackageEntryBytes(path, _options.MaxImageBytes);
                 _retainedBytes = checked(_retainedBytes + bytes.LongLength); _payloads.Add(path, bytes);
             }
@@ -71,7 +71,7 @@ internal sealed class OpenDocumentRichResources {
         _token.ThrowIfCancellationRequested();
         const int maximumRichDiagnostics = 4096;
         if (_diagnostics.Count >= maximumRichDiagnostics)
-            throw new ReaderResourceLimitException("OpenDocument.MaxRichDiagnostics", maximumRichDiagnostics);
+            throw ReaderLimit.Exceeded("OpenDocument.MaxRichDiagnostics", maximumRichDiagnostics);
         _diagnostics.Add(new OfficeDocumentDiagnostic {
             Code = code, Message = message, Category = OfficeDocumentDiagnosticCategory.Content,
             Source = "officeimo.reader.opendocument", Location = location

@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb;
 
@@ -88,8 +88,8 @@ public partial class ExcelDocument {
         var findings = new LegacyXlsLoadResult(this, workbook).Diagnostics;
         _sourceLoadDiagnostics = findings.Select(d => new OfficeDiagnostic(d.Code,
             workbook.Diagnostics.FirstOrDefault(item => item.Code == d.Code)?.Severity switch {
-                LegacyXlsDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
-                LegacyXlsDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                XlsDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
+                XlsDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                 _ => OfficeDiagnosticSeverity.Warning
             }, d.Message, d.Location, d.Format, d.LossKind)).ToArray();
     }

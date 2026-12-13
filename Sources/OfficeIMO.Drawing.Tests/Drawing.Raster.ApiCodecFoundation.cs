@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
         public void MetadataEncodingReturnsNoPartialResultForLimitsOrCancellation() {
             var image = new OfficeRasterImage(3, 2, OfficeColor.Blue);
             var metadata = new OfficeImageMetadata { XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta>" + new string('a', 4096) + "</x:xmpmeta>") };
-            Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, maximumEncodedBytes: 512));
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, maximumEncodedBytes: 512));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
             Assert.Throws<OperationCanceledException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, cancellationToken: cancellation.Token));
         }

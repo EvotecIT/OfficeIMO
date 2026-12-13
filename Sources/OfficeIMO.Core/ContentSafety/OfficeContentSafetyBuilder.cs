@@ -153,11 +153,11 @@ internal sealed class OfficeContentSafetyBuilder {
                 IncludeVariationSelectors = _options.TextIntegrityOptions?.IncludeVariationSelectors ?? true,
                 IgnoreLeadingByteOrderMark = _options.TextIntegrityOptions?.IgnoreLeadingByteOrderMark ?? true
             }, location, CancellationToken);
-        } catch (OfficeInspectionResourceLimitException limit) when (limit.Owner == "text-integrity" && limit.LimitName == nameof(OfficeTextIntegrityOptions.MaxFindings)) {
-            throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings, limit);
+        } catch (OfficeLimitExceededException limit) when (limit.Owner == "text-integrity" && limit.LimitName == nameof(OfficeTextIntegrityOptions.MaxFindings)) {
+            throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings, limit);
         }
         if (remaining <= 0 && unicode.Findings.Count > 0) {
-            throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings);
+            throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings);
         }
         _textIntegrity.AddRange(unicode.Findings);
         var contentFindings = new List<OfficeContentSafetyFinding>(unicode.Findings.Count);
@@ -196,7 +196,7 @@ internal sealed class OfficeContentSafetyBuilder {
     /// <summary>Adds one bounded adapter diagnostic.</summary>
     public void AddDiagnostic(string diagnostic) {
         if (string.IsNullOrWhiteSpace(diagnostic)) return;
-        if (_diagnostics.Count >= 256) throw new OfficeInspectionResourceLimitException("content-safety", "MaxDiagnostics", 256);
+        if (_diagnostics.Count >= 256) throw OfficeInspectionLimit.Exceeded("content-safety", "MaxDiagnostics", 256);
         _diagnostics.Add(Preview(diagnostic, 512));
     }
 
@@ -236,7 +236,7 @@ internal sealed class OfficeContentSafetyBuilder {
     private void EnsureCanCharge(int characters) {
         CancellationToken.ThrowIfCancellationRequested();
         if (characters < 0 || _characters > _options.MaxCharacters - characters) {
-            throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxCharacters), _options.MaxCharacters);
+            throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxCharacters), _options.MaxCharacters);
         }
     }
 
@@ -250,7 +250,7 @@ internal sealed class OfficeContentSafetyBuilder {
     private void EnsureFindingCapacity() {
         CancellationToken.ThrowIfCancellationRequested();
         if (RemainingFindingCapacity() <= 0) {
-            throw new OfficeInspectionResourceLimitException("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings);
+            throw OfficeInspectionLimit.Exceeded("content-safety", nameof(OfficeContentSafetyOptions.MaxFindings), _options.MaxFindings);
         }
     }
 

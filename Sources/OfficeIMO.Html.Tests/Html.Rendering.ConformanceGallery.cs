@@ -29,7 +29,7 @@ public sealed partial class HtmlRenderingTests {
         else options.RenderOptions.MaxOutputBytes = baseline.Max(image => image.Bytes.Length) + 1;
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Html.GalleryBudget." + Guid.NewGuid().ToString("N"));
         try {
-            Assert.Throws<OfficeImageExportBatchLimitException>(() => document.SaveRenderCapabilityGallery(directory, options));
+            Assert.Throws<OfficeLimitExceededException>(() => document.SaveRenderCapabilityGallery(directory, options));
             Assert.False(File.Exists(Path.Combine(directory, "budget.page-0002.png")));
             Assert.False(File.Exists(Path.Combine(directory, "budget.manifest.json")));
         } finally {

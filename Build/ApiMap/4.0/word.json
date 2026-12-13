@@ -659,6 +659,192 @@
         "before": "document.SaveAsMarkdown(\"report.md\", new WordMarkdownExportOptions {\n    ImageExportMode = WordMarkdownImageExportMode.File,\n    OnWarning = Console.WriteLine\n});",
         "after": "OfficeConversionReport report = document.SaveAsMarkdown(\"report.md\");\nforeach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);"
       }
+    },
+    {
+      "id": "legacy-word-types",
+      "title": "Legacy Word types move to `OfficeIMO.Word.Legacy`",
+      "action": "move",
+      "old": [
+        "LegacyWordFormat",
+        "LegacyWordNoteKind",
+        "LegacyWordRunContent",
+        "LegacyWordImageContent",
+        "LegacyWordStyleContent",
+        "LegacyWordParagraphContent",
+        "LegacyWordNoteContent",
+        "LegacyWordResourceReference",
+        "LegacyWordContent",
+        "LegacyWordDetection",
+        "LegacyWordImportOptions",
+        "LegacyWordImportResult",
+        "LegacyWordImporter",
+        "LegacyWordBlockContent",
+        "LegacyWordTableContent",
+        "LegacyWordTableRowContent",
+        "LegacyWordTableCellContent",
+        "LegacyWordHeaderFooterOccurrence",
+        "LegacyWordHeaderFooterContent",
+        "LegacyWordSectionContent",
+        "LegacyDocDiagnosticSeverity",
+        "LegacyDocImportDiagnostic",
+        "LegacyDocCompoundFeature",
+        "LegacyDocCompoundFeatureKind",
+        "LegacyDocPreservedFeature",
+        "LegacyDocPreservedFeatureKind",
+        "LegacyDocUnsupportedFeature",
+        "LegacyDocUnsupportedFeatureKind",
+        "LegacyDocWriteAssessment"
+      ],
+      "new": [
+        "WordProcessorFormat",
+        "WordProcessorNoteKind",
+        "WordProcessorRunContent",
+        "WordProcessorImageContent",
+        "WordProcessorStyleContent",
+        "WordProcessorParagraphContent",
+        "WordProcessorNoteContent",
+        "WordProcessorResourceReference",
+        "WordProcessorContent",
+        "WordProcessorDetection",
+        "WordProcessorImportOptions",
+        "WordProcessorImportResult",
+        "WordProcessorImporter",
+        "WordProcessorBlockContent",
+        "WordProcessorTableContent",
+        "WordProcessorTableRowContent",
+        "WordProcessorTableCellContent",
+        "WordProcessorHeaderFooterOccurrence",
+        "WordProcessorHeaderFooterContent",
+        "WordProcessorSectionContent",
+        "DocDiagnosticSeverity",
+        "DocImportDiagnostic",
+        "DocCompoundFeature",
+        "DocCompoundFeatureKind",
+        "DocPreservedFeature",
+        "DocPreservedFeatureKind",
+        "DocUnsupportedFeature",
+        "DocUnsupportedFeatureKind",
+        "DocWriteAssessment"
+      ],
+      "replacement": "Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the importer for older word processors such as WordPerfect and WordStar starts with `WordProcessor`. Members are unchanged.",
+      "renames": [
+        {
+          "old": "LegacyWordFormat",
+          "new": "WordProcessorFormat"
+        },
+        {
+          "old": "LegacyWordNoteKind",
+          "new": "WordProcessorNoteKind"
+        },
+        {
+          "old": "LegacyWordRunContent",
+          "new": "WordProcessorRunContent"
+        },
+        {
+          "old": "LegacyWordImageContent",
+          "new": "WordProcessorImageContent"
+        },
+        {
+          "old": "LegacyWordStyleContent",
+          "new": "WordProcessorStyleContent"
+        },
+        {
+          "old": "LegacyWordParagraphContent",
+          "new": "WordProcessorParagraphContent"
+        },
+        {
+          "old": "LegacyWordNoteContent",
+          "new": "WordProcessorNoteContent"
+        },
+        {
+          "old": "LegacyWordResourceReference",
+          "new": "WordProcessorResourceReference"
+        },
+        {
+          "old": "LegacyWordContent",
+          "new": "WordProcessorContent"
+        },
+        {
+          "old": "LegacyWordDetection",
+          "new": "WordProcessorDetection"
+        },
+        {
+          "old": "LegacyWordImportOptions",
+          "new": "WordProcessorImportOptions"
+        },
+        {
+          "old": "LegacyWordImportResult",
+          "new": "WordProcessorImportResult"
+        },
+        {
+          "old": "LegacyWordImporter",
+          "new": "WordProcessorImporter"
+        },
+        {
+          "old": "LegacyWordBlockContent",
+          "new": "WordProcessorBlockContent"
+        },
+        {
+          "old": "LegacyWordTableContent",
+          "new": "WordProcessorTableContent"
+        },
+        {
+          "old": "LegacyWordTableRowContent",
+          "new": "WordProcessorTableRowContent"
+        },
+        {
+          "old": "LegacyWordTableCellContent",
+          "new": "WordProcessorTableCellContent"
+        },
+        {
+          "old": "LegacyWordHeaderFooterOccurrence",
+          "new": "WordProcessorHeaderFooterOccurrence"
+        },
+        {
+          "old": "LegacyWordHeaderFooterContent",
+          "new": "WordProcessorHeaderFooterContent"
+        },
+        {
+          "old": "LegacyWordSectionContent",
+          "new": "WordProcessorSectionContent"
+        },
+        {
+          "old": "LegacyDocDiagnosticSeverity",
+          "new": "DocDiagnosticSeverity"
+        },
+        {
+          "old": "LegacyDocImportDiagnostic",
+          "new": "DocImportDiagnostic"
+        },
+        {
+          "old": "LegacyDocCompoundFeature",
+          "new": "DocCompoundFeature"
+        },
+        {
+          "old": "LegacyDocCompoundFeatureKind",
+          "new": "DocCompoundFeatureKind"
+        },
+        {
+          "old": "LegacyDocPreservedFeature",
+          "new": "DocPreservedFeature"
+        },
+        {
+          "old": "LegacyDocPreservedFeatureKind",
+          "new": "DocPreservedFeatureKind"
+        },
+        {
+          "old": "LegacyDocUnsupportedFeature",
+          "new": "DocUnsupportedFeature"
+        },
+        {
+          "old": "LegacyDocUnsupportedFeatureKind",
+          "new": "DocUnsupportedFeatureKind"
+        },
+        {
+          "old": "LegacyDocWriteAssessment",
+          "new": "DocWriteAssessment"
+        }
+      ]
     }
   ]
 }

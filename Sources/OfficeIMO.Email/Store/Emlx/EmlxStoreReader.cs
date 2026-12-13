@@ -47,7 +47,7 @@ internal sealed class EmlxStoreReader {
         stream.Position = 0;
         long declaredMessageBytes = ReadLengthPrefix(stream, cancellationToken);
         if (declaredMessageBytes > _options.MaxMessageBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxMessageBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes),
                 declaredMessageBytes, _options.MaxMessageBytes);
         }
         if (declaredMessageBytes > stream.Length - stream.Position) {
@@ -111,11 +111,11 @@ internal sealed class EmlxStoreReader {
         long metadataLength = stream.Length - stream.Position;
         if (metadataLength == 0) return 0;
         if (metadataLength > _propertyLimit - previousDecodedBytes) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 checked(metadataLength + previousDecodedBytes), _propertyLimit);
         }
         if (metadataLength > int.MaxValue) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 metadataLength, Math.Min(_propertyLimit, int.MaxValue));
         }
 
@@ -134,7 +134,7 @@ internal sealed class EmlxStoreReader {
             document.Properties["Emlx:MetadataOpaque"] = true;
             _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_METADATA_UNSUPPORTED",
                 exception.Message, EmailStoreDiagnosticSeverity.Warning, itemName));
-        } catch (EmailStoreLimitExceededException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
                                              exception is System.Xml.XmlException) {

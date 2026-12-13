@@ -67,7 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             notes = nextNotes;
             floats = nextFloats;
         }
-        throw new HtmlDomLimitException(HtmlRenderDiagnosticCodes.PaginationConvergenceLimitExceeded,
+        throw HtmlDomLimit.Exceeded(HtmlRenderDiagnosticCodes.PaginationConvergenceLimitExceeded,
             "Reserved column content exceeded its bounded convergence limit.", "ColumnReservationReflowPasses", maximumPasses + 1, maximumPasses);
     }
 

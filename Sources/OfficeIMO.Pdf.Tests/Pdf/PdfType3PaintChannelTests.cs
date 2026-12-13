@@ -23,13 +23,13 @@ public partial class PdfType3UncoloredPatternTests {
             }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
                 options: new PdfImageExportOptions { ContinueOnError = false },
                 readOptions: readOptions));
 
-        Assert.Equal(PdfReadLimitKind.PageContentBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -123,9 +123,9 @@ public partial class PdfType3UncoloredPatternTests {
             Limits = new PdfReadLimits { MaxType3GlyphInvocationsPerPage = 2 }
         });
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToDrawing());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(PdfReadLimitKind.Type3GlyphInvocations, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Type3GlyphInvocations), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }

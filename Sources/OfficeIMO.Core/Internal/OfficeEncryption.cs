@@ -360,7 +360,7 @@ namespace OfficeIMO.Core.Internal {
             if (maximumDecryptedPackageBytes.HasValue
                 && packageSize > unchecked((ulong)
                     maximumDecryptedPackageBytes.Value)) {
-                throw new OfficeInspectionResourceLimitException("encryption", "MaximumDecryptedPackageBytes",
+                throw OfficeInspectionLimit.Exceeded("encryption", "MaximumDecryptedPackageBytes",
                     maximumDecryptedPackageBytes.Value);
             }
             if (packageSize > int.MaxValue) {

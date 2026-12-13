@@ -1,16 +1,7 @@
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>Ranking, analysis and resource limits for an <see cref="OfficeTextIndex"/>.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextIndexOptions {
+public sealed class OfficeTextIndexOptions {
     /// <summary>BM25 term-frequency saturation. Must be zero or more. Default: 1.2.</summary>
     public double K1 { get; set; } = 1.2;
 
@@ -40,12 +31,7 @@ sealed class OfficeTextIndexOptions {
 }
 
 /// <summary>Per-query limits and output settings for <see cref="OfficeTextIndex"/> searches.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextIndexSearchOptions {
+public sealed class OfficeTextIndexSearchOptions {
     /// <summary>Operator between adjacent clauses when query text is parsed. Default: <see cref="OfficeTextQueryOperator.And"/>.</summary>
     public OfficeTextQueryOperator DefaultOperator { get; set; } = OfficeTextQueryOperator.And;
 
@@ -72,12 +58,7 @@ sealed class OfficeTextIndexSearchOptions {
 }
 
 /// <summary>One indexed field of a document.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-readonly struct OfficeTextField {
+public readonly struct OfficeTextField {
     /// <summary>Creates a field.</summary>
     public OfficeTextField(string name, string? text) {
         Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -92,12 +73,7 @@ readonly struct OfficeTextField {
 }
 
 /// <summary>One matched source range in a field of a hit.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-readonly struct OfficeTextHighlight {
+public readonly struct OfficeTextHighlight {
     /// <summary>Creates a highlight.</summary>
     public OfficeTextHighlight(string field, int start, int length) {
         Field = field ?? throw new ArgumentNullException(nameof(field));
@@ -116,12 +92,7 @@ readonly struct OfficeTextHighlight {
 }
 
 /// <summary>One ranked document.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextIndexHit {
+public sealed class OfficeTextIndexHit {
     internal OfficeTextIndexHit(string documentId, int documentIndex, double score, IReadOnlyList<OfficeTextHighlight> highlights) {
         DocumentId = documentId;
         DocumentIndex = documentIndex;
@@ -143,12 +114,7 @@ sealed class OfficeTextIndexHit {
 }
 
 /// <summary>Ranked results of one query.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextIndexSearchResult {
+public sealed class OfficeTextIndexSearchResult {
     internal OfficeTextIndexSearchResult(
         OfficeTextQuery? query,
         IReadOnlyList<OfficeTextIndexHit> hits,
@@ -187,12 +153,7 @@ sealed class OfficeTextIndexSearchResult {
 }
 
 /// <summary>A window of field text around the matches of a hit.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextSnippet {
+public sealed class OfficeTextSnippet {
     internal OfficeTextSnippet(string text, int sourceStart, bool startsMidText, bool endsMidText,
         IReadOnlyList<OfficeTextHighlight> highlights) {
         Text = text;

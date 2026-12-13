@@ -114,7 +114,7 @@ public sealed partial class EmailStoreSession {
             } catch (Exception exception) when (
                 exception is InvalidDataException || exception is IOException ||
                 exception is NotSupportedException || exception is KeyNotFoundException ||
-                exception is EmailStoreLimitExceededException || exception is EmailLimitExceededException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                 failed++;
                 status = "FAILED";
                 AddVerificationIssue(issues, ref issuesTruncated, maxVerificationIssues,

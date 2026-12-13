@@ -362,7 +362,7 @@ public static class TomlSerializer {
             while (true) {
                 int read = reader.Read(buffer, 0, StructuredInputWindow.ReadSize(buffer.Length, text.Length, max));
                 if (read == 0) return text.ToString();
-                if (read > max - text.Length) throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, default);
+                if (read > max - text.Length) throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxInputBytes), max, default);
                 text.Append(buffer, 0, read);
             }
         } finally {

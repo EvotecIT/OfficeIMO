@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.Legacy;
+
 namespace OfficeIMO.Excel.LegacyXls.Model {
     /// <summary>
     /// Represents a worksheet parsed from a legacy XLS workbook stream.
@@ -18,7 +20,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private readonly List<LegacyXlsIgnoredError> _ignoredErrors = new();
         private readonly List<LegacyXlsMergedRange> _mergedRanges = new();
         private readonly List<LegacyXlsWorksheetMetadataRecord> _metadataRecords = new();
-        private readonly List<LegacyXlsSheetFutureMetadataRecord> _futureMetadataRecords = new();
+        private readonly List<XlsSheetFutureMetadataRecord> _futureMetadataRecords = new();
         private readonly List<LegacyXlsProtectedRange> _protectedRanges = new();
         private readonly List<LegacyXlsPageBreak> _rowPageBreaks = new();
         private readonly List<LegacyXlsScenario> _scenarios = new();
@@ -60,7 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets the decoded sheet visibility state, when the BoundSheet value is recognized.
         /// </summary>
-        public LegacyXlsSheetVisibility? VisibilityKind => LegacyXlsSheetVisibilityDecoder.ToKind(Visibility);
+        public XlsSheetVisibility? VisibilityKind => LegacyXlsSheetVisibilityDecoder.ToKind(Visibility);
 
         /// <summary>
         /// Gets the decoded sheet visibility state name, or a hexadecimal fallback for unknown values.
@@ -175,7 +177,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets preserve-only extended metadata records decoded from this worksheet or chart-sheet substream.
         /// </summary>
-        public IReadOnlyList<LegacyXlsSheetFutureMetadataRecord> FutureMetadataRecords => _futureMetadataRecords;
+        public IReadOnlyList<XlsSheetFutureMetadataRecord> FutureMetadataRecords => _futureMetadataRecords;
 
         /// <summary>
         /// Gets explicit manual row page breaks parsed for this worksheet.
@@ -527,7 +529,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             _metadataRecords.Add(new LegacyXlsWorksheetMetadataRecord(kind, recordOffset, recordType));
         }
 
-        internal void AddFutureMetadataRecord(LegacyXlsSheetFutureMetadataRecord record) {
+        internal void AddFutureMetadataRecord(XlsSheetFutureMetadataRecord record) {
             _futureMetadataRecords.Add(record);
             AddMetadataRecord(LegacyXlsWorksheetMetadataKind.FutureMetadata, record.RecordOffset, record.RecordType);
         }

@@ -71,7 +71,7 @@ internal static partial class PdfRedactionApplier {
                                 new HashSet<PdfObject>(), excluded, followReferences: false, cancellationToken: cancellationToken))
                                 issues.Add(new PdfRedactionVerificationIssue("SearchResidue", "CompressedMember", "A retained compressed PDF member still holds searched text."));
                         }
-                    } catch (Exception error) when (error is InvalidDataException or PdfReadLimitException) {
+                    } catch (Exception error) when (error is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                         issues.Add(new PdfRedactionVerificationIssue("SearchResidue", "CompressedSource", "Retained compressed source bytes have no proven residue sweep."));
                     }
                     inspected = container.Dictionary;

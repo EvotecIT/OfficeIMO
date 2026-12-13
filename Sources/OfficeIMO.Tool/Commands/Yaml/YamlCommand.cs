@@ -192,6 +192,11 @@ Files keep their encoding and byte-order mark.
                 await error.WriteLineAsync(Display(file) + ":" + exception.Line + ":" + exception.Column + ": error " + FirstLine(exception.Message) + " (syntax)").ConfigureAwait(false);
                 invalid = true;
                 continue;
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
+                OfficeTextPosition at = exception.Position ?? default;
+                await error.WriteLineAsync(Display(file) + ":" + at.Line + ":" + at.Column + ": error " + FirstLine(exception.Message) + " (syntax)").ConfigureAwait(false);
+                invalid = true;
+                continue;
             }
             bool differs = !string.Equals(formatted, source.Text, StringComparison.Ordinal);
             if (parsed.Check) {

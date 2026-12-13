@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Internal;
 using OfficeIMO.Publisher.Pdf;
@@ -216,7 +217,7 @@ public sealed class PublisherGroupTransformTests {
         var child = new OfficeDrawing(10, 10).AddShape(OfficeShape.Rectangle(2, 2), 1, 1);
         var drawing = new OfficeDrawing(10, 10).AddEffectDrawing(child, OfficeTransform.RotateDegrees(30));
         var context = new PublisherParseContext(new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 1 }
+            Limits = new LegacyImportLimits { MaxItems = 1 }
         }, CancellationToken.None);
         Assert.Throws<InvalidDataException>(() => context.AccountProjection(drawing));
     }

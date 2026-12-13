@@ -125,7 +125,7 @@ public static partial class ArchiveRecovery {
     /// <returns>The recovered members and what was skipped.</returns>
     /// <exception cref="NotSupportedException">The format is not detected, or it is a single compressed file rather than an
     /// archive.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static ArchiveRecoveryReport Recover(Stream source, Stream destination, ArchiveFormat? format = null,
         ArchiveExtractionOptions? options = null, ArchiveWriterOptions? writerOptions = null, CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);

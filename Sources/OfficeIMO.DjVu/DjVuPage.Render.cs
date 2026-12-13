@@ -31,7 +31,7 @@ public sealed partial class DjVuPage {
         long outputWidth = Math.Max(1, (long)Math.Round(region.Width * (double)dpi / Dpi, MidpointRounding.AwayFromZero));
         long outputHeight = Math.Max(1, (long)Math.Round(region.Height * (double)dpi / Dpi, MidpointRounding.AwayFromZero));
         if (outputWidth > int.MaxValue || outputHeight > int.MaxValue || outputWidth * outputHeight > settings.MaxPixels)
-            throw new DjVuResourceLimitException(nameof(DjVuRenderOptions.MaxPixels));
+            throw DjVuLimit.Exceeded(nameof(DjVuRenderOptions.MaxPixels), settings.MaxPixels);
         int width = (int)outputWidth, height = (int)outputHeight;
         budget.WorkingBytes((long)region.Width * region.Height * 4);
         var chunks = Document.PageChunks(Component, cancellationToken).ToList();
@@ -49,7 +49,7 @@ public sealed partial class DjVuPage {
             bool measured = simple
                 ? OfficeRasterResampler.TryGetSimpleWorkingSetBytes(image.Width, image.Height, width, height, 0, out working)
                 : OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(image.Width, image.Height, width, height, settings.Resampling, out working);
-            if (!measured) throw new DjVuResourceLimitException(nameof(DjVuRenderOptions.MaxWorkingBytes));
+            if (!measured) throw DjVuLimit.Exceeded(nameof(DjVuRenderOptions.MaxWorkingBytes), settings.MaxWorkingBytes);
             budget.WorkingBytes(working);
             image = OfficeRasterResampler.Resize(image, width, height, settings.Resampling, OfficeRasterResamplingColorSpace.EncodedSrgb, cancellationToken);
         }
@@ -115,7 +115,7 @@ public sealed partial class DjVuPage {
             int top = (int)Math.Max(0L, Math.Min(placement.Bitmap.Height, (long)region.Y + region.Height - placement.Y));
             if (left == right || bottom == top) continue;
             long count = (long)(right - left) * (top - bottom);
-            if (count > maxSamples - samples) throw new DjVuResourceLimitException(nameof(DjVuRenderOptions.MaxMaskPaintSamples));
+            if (count > maxSamples - samples) throw DjVuLimit.Exceeded(nameof(DjVuRenderOptions.MaxMaskPaintSamples), maxSamples, (long)samples + count);
             samples += count;
             for (int y = bottom; y < top; y++) {
                 cancellation.ThrowIfCancellationRequested();

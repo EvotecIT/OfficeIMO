@@ -442,11 +442,11 @@ internal sealed class PdfDocumentSource : IDisposable {
     private static void ValidateLength(long length, PdfLoadOptions options) {
         options.Limits.Validate();
         if (length > options.Limits.MaxInputBytes) {
-            throw PdfReadLimitException.InputTooLarge(options.Limits.MaxInputBytes, length);
+            throw PdfReadLimit.InputTooLarge(options.Limits.MaxInputBytes, length);
         }
     }
 
-    private static PdfReadLimitException CreateInputLimitException(Stream stream, long limit, bool remainingOnly = false) {
+    private static OfficeLimitExceededException CreateInputLimitException(Stream stream, long limit, bool remainingOnly = false) {
         long actual = limit + 1;
         if (stream.CanSeek) {
             try {
@@ -456,7 +456,7 @@ internal sealed class PdfDocumentSource : IDisposable {
             }
         }
 
-        return PdfReadLimitException.InputTooLarge(limit, actual);
+        return PdfReadLimit.InputTooLarge(limit, actual);
     }
 
     private sealed class StructuralMarkerSnapshot {

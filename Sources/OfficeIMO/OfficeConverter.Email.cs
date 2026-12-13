@@ -46,7 +46,7 @@ public static partial class OfficeConverter {
                 });
             }
             write = await writer.WriteAsync(read.Document, output, target, token).ConfigureAwait(false);
-        } catch (EmailLimitExceededException error) {
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Email) {
             throw OfficeConversionFailures.Output(readReport, error);
         }
         diagnostics.AddRange(write.NativeDiagnostics.Select(ToOfficeEmailDiagnostic));

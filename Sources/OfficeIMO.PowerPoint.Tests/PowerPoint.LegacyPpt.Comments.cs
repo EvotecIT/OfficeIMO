@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using System.Buffers.Binary;
 using System.Text;
@@ -46,7 +47,7 @@ namespace OfficeIMO.Tests {
                 AddComment(secondSlide, 1U, 7U, "Second review",
                     secondDate, -25, 9021);
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -111,7 +112,7 @@ namespace OfficeIMO.Tests {
                 position.SetInt64Attribute("y", -333);
                 comments.MarkEdited();
 
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -177,9 +178,9 @@ namespace OfficeIMO.Tests {
                 PowerPointPackageFixture.ModernAuthorsType, "application/vnd.ms-powerpoint.authors+xml",
                 "<p188:authorLst xmlns:p188=\"http://schemas.microsoft.com/office/powerpoint/2018/8/main\" />");
 
-            LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
 
-            LegacyPptWriteFinding finding = Assert.Single(report.Findings,
+            PptWriteFinding finding = Assert.Single(report.Findings,
                 item => item.Code == "ppt-write-modern-comments");
             Assert.Contains("no native PowerPoint 97-2003 representation",
                 finding.Description, StringComparison.Ordinal);
@@ -196,9 +197,9 @@ namespace OfficeIMO.Tests {
             AddComment(slide, 0U, 1U, "Review",
                 new DateTime(2026, 7, 15, 10, 0, 0, DateTimeKind.Utc), 10, 20);
 
-            LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
 
-            LegacyPptWriteFinding finding = Assert.Single(report.Findings,
+            PptWriteFinding finding = Assert.Single(report.Findings,
                 item => item.Code == "ppt-write-comments");
             Assert.Contains("color index", finding.Description, StringComparison.OrdinalIgnoreCase);
         }

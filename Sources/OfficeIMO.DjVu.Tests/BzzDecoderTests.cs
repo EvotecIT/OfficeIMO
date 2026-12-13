@@ -18,7 +18,7 @@ public sealed class BzzDecoderTests {
     public void ExpandedLimitIsEnforcedBeforeAllocatingReferenceBlock() {
         byte[] encoded = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Bzz", "binary.bzz"));
         var budget = new DjVuReadBudget(new DjVuLoadOptions { MaxExpandedBytes = 8 }, default);
-        var exception = Assert.Throws<DjVuResourceLimitException>(() => BzzDecoder.Decode(encoded, 0, encoded.Length, budget));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => BzzDecoder.Decode(encoded, 0, encoded.Length, budget));
         Assert.Equal(nameof(DjVuLoadOptions.MaxExpandedBytes), exception.LimitName);
     }
 }

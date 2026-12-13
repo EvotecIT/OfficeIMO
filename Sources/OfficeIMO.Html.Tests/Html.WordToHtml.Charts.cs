@@ -396,9 +396,9 @@ public sealed class HtmlWordChartTests {
                 new DocumentFormat.OpenXml.Drawing.Paragraph(Enumerable.Range(0, 1000).Select(index =>
                     new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Extra text"))))));
         });
-        var error = Assert.Throws<HtmlConversionLimitException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
         Assert.Equal("word-element-limit-exceeded", error.Code);
-        Assert.Contains("chart", error.LimitSource, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("chart", error.LimitName, StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
     public void Export_ReportsConfiguredAggregateLimitWhenTheFirstChartExhaustsIt() {
@@ -407,7 +407,7 @@ public sealed class HtmlWordChartTests {
         string source = new HtmlParser().ParseDocument(document.ToHtml()).QuerySelector("img")!.GetAttribute("src")!;
         long exactLimit = Convert.FromBase64String(source.Substring("data:image/svg+xml;base64,".Length)).LongLength;
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var error = Assert.Throws<HtmlConversionLimitException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = exactLimit }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = exactLimit }));
         Assert.Equal("word-image-total-size-limit-exceeded", error.Code);
         Assert.Equal(exactLimit, error.Limit);
         Assert.True(error.Actual > exactLimit);
@@ -628,7 +628,7 @@ public sealed class HtmlWordChartTests {
         if (limit == "image") options.MaxEmbeddedImageBytes = 16;
         if (limit == "aggregate") options.MaxTotalEmbeddedImageBytes = 16;
         if (limit == "output") options.MaxOutputCharacters = 1024;
-        var error = Assert.Throws<HtmlConversionLimitException>(() => document.ToHtml(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(options));
         Assert.Equal(limit == "output" ? "word-html-output-limit-exceeded" : limit == "image" ? "word-image-size-limit-exceeded" : "word-image-total-size-limit-exceeded", error.Code);
         Assert.Equal(limit == "output" ? options.MaxOutputCharacters : limit == "image" ? options.MaxEmbeddedImageBytes : options.MaxTotalEmbeddedImageBytes, error.Limit);
         Assert.True(error.Actual > error.Limit);

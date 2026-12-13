@@ -132,17 +132,17 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits, PageSelection = PdfPageSelection.From(1) };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
         var options = new ReaderOptions { Inspection = inspection ? new ReaderInspectionOptions() : null };
-        ReaderAdmissionLimitException direct = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(bytes, "bounded.pdf", options));
-        PdfReadLimitException native = Assert.IsType<PdfReadLimitException>(direct.InnerException);
-        Assert.Equal(native.Limit, direct.Maximum); Assert.Equal(native.Actual, direct.Actual);
+        OfficeLimitExceededException direct = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "bounded.pdf", options));
+        OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(direct.InnerException);
+        Assert.Equal(native.Limit, direct.Limit); Assert.Equal(native.Actual, direct.Actual);
         string folder = Path.Combine(Path.GetTempPath(), "reader-pdf-terminal-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "bounded.pdf"); File.WriteAllBytes(path, bytes);
-            Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadFolderDetailed(folder, options: options));
-            ReaderAdmissionLimitException batch = await Assert.ThrowsAsync<ReaderAdmissionLimitException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
+            Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(folder, options: options));
+            OfficeLimitExceededException batch = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
             Assert.Equal(direct.LimitName, batch.LimitName);
-            Assert.IsType<PdfReadLimitException>(batch.InnerException);
+            Assert.IsType<OfficeLimitExceededException>(batch.InnerException);
         } finally { Directory.Delete(folder, true); }
     }
 
@@ -156,7 +156,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Value == "UnmappableText");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "pdf-page-unmappable-text");
         options.Inspection = new ReaderInspectionOptions { MaxRecords = 1 };
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(BuildMixedPdf(), "mixed.pdf", options));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(BuildMixedPdf(), "mixed.pdf", options));
     }
 
     [Fact]
@@ -190,10 +190,10 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             LoadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPages = 1 } }
         }).Build();
         var inspection = new ReaderOptions { Inspection = new ReaderInspectionOptions() };
-        ReaderAdmissionLimitException parser = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(bytes, "mixed.pdf", inspection));
-        Assert.Equal(PdfReadLimitKind.Pages, Assert.IsType<PdfReadLimitException>(parser.InnerException).Kind);
+        OfficeLimitExceededException parser = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "mixed.pdf", inspection));
+        Assert.Equal(nameof(PdfReadLimitKind.Pages), Assert.IsType<OfficeLimitExceededException>(parser.InnerException).LimitName);
         var ordinary = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
-        Assert.Throws<ReaderResourceLimitException>(() => ordinary.ReadDocument(bytes, "mixed.pdf",
+        Assert.Throws<OfficeLimitExceededException>(() => ordinary.ReadDocument(bytes, "mixed.pdf",
             new ReaderOptions { Inspection = new ReaderInspectionOptions { MaxRecords = 1 } }));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

@@ -27,7 +27,7 @@ internal static partial class MsgWriter {
             names.WriteStreams(streams);
             long outputLength = OfficeCompoundFileWriter.GetSerializedLength(streams);
             if (outputLength > options.MaxOutputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), outputLength,
+                throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), outputLength,
                     options.MaxOutputBytes);
             }
             OfficeCompoundFileWriter.Write(output, streams, MessageStorageClassId);
@@ -390,7 +390,7 @@ internal static partial class MsgWriter {
             long? length = EmailAttachmentStreamScope.GetLength(attachment);
             if (length.HasValue) {
                 if (length.Value > maximumBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length.Value,
+                    throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length.Value,
                         maximumBytes);
                 }
                 return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, length.Value,
@@ -410,7 +410,7 @@ internal static partial class MsgWriter {
                         if (read == 0) break;
                         copied = checked(copied + read);
                         if (copied > maximumBytes) {
-                            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), copied,
+                            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
                                 maximumBytes);
                         }
                         output.Write(buffer, 0, read);

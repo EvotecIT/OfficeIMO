@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Internal;
 using OfficeIMO.Publisher.Pdf;
@@ -58,12 +59,12 @@ public sealed class PublisherGeometryGuideTests {
         byte[] shape = Record(0xF004, 15, Record(0xF00A, 2, BitConverter.GetBytes(1U).Concat(BitConverter.GetBytes(1U)).ToArray()));
         byte[] bytes = group.Concat(new byte[4]).Concat(shape).Concat(shape).ToArray();
         var context = new PublisherParseContext(new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxRecords = 12 }
+            Limits = new LegacyImportLimits { MaxRecords = 12 }
         }, default);
         new PublisherEscherReader(new PublisherBinaryData(bytes, "controlled defaults"), null, context).Read();
         Assert.Equal(12, context.Records);
         var limited = new PublisherParseContext(new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxRecords = 11 }
+            Limits = new LegacyImportLimits { MaxRecords = 11 }
         }, default);
         InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
             new PublisherEscherReader(new PublisherBinaryData(bytes, "controlled defaults"), null, limited).Read());
@@ -177,7 +178,7 @@ public sealed class PublisherGeometryGuideTests {
     public void Native_guides_retain_recovery_limits_in_the_complete_reader() {
         var records = Enumerable.Range(0, 128).Select(index => ((ushort)0, (ushort)index, (ushort)0, (ushort)0)).ToArray();
         var error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(Input(records),
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 100 } }));
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 100 } }));
         Assert.Contains("custom path item work limit", error.Message);
     }
 

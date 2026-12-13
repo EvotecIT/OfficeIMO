@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             using var handler = new FakeWorkbookHttpMessageHandler((_, _) =>
                 Task.FromResult(CreateWorkbookResponse(workbookBytes)));
 
-            var ex = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+            var ex = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 ExcelDocumentReader.OpenAsync(
                     new Uri("https://example.test/workbook.xlsx"),
                     httpOptions: new ExcelLoadOptions {
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
                         MaxBytes = workbookBytes.Length - 1
                     }));
 
-            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Maximum);
+            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
             Assert.Contains("too large", ex.InnerException!.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             using var handler = new FakeWorkbookHttpMessageHandler((_, _) =>
                 Task.FromResult(CreateWorkbookResponse(workbookBytes)));
 
-            var ex = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+            var ex = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 ExcelDocumentReader.OpenAsync(
                     new Uri("https://example.test/workbook.xlsx"),
                     new ExcelReaderOptions { MaxInputBytes = workbookBytes.Length - 1 },
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                         MaxBytes = workbookBytes.Length * 2L
                     }));
 
-            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxInputBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Maximum);
+            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxInputBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
             Assert.Contains((workbookBytes.Length - 1).ToString(), ex.InnerException!.Message, StringComparison.Ordinal);
         }
 
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
                 return Task.FromResult(response);
             });
 
-            var ex = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() =>
+            var ex = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 ExcelDocumentReader.OpenAsync(
                     new Uri("https://example.test/workbook.xlsx"),
                     httpOptions: new ExcelLoadOptions {
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
                         MaxBytes = workbookBytes.Length - 1
                     }));
 
-            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Maximum);
+            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
             Assert.Contains("exceeded", ex.InnerException!.Message, StringComparison.OrdinalIgnoreCase);
         }
 

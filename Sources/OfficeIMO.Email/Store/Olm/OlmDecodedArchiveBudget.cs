@@ -19,7 +19,7 @@ internal sealed class OlmDecodedArchiveBudget {
                 long actual = bytes > long.MaxValue - _decodedBytes
                     ? long.MaxValue
                     : _decodedBytes + bytes;
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes),
                     actual, _maximumBytes);
             }
@@ -74,7 +74,7 @@ internal sealed class OlmDecodedEntryStream : Stream {
             long actual = bytes > long.MaxValue - _decodedBytes
                 ? long.MaxValue
                 : _decodedBytes + bytes;
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 _limitName,
                 actual, _maximumBytes);
         }

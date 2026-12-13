@@ -876,7 +876,7 @@ public sealed class PackageDependencyGuardrailTests {
     public void ReaderCore_HasNoFormatEngineProjectDependencies() {
         string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj");
 
-        Assert.Empty(GetProjectReferences(projectPath));
+        Assert.Equal(["../OfficeIMO.Core/OfficeIMO.Core.csproj"], GetProjectReferences(projectPath));
         Assert.Equal(
             ["System.Text.Json"],
             GetPackageReferences(projectPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());

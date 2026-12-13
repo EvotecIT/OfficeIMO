@@ -91,7 +91,7 @@ namespace OfficeIMO.Core.Internal {
 
             ulong packageSize = ReadUInt64(encryptedPackage, 0);
             if (maximumDecryptedPackageBytes.HasValue && packageSize > unchecked((ulong)maximumDecryptedPackageBytes.Value)) {
-                throw new OfficeInspectionResourceLimitException("encryption", "MaximumDecryptedPackageBytes",
+                throw OfficeInspectionLimit.Exceeded("encryption", "MaximumDecryptedPackageBytes",
                     maximumDecryptedPackageBytes.Value);
             }
             if (packageSize > int.MaxValue) {

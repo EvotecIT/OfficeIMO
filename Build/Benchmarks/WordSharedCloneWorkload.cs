@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word;
 
 /// <summary>One public assessment over a package whose inert payload has several incoming relationships.</summary>
@@ -14,7 +15,7 @@ public sealed class WordSharedCloneWorkload {
     private readonly byte[] _input;
     private readonly byte[] _payload = new byte[65536];
     private readonly int _parents;
-    private LegacyDocWriteAssessment _result;
+    private DocWriteAssessment _result;
 
     public WordSharedCloneWorkload(int parents) {
         _parents = parents;

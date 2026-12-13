@@ -15,6 +15,6 @@ internal sealed class PdfAssetInspectionBudget {
     internal void Consume(long units) {
         CancellationToken.ThrowIfCancellationRequested();
         _used = checked(_used + units);
-        if (_used > _maximumWork) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, _maximumWork, _used);
+        if (_used > _maximumWork) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, _maximumWork, _used);
     }
 }

@@ -39,7 +39,7 @@ namespace OfficeIMO.Word {
             string? error;
             try { kind = OfficeCompoundDocumentDetector.Detect(bytes, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("word", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("word", exception.LimitName, exception.MaximumValue, exception);
             }
             switch (kind) {
                 case OfficeCompoundDocumentDetector.DocumentKind.WordDocument:

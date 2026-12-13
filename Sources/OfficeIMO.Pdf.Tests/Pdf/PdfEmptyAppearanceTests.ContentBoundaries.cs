@@ -135,11 +135,11 @@ public sealed partial class PdfEmptyAppearanceTests {
             MaxTotalDecodedStreamBytes = 1
         }});
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => {
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => {
             if (form) document.Forms.Flatten(); else document.Annotations.Flatten();
         });
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(source, document.ToBytes());
     }
 

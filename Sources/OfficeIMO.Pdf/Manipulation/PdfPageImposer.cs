@@ -15,10 +15,10 @@ internal static class PdfPageImposer {
         _ = options.Validate();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, readOptions);
         if (info.PageCount == 0) throw new ArgumentException("PDF does not contain readable pages.", nameof(pdf));
-        if (selection is null && info.PageCount > options.MaxSourcePages) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxSourcePages, info.PageCount);
+        if (selection is null && info.PageCount > options.MaxSourcePages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxSourcePages, info.PageCount);
         int[] pageNumbers = selection?.ToPageNumbers(info.PageCount, nameof(selection)) ?? Enumerable.Range(1, info.PageCount).ToArray();
         if (pageNumbers.Length == 0) throw new ArgumentException("N-up requires at least one selected source page.", nameof(selection));
-        if (pageNumbers.Length > options.MaxSourcePages) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxSourcePages, pageNumbers.Length);
+        if (pageNumbers.Length > options.MaxSourcePages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxSourcePages, pageNumbers.Length);
         return ImposePlan(pdf, options, pageNumbers.Select(static page => (int?)page).ToArray(), readOptions, info);
     }
 
@@ -29,12 +29,12 @@ internal static class PdfPageImposer {
         _ = layout.Validate();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, readOptions);
         if (info.PageCount == 0) throw new ArgumentException("PDF does not contain readable pages.", nameof(pdf));
-        if (selection is null && info.PageCount > layout.MaxSourcePages) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, layout.MaxSourcePages, info.PageCount);
+        if (selection is null && info.PageCount > layout.MaxSourcePages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, layout.MaxSourcePages, info.PageCount);
         int[] pageNumbers = selection?.ToPageNumbers(info.PageCount, nameof(selection)) ?? Enumerable.Range(1, info.PageCount).ToArray();
         if (pageNumbers.Length == 0) throw new ArgumentException("Booklet requires at least one selected source page.", nameof(selection));
-        if (pageNumbers.Length > layout.MaxSourcePages) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, layout.MaxSourcePages, pageNumbers.Length);
+        if (pageNumbers.Length > layout.MaxSourcePages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, layout.MaxSourcePages, pageNumbers.Length);
         int physicalSheets = checked((int)((pageNumbers.LongLength + 3L) / 4L));
-        if (physicalSheets > options.MaxPhysicalSheets) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxPhysicalSheets, physicalSheets);
+        if (physicalSheets > options.MaxPhysicalSheets) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxPhysicalSheets, physicalSheets);
         int padded = checked(physicalSheets * 4);
         var plan = new int?[padded];
         for (int sheet = 0; sheet < physicalSheets; sheet++) {
@@ -134,7 +134,7 @@ internal static class PdfPageImposer {
         }
         int cellsPerSheet = checked(options.Columns * options.Rows);
         int sheetCount = checked((int)((pageNumbers.LongLength + cellsPerSheet - 1L) / cellsPerSheet));
-        if (sheetCount > options.MaxSheets) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxSheets, sheetCount);
+        if (sheetCount > options.MaxSheets) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxSheets, sheetCount);
 
         var blank = PdfDocument.CreateForImportedLayout(new PdfCreateOptions { PageSize = options.SheetSize,
             FileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(info.EffectiveVersion),

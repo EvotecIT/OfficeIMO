@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc;
 using Xunit;
@@ -13,14 +14,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument supportedDocument = WordDocument.Create()) {
                 supportedDocument.AddParagraph("Assessment body");
 
-                LegacyDocWriteAssessment supported = supportedDocument.AssessLegacyDocWrite();
+                DocWriteAssessment supported = supportedDocument.AssessLegacyDocWrite();
 
                 Assert.True(supported.IsSupported);
                 Assert.Equal("legacy-doc-write-supported", supported.DiagnosticCode);
                 Assert.True(supported.EncodedByteCount > 0);
                 Assert.Same(supported, supported.EnsureSupported());
 
-                LegacyDocWriteAssessment limited = supportedDocument.AssessLegacyDocWrite(new WordSaveOptions { MaxOutputBytes = 64 });
+                DocWriteAssessment limited = supportedDocument.AssessLegacyDocWrite(new WordSaveOptions { MaxOutputBytes = 64 });
                 Assert.False(limited.IsSupported);
                 Assert.Equal("legacy-doc-write-output-limit", limited.DiagnosticCode);
             }
@@ -28,7 +29,7 @@ namespace OfficeIMO.Tests {
             byte[] unsupportedBytes = LegacyDocTestBuilder.CreateSimpleDocWithUnsupportedFeatureStorage("Preserve-only body");
             using WordDocument unsupportedDocument = WordDocument.Load(new MemoryStream(unsupportedBytes));
 
-            LegacyDocWriteAssessment unsupported = unsupportedDocument.AssessLegacyDocWrite();
+            DocWriteAssessment unsupported = unsupportedDocument.AssessLegacyDocWrite();
 
             Assert.False(unsupported.IsSupported);
             Assert.Equal("legacy-doc-write-unsupported", unsupported.DiagnosticCode);
@@ -47,7 +48,7 @@ namespace OfficeIMO.Tests {
             });
             string bodyBeforeAssessment = WordPartXml.Body(document).OuterXml;
 
-            LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = document.AssessLegacyDocWrite();
 
             Assert.True(assessment.IsSupported);
             Assert.Equal(bodyBeforeAssessment, WordPartXml.Body(document).OuterXml);
@@ -77,7 +78,7 @@ namespace OfficeIMO.Tests {
             heading.Style = WordParagraphStyles.Heading1;
             document.AutoUpdateToc = true;
 
-            LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = document.AssessLegacyDocWrite();
             NotSupportedException saveFailure = Assert.Throws<NotSupportedException>(() =>
                 document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
 
@@ -98,7 +99,7 @@ namespace OfficeIMO.Tests {
                 AccessMode = DocumentAccessMode.ReadOnly
             });
 
-            LegacyDocWriteAssessment assessment = readOnly.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = readOnly.AssessLegacyDocWrite();
 
             Assert.True(assessment.IsSupported);
             Assert.Equal("legacy-doc-write-supported", assessment.DiagnosticCode);
@@ -115,7 +116,7 @@ namespace OfficeIMO.Tests {
             AddDigitalSignatureMetadata(path, CreateSignatureXml());
 
             using WordDocument signed = WordDocument.Load(path);
-            LegacyDocWriteAssessment assessment = signed.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = signed.AssessLegacyDocWrite();
 
             Assert.False(assessment.IsSupported);
             Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);
@@ -135,7 +136,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditDocument(document, markup => markup.Body!.Remove());
             }
 
-            LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+            DocWriteAssessment assessment = document.AssessLegacyDocWrite();
 
             Assert.False(assessment.IsSupported);
             Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);

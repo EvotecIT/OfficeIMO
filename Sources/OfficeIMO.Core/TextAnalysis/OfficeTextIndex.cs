@@ -1,8 +1,4 @@
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>
 /// In-memory inverted index with positional postings, ranked by BM25F: term, phrase, prefix and AND/OR queries with
@@ -23,12 +19,7 @@ namespace OfficeIMO.TextAnalysis;
 /// Adding documents is not thread-safe; concurrent searches are safe once no documents are being added.
 /// </para>
 /// </remarks>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextIndex {
+public sealed class OfficeTextIndex {
     private readonly OfficeTextIndexOptions _options;
     private readonly OfficeTextAnalyzer _analyzer;
     private readonly Dictionary<string, List<Posting>> _postings = new(StringComparer.Ordinal);

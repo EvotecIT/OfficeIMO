@@ -216,7 +216,7 @@ internal static partial class PdfIncrementalUpdater {
         int maximumContentsHexLength = PdfExternalSignatureOptions.MaximumReservedSignatureContentsBytes * 2;
         if (inputOptions.Limits.MaxObjectCharacters == new PdfReadLimits().MaxObjectCharacters &&
             contentsHexLength > maximumContentsHexLength) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectCharacters,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters,
                 (long)inputOptions.Limits.MaxObjectCharacters + maximumContentsHexLength, signatureObjectLength);
         }
         PdfLoadOptions effectiveReadOptions = ResolvePersistedCompletionReadOptions(inputOptions, signatureObjectLength);
@@ -627,12 +627,12 @@ internal static partial class PdfIncrementalUpdater {
                 IsSignatureContentsPlaceholder(pdf, markerOffset, objectStart, objectEnd, out _)) {
                 int maximumContentsHexLength = PdfExternalSignatureOptions.MaximumReservedSignatureContentsBytes * 2;
                 if (end - start > maximumContentsHexLength) {
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectCharacters,
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters,
                         (long)maxOtherCharacters + maximumContentsHexLength, objectEnd - objectStart);
                 }
                 int ordinaryCharacters = objectEnd - objectStart - (end - start);
                 if (ordinaryCharacters > maxOtherCharacters) {
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectCharacters,
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters,
                         maxOtherCharacters, ordinaryCharacters);
                 }
                 return true;

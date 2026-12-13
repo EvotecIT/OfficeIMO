@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 
@@ -148,7 +149,7 @@ public sealed class PublisherAuthoringTests {
 
     [Fact]
     public void Page_and_object_admission_limits_are_copied_and_do_not_count_pages_as_shape_objects() {
-        var options = new PublisherCreateOptions { MaxPages = 2, Limits = new OfficeLegacyImportLimits { MaxItems = 2 } };
+        var options = new PublisherCreateOptions { MaxPages = 2, Limits = new LegacyImportLimits { MaxItems = 2 } };
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
         options.MaxPages = 100; options.Limits.MaxItems = 100;
         PublisherPage master = document.AddMasterPage("Header");
@@ -166,7 +167,7 @@ public sealed class PublisherAuthoringTests {
 
     [Fact]
     public void Repeated_master_projection_failure_does_not_publish_a_page_or_consume_its_identifier() {
-        var options = new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 20 } };
+        var options = new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 20 } };
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
         PublisherPage master = document.AddMasterPage("Header");
         PublisherTextFrame header = document.AddTextFrame(master.Id, OfficeLength.Points(12), OfficeLength.Points(12), OfficeLength.Points(200), OfficeLength.Points(30), Paragraphs("Master"));
@@ -182,7 +183,7 @@ public sealed class PublisherAuthoringTests {
 
     [Fact]
     public void Story_labels_count_toward_global_admission_and_failed_creation_can_be_retried() {
-        var options = new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 12 } };
+        var options = new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 12 } };
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
         uint page = document.Pages[0].Id;
         // These frames deliberately retain overflow without painting characters,

@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 /// package reports corrupt input with this exception. Decoders that know where the problem is also name the format,
 /// the byte offset and the structure expected there.</summary>
 /// <remarks>Derives from <see cref="IOException"/>, like <see cref="ArchivePasswordException"/>.
-/// Resource limits raise <see cref="OfficeInspectionResourceLimitException"/> instead.</remarks>
+/// Resource limits raise <see cref="OfficeLimitExceededException"/> instead.</remarks>
 public sealed class ArchiveCorruptionException : IOException {
     /// <summary>Creates the exception with a description of the problem.</summary>
     /// <param name="message">What is wrong with the data.</param>

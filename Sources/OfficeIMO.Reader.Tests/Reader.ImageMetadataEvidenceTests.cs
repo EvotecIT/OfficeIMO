@@ -32,7 +32,7 @@ public sealed class ReaderImageMetadataEvidenceTests {
         byte[] bytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue), OfficeImageExportFormat.Png);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
         Assert.DoesNotContain(reader.ReadDocument(bytes, "photo.png").Metadata, entry => entry.Category == "image.resolution");
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "photo.png", new ReaderOptions { Inspection = new ReaderInspectionOptions { MaxRecords = 1 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "photo.png", new ReaderOptions { Inspection = new ReaderInspectionOptions { MaxRecords = 1 } }));
     }
 
     [Fact]

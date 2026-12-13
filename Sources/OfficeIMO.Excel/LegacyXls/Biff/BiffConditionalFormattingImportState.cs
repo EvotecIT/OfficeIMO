@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -166,20 +166,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal void AddUnresolvedFeatures(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportUnsupportedRecords) {
             if (!HasPendingHeader) {
                 return;
             }
 
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
                 (ushort)BiffRecordType.CondFmt,
                 _headerOffset,
                 _sheet.Name);
             unsupportedFeatures.Add(feature);
-            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, _headerPayloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, _headerPayloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                 preservedFeatureRecords.Add(preservedRecord!);
             }
 

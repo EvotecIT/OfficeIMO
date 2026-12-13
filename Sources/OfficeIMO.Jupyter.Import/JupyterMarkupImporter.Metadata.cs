@@ -43,7 +43,7 @@ internal static partial class JupyterMarkupImporter {
                 language ??= Scalar(kernel, "language") ?? InferLanguage(Scalar(kernel, "name"));
             }
             language ??= InferLanguage(Scalar(mapping, "jupyter"));
-        } catch (YamlException) {
+        } catch (Exception exception) when (exception is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
             context.Report("notebook-import-front-matter", "The YAML front matter was retained as source because its metadata could not be read.", Location(1),
                 OfficeConversionLossKind.Approximation);
         }

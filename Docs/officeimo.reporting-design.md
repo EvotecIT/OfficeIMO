@@ -209,7 +209,7 @@ inventory.SaveAsHtml("inventory.html");
 - Output names match the rest of OfficeIMO: `SaveAsPdf`, `SaveAsExcel`, `SaveAsWord`, `SaveAsHtml`, `SaveAsRtf`, `SaveAsCsv`, `SaveAsJson`, `SaveAsXml`, `SaveAsRdl`, `ToImages` and `SaveAsImages`, with async forms. A choice between data and page layout is a property of the output options.
 - Every save returns an `OfficeConversionReport`. `LossPolicy` in the output options decides whether a difference is listed or stops the export. Paths are staged and replaced only after the export succeeds. Streams stay open.
 - `ReportFormat` instances come from the format packages. Applications choose which formats a scan uses but don't define new ones.
-- Failures raise `ReportException` with a stable `Code` and a `Location` in the report. Argument errors, cancellation and the shared `OfficeInspectionResourceLimitException` for input limits keep their standard .NET and OfficeIMO types.
+- Failures raise `ReportException` with a stable `Code` and a `Location` in the report. Argument errors, cancellation and the shared `OfficeLimitExceededException` for input limits keep their standard .NET and OfficeIMO types.
 - The exchange format and the Crystal container, record and codec types stay internal until their contracts are qualified.
 
 ### RDL packages with subreports

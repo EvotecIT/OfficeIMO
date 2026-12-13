@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Maximum workbook bytes buffered by the Excel reader APIs. Default: 512 MiB.</summary>
         /// <remarks>HTTP reader APIs apply the smaller of this value and ExcelLoadOptions.MaxBytes while downloading.
-        /// Configured byte admission failures report the binding native limit through OfficeInspectionResourceLimitException.</remarks>
+        /// Configured byte admission failures report the binding native limit through OfficeLimitExceededException.</remarks>
         public long MaxInputBytes {
             get => _maxInputBytes;
             set {

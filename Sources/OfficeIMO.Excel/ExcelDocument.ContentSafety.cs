@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -579,7 +580,7 @@ public partial class ExcelDocument {
         OfficeSignatureMutationPolicy policy = cleanupOptions.SignatureMutationPolicy;
         if (sourceFormat == ExcelFileFormat.Xls) {
             using ExcelDocument document = LoadContentSafetyWorkbook(data, "workbook.xls", readOnly: true);
-            if (document.LegacyXlsCompoundFeatures.Any(item => item.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature)) {
+            if (document.LegacyXlsCompoundFeatures.Any(item => item.Kind == XlsCompoundFeatureRecordKind.DigitalSignature)) {
                 throw new InvalidOperationException("Legacy XLS digital signatures cannot be preserved or safely stripped during content cleanup. Work from an explicitly unsigned copy.");
             }
             return (byte[])data.Clone();

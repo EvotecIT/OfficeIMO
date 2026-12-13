@@ -17,7 +17,7 @@ internal sealed class EmailStoreExportBudget {
         long total = checked(_written + bytes);
         if (total > _maximum) {
             Exceeded = true;
-            throw new EmailLimitExceededException(nameof(OfficeOutputOptions.MaxOutputBytes), total, _maximum);
+            throw EmailLimit.Exceeded(nameof(OfficeOutputOptions.MaxOutputBytes), total, _maximum);
         }
     }
 

@@ -35,7 +35,7 @@ internal static class PdfWinAnsiEncoding {
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes.LongLength > maxOutputCharacters) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, bytes.LongLength);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, bytes.LongLength);
         }
         // Text runs decode one glyph code at a time; those results share one string per code.
         if (bytes.Length == 1) return SingleCodeStrings[bytes[0]];

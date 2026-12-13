@@ -242,10 +242,10 @@ public sealed class ContentSafetyContracts {
     [Fact]
     public void EncodedInputIsRejectedBeforeHtmlParsing() {
         var options = new OfficeContentSafetyOptions { MaxInputBytes = 8, MaxCharacters = 1024 };
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => HtmlContentSafety.Inspect("<p>too large</p>", options));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => HtmlContentSafety.Inspect("<p>too large</p>", options));
         Assert.Equal("content-safety", limit.Owner);
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxInputBytes), limit.LimitName);
-        Assert.Equal(8L, limit.Maximum);
+        Assert.Equal(8L, limit.Limit);
     }
 
     [Fact]
@@ -260,10 +260,10 @@ public sealed class ContentSafetyContracts {
             package = stream.ToArray();
         }
         var options = new OfficeContentSafetyOptions { MaxInputBytes = 4096, MaxExpandedPackageBytes = 32 };
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => OfficeContentSafetyInputGuard.ValidateBytes(package, options, inspectZipPackage: true));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => OfficeContentSafetyInputGuard.ValidateBytes(package, options, inspectZipPackage: true));
         Assert.Equal("content-safety", limit.Owner);
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxExpandedPackageBytes), limit.LimitName);
-        Assert.Equal(32L, limit.Maximum);
+        Assert.Equal(32L, limit.Limit);
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class ContentSafetyContracts {
     public void CombinedFindingLimitCoversConcealmentAndUnicodeEvidence() {
         var builder = new OfficeContentSafetyBuilder("TEST", new OfficeContentSafetyOptions { MaxFindings = 1 });
 
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => builder.Add(
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => builder.Add(
             OfficeContentConcealmentKind.HiddenByProperty,
             OfficeContentSafetyRisk.ContextDependent,
             "Document/Run[1]",
@@ -310,7 +310,7 @@ public sealed class ContentSafetyContracts {
             "hidden\u200Btext"));
         Assert.Equal("content-safety", limit.Owner);
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxFindings), limit.LimitName);
-        Assert.Equal(1L, limit.Maximum);
+        Assert.Equal(1L, limit.Limit);
     }
 
     [Fact]

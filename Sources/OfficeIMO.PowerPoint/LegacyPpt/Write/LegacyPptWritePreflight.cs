@@ -1,22 +1,22 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptWritePreflight {
-        internal static LegacyPptWritePreflightReport Analyze(PowerPointDocument presentation) {
+        internal static PptWritePreflightReport Analyze(PowerPointDocument presentation) {
             ArgumentNullException.ThrowIfNull(presentation);
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation);
             return Analyze(view, presentation);
         }
 
-        internal static LegacyPptWritePreflightReport Analyze(LegacyPptPackageView view,
+        internal static PptWritePreflightReport Analyze(LegacyPptPackageView view,
             PowerPointDocument presentation) {
             ArgumentNullException.ThrowIfNull(view);
             ArgumentNullException.ThrowIfNull(presentation);
-            var findings = new List<LegacyPptWriteFinding>();
+            var findings = new List<PptWriteFinding>();
             AddPackagePartFindings(view, presentation, findings);
             int packageFindingCount = findings.Count;
             bool canPreserve = presentation.CanPreserveOriginalLegacyPackage
@@ -26,27 +26,27 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 AddPreservedActiveContentFindings(presentation, findings);
             }
             if (canPreserve && packageFindingCount == 0) {
-                return new LegacyPptWritePreflightReport(findings);
+                return new PptWritePreflightReport(findings);
             }
             if (presentation.LegacyPptPackage != null) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.UnknownRecordsAndStreams,
+                findings.Add(new PptWriteFinding(PptFeature.UnknownRecordsAndStreams,
                     "ppt-write-import-loss",
                     "The imported binary presentation contains edits that cannot be encoded without losing preserved content."));
             }
             if (presentation.GetSections().Count > 0) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Sections, "ppt-write-sections",
+                findings.Add(new PptWriteFinding(PptFeature.Sections, "ppt-write-sections",
                     "Presentation sections are not encoded by the native binary writer."));
             }
             bool canWriteVba = LegacyPptWriter.TryReadVbaProject(presentation,
                 out byte[]? vbaProjectBytes, out string? vbaReason);
             if (!canWriteVba) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.VbaProjects, "ppt-write-vba",
+                findings.Add(new PptWriteFinding(PptFeature.VbaProjects, "ppt-write-vba",
                     vbaReason ?? "The VBA project cannot be encoded by the native binary writer."));
             }
             if (!LegacyPptPropertySetCodec.TryCreateFreshStreams(presentation,
                     out _, out string? propertyReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.CustomProperties,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.CustomProperties,
                     "ppt-write-document-property",
                     propertyReason
                     ?? "A document property cannot be encoded by the native binary writer."));
@@ -59,8 +59,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!LegacyPptWriter.TryReadPictureBulletCatalog(view, presentation,
                     out pictureBullets,
                     out string? pictureBulletReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.BulletsAndNumbering,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.BulletsAndNumbering,
                     "ppt-write-picture-bullet",
                     pictureBulletReason
                     ?? "A picture bullet cannot be encoded by the native binary writer."));
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     .LegacyPptWriterPictureBulletCatalog.Empty;
             }
             if (masterCount == 0 || masterCount > LegacyPptWriter.MaxNativeMasterCount) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Masters,
+                findings.Add(new PptWriteFinding(PptFeature.Masters,
                     "ppt-write-master-count",
                     masterCount == 0
                         ? "The presentation has no slide master to encode."
@@ -76,8 +76,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (!LegacyPptWriter.CanWriteMasterTextStyles(presentation,
                     out string? masterTextStyleReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.ParagraphFormatting,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.ParagraphFormatting,
                     "ppt-write-master-text-style",
                     masterTextStyleReason
                     ?? "A slide-master text style cannot be encoded by the native binary writer."));
@@ -90,8 +90,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!LegacyPptWriter.TryReadBackground(presentation,
                         masterPart, out _,
                         out string? masterBackgroundReason)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Backgrounds, "ppt-write-background",
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Backgrounds, "ppt-write-background",
                         masterBackgroundReason
                         ?? "A slide-master background cannot be encoded by the native binary writer."));
                 }
@@ -99,7 +99,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     .ReadMasterShapesForWrite(presentation, masterPart,
                         out string? masterShapeReason);
                 if (masterShapeReason != null) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Masters,
+                    findings.Add(new PptWriteFinding(PptFeature.Masters,
                         "ppt-write-master-shape",
                         $"Slide master {masterIndex}: {masterShapeReason}"));
                 }
@@ -110,8 +110,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (HasDescendant(masterPart.Root, LegacyPptXml.P, "timing")
                     || HasDescendant(masterPart.Root, LegacyPptXml.P,
                         "transition")) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Animations,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Animations,
                         "ppt-write-master-timing",
                         $"Slide master {masterIndex} contains transition or timing data that is not encoded by the native binary writer."));
                 }
@@ -121,8 +121,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && !LegacyPptWriter.TryReadBackground(presentation,
                     notesMasterPart, out _,
                     out string? notesBackgroundReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.Backgrounds, "ppt-write-background",
+                findings.Add(new PptWriteFinding(
+                    PptFeature.Backgrounds, "ppt-write-background",
                     notesBackgroundReason
                     ?? "The notes-master background cannot be encoded by the native binary writer."));
             }
@@ -131,8 +131,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     LegacyPptWriter.ReadMasterShapesForWrite(presentation,
                         notesMasterPart, out string? notesMasterShapeReason);
                 if (notesMasterShapeReason != null) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Masters,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Masters,
                         "ppt-write-notes-master-shape",
                         notesMasterShapeReason));
                 }
@@ -146,8 +146,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && !LegacyPptWriter.TryReadBackground(presentation,
                     handoutMasterPart, out _,
                     out string? handoutBackgroundReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.Backgrounds, "ppt-write-background",
+                findings.Add(new PptWriteFinding(
+                    PptFeature.Backgrounds, "ppt-write-background",
                     handoutBackgroundReason
                     ?? "The handout-master background cannot be encoded by the native binary writer."));
             }
@@ -156,8 +156,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     LegacyPptWriter.ReadMasterShapesForWrite(presentation,
                         handoutMasterPart, out string? handoutMasterShapeReason);
                 if (handoutMasterShapeReason != null) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Masters,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Masters,
                         "ppt-write-handout-master-shape",
                         handoutMasterShapeReason));
                 }
@@ -176,25 +176,25 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         masterCount, presentation.Slides.Count, notesCount,
                         !handoutMasterPart.IsNone);
                 } catch (NotSupportedException exception) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.UnknownRecordsAndStreams,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.UnknownRecordsAndStreams,
                         "ppt-write-persist-capacity", exception.Message));
                 }
             }
             if (LegacyPptWriter.HasModernComments(presentation)) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.ModernComments,
+                findings.Add(new PptWriteFinding(PptFeature.ModernComments,
                     "ppt-write-modern-comments",
                     "Modern threaded comments, replies, status, and shape anchors have no native PowerPoint 97-2003 representation."));
             }
             if (!LegacyPptWriter.TryReadAllClassicComments(presentation, out _,
                     out string? commentReason)) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Comments,
+                findings.Add(new PptWriteFinding(PptFeature.Comments,
                     "ppt-write-comments",
                     commentReason ?? "Classic comments cannot be encoded by the native binary writer."));
             }
             if (!LegacyPptWriter.TryReadCustomShows(presentation, out _,
                     out string? customShowReason)) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.CustomShows,
+                findings.Add(new PptWriteFinding(PptFeature.CustomShows,
                     "ppt-write-custom-show",
                     customShowReason
                     ?? "A custom show cannot be encoded by the native binary writer."));
@@ -207,7 +207,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out LegacyPptWriter.LegacyPptWriterInteractionCatalog
                         interactionCatalog,
                     out string? interactionReason)) {
-                findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Hyperlinks,
+                findings.Add(new PptWriteFinding(PptFeature.Hyperlinks,
                     "ppt-write-interaction",
                     interactionReason ?? "A hyperlink or action cannot be encoded by the native binary writer."));
             } else {
@@ -220,11 +220,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out LegacyPptWriter.LegacyPptWriterMediaCatalog
                         mediaCatalog,
                     out string? mediaReason)) {
-                findings.Add(new LegacyPptWriteFinding(
+                findings.Add(new PptWriteFinding(
                     presentation.Slides.SelectMany(slide => slide.Media)
                         .Any(media => media.Kind == PowerPointMediaKind.Video)
-                        ? LegacyPptFeature.EmbeddedVideo
-                        : LegacyPptFeature.Media,
+                        ? PptFeature.EmbeddedVideo
+                        : PptFeature.Media,
                     "ppt-write-media",
                     mediaReason
                     ?? "Embedded media cannot be encoded by the native binary writer."));
@@ -236,8 +236,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out LegacyPptWriter.LegacyPptWriterOleObjectCatalog
                         oleCatalog,
                     out string? oleReason)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.EmbeddedOle, "ppt-write-ole",
+                findings.Add(new PptWriteFinding(
+                    PptFeature.EmbeddedOle, "ppt-write-ole",
                     oleReason
                     ?? "An embedded OLE object cannot be encoded by the native binary writer."));
             } else if (topology != null) {
@@ -246,27 +246,27 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         oleCatalog.Objects.Count
                         + (canWriteVba && vbaProjectBytes != null ? 1 : 0)));
                 } catch (NotSupportedException exception) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.UnknownRecordsAndStreams,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.UnknownRecordsAndStreams,
                         "ppt-write-persist-capacity", exception.Message));
                 }
             }
             if (!LegacyPptWriter.TryReadPictureCatalog(view, presentation,
                     shapeTextFonts, pictureBullets,
                     convertUnsupportedTables: true,
-                    out _, out LegacyPptFeature pictureFailureFeature,
+                    out _, out PptFeature pictureFailureFeature,
                     out string? pictureReason)) {
-                findings.Add(new LegacyPptWriteFinding(
+                findings.Add(new PptWriteFinding(
                     pictureFailureFeature,
-                    pictureFailureFeature == LegacyPptFeature.Charts
+                    pictureFailureFeature == PptFeature.Charts
                         ? "ppt-write-chart"
-                        : pictureFailureFeature == LegacyPptFeature.Tables
+                        : pictureFailureFeature == PptFeature.Tables
                             ? "ppt-write-table"
-                        : pictureFailureFeature == LegacyPptFeature.SmartArt
+                        : pictureFailureFeature == PptFeature.SmartArt
                             ? "ppt-write-smartart"
-                        : pictureFailureFeature == LegacyPptFeature.Backgrounds
+                        : pictureFailureFeature == PptFeature.Backgrounds
                             ? "ppt-write-background"
-                        : pictureFailureFeature == LegacyPptFeature.Layouts
+                        : pictureFailureFeature == PptFeature.Layouts
                             ? "ppt-write-layout-picture"
                         : "ppt-write-picture",
                     pictureReason
@@ -277,19 +277,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 IReadOnlyList<PowerPointShape> shapes = LegacyPptWriter
                     .ReadSlideShapesForWrite(slide, out string? layoutShapeReason);
                 if (layoutShapeReason != null) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Layouts,
+                    findings.Add(new PptWriteFinding(PptFeature.Layouts,
                         "ppt-write-layout-shape", layoutShapeReason, slideIndex));
                 }
                 shapes = LegacyPptWriter.FlattenShapeTreeForWrite(shapes,
                     out string? groupShapeReason);
                 if (groupShapeReason != null) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Groups,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Groups,
                         "ppt-write-group-shape", groupShapeReason,
                         slideIndex));
                 }
                 if (HasUnsupportedRichNotes(view, slide)) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.RichNotes,
+                    findings.Add(new PptWriteFinding(PptFeature.RichNotes,
                         "ppt-write-rich-notes",
                         "Notes-page drawings beyond the speaker-notes body are not encoded by the native binary writer.",
                         slideIndex));
@@ -297,7 +297,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OfficeXmlNode slideRoot = view.Part(slide.PartRef.Name).Root;
                 if (!LegacyPptWriter.TryReadTransition(view, slide, out _,
                         out string? transitionReason)) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Transitions, "ppt-write-transition",
+                    findings.Add(new PptWriteFinding(PptFeature.Transitions, "ppt-write-transition",
                         transitionReason ?? "The slide transition cannot be encoded by the native binary writer.",
                         slideIndex));
                 }
@@ -305,7 +305,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     var animationSounds = new LegacyPptWriter.LegacyPptWriterSoundCatalog();
                     if (!LegacyPptWriter.TryReadClassicAnimations(view, new[] { slide },
                             animationSounds, out _, out string? animationReason)) {
-                        findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Animations,
+                        findings.Add(new PptWriteFinding(PptFeature.Animations,
                             "ppt-write-timing",
                             animationReason ?? "The timing tree cannot be encoded as classic binary PowerPoint animations.",
                             slideIndex));
@@ -313,7 +313,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 if (!LegacyPptWriter.TryReadBackground(slide, out _,
                         out string? backgroundReason)) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.Backgrounds, "ppt-write-background",
+                    findings.Add(new PptWriteFinding(PptFeature.Backgrounds, "ppt-write-background",
                         backgroundReason
                         ?? "The slide background cannot be encoded by the native binary writer.",
                         slideIndex));
@@ -323,8 +323,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     if (!LegacyPptWriter.TryReadPlaceholderForWrite(shape,
                             LegacyPptWriter.LegacyPptWriterShapeContext.Slide,
                             out _, out string? placeholderReason)) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.Placeholders,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.Placeholders,
                             "ppt-write-placeholder",
                             placeholderReason
                             ?? "A placeholder cannot be encoded by the native binary writer.",
@@ -336,7 +336,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             includePictures: true,
                             includeCharts: true,
                             includeSmartArt: true)) {
-                        findings.Add(new LegacyPptWriteFinding(MapShapeFeature(shape), "ppt-write-shape",
+                        findings.Add(new PptWriteFinding(MapShapeFeature(shape), "ppt-write-shape",
                             $"{shape.ShapeContentType} content is outside the native writer's supported shape subset.",
                             slideIndex, shapeIndex));
                         continue;
@@ -345,34 +345,34 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         && !LegacyPptWriter.TryReadTableForWrite(table,
                             shapeTextFonts, pictureBullets,
                             out string? tableReason)) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.Tables,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.Tables,
                             "ppt-write-table",
                             tableReason
                             ?? "The DrawingML table cannot be encoded as a native binary PowerPoint table.",
                             slideIndex, shapeIndex));
                     } else if (shape is PowerPointChart) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.Charts,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.Charts,
                             "ppt-write-chart-converted",
                             "The editable DrawingML chart will be converted to a static PNG picture in binary PowerPoint. Chart data and editability will not survive the conversion.",
                             slideIndex, shapeIndex));
                     } else if (shape is PowerPointSmartArt) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.SmartArt,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.SmartArt,
                             "ppt-write-smartart-converted",
                             "The editable SmartArt diagram will be converted to a static PNG picture in binary PowerPoint. Diagram structure and editability will not survive the conversion.",
                             slideIndex, shapeIndex));
                     }
                     if (HasUnsupportedVisualStyle(shape)) {
-                        findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.ShapeStyles, "ppt-write-shape-style",
+                        findings.Add(new PptWriteFinding(PptFeature.ShapeStyles, "ppt-write-shape-style",
                             "Fill, outline, transform, effects, hyperlink, or visibility styling is not encoded.",
                             slideIndex, shapeIndex));
                     }
                     if (!LegacyPptWriter.TryReadShapeMetadataForWrite(shape,
                             out _, out string? metadataReason)) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.AccessibilityMetadata,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.AccessibilityMetadata,
                             "ppt-write-accessibility-metadata",
                             metadataReason
                             ?? "The shape accessibility metadata has no classic binary representation.",
@@ -380,8 +380,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     if (LegacyPptWriter.IsLayoutShape(shape)
                         && HasUnsupportedMasterInteraction(shape)) {
-                        findings.Add(new LegacyPptWriteFinding(
-                            LegacyPptFeature.Layouts,
+                        findings.Add(new PptWriteFinding(
+                            PptFeature.Layouts,
                             "ppt-write-layout-interaction",
                             "Interactions on a materialized ordinary-layout shape are not encoded by the native binary writer.",
                             slideIndex, shapeIndex));
@@ -390,7 +390,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         && !LegacyPptWriter.TryReadTextBoxForWrite(textBox,
                             shapeTextFonts, pictureBullets,
                             out string? textReason)) {
-                        findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.RichText, "ppt-write-rich-text",
+                        findings.Add(new PptWriteFinding(PptFeature.RichText, "ppt-write-rich-text",
                             textReason
                             ?? "The text formatting cannot be encoded by the native binary writer.",
                             slideIndex, shapeIndex));
@@ -399,58 +399,58 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             foreach (var diagnostic in presentation.LegacyPptImportDiagnostics) {
-                if (diagnostic.Severity == Diagnostics.LegacyPptDiagnosticSeverity.Warning
-                    || diagnostic.Severity == Diagnostics.LegacyPptDiagnosticSeverity.Error) {
-                    findings.Add(new LegacyPptWriteFinding(LegacyPptFeature.UnknownRecordsAndStreams,
+                if (diagnostic.Severity == OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Warning
+                    || diagnostic.Severity == OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Error) {
+                    findings.Add(new PptWriteFinding(PptFeature.UnknownRecordsAndStreams,
                         "ppt-write-import-loss",
                         $"Imported legacy content was not fully projected: {diagnostic.Code}."));
                 }
             }
-            return new LegacyPptWritePreflightReport(findings);
+            return new PptWritePreflightReport(findings);
         }
 
         private static void AddPreservedActiveContentFindings(
             PowerPointDocument presentation,
-            ICollection<LegacyPptWriteFinding> findings) {
+            ICollection<PptWriteFinding> findings) {
             if (presentation.LegacyPptWillPreserveVbaContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.VbaProjects,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.VbaProjects,
                     "ppt-write-preserved-vba",
                     "The edited binary presentation will preserve an imported VBA project. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptHasEmbeddedOleContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.EmbeddedOle,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.EmbeddedOle,
                     "ppt-write-preserved-ole",
                     "The edited binary presentation will preserve imported embedded OLE content. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptHasLinkedOleContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.LinkedOle,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.LinkedOle,
                     "ppt-write-preserved-linked-ole",
                     "The edited binary presentation will preserve imported linked OLE content. Set LossPolicy to Report only when retaining that external content is intentional."));
             }
             if (presentation.LegacyPptHasActiveXContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.ActiveX,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.ActiveX,
                     "ppt-write-preserved-activex",
                     "The edited binary presentation will preserve imported ActiveX content. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptWillPreserveRunProgramContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.Actions,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.Actions,
                     "ppt-write-preserved-run-program",
                     "The edited binary presentation will preserve a run-program action. Set LossPolicy to Report only when retaining that active action is intentional."));
             }
             if (presentation.LegacyPptWillPreserveExternalHyperlinkContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.Hyperlinks,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.Hyperlinks,
                     "ppt-write-preserved-external-link",
                     "The edited binary presentation will preserve an external hyperlink. Set LossPolicy to Report only when retaining that external target is intentional."));
             }
             if (presentation.LegacyPptHasExternalMediaContent) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.LinkedMedia,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.LinkedMedia,
                     "ppt-write-preserved-external-media",
                     "The edited binary presentation will preserve externally linked media. Set LossPolicy to Report only when retaining that external target is intentional."));
             }
@@ -548,7 +548,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static void AddMasterShapeFindings(
-            ICollection<LegacyPptWriteFinding> findings,
+            ICollection<PptWriteFinding> findings,
             IReadOnlyList<PowerPointShape> shapes, string ownerName,
             LegacyPptWriter.LegacyPptWriterShapeContext shapeContext,
             LegacyPptWriter.LegacyPptWriterFontCatalog fonts,
@@ -557,8 +557,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             shapes = LegacyPptWriter.FlattenShapeTreeForWrite(shapes,
                 out string? groupReason);
             if (groupReason != null) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.Groups,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.Groups,
                     "ppt-write-master-group", $"{ownerName}: {groupReason}"));
             }
             for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++) {
@@ -566,28 +566,28 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 string location = $"{ownerName}, shape {shapeIndex}";
                 if (!LegacyPptWriter.TryReadPlaceholderForWrite(shape,
                         shapeContext, out _, out string? placeholderReason)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Placeholders,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Placeholders,
                         "ppt-write-master-placeholder",
                         $"{location}: {placeholderReason}"));
                 }
                 if (!LegacyPptWriter.IsSupportedMasterShape(shape)) {
-                    findings.Add(new LegacyPptWriteFinding(
+                    findings.Add(new PptWriteFinding(
                         MapShapeFeature(shape), "ppt-write-master-shape",
                         $"{location}: {shape.ShapeContentType} content is outside the native writer's supported master-shape subset."));
                     continue;
                 }
                 if (HasUnsupportedVisualStyle(shape)
                     || HasUnsupportedMasterInteraction(shape)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.ShapeStyles,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.ShapeStyles,
                         "ppt-write-master-shape-style",
                         $"{location}: visual styling or interactive content is not encoded on binary masters."));
                 }
                 if (!LegacyPptWriter.TryReadShapeMetadataForWrite(shape,
                         out _, out string? metadataReason)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.AccessibilityMetadata,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.AccessibilityMetadata,
                         "ppt-write-master-accessibility-metadata",
                         $"{location}: {metadataReason}"));
                 }
@@ -595,39 +595,39 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     && !LegacyPptWriter.TryReadTextBoxForWrite(textBox,
                         fonts, pictureBullets,
                         out string? textReason)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.RichText,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.RichText,
                         "ppt-write-master-rich-text",
                         $"{location}: {textReason}"));
                 } else if (shape is PowerPointTable table
                     && !LegacyPptWriter.TryReadTableForWrite(table, fonts,
                         pictureBullets, out string? tableReason)) {
-                    findings.Add(new LegacyPptWriteFinding(
-                        LegacyPptFeature.Tables,
+                    findings.Add(new PptWriteFinding(
+                        PptFeature.Tables,
                         "ppt-write-master-table",
                         $"{location}: {tableReason ?? "The DrawingML table cannot be encoded as a native binary PowerPoint table."}"));
                 }
             }
         }
 
-        private static LegacyPptFeature MapShapeFeature(PowerPointShape shape) {
+        private static PptFeature MapShapeFeature(PowerPointShape shape) {
             switch (shape.ShapeContentType) {
-                case PowerPointShapeContentType.Picture: return LegacyPptFeature.RasterPictures;
-                case PowerPointShapeContentType.Table: return LegacyPptFeature.Tables;
-                case PowerPointShapeContentType.Chart: return LegacyPptFeature.Charts;
-                case PowerPointShapeContentType.Group: return LegacyPptFeature.Groups;
+                case PowerPointShapeContentType.Picture: return PptFeature.RasterPictures;
+                case PowerPointShapeContentType.Table: return PptFeature.Tables;
+                case PowerPointShapeContentType.Chart: return PptFeature.Charts;
+                case PowerPointShapeContentType.Group: return PptFeature.Groups;
                 case PowerPointShapeContentType.Media:
                     return shape is PowerPointMedia {
                         Kind: PowerPointMediaKind.Video
                     }
-                        ? LegacyPptFeature.EmbeddedVideo
-                        : LegacyPptFeature.Media;
-                case PowerPointShapeContentType.SmartArt: return LegacyPptFeature.SmartArt;
-                case PowerPointShapeContentType.OleObject: return LegacyPptFeature.EmbeddedOle;
-                case PowerPointShapeContentType.Connector: return LegacyPptFeature.Connectors;
-                case PowerPointShapeContentType.AutoShape: return LegacyPptFeature.AutoShapes;
-                case PowerPointShapeContentType.TextBox: return LegacyPptFeature.RichText;
-                default: return LegacyPptFeature.UnknownRecordsAndStreams;
+                        ? PptFeature.EmbeddedVideo
+                        : PptFeature.Media;
+                case PowerPointShapeContentType.SmartArt: return PptFeature.SmartArt;
+                case PowerPointShapeContentType.OleObject: return PptFeature.EmbeddedOle;
+                case PowerPointShapeContentType.Connector: return PptFeature.Connectors;
+                case PowerPointShapeContentType.AutoShape: return PptFeature.AutoShapes;
+                case PowerPointShapeContentType.TextBox: return PptFeature.RichText;
+                default: return PptFeature.UnknownRecordsAndStreams;
             }
         }
 
@@ -645,7 +645,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             || HasDescendant(shape.XmlElement, LegacyPptXml.A, "hlinkHover")
             || HasDescendant(shape.XmlElement, LegacyPptXml.A, "hlinkMouseOver");
 
-        internal static void ThrowIfBlocked(LegacyPptWritePreflightReport report, PowerPointSaveOptions? options) {
+        internal static void ThrowIfBlocked(PptWritePreflightReport report, PowerPointSaveOptions? options) {
             if (!report.HasConversionLoss || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) return;
             string details = string.Join("; ", report.Findings.Take(8));
             var refused = new OfficeSaveReport("PowerPoint");

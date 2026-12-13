@@ -6,7 +6,7 @@ namespace OfficeIMO.Reader.Toml;
 /// <remarks>
 /// Each limit starts from <see cref="LoadOptions"/>, or from <see cref="TomlLoadOptions.UntrustedDefaults"/> when that is
 /// <see langword="null"/>. A limit set on this object replaces the value from that base. Exceeding a limit throws
-/// <see cref="ReaderResourceLimitException"/> named after the property on this object.
+/// <see cref="OfficeLimitExceededException"/> named after the property on this object.
 /// </remarks>
 public sealed class TomlReadOptions {
     /// <summary>

@@ -25,7 +25,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             _functionShadingWork += Math.Max(1, work);
             if (_functionShadingWork > _page._limits.MaxFunctionShadingEvaluationWork)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.FunctionShadingEvaluationWork,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.FunctionShadingEvaluationWork,
                     _page._limits.MaxFunctionShadingEvaluationWork, _functionShadingWork);
             return true;
         }
@@ -33,10 +33,10 @@ public sealed partial class PdfReadPage {
         internal void ChargeFunctionShadingPixels(long pixels) {
             CancellationToken.ThrowIfCancellationRequested();
             if (pixels > MaximumFunctionPixels)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.FunctionShadingPixels, MaximumFunctionPixels, pixels);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.FunctionShadingPixels, MaximumFunctionPixels, pixels);
             long limit = _page._limits.MaxFunctionShadingPixels;
             if (pixels < 0 || pixels > limit - _functionShadingPixels)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.FunctionShadingPixels, limit,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.FunctionShadingPixels, limit,
                     pixels > long.MaxValue - _functionShadingPixels ? long.MaxValue : _functionShadingPixels + pixels);
             _functionShadingPixels += pixels;
         }

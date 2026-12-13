@@ -26,7 +26,7 @@ public sealed class YamlConfigurationTests {
 
         void AssertLimit(Action<Stream> read) {
             var error = Assert.Throws<FormatException>(() => read(stream));
-            Assert.IsType<YamlLimitExceededException>(error.InnerException);
+            Assert.IsType<OfficeLimitExceededException>(error.InnerException);
             Assert.Equal(5, stream.Position);
         }
     }

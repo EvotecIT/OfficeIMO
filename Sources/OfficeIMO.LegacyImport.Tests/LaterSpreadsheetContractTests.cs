@@ -2,6 +2,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Legacy;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.LegacyImport.Tests;
 
@@ -78,13 +79,13 @@ public sealed class LaterSpreadsheetContractTests {
         Assert.Equal(3, result.Value.Sheets.Count);
         Assert.Equal(new[] { "Sheet1", "Sheet2", "Sheet3" }, result.Value.Sheets.Select(sheet => sheet.Name));
         Assert.Single(result.Cells);
-        Assert.Throws<InvalidDataException>(() => LegacySpreadsheetImporter.Import(source,
-            new LegacySpreadsheetImportOptions { RequireStructured = true, Limits = new OfficeLegacyImportLimits { MaxItems = 2 } }));
+        Assert.Throws<InvalidDataException>(() => SpreadsheetImporter.Import(source,
+            new SpreadsheetImportOptions { RequireStructured = true, Limits = new LegacyImportLimits { MaxItems = 2 } }));
     }
     private static byte[] LotusFormula(byte column, byte sheet) => Record(0x28,
         Join(new byte[] { 0, 0, 0, column }, BitConverter.GetBytes(1d), new byte[] { 1, 0, 0, 0, sheet, 0, 3 }));
     private static byte[] LotusHeader() { var header = new byte[26]; header[0] = 5; header[1] = 0x10; return header; }
-    private static LegacySpreadsheetImportResult Import(byte[] source) => LegacySpreadsheetImporter.Import(source, new LegacySpreadsheetImportOptions { RequireStructured = true });
+    private static SpreadsheetImportResult Import(byte[] source) => SpreadsheetImporter.Import(source, new SpreadsheetImportOptions { RequireStructured = true });
     private static byte[] Record(ushort type, params byte[] payload) => Join(BitConverter.GetBytes(type), BitConverter.GetBytes((ushort)payload.Length), payload);
     private static byte[] Join(params byte[][] values) => values.SelectMany(value => value).ToArray();
 }

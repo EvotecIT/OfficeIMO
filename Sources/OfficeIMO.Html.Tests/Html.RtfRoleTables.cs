@@ -41,9 +41,9 @@ public class HtmlRtfRoleTables {
             new HtmlRtfExportOptions { MaxHtmlNodes = 6, MaxHtmlDepth = 5 });
 
         Assert.Single(result.RequireValue().Blocks.OfType<RtfTable>());
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html).ConvertToRtfWithEvidence(new HtmlRtfExportOptions { MaxHtmlDepth = 4 }));
-        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRtfExportOptions.MaxHtmlDepth), exception.LimitName);
     }
 
     [Theory]

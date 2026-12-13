@@ -2,6 +2,7 @@ using System.Data;
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Html;
@@ -151,7 +152,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeRepositorySnapshotTextBudgetLimitsOnlyThePrintableOutputs() {
         using var native = NativeRepositorySnapshot(SiteUrl, false, hint: new string('A', 4500));
-        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 4000 };
+        var limits = new LegacyImportLimits { MaxTextCharacters = 4000 };
         var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200, limits);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_LIMIT", failure.Code);

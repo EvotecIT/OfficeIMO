@@ -211,9 +211,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<span style='grid-column:-2147483648'>A</span>")]
     [InlineData("<span style='grid-column:-4 / -3'>A</span><span style='grid-column:4'>B</span>")]
     public void HtmlGrid_BoundsNegativeLinesAndCombinedImplicitExpansion(string items) {
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(
             "<div style='display:grid;grid-template-columns:20px 30px'>" + items + "</div>", new HtmlRenderOptions {MaxGridTracks=4}));
         Assert.Equal(HtmlRenderDiagnosticCodes.GridTrackLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), error.LimitName);
     }
 }

@@ -285,23 +285,6 @@ public sealed class HtmlCssSelectorOptions {
     }
 }
 
-/// <summary>A selector exceeded a caller-specified structural bound.</summary>
-public sealed class HtmlCssSelectorLimitException : InvalidOperationException {
-    /// <summary>Creates a selector limit failure.</summary>
-    public HtmlCssSelectorLimitException(string limitName, long actual, long maximum)
-        : base($"CSS selector {limitName} limit exceeded ({actual} > {maximum}).") {
-        LimitName = limitName;
-        Actual = actual;
-        Maximum = maximum;
-    }
-    /// <summary>The exhausted option.</summary>
-    public string LimitName { get; }
-    /// <summary>The observed amount of work.</summary>
-    public long Actual { get; }
-    /// <summary>The configured maximum.</summary>
-    public long Maximum { get; }
-}
-
 /// <summary>
 /// Shares cancellable, accounted DOM traversal results across selector matches in one operation.
 /// </summary>

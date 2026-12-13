@@ -39,7 +39,7 @@ public sealed class ConvertToOfficeTomlCommand : OfficeCmdlet {
         try {
             WriteObject(OfficeTomlDocuments.Serialize(this, _input.Value, Depth, RootName));
         } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) when (error is TomlException or ArgumentException or InvalidOperationException or NotSupportedException) {
+        catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml } or ArgumentException or InvalidOperationException or NotSupportedException) {
             ThrowTerminatingError(OfficeTomlDocuments.Error(error, InputObject));
         }
     }

@@ -73,7 +73,9 @@ public sealed class TestOfficeTomlCommand : OfficeCmdlet {
                 : OfficeConfigurationValidation.Validate(document, _jsonSchema);
             result = new OfficeTomlTestResult(path, schemaValidation: schemaValidation);
         } catch (TomlException error) {
-            result = new OfficeTomlTestResult(path, error);
+            result = new OfficeTomlTestResult(path, error.ToDiagnostic(), error.Position);
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Toml) {
+            result = new OfficeTomlTestResult(path, error.ToDiagnostic(), error.Position ?? default);
         } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
             // A file that cannot be read is not a verdict on its TOML; report it and test the rest.
             WriteError(OfficeTomlDocuments.Error(error, path));

@@ -152,7 +152,7 @@ public sealed class Resources {
 
 ## Read files from outside safely
 
-Pass `YamlReaderOptions.UntrustedDefaults` for input you do not control. It lowers the limits to 16 MiB of input, depth 64 and 10,000 alias-expanded nodes, so a "billion laughs" file fails quickly with `YamlLimitExceededException`.
+Pass `YamlReaderOptions.UntrustedDefaults` for input you do not control. It lowers the limits to 16 MiB of input, depth 64 and 10,000 alias-expanded nodes, so a "billion laughs" file fails quickly with `OfficeLimitExceededException`.
 
 ### C#
 

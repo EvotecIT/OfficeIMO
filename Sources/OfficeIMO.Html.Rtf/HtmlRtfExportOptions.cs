@@ -53,13 +53,13 @@ public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Optional maximum number of parsed HTML element and text nodes allowed for a conversion operation.
-    /// When exceeded, conversion stops with <see cref="HtmlRtfConversionLimitException"/> and an error diagnostic.
+    /// When exceeded, conversion stops with <see cref="OfficeLimitExceededException"/> and an error diagnostic.
     /// </summary>
     public int? MaxHtmlNodes { get; set; }
 
     /// <summary>
     /// Optional maximum parsed HTML element nesting depth allowed for a conversion operation.
-    /// When exceeded, conversion stops with <see cref="HtmlRtfConversionLimitException"/> and an error diagnostic.
+    /// When exceeded, conversion stops with <see cref="OfficeLimitExceededException"/> and an error diagnostic.
     /// </summary>
     public int? MaxHtmlDepth { get; set; }
 

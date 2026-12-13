@@ -60,7 +60,7 @@ Native parser limits remain separate from Reader's aggregate result budgets.
 `OpenXmlMaxPartUncompressedBytes` and `OpenXmlMaxTotalUncompressedBytes` apply
 native declared part/aggregate expansion admission before model loading, even
 when `Inspection` is null. Configured ceilings produce terminal
-`ReaderResourceLimitException` with the native failure retained; they are not
+`OfficeLimitExceededException` with the native failure retained; they are not
 retried as password failures. These are package admission bounds, not a hard
 limit on process memory or every decoder's actual work.
 

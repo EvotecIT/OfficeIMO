@@ -327,13 +327,13 @@ public sealed partial class EarlyBiffImportTests {
     public async Task DataReaderReportsTheEffectiveRawBiffLimitForSeekableInput() {
         const long rawLimit = 64L * 1024 * 1024;
         using var input = new SizedInput(BuildWorksheet(4), rawLimit + 1);
-        var sync = Assert.Throws<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenReader(input));
+        var sync = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenReader(input));
         Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), sync.LimitName);
-        Assert.Equal(rawLimit, sync.Maximum);
+        Assert.Equal(rawLimit, sync.Limit);
 
-        var asyncFailure = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenReaderAsync(input));
+        var asyncFailure = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.OpenReaderAsync(input));
         Assert.Equal(sync.LimitName, asyncFailure.LimitName);
-        Assert.Equal(rawLimit, asyncFailure.Maximum);
+        Assert.Equal(rawLimit, asyncFailure.Limit);
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed partial class EarlyBiffImportTests {
         var uri = new Uri("https://example.test/early.xls");
         using var partial = new ForwardInput(bytes);
         using var boundedHandler = new RawWorkbookHandler(partial);
-        var error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.LoadAsync(uri,
+        var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(uri,
             new ExcelLoadOptions { HttpMessageHandler = boundedHandler, MaxLegacyInputBytes = limit }));
         Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), error.LimitName);
         Assert.Equal(limit + 1, partial.BytesRead);

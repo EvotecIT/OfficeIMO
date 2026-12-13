@@ -1,17 +1,17 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffWorksheetMetadataReader {
-        internal static bool ReadGridSet(BiffRecord record, string sheetName, List<LegacyXlsImportDiagnostic> diagnostics) {
+        internal static bool ReadGridSet(BiffRecord record, string sheetName, List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
                 throw new InvalidDataException("The GRIDSET record is shorter than expected.");
             }
 
             ushort value = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (value != 0 && value != 1) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-gridset-value-unexpected",
                     $"The GRIDSET record contains unexpected value {value}.",
                     sheetName: sheetName,

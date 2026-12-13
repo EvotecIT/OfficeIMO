@@ -98,10 +98,10 @@ public partial class Excel {
                 MaxSharedStringItemCharacters = limit == "ItemCharacters" ? 20 : 100,
                 MaxSharedStringCharacters = limit == "AggregateCharacters" ? IndexedSharedStringFillerCount * 16L + 11 : 100_000
             };
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(path, options); _ = reader.FieldCount; });
+            var error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(path, options); _ = reader.FieldCount; });
             string limitName = limit == "Items" ? nameof(ExcelReaderOptions.MaxSharedStringItems) : limit == "ItemCharacters" ? nameof(ExcelReaderOptions.MaxSharedStringItemCharacters) : nameof(ExcelReaderOptions.MaxSharedStringCharacters);
             long maximum = limit == "Items" ? options.MaxSharedStringItems : limit == "ItemCharacters" ? options.MaxSharedStringItemCharacters : options.MaxSharedStringCharacters;
-            Assert.Equal("excel", error.Owner); Assert.Equal(limitName, error.LimitName); Assert.Equal(maximum, error.Maximum);
+            Assert.Equal("excel", error.Owner); Assert.Equal(limitName, error.LimitName); Assert.Equal(maximum, error.Limit);
         } finally {
             File.Delete(path);
         }

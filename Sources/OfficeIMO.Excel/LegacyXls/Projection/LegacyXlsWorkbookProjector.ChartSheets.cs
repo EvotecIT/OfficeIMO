@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -11,7 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         private const uint ChartSheetHorizontalAxisId = 48650112U;
         private const uint ChartSheetVerticalAxisId = 48672768U;
 
-        private static void ProjectChartSheet(LegacyXlsChartSheet chartSheet, ExcelDocument document) {
+        private static void ProjectChartSheet(XlsChartSheet chartSheet, ExcelDocument document) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(document);
             OfficeXmlNode root = workbook.Root;
             if (root.IsNone) throw new InvalidOperationException("Workbook part is missing a workbook root.");
@@ -34,10 +35,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             sheet.SetUInt32Attribute("sheetId", greatestId + 1U);
             sheet.SetAttribute("name", chartSheet.Name);
             switch (chartSheet.VisibilityKind) {
-                case LegacyXlsSheetVisibility.Hidden:
+                case XlsSheetVisibility.Hidden:
                     sheet.SetAttribute("state", "hidden");
                     break;
-                case LegacyXlsSheetVisibility.VeryHidden:
+                case XlsSheetVisibility.VeryHidden:
                     sheet.SetAttribute("state", "veryHidden");
                     break;
             }
@@ -84,7 +85,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             extent.SetAttribute("cy", "6858000");
         }
 
-        private static OfficeXmlNode CreateChartSheetChart(LegacyXlsChartSheet chartSheet) {
+        private static OfficeXmlNode CreateChartSheetChart(XlsChartSheet chartSheet) {
             OfficeXmlNode space = NewChartSheetRoot(NsC, "chartSpace");
             space.AppendVal(NsC, "lang", "en-US");
             space.AppendVal(NsC, "roundedCorners", "0");

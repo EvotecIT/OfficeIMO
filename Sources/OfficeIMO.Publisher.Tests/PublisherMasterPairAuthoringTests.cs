@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Pdf;
 using OfficeIMO.Pdf;
 
@@ -47,7 +48,7 @@ public sealed class PublisherMasterPairAuthoringTests {
         Assert.Equal(2U, limited.AddMasterPage("Only free definition").Id);
 
         PublisherDocument nameLimited = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792),
-            new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 3 } });
+            new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 3 } });
         var beforeNames = nameLimited.MasterPages;
         Assert.Throws<ArgumentException>(() => nameLimited.AddMasterPagePair("PP"));
         Assert.Same(beforeNames, nameLimited.MasterPages);

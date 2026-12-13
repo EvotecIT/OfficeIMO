@@ -320,24 +320,24 @@ public partial class Html {
         fieldDocument.AddParagraph().Edit(xml => xml.Append(new SimpleField(new Run(new Text("value"))) {
             Instruction = new string('F', 12_000)
         }));
-        HtmlConversionLimitException fieldException = Assert.Throws<HtmlConversionLimitException>(() =>
+        OfficeLimitExceededException fieldException = Assert.Throws<OfficeLimitExceededException>(() =>
             fieldDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata,
                 MaxOutputCharacters = 8_000
             }));
-        Assert.Equal("FieldInventory:instruction", fieldException.LimitSource);
+        Assert.Equal("FieldInventory:instruction", fieldException.LimitName);
 
         using WordDocument revisionDocument = WordDocument.Create();
         revisionDocument.AddParagraph().AddInsertedText(new string('R', 6_000), "Reviewer");
         string sourceXml = ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!);
-        HtmlConversionLimitException revisionException = Assert.Throws<HtmlConversionLimitException>(() =>
+        OfficeLimitExceededException revisionException = Assert.Throws<OfficeLimitExceededException>(() =>
             revisionDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
                 MaxOutputCharacters = 9_000
             }));
-        Assert.Equal("RevisionInventory:text", revisionException.LimitSource);
+        Assert.Equal("RevisionInventory:text", revisionException.LimitName);
         Assert.Equal(sourceXml, ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!));
     }
 

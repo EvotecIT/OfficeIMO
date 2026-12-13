@@ -60,8 +60,3 @@ public sealed class OfficeScanProcessingResult {
     /// <summary>Geometry, quality measurements, and transformation decisions.</summary>
     public OfficeScanProcessingReport Report { get; }
 }
-
-/// <summary>Scan processing could not satisfy a configured resource limit; the source remains unchanged.</summary>
-public sealed class OfficeScanProcessingLimitException : InvalidOperationException {
-    internal OfficeScanProcessingLimitException(string message) : base(message) { }
-}

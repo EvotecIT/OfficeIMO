@@ -87,7 +87,7 @@ internal static class OfficeRasterExportPlanner {
 
         double minimumDpi = OfficeRasterImageEncoder.GetMinimumDpi(format);
         if (encodingOptions.ResolvedDpiX < minimumDpi || encodingOptions.ResolvedDpiY < minimumDpi) {
-            throw new OfficeImageExportLimitException(
+            throw OfficeImageRasterLimit.Exceeded(
                 requestedScale,
                 CalculateRequestedPixels(width, height, requestedScale),
                 maximumPixels,
@@ -108,7 +108,7 @@ internal static class OfficeRasterExportPlanner {
         }
 
         if (options.RasterOverflowBehavior == OfficeRasterOverflowBehavior.Throw) {
-            throw new OfficeImageExportLimitException(
+            throw OfficeImageRasterLimit.Exceeded(
                 requestedScale,
                 CalculateRequestedPixels(width, height, requestedScale),
                 maximumPixels,

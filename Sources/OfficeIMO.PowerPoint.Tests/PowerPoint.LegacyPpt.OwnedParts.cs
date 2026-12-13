@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using System.IO.Compression;
 using System.Xml;
@@ -21,7 +22,7 @@ public partial class PowerPointLegacyPptTests {
         PowerPointSlide slide = document.AddSlide();
         AddFixtureChartEx(slide.PartRef, "<cx:chartSpace xmlns:cx='http://schemas.microsoft.com/office/drawing/2014/chartex' />");
 
-        LegacyPptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
+        PptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
 
         Assert.Contains(report.Findings, finding => finding.Code == "ppt-write-package-part");
         Assert.DoesNotContain(report.Findings, finding => finding.Code == "ppt-write-extended-part");
@@ -38,7 +39,7 @@ public partial class PowerPointLegacyPptTests {
             OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + (embeddedPackage ? "package" : "exampleExtension"),
             drawingType, "<opaque");
 
-        LegacyPptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
+        PptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
 
         Assert.Contains(report.Findings, finding =>
             finding.Code == (embeddedPackage ? "ppt-write-embedded-package" : "ppt-write-extended-part"));
@@ -327,7 +328,7 @@ public partial class PowerPointLegacyPptTests {
             "xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main' " +
             "xmlns:mc='http://schemas.openxmlformats.org/markup-compatibility/2006'>" + extension + "</p:presentationPr>");
 
-        LegacyPptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
+        PptWritePreflightReport report = document.AnalyzeLegacyPptWrite();
 
         Assert.DoesNotContain(report.Findings, finding => finding.Code == "ppt-write-picture-bullet");
     }

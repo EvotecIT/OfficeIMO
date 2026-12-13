@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -64,34 +64,34 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static void AddPackagePartFindings(
             LegacyPptPackageView view, PowerPointDocument presentation,
-            ICollection<LegacyPptWriteFinding> findings) {
+            ICollection<PptWriteFinding> findings) {
             PackagePart[] parts = view.PackageParts.Select(part => new PackagePart(part)).ToArray();
             foreach (PackagePart part in parts) _ = part.Entry.ReadRoot();
 
             if (parts.Any(IsCustomXmlPart)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.CustomXml,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.CustomXml,
                     "ppt-write-custom-xml",
                     "Open XML custom XML parts have no PowerPoint 97-2003 binary representation."));
             }
 
             if (parts.Any(IsActiveXPart)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.ActiveX,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.ActiveX,
                     "ppt-write-activex",
                     "Open XML ActiveX control parts cannot be converted safely to binary PowerPoint controls."));
             }
 
             if (parts.Any(IsWebExtensionPart)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.UnknownRecordsAndStreams,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.UnknownRecordsAndStreams,
                     "ppt-write-web-extension",
                     "Web extensions and task panes have no PowerPoint 97-2003 binary representation."));
             }
 
             if (parts.Any(IsExtendedVbaProject)) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.VbaProjects,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.VbaProjects,
                     "ppt-write-vba-extended-part",
                     "A VBA project stored as an untyped package part cannot be encoded safely by the binary writer."));
             }
@@ -101,8 +101,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     .Root.Child(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.ExtendedProperties, "DigSig").IsNone
                 || parts.Any(IsDigitalSignaturePart);
             if (hasOpenXmlSignature) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.DigitalSignatures,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.DigitalSignatures,
                     "ppt-write-openxml-signature",
                     "Open XML digital signatures cannot be translated into binary PowerPoint signature carriers."));
             }
@@ -156,7 +156,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static void AddUnknownPackagePartFindings(
             IReadOnlyCollection<PackagePart> parts,
-            ICollection<LegacyPptWriteFinding> findings) {
+            ICollection<PptWriteFinding> findings) {
             PackagePart[] unknown = parts
                 .Where(part => part.IsExtended
                     && !IsActiveXPart(part)
@@ -165,8 +165,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     && !IsDigitalSignaturePart(part))
                 .ToArray();
             if (unknown.Length > 0) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.UnknownRecordsAndStreams,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.UnknownRecordsAndStreams,
                     "ppt-write-extended-part",
                     $"The presentation contains {unknown.Length} unrecognized Open XML extended package part(s) that the binary writer cannot preserve."));
             }
@@ -183,8 +183,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 .ToArray();
             if (typed.Length == 0) return;
 
-            findings.Add(new LegacyPptWriteFinding(
-                LegacyPptFeature.UnknownRecordsAndStreams,
+            findings.Add(new PptWriteFinding(
+                PptFeature.UnknownRecordsAndStreams,
                 "ppt-write-package-part",
                 $"The presentation contains {typed.Length} typed Open XML package part(s) outside the binary writer's consumed or explicitly converted contract."));
         }
@@ -192,7 +192,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static void AddUnmappedEmbeddedPartFinding(
             LegacyPptPackageView view, PowerPointDocument presentation,
             IReadOnlyCollection<PackagePart> parts,
-            ICollection<LegacyPptWriteFinding> findings) {
+            ICollection<PptWriteFinding> findings) {
             var mapped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (PowerPointSlide slide in presentation.Slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
@@ -224,8 +224,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && !mapped.Contains(part.Name));
             if (count == 0) return;
 
-            findings.Add(new LegacyPptWriteFinding(
-                LegacyPptFeature.UnknownRecordsAndStreams,
+            findings.Add(new PptWriteFinding(
+                PptFeature.UnknownRecordsAndStreams,
                 "ppt-write-embedded-package",
                 $"The presentation contains {count} embedded package or object part(s) that are not mapped to an editable OLE object or converted chart."));
         }
@@ -240,7 +240,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static void AddExternalRelationshipFindings(
             LegacyPptPackageView view,
             IReadOnlyCollection<PackagePart> parts,
-            ICollection<LegacyPptWriteFinding> findings) {
+            ICollection<PptWriteFinding> findings) {
             LegacyPptRelationshipView[] relationships = view.PackageRelationships
                 .Concat(parts.SelectMany(part => part.Part.Relationships))
                 .Where(relationship => relationship.IsExternal
@@ -261,20 +261,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             int other = relationships.Length - linkedOle - linkedMedia;
 
             if (linkedOle > 0) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.LinkedOle,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.LinkedOle,
                     "ppt-write-linked-ole",
                     $"The presentation contains {linkedOle} external OLE relationship(s) whose link and cache semantics cannot be converted safely."));
             }
             if (linkedMedia > 0) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.LinkedMedia,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.LinkedMedia,
                     "ppt-write-linked-media",
                     $"The presentation contains {linkedMedia} external media relationship(s) whose path and playback semantics cannot be converted safely."));
             }
             if (other > 0) {
-                findings.Add(new LegacyPptWriteFinding(
-                    LegacyPptFeature.UnknownRecordsAndStreams,
+                findings.Add(new PptWriteFinding(
+                    PptFeature.UnknownRecordsAndStreams,
                     "ppt-write-external-relationship",
                     $"The presentation contains {other} external package relationship(s) outside supported hyperlink actions."));
             }

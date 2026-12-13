@@ -1,5 +1,5 @@
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static bool TryDecrypt(byte[] workbookStream, BiffRecord filePassRecord,
-            string password, List<LegacyXlsImportDiagnostic> diagnostics, out byte[] decryptedWorkbookStream,
+            string password, List<XlsImportDiagnostic> diagnostics, out byte[] decryptedWorkbookStream,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             decryptedWorkbookStream = workbookStream;
@@ -40,8 +40,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return false;
         }
 
-        private static void AddError(List<LegacyXlsImportDiagnostic> diagnostics, BiffRecord record, string code, string message) =>
-            diagnostics.Add(new LegacyXlsImportDiagnostic(LegacyXlsDiagnosticSeverity.Error, code, message,
+        private static void AddError(List<XlsImportDiagnostic> diagnostics, BiffRecord record, string code, string message) =>
+            diagnostics.Add(new XlsImportDiagnostic(XlsDiagnosticSeverity.Error, code, message,
                 recordOffset: record.Offset, recordType: record.Type, detailCode: "Encryption:FilePass:Rc4CryptoApi"));
     }
 }

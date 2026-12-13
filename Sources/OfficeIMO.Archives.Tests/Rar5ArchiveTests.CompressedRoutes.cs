@@ -174,7 +174,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(0, output.Length);
 
         static void AssertLimit(string name, Action attempt) {
-            Assert.Equal(name, Assert.Throws<OfficeInspectionResourceLimitException>(attempt).LimitName);
+            Assert.Equal(name, Assert.Throws<OfficeLimitExceededException>(attempt).LimitName);
         }
     }
 

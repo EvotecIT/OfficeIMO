@@ -277,12 +277,12 @@ public sealed class ReaderVisioModularTests {
             OpenXmlMaxTotalUncompressedBytes = perPart ? null : 1
         };
 
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(stream, "topology.vsdx", options));
 
         Assert.Equal(perPart ? nameof(ReaderOptions.OpenXmlMaxPartUncompressedBytes) : nameof(ReaderOptions.OpenXmlMaxTotalUncompressedBytes),
             error.LimitName);
-        Assert.Equal(1, error.Maximum);
+        Assert.Equal(1, error.Limit);
         var native = Assert.IsType<OfficePackageSecurityException>(error.InnerException);
         Assert.Equal(perPart ? OfficePackageSecurityRule.PartSize : OfficePackageSecurityRule.TotalUncompressedSize, native.Rule);
     }

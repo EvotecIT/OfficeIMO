@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -26,9 +27,9 @@ internal sealed partial class WordPerfectReader {
     private bool _pageBreak;
     private int _encasedNote = -1;
 
-    private WordPerfectReader(byte[] data, int version, OfficeLegacyImportLimits limits, CancellationToken cancellation) {
+    private WordPerfectReader(byte[] data, int version, LegacyImportLimits limits, CancellationToken cancellation) {
         _data = data; _version = version;
-        _model = new LegacyWordModel { Quality = OfficeLegacyImportQuality.Structured };
+        _model = new LegacyWordModel { Quality = LegacyImportQuality.Structured };
         _budget = new Budget(limits, cancellation);
         _packets = new Dictionary<int, Packet>();
         _activePackets = new HashSet<int>();
@@ -49,7 +50,7 @@ internal sealed partial class WordPerfectReader {
         data.Length >= 16 && OfficeLegacyImportBuffer.StartsWith(data, 0xff, 0x57, 0x50, 0x43) &&
         data[9] == 10 && (data[10] == 0 || data[10] == 2);
 
-    internal static LegacyWordModel Read(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellation) {
+    internal static LegacyWordModel Read(byte[] data, LegacyImportLimits limits, CancellationToken cancellation) {
         if (!IsStructuredProfile(data)) throw new InvalidDataException("The input is not a WordPerfect 5/6 document.");
         if (U16(data, 12) != 0) throw new InvalidDataException("Encrypted WordPerfect documents cannot be imported.");
         int offset = I32(data, 4);
@@ -217,7 +218,7 @@ internal sealed partial class WordPerfectReader {
         _table = null; _row = null; _cell = null;
     }
 
-    private void AddNote(LegacyWordNoteKind kind, List<LegacyWordParagraph> paragraphs) {
+    private void AddNote(WordProcessorNoteKind kind, List<LegacyWordParagraph> paragraphs) {
         if (_story != null) throw new InvalidDataException("Notes inside WordPerfect running stories or notes are outside the qualified profile.");
         string text = string.Join("\n", paragraphs.Select(paragraph => paragraph.Text));
         _budget.Item();
@@ -241,8 +242,8 @@ internal sealed partial class WordPerfectReader {
         _budget.Item();
         var story = new LegacyWordHeaderFooter {
             Slot = slot, IsFooter = slot >= 2,
-            Occurrence = occurrenceBits == 1 ? LegacyWordHeaderFooterOccurrence.Odd :
-                occurrenceBits == 2 ? LegacyWordHeaderFooterOccurrence.Even : LegacyWordHeaderFooterOccurrence.All
+            Occurrence = occurrenceBits == 1 ? WordProcessorHeaderFooterOccurrence.Odd :
+                occurrenceBits == 2 ? WordProcessorHeaderFooterOccurrence.Even : WordProcessorHeaderFooterOccurrence.All
         };
         story.Paragraphs.AddRange(paragraphs); _section.HeadersAndFooters.Add(story);
         _section.HeadersAndFooters.Sort((left, right) => left.Slot.CompareTo(right.Slot));
@@ -261,7 +262,7 @@ internal sealed partial class WordPerfectReader {
         if (_budget.Reported.Add(code)) _model.Findings.Add(LegacyWordAdapterBase.LossFinding(code, category, message));
     }
 
-    private void Inert(string code, OfficeLegacyInertContentKind kind, string message) {
+    private void Inert(string code, LegacyInertContentKind kind, string message) {
         _model.InertContent |= kind;
         if (_budget.Reported.Add(code)) _model.Findings.Add(LegacyWordAdapterBase.InertFinding(code, "Security", message));
     }
@@ -284,13 +285,13 @@ internal sealed partial class WordPerfectReader {
     }
 
     private sealed class Budget {
-        internal readonly OfficeLegacyImportLimits Limits;
+        internal readonly LegacyImportLimits Limits;
         internal readonly CancellationToken Cancellation;
         internal readonly HashSet<string> Reported = new(StringComparer.Ordinal);
         internal int RemainingResourceBytes => Limits.MaxResourceBytes - _resourceBytes;
         private int _records, _items, _characters, _resourceBytes;
         private long _imagePixels;
-        internal Budget(OfficeLegacyImportLimits limits, CancellationToken cancellation) { Limits = limits; Cancellation = cancellation; }
+        internal Budget(LegacyImportLimits limits, CancellationToken cancellation) { Limits = limits; Cancellation = cancellation; }
         internal void Record() {
             Cancellation.ThrowIfCancellationRequested();
             if (_records >= Limits.MaxRecords) throw new InvalidDataException("WordPerfect exceeds the configured record limit.");

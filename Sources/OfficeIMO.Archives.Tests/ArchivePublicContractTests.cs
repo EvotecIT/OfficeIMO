@@ -96,7 +96,7 @@ public sealed class ArchivePublicContractTests {
             ArchiveExtractionResult result = ArchiveReader.Extract(package, fixture.Destination, options);
             Assert.Empty(result.Files); Assert.Equal(0, result.TotalBytes);
         } else {
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
             Assert.Equal("MaxCabinetCount", exception.LimitName);
             Assert.False(Directory.Exists(fixture.Destination));
         }

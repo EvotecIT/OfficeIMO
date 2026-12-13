@@ -143,7 +143,7 @@ notebook.SaveAsImages("Notebook pages", new OneNotePageRenderingOptions {
 });
 ```
 
-`MaxRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeImageExportLimitException`.
+`MaxRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeLimitExceededException`.
 
 ## Extract chunks for search
 

@@ -121,7 +121,7 @@ internal static partial class PdfSyntax {
             return false;
         }
         if (rawObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.IndirectObjects,
                 limits.MaxIndirectObjects,
                 rawObjectCount > long.MaxValue ? long.MaxValue : (long)rawObjectCount);

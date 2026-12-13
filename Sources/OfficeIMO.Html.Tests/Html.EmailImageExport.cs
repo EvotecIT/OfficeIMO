@@ -233,7 +233,7 @@ public sealed class HtmlEmailImageExportTests {
         email.Attachments.Add(CreateInlineImage("first@example"));
         email.Attachments.Add(CreateInlineImage("second@example"));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             email.ToImage(
                 new EmailImageExportOptions { MaxResourceCount = 1 }));
 
@@ -247,7 +247,7 @@ public sealed class HtmlEmailImageExportTests {
         email.Attachments.Add(CreateInlineImage("first@example"));
         email.Attachments.Add(CreateInlineImage("second@example"));
 
-        EmailLimitExceededException exception = await Assert.ThrowsAsync<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             email.ToImageAsync(
                 new EmailImageExportOptions {
                     MaxResourceBytes = PixelPng.LongLength,

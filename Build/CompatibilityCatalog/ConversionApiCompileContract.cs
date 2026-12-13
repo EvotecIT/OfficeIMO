@@ -1,3 +1,4 @@
+using OfficeIMO.Legacy;
 using OfficeIMO.Rtf.Pdf;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.Excel;
@@ -162,17 +163,17 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.OpenDocument.Ods.Pdf.OdsPdfConversionExtensions.ToOds(pdf);
         _ = OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfConversionExtensions.ToPdf(odp);
         _ = OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfConversionExtensions.ToOdp(pdf);
-        OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryVisio = VisioDocument.LoadLegacyBinary(stream);
-        OfficeLegacyImportReport binaryImportReport = binaryVisio.Report;
+        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryVisio = VisioDocument.LoadLegacyBinary(stream);
+        LegacyImportReport binaryImportReport = binaryVisio.Report;
         binaryVisio.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryStencil = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Stencil);
-        OfficeLegacyImportReport stencilImportReport = binaryStencil.Report;
+        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryStencil = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Stencil);
+        LegacyImportReport stencilImportReport = binaryStencil.Report;
         binaryStencil.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryTemplate = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Template);
-        OfficeLegacyImportReport templateImportReport = binaryTemplate.Report;
+        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryTemplate = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Template);
+        LegacyImportReport templateImportReport = binaryTemplate.Report;
         binaryTemplate.Value.Save(stream);
-        OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryPageSource = VisioDocument.LoadLegacyBinary(source);
-        OfficeLegacyImportReport pageSourceImportReport = binaryPageSource.Report;
+        OfficeConversionResult<VisioDocument, LegacyImportReport> binaryPageSource = VisioDocument.LoadLegacyBinary(source);
+        LegacyImportReport pageSourceImportReport = binaryPageSource.Report;
         string binarySvg = System.Text.Encoding.UTF8.GetString(binaryPageSource.Value.Pages[0].ToImage(new OfficeIMO.Visio.VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         OfficeConversionReport binaryPdfReport = null!;
         PdfDocument binaryPdf = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(binaryPageSource.Value,

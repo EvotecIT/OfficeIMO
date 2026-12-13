@@ -1,5 +1,6 @@
 using System.Data;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -103,7 +104,7 @@ public sealed partial class CrystalReportProgramTests {
             includeReportHeader: titleFirstPage, pageFooterName: "#RTotal0", reportFooterHeight: 600, pageHeight: pageHeight,
             pageFooterPool: 9, pageFooterIndex: 0);
         byte[] source = [.. CalculatedRunningReport(), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default);
@@ -145,7 +146,7 @@ public sealed partial class CrystalReportProgramTests {
             conditionalPageFooter: conditionalPageFooter);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, recordSelection: selection,
             extraFields: Field("Filter", CrystalSavedFieldType.String), codeType: CrystalSavedFieldType.Int32), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);

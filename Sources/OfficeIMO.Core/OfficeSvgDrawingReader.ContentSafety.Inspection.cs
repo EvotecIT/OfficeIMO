@@ -906,7 +906,7 @@ public static partial class OfficeSvgDrawingReader {
                 Background = OfficeColor.Transparent,
                 MaximumRasterPixels = maximumPixels
             });
-        } catch (OfficeImageExportLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExport) {
             // Structural inspection remains available when decoded, transformed or
             // sampling buffers cannot fit the apportioned visual-comparison budget.
             return false;

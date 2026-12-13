@@ -385,9 +385,9 @@ public sealed class PdfFontInspectionTests {
             "<< /Type /Font /Subtype /Type1 >>",
             StreamObject(string.Empty));
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf).Resources.Fonts(new PdfFontInspectionOptions { MaxDiagnostics = 1 }));
-        Assert.Equal(PdfReadLimitKind.FontInspectionDiagnostics, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.FontInspectionDiagnostics), exception.LimitName);
     }
 
     [Fact]

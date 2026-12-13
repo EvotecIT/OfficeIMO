@@ -76,7 +76,7 @@ internal static class ReaderToolFolderExport {
                 }
             } catch (Exception error) when (error is not (OperationCanceledException or OutOfMemoryException)) {
                 work.Item.Status = "read-error";
-                work.Item.ErrorCode = error is ReaderResourceLimitException or ReaderAdmissionLimitException
+                work.Item.ErrorCode = error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }
                     ? "resource-limit" : reader.ClassifyReadError(error, work.SourcePath, readOptions);
                 work.Item.Message = error.Message;
                 return;

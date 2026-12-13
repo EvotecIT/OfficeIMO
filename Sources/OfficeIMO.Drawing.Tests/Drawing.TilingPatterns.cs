@@ -171,11 +171,11 @@ public partial class DrawingTests {
             repeatX: false,
             repeatY: false);
 
-        OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => OfficeDrawingRasterRenderer.Render(drawing, scale: 2D));
 
-        Assert.Equal(64_000_000L, exception.RequestedPixels);
-        Assert.Equal(OfficeImageExportOptions.DefaultMaxRasterPixels, exception.MaximumPixels);
+        Assert.Equal(64_000_000L, exception.Actual);
+        Assert.Equal(OfficeImageExportOptions.DefaultMaxRasterPixels, exception.Limit);
     }
 
     [Fact]
@@ -190,13 +190,13 @@ public partial class DrawingTests {
             repeatX: false,
             repeatY: false);
 
-        OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 MaximumRasterPixels = 500_000L
             }));
 
-        Assert.Equal(1_000_000L, exception.RequestedPixels);
-        Assert.Equal(500_000L, exception.MaximumPixels);
+        Assert.Equal(1_000_000L, exception.Actual);
+        Assert.Equal(500_000L, exception.Limit);
     }
 
     [Fact]

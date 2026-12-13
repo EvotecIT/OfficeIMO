@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Tests;
 
@@ -31,9 +32,9 @@ public sealed class PublisherInputContractTests {
     public void Resource_limits_reject_whole_input_instead_of_returning_partial_documents() {
         string file = PublisherNativeTests.Fixture("Sample.pub");
         Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { MaxPages = 1 }));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxInputBytes = 100 } }));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxRecords = 100 } }));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 100 } }));
+        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = 100 } }));
+        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxRecords = 100 } }));
+        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 100 } }));
         Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(PublisherNativeTests.Fixture("SampleBrochure.pub"), new PublisherLoadOptions { MaxImageBytes = 100 }));
         Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(PublisherNativeTests.Fixture("SampleBrochure.pub"), new PublisherLoadOptions { MaxTotalImageBytes = 40000 }));
     }
@@ -64,10 +65,10 @@ public sealed class PublisherInputContractTests {
         PublisherDocument baseline = PublisherDocument.Load(file);
         long sourceCharacters = baseline.TextStories.Sum(story => (long)story.Text.Length);
         Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxTextCharacters = (int)sourceCharacters + 1 }
+            Limits = new LegacyImportLimits { MaxTextCharacters = (int)sourceCharacters + 1 }
         }));
         Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 8 }
+            Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
     }
 

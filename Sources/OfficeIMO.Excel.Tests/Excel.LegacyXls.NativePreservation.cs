@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -134,7 +135,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             using var saved = ExcelDocument.Load(path);
             Assert.Equal("Second file edit", saved.Sheets[0].Cell(1, 1).GetValue<string>());
             Assert.Equal(4, saved.LegacyXlsChartSheets.Count);
-            Assert.Contains(saved.LegacyXlsCompoundFeatures, feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject);
+            Assert.Contains(saved.LegacyXlsCompoundFeatures, feature => feature.Kind == XlsCompoundFeatureRecordKind.VbaProject);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 
@@ -212,7 +213,7 @@ public sealed class ExcelLegacyNativePreservationTests {
     }
 
     private static void AssertExtSstPointers(byte[] bytes) {
-        var records = BiffRecordReader.ReadRecords(bytes, new List<OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic>());
+        var records = BiffRecordReader.ReadRecords(bytes, new List<OfficeIMO.Excel.Legacy.XlsImportDiagnostic>());
         var offsets = records.ToDictionary(item => item.Offset);
         var ext = Assert.Single(records, item => item.Type == 0x00ff);
         for (int index = 2; index < ext.Payload.Length; index += 8) {

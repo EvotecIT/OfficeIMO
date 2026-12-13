@@ -14,9 +14,9 @@ public sealed class EmailParentOnlyReaderContractsTests {
             MailboxOptions = new EmailMailboxReaderOptions(new EmailReaderOptions(maxInputBytes: 32))
         }).Build();
         using var source = new MemoryStream(mailbox);
-        EmailLimitExceededException exception = asynchronous
-            ? await Assert.ThrowsAsync<EmailLimitExceededException>(() => reader.ReadDocumentAsync(source, "mail.mbox"))
-            : Assert.Throws<EmailLimitExceededException>(() => reader.ReadDocument(source, "mail.mbox"));
+        OfficeLimitExceededException exception = asynchronous
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentAsync(source, "mail.mbox"))
+            : Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, "mail.mbox"));
         Assert.Equal(nameof(EmailReaderOptions.MaxInputBytes), exception.LimitName);
     }
 

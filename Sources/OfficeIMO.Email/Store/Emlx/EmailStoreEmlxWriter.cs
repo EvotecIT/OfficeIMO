@@ -93,10 +93,10 @@ public sealed class EmailStoreEmlxWriter {
         try {
             EmailWriteResult result = CreateMessageWriter(metadata.Length, addSeparator).Write(document, message);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
-        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             message.Dispose();
-            throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
-                exception.ActualValue, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
+                exception.Actual, _options.MaxOutputBytes);
         } catch { message.Dispose(); throw; }
     }
 
@@ -111,17 +111,17 @@ public sealed class EmailStoreEmlxWriter {
             EmailWriteResult result = await CreateMessageWriter(metadata.Length, addSeparator).WriteAsync(document, message,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
-        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             message.Dispose();
-            throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
-                exception.ActualValue, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
+                exception.Actual, _options.MaxOutputBytes);
         } catch { message.Dispose(); throw; }
     }
 
     private EmailDocumentWriter CreateMessageWriter(int metadataLength, bool addSeparator) {
         long fixedBytes = metadataLength + (metadataLength > 0 && addSeparator ? 1L : 0L) + 2L;
         if (fixedBytes >= _options.MaxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
+            throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 fixedBytes + 1L, _options.MaxOutputBytes);
         }
         EmailSaveOptions message = _options.MessageOptions.Clone();
@@ -139,7 +139,7 @@ public sealed class EmailStoreEmlxWriter {
         byte[] prefix = Encoding.ASCII.GetBytes(message.Length.ToString(CultureInfo.InvariantCulture) + "\n");
         long total = checked(prefix.LongLength + message.Length + metadata.LongLength + (metadata.Length > 0 && addSeparator ? 1L : 0L));
         if (total > _options.MaxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), total, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), total, _options.MaxOutputBytes);
         }
         bool loss = messageResult.LossDisposition == EmailConversionLossDisposition.Accepted ||
             diagnostics.Any(item => item.LossKind != OfficeConversionLossKind.None);
@@ -173,7 +173,7 @@ public sealed class EmailStoreEmlxWriter {
         if (!_options.IncludeMetadata) return Array.Empty<byte>();
         if (opaque && document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes) {
             if (bytes.LongLength > _options.MaxOutputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), bytes.LongLength, _options.MaxOutputBytes);
+                throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), bytes.LongLength, _options.MaxOutputBytes);
             }
             // Raw metadata already includes every byte after the declared RFC message.
             addSeparator = false;
@@ -254,10 +254,10 @@ public sealed class EmailStoreEmlxWriter {
                 }
                 return output.ToArray();
             }
-        } catch (EmailLimitExceededException exception) when (
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email &&
             exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
-            throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
-                exception.ActualValue, maxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
+                exception.Actual, maxOutputBytes);
         } catch (Exception exception) when (exception is ArgumentException || exception is XmlException) {
             throw new InvalidDataException(
                 "The EMLX property-list metadata contains text that XML cannot represent.", exception);
@@ -407,7 +407,7 @@ public sealed class EmailStoreEmlxWriter {
         int maxMetadataProperties) {
         metadataPropertyCount++;
         if (metadataPropertyCount > maxMetadataProperties) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreEmlxWriterOptions.MaxMetadataProperties),
                 metadataPropertyCount, maxMetadataProperties);
         }

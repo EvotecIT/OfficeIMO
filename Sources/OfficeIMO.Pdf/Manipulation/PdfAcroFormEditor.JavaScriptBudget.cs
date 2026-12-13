@@ -73,13 +73,13 @@ internal static partial class PdfAcroFormEditor {
             totalCount = checked(totalCount + contribution.TotalCount);
         }
         if (count > limits.MaxJavaScripts) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.JavaScripts, limits.MaxJavaScripts, count);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, limits.MaxJavaScripts, count);
         }
         if (bytes > limits.MaxTotalJavaScriptBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.JavaScriptBytes, limits.MaxTotalJavaScriptBytes, bytes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScriptBytes, limits.MaxTotalJavaScriptBytes, bytes);
         }
         if (totalCount > limits.MaxWidgetActions) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.WidgetActions, limits.MaxWidgetActions, totalCount);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.WidgetActions, limits.MaxWidgetActions, totalCount);
         }
     }
 

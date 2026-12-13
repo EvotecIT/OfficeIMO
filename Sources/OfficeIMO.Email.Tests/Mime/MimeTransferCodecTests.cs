@@ -60,10 +60,10 @@ public sealed class MimeTransferCodecTests {
         Assert.Equal(expected.Length, result.ProcessingBudget.AttachmentBytes);
         Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID");
         var limited = new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: expected.Length - 1));
-        var exceeded = Assert.Throws<EmailLimitExceededException>(() =>
+        var exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
             limited.ReadDocument(new MemoryStream(source), EmailReadContentStorage.TemporaryFiles, "qp.eml"));
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exceeded.LimitName);
-        Assert.Equal(expected.Length, exceeded.ActualValue);
+        Assert.Equal(expected.Length, exceeded.Actual);
     }
 
     [Theory]

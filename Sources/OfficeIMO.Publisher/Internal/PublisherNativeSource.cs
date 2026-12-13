@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Internal;
 
@@ -15,7 +16,7 @@ internal sealed class PublisherNativeSource {
     internal byte[] ContentsBytes => _compound.Streams["Contents"];
     internal byte[]? ImageDelayBytes => _compound.Streams.TryGetValue("Escher/EscherDelayStm", out byte[]? bytes) ? bytes : null;
 
-    internal bool CanRewrite(OfficeLegacyImportLimits limits, CancellationToken token) {
+    internal bool CanRewrite(LegacyImportLimits limits, CancellationToken token) {
         var bounds = new OfficeCompoundReadOptions(maxDirectoryEntries: limits.MaxRecords,
             maxStreamCount: limits.MaxCompoundStreams, maxStreamBytes: limits.MaxInputBytes,
             maxTotalStreamBytes: limits.MaxInputBytes);

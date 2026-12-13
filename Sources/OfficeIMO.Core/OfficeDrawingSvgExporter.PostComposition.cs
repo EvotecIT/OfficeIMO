@@ -38,7 +38,7 @@ public static partial class OfficeDrawingSvgExporter {
         try {
             png = OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, null,
                 remainingCharacters / 4L * 3L, cancellationToken);
-        } catch (OfficeImageExportBatchLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
             // The public export limit describes the enclosing SVG, not this derived PNG allowance.
             throw new ArgumentOutOfRangeException(nameof(builder), "The encoded SVG exceeds its configured character ceiling.");
         }

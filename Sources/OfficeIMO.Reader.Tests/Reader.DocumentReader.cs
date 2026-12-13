@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Markdown;
@@ -109,8 +110,8 @@ public sealed class ReaderDocumentReaderTests {
             typeof(ExcelDocument)
                 .GetField("_legacyXlsPreservedFeatures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                 .SetValue(document, new[] {
-                    new LegacyXlsPreservedFeatureRecord(
-                        LegacyXlsUnsupportedFeatureKind.Comment,
+                    new XlsPreservedFeatureRecord(
+                        XlsUnsupportedFeatureKind.Comment,
                         "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED",
                         "Comment metadata was not projected.",
                         "Data",

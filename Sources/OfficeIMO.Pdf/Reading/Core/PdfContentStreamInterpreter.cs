@@ -241,7 +241,7 @@ internal static class PdfContentStreamInterpreter {
                 }
 
                 if (++_operationCount > _maxOperations) {
-                    throw PdfReadLimitException.Create(
+                    throw PdfReadLimit.Exceeded(
                         PdfReadLimitKind.ContentOperations,
                         _maxOperations,
                         _operationCount);
@@ -278,13 +278,13 @@ internal static class PdfContentStreamInterpreter {
 
                 if (name is "BDC" or "BMC") {
                     if (++_markedContentDepth > _maxNestingDepth)
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, _maxNestingDepth, _markedContentDepth);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _maxNestingDepth, _markedContentDepth);
                 } else if (name == "EMC" && _markedContentDepth > 0) {
                     _markedContentDepth--;
                 } else if (name == "q") {
                     long activeDepth = (long)inheritedGraphicsStateDepth + ++_graphicsStateDepth;
                     if (activeDepth > _maxGraphicsStateDepth)
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.GraphicsStateDepth, _maxGraphicsStateDepth, activeDepth);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.GraphicsStateDepth, _maxGraphicsStateDepth, activeDepth);
                     t_activeGraphicsStateDepth = (int)activeDepth;
                 } else if (name == "Q" && _graphicsStateDepth > 0) {
                     // A stream restores only states it saved; extra Q cannot reach the invoking content's states.
@@ -310,7 +310,7 @@ internal static class PdfContentStreamInterpreter {
 
             if (_dispatchInvalidOperations && (_hasInvalidOperand || _operands.Count > 0)) {
                 if (++_operationCount > _maxOperations) {
-                    throw PdfReadLimitException.Create(
+                    throw PdfReadLimit.Exceeded(
                         PdfReadLimitKind.ContentOperations,
                         _maxOperations,
                         _operationCount);
@@ -1004,7 +1004,7 @@ internal static class PdfContentStreamInterpreter {
         private void CountOperand() {
             int observedCount = ++_operandCount;
             if (observedCount > _maxOperands) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.ContentOperands,
                     _maxOperands,
                     observedCount);
@@ -1014,7 +1014,7 @@ internal static class PdfContentStreamInterpreter {
         private int EnsureNestingBudget(int currentDepth) {
             int observedDepth = currentDepth + 1;
             if (observedDepth > _maxNestingDepth) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.ContentNestingDepth,
                     _maxNestingDepth,
                     observedDepth);

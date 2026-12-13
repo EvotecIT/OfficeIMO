@@ -57,7 +57,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         using OfficeEmbeddedPayloadInspection inspection = loaded.InspectEmbeddedPayloads();
         using Stream selected = inspection.OpenRead(0);
         using var bytes = new MemoryStream(); selected.CopyTo(bytes); Assert.Equal(picture, bytes.ToArray());
-        Assert.Throws<ReaderResourceLimitException>(() => loaded.ReadDocument("logical-only.odt",
+        Assert.Throws<OfficeLimitExceededException>(() => loaded.ReadDocument("logical-only.odt",
             new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 } }));
         Assert.NotEmpty(loaded.ReadDocument("logical-only.odt").Assets);
         Assert.Equal(ReaderProjection.TextAndMetadata, options.Projection);
@@ -79,7 +79,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.Equal(2, inspection.Payloads.Count);
         using Stream selected = inspection.OpenRead(1);
         using var bytes = new MemoryStream(); selected.CopyTo(bytes); Assert.Equal(Encoding.ASCII.GetBytes("DEF"), bytes.ToArray());
-        Assert.Throws<ReaderResourceLimitException>(() => loaded.ReadDocument("logical-only.rtf",
+        Assert.Throws<OfficeLimitExceededException>(() => loaded.ReadDocument("logical-only.rtf",
             new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 } }));
         Assert.NotEmpty(loaded.ReadDocument("logical-only.rtf").Assets);
     }
@@ -93,7 +93,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         OfficeDocumentReadResult Project(ReaderOptions? options = null, CancellationToken token = default) => format == "odf"
             ? odf.ReadDocument("logical.odt", options, cancellationToken: token)
             : rtf.ReadDocument("logical.rtf", options, cancellationToken: token);
-        Assert.Throws<ReaderResourceLimitException>(() => Project(new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => Project(new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxBlocks = 0 }
         }));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
@@ -130,7 +130,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.Empty(lean.Assets); Assert.Empty(lean.Visuals); Assert.Empty(lean.Forms); Assert.Empty(lean.OcrCandidates);
         Assert.Contains(lean.Metadata, entry => entry.Value == "not-requested");
         Assert.Contains(reader.CapabilityManifest.Handlers, handler => handler.SupportsTextAndMetadata);
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, name,
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, name,
             new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 } }));
         Assert.NotEmpty(reader.ReadDocument(bytes, name).Assets);
         ReaderChunk[] chunks = reader.Enumerate(bytes, name, new ReaderOptions { Projection = ReaderProjection.TextAndMetadata }).ToArray();

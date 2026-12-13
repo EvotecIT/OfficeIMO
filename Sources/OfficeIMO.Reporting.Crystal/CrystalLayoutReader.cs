@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -20,7 +21,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyDictionary<int, ReportChartGrid> _chartGrids;
     private readonly IReadOnlyList<CrystalRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
     private readonly bool _isVersionTen;
@@ -65,7 +66,7 @@ internal sealed partial class CrystalLayoutReader {
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport,
+        CrystalPrintResources resources, LegacyImportLimits limits, CancellationToken token, bool subreport,
         CrystalPositionedSubreports? positionedSubreports, ReportBandKind? embeddedBand) {
         _fields = fields;
         _dataset = compiled.Dataset;
@@ -97,7 +98,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     internal static ReportDocument Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
+        CrystalPrintResources resources, int defaultMarginTwips, LegacyImportLimits limits,
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
         CrystalPositionedSubreports? positionedSubreports = null, ReportBandKind? embeddedBand = null,
         (int Width, int Height)? defaultPaperTwips = null) =>

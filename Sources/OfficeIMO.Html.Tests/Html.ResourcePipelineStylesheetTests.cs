@@ -51,7 +51,7 @@ public partial class Html {
 
     [Fact]
     public void ExternalStylesheetManifestEnforcesCssByteLimit() {
-        Assert.Throws<HtmlDomLimitException>(() => HtmlResourcePipeline.BuildStylesheetManifest(
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildStylesheetManifest(
             "body { color: red; }",
             new Uri("https://example.test/main.css"),
             new HtmlResourcePipelineOptions {

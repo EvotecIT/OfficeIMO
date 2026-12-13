@@ -56,7 +56,7 @@ internal sealed class PdfTextClippingBudget {
     private void ChargeIntersectionWork(long addedWork) {
         long nextWork = SaturatingAdd(_intersectionWork, Math.Max(0L, addedWork));
         if (nextWork > _maximumIntersectionWork) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 _intersectionLimitKind,
                 _maximumIntersectionWork,
                 nextWork);

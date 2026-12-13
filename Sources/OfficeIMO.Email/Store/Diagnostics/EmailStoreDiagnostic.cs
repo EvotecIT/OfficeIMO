@@ -28,13 +28,13 @@ public sealed class EmailStoreDiagnostic {
             (Disposition == EmailDiagnosticDisposition.Skipped || Disposition == EmailDiagnosticDisposition.Stopped));
 
     /// <summary>Creates a non-sensitive actionable diagnostic for a bounded Store stop or skip.</summary>
-    public static EmailStoreDiagnostic FromLimit(EmailStoreLimitExceededException exception, string operation,
+    public static EmailStoreDiagnostic FromLimit(OfficeLimitExceededException exception, string operation,
         string? location = null, EmailDiagnosticDisposition disposition = EmailDiagnosticDisposition.Stopped,
         string code = "EMAIL_STORE_LIMIT_EXCEEDED") {
         ArgumentNullException.ThrowIfNull(exception);
         return new EmailStoreDiagnostic(code, exception.Message,
             EmailStoreDiagnosticSeverity.Warning, location, operation, null, exception.LimitName,
-            exception.Actual, exception.Maximum, disposition, EmailDataLossRisk.Possible,
+            exception.Actual, exception.Limit, disposition, EmailDataLossRisk.Possible,
             "Review the source and explicitly increase the named Store limit before retrying.");
     }
 

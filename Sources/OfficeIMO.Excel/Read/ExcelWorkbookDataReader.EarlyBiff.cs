@@ -1,5 +1,6 @@
 using System.Data.Common;
 using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel {
     public sealed partial class ExcelWorkbookDataReader {
@@ -15,7 +16,7 @@ namespace OfficeIMO.Excel {
             && options.MaxXmlDataReaderBufferedCharacters == EarlyBiffReadDefaults.MaxXmlDataReaderBufferedCharacters;
 
         private static ExcelWorkbookDataReader OpenEarlyBiffRows(byte[] bytes, ExcelReaderOptions options) {
-            var limits = new OfficeLegacyImportLimits();
+            var limits = new LegacyImportLimits();
             limits.MaxInputBytes = (int)Math.Min(limits.MaxInputBytes, options.MaxInputBytes);
             if (bytes.Length > limits.MaxInputBytes) {
                 string limitName = limits.MaxInputBytes < options.MaxInputBytes

@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
             } catch (ArgumentException) {
                 AddUnsupportedShapeDiagnostic(diagnostics, smartArt,
                     "Skipped a PowerPoint SmartArt diagram because its frame is too small for safe rendering.");
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 AddUnsupportedShapeDiagnostic(diagnostics, smartArt,
                     "Skipped a PowerPoint SmartArt diagram because its semantic layout could not be rendered safely.");
             }

@@ -1,8 +1,8 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb;
@@ -11,12 +11,12 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private LegacyXlsImportDiagnostic[] _legacyXlsImportDiagnostics = Array.Empty<LegacyXlsImportDiagnostic>();
-        private LegacyXlsUnsupportedFeature[] _legacyXlsUnsupportedFeatures = Array.Empty<LegacyXlsUnsupportedFeature>();
-        private LegacyXlsPreservedFeatureRecord[] _legacyXlsPreservedFeatures = Array.Empty<LegacyXlsPreservedFeatureRecord>();
-        private LegacyXlsUnsupportedSheet[] _legacyXlsUnsupportedSheets = Array.Empty<LegacyXlsUnsupportedSheet>();
-        private LegacyXlsChartSheet[] _legacyXlsChartSheets = Array.Empty<LegacyXlsChartSheet>();
-        private LegacyXlsCompoundFeatureRecord[] _legacyXlsCompoundFeatures = Array.Empty<LegacyXlsCompoundFeatureRecord>();
+        private XlsImportDiagnostic[] _legacyXlsImportDiagnostics = Array.Empty<XlsImportDiagnostic>();
+        private XlsUnsupportedFeature[] _legacyXlsUnsupportedFeatures = Array.Empty<XlsUnsupportedFeature>();
+        private XlsPreservedFeatureRecord[] _legacyXlsPreservedFeatures = Array.Empty<XlsPreservedFeatureRecord>();
+        private XlsUnsupportedSheet[] _legacyXlsUnsupportedSheets = Array.Empty<XlsUnsupportedSheet>();
+        private XlsChartSheet[] _legacyXlsChartSheets = Array.Empty<XlsChartSheet>();
+        private XlsCompoundFeatureRecord[] _legacyXlsCompoundFeatures = Array.Empty<XlsCompoundFeatureRecord>();
         private OfficeCompoundFile? _legacyXlsSourceCompoundFile;
         private string? _legacyXlsSourcePath;
         private string? _xlsbSourcePath;
@@ -54,30 +54,30 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets diagnostics produced while importing a legacy binary XLS source through normal loading.
         /// </summary>
-        public IReadOnlyList<LegacyXlsImportDiagnostic> LegacyXlsImportDiagnostics => _legacyXlsImportDiagnostics;
+        public IReadOnlyList<XlsImportDiagnostic> LegacyXlsImportDiagnostics => _legacyXlsImportDiagnostics;
 
         /// <summary>
         /// Gets unsupported or preserve-only legacy XLS features discovered during normal loading.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedFeature> LegacyXlsUnsupportedFeatures => _legacyXlsUnsupportedFeatures;
+        public IReadOnlyList<XlsUnsupportedFeature> LegacyXlsUnsupportedFeatures => _legacyXlsUnsupportedFeatures;
 
         /// <summary>Gets preserve-only BIFF feature records that were not projected into the normal workbook model.</summary>
-        public IReadOnlyList<LegacyXlsPreservedFeatureRecord> LegacyXlsPreservedFeatures => _legacyXlsPreservedFeatures;
+        public IReadOnlyList<XlsPreservedFeatureRecord> LegacyXlsPreservedFeatures => _legacyXlsPreservedFeatures;
 
         /// <summary>
         /// Gets legacy XLS sheet entries that were discovered but not projected as normal worksheets.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedSheet> LegacyXlsUnsupportedSheets => _legacyXlsUnsupportedSheets;
+        public IReadOnlyList<XlsUnsupportedSheet> LegacyXlsUnsupportedSheets => _legacyXlsUnsupportedSheets;
 
         /// <summary>
         /// Gets legacy XLS chart sheets decoded during import and projected as chart-sheet package parts.
         /// </summary>
-        public IReadOnlyList<LegacyXlsChartSheet> LegacyXlsChartSheets => _legacyXlsChartSheets;
+        public IReadOnlyList<XlsChartSheet> LegacyXlsChartSheets => _legacyXlsChartSheets;
 
         /// <summary>
         /// Gets legacy XLS compound-container features decoded during import but not projected into the normal workbook package.
         /// </summary>
-        public IReadOnlyList<LegacyXlsCompoundFeatureRecord> LegacyXlsCompoundFeatures => _legacyXlsCompoundFeatures;
+        public IReadOnlyList<XlsCompoundFeatureRecord> LegacyXlsCompoundFeatures => _legacyXlsCompoundFeatures;
 
         /// <summary>Tries to read an original source retained by a compatibility conversion.</summary>
         public bool TryGetCompatibilitySourcePayload(
@@ -262,14 +262,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsLossyLegacyXlsCompoundFeature(
-            LegacyXlsCompoundFeatureRecord feature,
+            XlsCompoundFeatureRecord feature,
             bool preserveLinkedVbaProject) {
-            if (feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject) {
+            if (feature.Kind == XlsCompoundFeatureRecordKind.VbaProject) {
                 return !preserveLinkedVbaProject || _legacyXlsSourceCompoundFile == null;
             }
 
-            return feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject
-                || feature.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature;
+            return feature.Kind == XlsCompoundFeatureRecordKind.OleObject
+                || feature.Kind == XlsCompoundFeatureRecordKind.DigitalSignature;
         }
 
         private void EnsureLegacyXlsSaveDoesNotDropImportedContent(

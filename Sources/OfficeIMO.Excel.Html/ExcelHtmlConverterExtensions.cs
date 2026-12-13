@@ -565,7 +565,7 @@ public static partial class ExcelHtmlConverterExtensions {
         string svg;
         try {
             svg = Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
-        } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or ArgumentException) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } or NotSupportedException or ArgumentException) {
             diagnostics.Add(new HtmlDiagnostic(
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ContentOmitted,

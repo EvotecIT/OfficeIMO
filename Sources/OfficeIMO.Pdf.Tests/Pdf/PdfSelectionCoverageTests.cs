@@ -54,11 +54,11 @@ public class PdfSelectionCoverageTests {
         PdfSelectionQuad target = Rectangle(0, 0, 10, 10);
         PdfSelectionQuad fragment = Rectangle(0, 0, 1, 1);
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => PdfSelectionCoverage.Covers(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfSelectionCoverage.Covers(
             target, new[] { fragment, fragment, fragment }, 0.9D, _ => { }, default,
             maximumRetainedIntersections: 2));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), error.LimitName);
         Assert.Equal(3, error.Actual);
     }
 

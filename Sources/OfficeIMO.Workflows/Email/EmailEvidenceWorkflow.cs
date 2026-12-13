@@ -14,7 +14,7 @@ public static partial class EmailEvidenceWorkflow {
         var effective = options ?? new EmailEvidenceOptions(); effective.Validate();
         using var stream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length > effective.ReaderOptions.MaxInputBytes)
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), stream.Length, effective.ReaderOptions.MaxInputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailReaderOptions.MaxInputBytes), stream.Length, effective.ReaderOptions.MaxInputBytes);
         string fingerprint = HashSource(stream, cancellationToken);
         stream.Position = 0;
         using var read = new EmailDocumentReader(effective.ReaderOptions).ReadDocument(stream, Path.GetFileName(sourcePath), cancellationToken);

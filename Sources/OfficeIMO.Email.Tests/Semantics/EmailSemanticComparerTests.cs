@@ -162,7 +162,7 @@ public sealed class EmailSemanticComparerTests {
         EmailDocument document = CreateDocument(new byte[17]);
         var options = new EmailSemanticComparisonOptions(maxAttachmentBytes: 16);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailSemanticComparer.CreateFingerprint(document, options));
 
         Assert.Equal(nameof(EmailSemanticComparisonOptions.MaxAttachmentBytes), exception.LimitName);

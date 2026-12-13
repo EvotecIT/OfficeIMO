@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -9,13 +9,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static bool TryRead(
             BiffRecord record,
             LegacyXlsExternalReferenceKind referenceKind,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsExternalName? externalName) {
             externalName = null;
             try {
                 if (record.Payload.Length < 7) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-externname-short",
                         "An ExternName record was too short to parse.",
                         recordOffset: record.Offset,
@@ -61,8 +61,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     bodyKind);
                 return true;
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-externname-invalid",
                     $"An ExternName record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

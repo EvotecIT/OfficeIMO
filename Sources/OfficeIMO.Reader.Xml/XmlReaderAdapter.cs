@@ -49,7 +49,7 @@ internal static partial class XmlReaderAdapter {
             string? parseError = null;
             try {
                 rows = ReadRows(parseStream, options, cancellationToken);
-            } catch (Exception ex) when (ex is not OperationCanceledException and not ReaderResourceLimitException) {
+            } catch (Exception ex) when (ex is not OperationCanceledException and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
                 parseError = "XML parse error: " + ex.GetType().Name + ".";
             }
             if (parseError != null) {

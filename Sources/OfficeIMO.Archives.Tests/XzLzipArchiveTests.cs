@@ -43,7 +43,7 @@ public sealed class XzLzipArchiveTests {
 
     [Fact]
     public void DictionariesAboveTheWindowLimitAreRefusedBeforeDecoding() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             XzArchive.Decompress(Open("text-dict128m.xz"), new MemoryStream()));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
 
@@ -79,7 +79,7 @@ public sealed class XzLzipArchiveTests {
     [InlineData("text-level6.lz")]
     public void OutputBeyondTheEntryLimitIsRefused(string fixture) {
         var options = new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Decompress(fixture, options));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Decompress(fixture, options));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
 
@@ -131,7 +131,7 @@ public sealed class XzLzipArchiveTests {
                 Assert.Equal(expected, output.ToArray());
                 continue;
             }
-            Assert.True(error is ArchiveCorruptionException or OfficeInspectionResourceLimitException,
+            Assert.True(error is ArchiveCorruptionException or OfficeLimitExceededException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
             if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
@@ -165,7 +165,7 @@ public sealed class XzLzipArchiveTests {
         Assert.Equal(100, result.BlockCount);
         Assert.Equal(0, output.Length);
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
@@ -176,7 +176,7 @@ public sealed class XzLzipArchiveTests {
         byte[] source = Enumerable.Repeat(empty, 1000).SelectMany(stream => stream).ToArray();
 
         Assert.Equal(1000, XzArchive.Decompress(new MemoryStream(source), new MemoryStream()).StreamCount);
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
@@ -215,7 +215,7 @@ public sealed class XzLzipArchiveTests {
         byte[] source = ReadFixture("text-preset0.xz").Concat(new byte[4 * 1024 * 1024]).ToArray();
         var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 1024 * 1024 };
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), options));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
@@ -240,7 +240,7 @@ public sealed class XzLzipArchiveTests {
     public void TheOutputLimitStopsDecodingBeforeExpansionIsCharged(string fixture) {
         var budget = new ArchiveOperationBudget();
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             Decompress(fixture, new ArchiveDecompressionOptions { MaxExpandedBytes = 1, OperationBudget = budget }));
 
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), error.LimitName);
@@ -276,7 +276,7 @@ public sealed class XzLzipArchiveTests {
     public void ExpansionDecodedBeforeTheLzipOutputLimitStaysCharged() {
         var budget = new ArchiveOperationBudget();
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             Decompress("text-level6.lz", new ArchiveDecompressionOptions { MaxExpandedBytes = 4097, OperationBudget = budget }));
 
         // Everything decoded up to the symbol that would pass the limit is charged; that symbol is at most one match.
@@ -289,7 +289,7 @@ public sealed class XzLzipArchiveTests {
         var options = new ArchiveDecompressionOptions { OperationBudget = budget };
 
         for (int attempt = 0; attempt < 2; attempt++) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Decompress("text-level0.lz", options));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => Decompress("text-level0.lz", options));
             Assert.Equal("Operation.MaxExpandedBytes", error.LimitName);
             Assert.InRange(budget.Usage.ExpandedBytes, 1, 7);
         }

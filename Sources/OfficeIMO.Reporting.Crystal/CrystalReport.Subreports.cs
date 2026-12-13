@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Data;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -10,7 +11,7 @@ public static partial class CrystalReport {
     /// <summary>Compiles an explicitly selected embedded report whose placements have no parent data links.</summary>
     /// <remarks>Any saved data comes from that report's own compound storage, including for on-demand placements.</remarks>
     internal static (ReportDocument Definition, DataTable? SavedData) LoadIndependentChildReport(Stream source, byte[] formatKey,
-        int subdocument, bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
+        int subdocument, bool useSavedData, int defaultPrintMarginTwips, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
         if (subdocument <= 0) throw new ArgumentOutOfRangeException(nameof(subdocument));
         return ReadFromCompound(source, limits, "crystal-subreport-definition", cancellationToken, (compound, settings) => {
@@ -38,7 +39,7 @@ public static partial class CrystalReport {
 
     private static CrystalReportCompilation CompileIndependentChild(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSubreportInvocation invocation, int decodedBytes, int inspectedRecords, byte[] formatKey, bool useSavedData,
-        int defaultPrintMarginTwips, OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts) {
+        int defaultPrintMarginTwips, LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts) {
         var (catalog, accountedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
             allowUnsupportedLayout: !useSavedData, prefix: ChildStreamPrefix(invocation.Subdocument), bytesAlreadyDecoded: decodedBytes);
         return CompileReport(compound, data, catalog, accountedBytes, inspectedRecords, formatKey, useSavedData,
@@ -47,7 +48,7 @@ public static partial class CrystalReport {
 
     /// <summary>Compiles an embedded child for the typed application rows and parameters supplied by its linked data plan.</summary>
     internal static ReportDocument LoadLinkedChildReport(Stream source, byte[] formatKey, int subdocument, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
         if (subdocument <= 0) throw new ArgumentOutOfRangeException(nameof(subdocument));
         return ReadFromCompound(source, limits, "crystal-subreport-definition", cancellationToken, (compound, settings) => {
             int inspectedRecords = 0;
@@ -74,7 +75,7 @@ public static partial class CrystalReport {
     private static string ChildStreamPrefix(int subdocument) => "Subdocument " + subdocument.ToString(CultureInfo.InvariantCulture) + "/";
 
     private static byte[] ReadChildDefinition(OfficeCompoundFileReader.ReadSession compound, int subdocument, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, ref int inspectedRecords, ref int decodedBytes, CancellationToken token) {
+        LegacyImportLimits settings, ref int inspectedRecords, ref int decodedBytes, CancellationToken token) {
         string storagePath = ChildStreamPrefix(subdocument).TrimEnd('/');
         var storages = compound.Entries.Where(entry => entry.IsStorage && !entry.IsFallback
             && string.Equals(entry.Path, storagePath, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
@@ -100,7 +101,7 @@ public static partial class CrystalReport {
     }
 
     private static IReadOnlyDictionary<string, string> BindChildInput(byte[] definition, IReadOnlyList<CrystalDatabaseField> fields,
-        ReportDataset childInput, OfficeLegacyImportLimits limits, CancellationToken token) {
+        ReportDataset childInput, LegacyImportLimits limits, CancellationToken token) {
         var declarations = CrystalDatabaseField.ReadDeclarations(definition, limits, token);
         if (declarations.Count != fields.Count || declarations.Count != childInput.Fields.Count || childInput.FieldTypes is not { } types) {
             throw new ReportException("CRYSTAL_SUBREPORT_UNSUPPORTED", childInput.Name, "The child field declarations differ from its linked schema.");

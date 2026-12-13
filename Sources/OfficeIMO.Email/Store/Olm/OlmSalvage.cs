@@ -781,7 +781,7 @@ internal sealed class OlmSalvage {
                 _results.Add(outcome.Failure ?? ExportItem(reader, entries[outcome.EntryIndex], outcome.Index, paths, format));
             }
         } catch (Exception exception) when (!catalogRead && (exception is InvalidDataException || exception is IOException ||
-                                             exception is EmailStoreLimitExceededException)) {
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
             Add("EMAIL_STORE_OLM_SALVAGE_REBUILD_UNREADABLE", exception.Message, EmailStoreDiagnosticSeverity.Error, null);
             _discoveryCompleted = false;
             foreach (EmailStoreSalvageEntry failure in _failures.OrderBy(failure => failure.SourceOffset ?? long.MaxValue)) {
@@ -873,7 +873,7 @@ internal sealed class OlmSalvage {
                 path, written, diagnostics.AsReadOnly());
         } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                              exception is UnauthorizedAccessException || exception is NotSupportedException ||
-                                             exception is EmailStoreLimitExceededException || exception is EmailLimitExceededException) {
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                 EmailStoreDiagnosticSeverity.Error, location));
             return new EmailStoreSalvageEntry(reference.Id, EmailStoreSalvageStatus.NotRecovered, location,

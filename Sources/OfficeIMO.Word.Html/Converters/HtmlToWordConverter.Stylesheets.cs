@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Html {
                 AddDiagnostic(_options, "stylesheet-resource-rejected-by-policy", "Stylesheet resource was skipped because its address or redirect destination is not allowed by the current stylesheet policy.", url.Href, ex);
             } catch (HttpRequestException ex) {
                 AddDiagnostic(_options, "stylesheet-transport-failed", "Stylesheet resource could not be fetched and was skipped.", url.Href, ex);
-            } catch (HtmlConversionLimitException) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.HtmlWord) {
                 throw;
             } catch (Exception ex) {
                 AddDiagnostic(_options, "stylesheet-load-failed", "Stylesheet resource could not be loaded and was skipped.", url.Href, ex);
@@ -500,9 +500,9 @@ namespace OfficeIMO.Word.Html {
                 if (string.IsNullOrWhiteSpace(selector)) continue;
                 try {
                     _cssProcessingBudget.RecordRule(declarationCount);
-                } catch (HtmlDomLimitException exception) {
-                    ThrowLimitExceeded(_options, exception.Code, exception.Message,
-                        exception.LimitSource, exception.Actual, exception.Limit);
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+                    ThrowLimitExceeded(_options, exception.Code!, exception.Message,
+                        exception.LimitName, exception.Actual, exception.Limit);
                 }
             }
         }
@@ -510,9 +510,9 @@ namespace OfficeIMO.Word.Html {
         private void RecordSelectorEvaluation() {
             try {
                 _cssProcessingBudget.RecordSelectorEvaluation();
-            } catch (HtmlDomLimitException exception) {
-                ThrowLimitExceeded(_options, exception.Code, exception.Message,
-                    exception.LimitSource, exception.Actual, exception.Limit);
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+                ThrowLimitExceeded(_options, exception.Code!, exception.Message,
+                    exception.LimitName, exception.Actual, exception.Limit);
             }
         }
 

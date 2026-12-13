@@ -71,7 +71,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.True(t.X >= 10D && t.X + t.Width <= 230D + 0.001D);
             Assert.True(t.Y >= 10D && t.Y + t.Height <= 230D + 0.001D);
         }));
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html,
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumns = 2 }));
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, error.Code);
     }

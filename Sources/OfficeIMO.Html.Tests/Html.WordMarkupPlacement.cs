@@ -103,7 +103,7 @@ public sealed class HtmlWordMarkupPlacementTests {
         try {
             document.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = limit });
             return true;
-        } catch (HtmlConversionLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.HtmlWord) {
             return false;
         }
     }

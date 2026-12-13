@@ -84,12 +84,12 @@ public class PdfOcrExecutionTests {
         var document = PdfDocument.Create().Paragraph(p => p.AddText("Font fallback"));
         var options = new PdfOcrMergeOptions { MaxDiagnosticCharactersPerPage = 1 };
 
-        PdfReadLimitException exception = preview
-            ? await Assert.ThrowsAsync<PdfReadLimitException>(() => document.PreviewScanAsync(1, options))
-            : await Assert.ThrowsAsync<PdfReadLimitException>(() => document.ReadWithOcrAsync(
+        OfficeLimitExceededException exception = preview
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.PreviewScanAsync(1, options))
+            : await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.ReadWithOcrAsync(
                 new ControlledEngine(false, completeImmediately: true), options));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -98,7 +98,7 @@ public class PdfOcrExecutionTests {
         string content = "BT /F1 12 Tf (A) Tj (B) Tj ET " + string.Concat(Enumerable.Repeat("q Q ", 100));
         int observedSpans = 0;
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => TextContentParser.Parse(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => TextContentParser.Parse(
             content,
             static (_, bytes) => System.Text.Encoding.ASCII.GetString(bytes),
             static (_, bytes) => bytes.Length * 500D,
@@ -106,10 +106,10 @@ public class PdfOcrExecutionTests {
             onTextSpan: characters => {
                 Assert.Equal(1, characters);
                 if (++observedSpans > 1)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, 1, observedSpans);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, 1, observedSpans);
             }));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
         Assert.Equal(2, observedSpans);
     }
 
@@ -121,14 +121,14 @@ public class PdfOcrExecutionTests {
             .ToBytes();
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
 
-        PdfReadLimitException blocks = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException blocks = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 1, 100, CancellationToken.None));
-        PdfReadLimitException characters = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException characters = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, 1, CancellationToken.None));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, blocks.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), blocks.LimitName);
         Assert.Equal(1, blocks.Limit);
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, characters.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), characters.LimitName);
         Assert.Equal(1, characters.Limit);
     }
 
@@ -141,10 +141,10 @@ public class PdfOcrExecutionTests {
             Limits = new PdfReadLimits { MaxDecodedTextCharacters = 100 }
         }).Pages[0];
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, 10, CancellationToken.None));
 
-        Assert.Equal(PdfReadLimitKind.OcrArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), error.LimitName);
         Assert.Equal(10, error.Limit);
     }
 
@@ -163,7 +163,7 @@ public class PdfOcrExecutionTests {
     public async Task Ocr_RejectsOversizedPngBeforeCallingProvider() {
         var engine = new ControlledEngine(false, completeImmediately: true);
         var document = PdfDocument.Create().Paragraph(p => p.AddText("Page"));
-        await Assert.ThrowsAsync<PdfReadLimitException>(() => document.ReadWithOcrAsync(engine,
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.ReadWithOcrAsync(engine,
             new PdfOcrMergeOptions { MaxRenderedBytesPerPage = 8 }));
         Assert.Equal(0, engine.CallCount);
     }

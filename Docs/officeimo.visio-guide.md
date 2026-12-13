@@ -25,7 +25,7 @@ Page dimensions, shape pins and sizes, and print margins use `OfficeLength`. Con
 
 `VisioDocument.LoadLegacyBinary` reads the bounded binary version 11 profile from
 `.vsd` drawings, `.vss` stencils and `.vst` templates. It returns the existing
-`VisioDocument` model with an `OfficeLegacyImportReport`; inspect that report before
+`VisioDocument` model with an `LegacyImportReport`; inspect that report before
 accepting a conversion. Earlier binary generations fail explicitly.
 
 ```csharp
@@ -76,7 +76,7 @@ advanced styling, unsupported curves and foreign objects are omitted or
 approximated with diagnostics. Active content is never executed. Original binary
 carriers and binary save-back are not supported.
 
-`VisioLegacyBinaryImportOptions` supplies independent source, expansion, record,
+`VsdImportOptions` supplies independent source, expansion, record,
 shape, text and depth budgets. Defaults are 64 MiB input, 128 MiB cumulative
 decoded native streams, one million records/pointers, 250,000 shapes, four million
 text characters, 512 compound streams and depth 64. Shared pointer tables use one

@@ -92,7 +92,7 @@ internal sealed class PstDataTree {
 
     internal byte[] ToArray(long maximum) {
         if (TotalLength > maximum || TotalLength > int.MaxValue) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 TotalLength, Math.Min(maximum, int.MaxValue));
         }
         var result = new byte[checked((int)TotalLength)];

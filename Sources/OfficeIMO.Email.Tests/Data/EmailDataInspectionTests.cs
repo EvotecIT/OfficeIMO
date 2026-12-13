@@ -46,7 +46,7 @@ public sealed class EmailDataInspectionTests {
         try {
             File.WriteAllText(path, "Subject: first\r\nDKIM-Signature: later\r\n\r\nbody");
             var bounded = new EmailDataInspectionOptions(new EmailDataOpenOptions(email: new EmailReaderOptions(maxInputBytes: 10)));
-            Assert.Throws<EmailLimitExceededException>(() => EmailDataInspector.Inspect(path, bounded));
+            Assert.Throws<OfficeLimitExceededException>(() => EmailDataInspector.Inspect(path, bounded));
             var report = EmailDataInspector.Inspect(path, new EmailDataInspectionOptions(maxHeadersInspected: 1));
             Assert.True(report.HeaderScanTruncated); Assert.Empty(report.SignatureHeaderNames);
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();

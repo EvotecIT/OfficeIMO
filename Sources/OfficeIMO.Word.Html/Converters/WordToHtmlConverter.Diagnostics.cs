@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.Html {
             string code,
             string message,
             string source,
-            long actual,
+            long? actual,
             long limit) {
             string detail = "Actual=" + actual + "; Limit=" + limit;
             options.ConversionReport.Add(
@@ -351,7 +351,7 @@ namespace OfficeIMO.Word.Html {
                 source,
                 detail,
                 OfficeConversionLossKind.Failure);
-            throw new HtmlConversionLimitException(code, message, source, actual, limit, detail);
+            throw HtmlWordLimit.Exceeded(code, message, source, actual, limit, detail);
         }
 
         private sealed class BoundedHtmlWriter : TextWriter {

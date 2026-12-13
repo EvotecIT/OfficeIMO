@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordDocumentInfoList).ToArray();
             if (infoLists.Length > 1) {
                 AddDiagnostic("ppt-hyperlink9-docinfo",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The document has multiple information lists; hyperlink extensions remain preserve-only.",
                     infoLists[1].Offset);
                 return;
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     if (dataBlobs.Length != 1 || dataBlobs[0].Version != 0
                         || dataBlobs[0].Instance != 0) {
                         AddDiagnostic("ppt-hyperlink9-data",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             "A PP9 programmable tag has no unique valid data blob; hyperlink extensions remain preserve-only.",
                             binaryTag.Offset);
                         continue;
@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                             _recordBudget);
                     } catch (InvalidDataException) {
                         AddDiagnostic("ppt-hyperlink9-truncated",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             "A PP9 programmable tag is malformed; hyperlink extensions remain preserve-only.",
                             dataBlobs[0].Offset);
                         continue;
@@ -72,7 +72,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ISet<uint> seenIds, LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
                 AddDiagnostic("ppt-hyperlink9-container",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ExHyperlink9Container has an invalid header and remains preserve-only.",
                     container.Offset);
                 return;
@@ -91,7 +91,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     record.Version != 0 || record.Instance != 0
                     || (record.PayloadLength & 1) != 0)) {
                 AddDiagnostic("ppt-hyperlink9-shape",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ExHyperlink9Container has malformed reference, screen-tip, or flags data and remains preserve-only.",
                     container.Offset);
                 return;
@@ -99,14 +99,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             uint id = references[0].ReadUInt32(0);
             if (!seenIds.Add(id)) {
                 AddDiagnostic("ppt-hyperlink9-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Hyperlink identifier {id} has multiple PP9 extensions and remains preserve-only.",
                     container.Offset);
                 return;
             }
             if (!_hyperlinksById.TryGetValue(id, out LegacyPptHyperlink? hyperlink)) {
                 AddDiagnostic("ppt-hyperlink9-missing",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"A PP9 extension references missing hyperlink identifier {id}.",
                     container.Offset);
                 return;
@@ -118,13 +118,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             hyperlink.ApplyExtension(screenTip, flags);
             if (options.ReportUnsupportedContent && (flags & ~0x07U) != 0) {
                 AddDiagnostic("ppt-hyperlink9-reserved",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Hyperlink identifier {id} has nonzero reserved PP9 flags that remain preserve-only.",
                     flagsAtoms[0].Offset);
             }
             if (options.ReportUnsupportedContent && flags != 0) {
                 AddDiagnostic("ppt-hyperlink9-flags",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Hyperlink identifier {id} has PP9 dialog or custom-show flags that remain preserve-only.",
                     flagsAtoms[0].Offset);
             }

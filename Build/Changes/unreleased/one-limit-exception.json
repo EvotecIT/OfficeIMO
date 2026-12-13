@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every package throws `OfficeLimitExceededException` when a configured limit is reached, with the component, the limit's name, its value and the value reached. It replaces 24 separate exception types.",
+  "breaking": [
+    "general/one-exception-for-resource-limits"
+  ]
+}

@@ -1,14 +1,14 @@
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
-        private LegacyDocImportDiagnostic[] _legacyDocImportDiagnostics = Array.Empty<LegacyDocImportDiagnostic>();
-        private LegacyDocUnsupportedFeature[] _legacyDocUnsupportedFeatures = Array.Empty<LegacyDocUnsupportedFeature>();
-        private LegacyDocPreservedFeature[] _legacyDocPreservedFeatures = Array.Empty<LegacyDocPreservedFeature>();
-        private LegacyDocCompoundFeature[] _legacyDocCompoundFeatures = Array.Empty<LegacyDocCompoundFeature>();
+        private DocImportDiagnostic[] _legacyDocImportDiagnostics = Array.Empty<DocImportDiagnostic>();
+        private DocUnsupportedFeature[] _legacyDocUnsupportedFeatures = Array.Empty<DocUnsupportedFeature>();
+        private DocPreservedFeature[] _legacyDocPreservedFeatures = Array.Empty<DocPreservedFeature>();
+        private DocCompoundFeature[] _legacyDocCompoundFeatures = Array.Empty<DocCompoundFeature>();
         private OfficeCompoundFile? _legacyDocSourceCompoundFile;
         private string? _legacyDocSourcePath;
         private byte[]? _openXmlOriginalPackageBytes;
@@ -36,22 +36,22 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets diagnostics produced while importing the legacy `.doc` document.
         /// </summary>
-        public IReadOnlyList<LegacyDocImportDiagnostic> LegacyDocImportDiagnostics => _legacyDocImportDiagnostics;
+        public IReadOnlyList<DocImportDiagnostic> LegacyDocImportDiagnostics => _legacyDocImportDiagnostics;
 
         /// <summary>
         /// Gets unsupported or preserve-only features discovered while importing the legacy `.doc` document.
         /// </summary>
-        public IReadOnlyList<LegacyDocUnsupportedFeature> LegacyDocUnsupportedFeatures => _legacyDocUnsupportedFeatures;
+        public IReadOnlyList<DocUnsupportedFeature> LegacyDocUnsupportedFeatures => _legacyDocUnsupportedFeatures;
 
         /// <summary>
         /// Gets preserve-only non-compound feature metadata discovered while importing the legacy `.doc` document.
         /// </summary>
-        public IReadOnlyList<LegacyDocPreservedFeature> LegacyDocPreservedFeatures => _legacyDocPreservedFeatures;
+        public IReadOnlyList<DocPreservedFeature> LegacyDocPreservedFeatures => _legacyDocPreservedFeatures;
 
         /// <summary>
         /// Gets preserve-only compound storage discovered while importing the legacy `.doc` document.
         /// </summary>
-        public IReadOnlyList<LegacyDocCompoundFeature> LegacyDocCompoundFeatures => _legacyDocCompoundFeatures;
+        public IReadOnlyList<DocCompoundFeature> LegacyDocCompoundFeatures => _legacyDocCompoundFeatures;
 
         /// <summary>Tries to read an original source retained by a compatibility conversion.</summary>
         public bool TryGetCompatibilitySourcePayload(

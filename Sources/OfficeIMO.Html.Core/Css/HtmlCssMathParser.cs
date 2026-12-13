@@ -15,7 +15,7 @@ public static class HtmlCssMathParser {
         effective.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (source.Length > effective.MaxInputCharacters)
-            throw new HtmlCssMathLimitException(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters);
+            throw HtmlCssMathLimit.Exceeded(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters);
         string authored = source.Trim();
         if (TrySimpleLiteral(authored, out HtmlCssMathParseStatus simpleStatus,
                 out HtmlCssMathExpression? simpleExpression))
@@ -25,8 +25,8 @@ public static class HtmlCssMathParser {
             tokenized = HtmlCssTokenizer.Tokenize(authored,
                 new HtmlCssTokenizationOptions { MaxInputCharacters = effective.MaxInputCharacters, MaxTokens = effective.MaxTokens },
                 cancellationToken);
-        } catch (HtmlCssTokenizationLimitException exception) when (exception.LimitName == nameof(HtmlCssTokenizationOptions.MaxTokens)) {
-            throw new HtmlCssMathLimitException(nameof(effective.MaxTokens), exception.Actual, exception.Maximum);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens && exception.LimitName == nameof(HtmlCssTokenizationOptions.MaxTokens)) {
+            throw HtmlCssMathLimit.Exceeded(nameof(effective.MaxTokens), exception.Actual, exception.Limit);
         }
         var tokens = tokenized.Where(token => token.Kind != HtmlCssTokenKind.Whitespace
             && token.Kind != HtmlCssTokenKind.Comment && token.Kind != HtmlCssTokenKind.EndOfFile).ToList();
@@ -46,9 +46,9 @@ public static class HtmlCssMathParser {
         effective.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (source.Length > effective.MaxInputCharacters)
-            throw new HtmlCssMathLimitException(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters);
+            throw HtmlCssMathLimit.Exceeded(nameof(effective.MaxInputCharacters), source.Length, effective.MaxInputCharacters);
         if (significantTokens.Count > effective.MaxTokens)
-            throw new HtmlCssMathLimitException(nameof(effective.MaxTokens), significantTokens.Count, effective.MaxTokens);
+            throw HtmlCssMathLimit.Exceeded(nameof(effective.MaxTokens), significantTokens.Count, effective.MaxTokens);
         if (TrySimpleLiteral(source, out HtmlCssMathParseStatus simpleStatus,
                 out HtmlCssMathExpression? simpleExpression))
             return Finish(source, simpleStatus, simpleExpression);
@@ -254,7 +254,7 @@ public static class HtmlCssMathParser {
                 _position++;
                 RecordOperation();
                 if (arguments.Count >= _options.MaxArguments)
-                    throw new HtmlCssMathLimitException(nameof(_options.MaxArguments), arguments.Count + 1, _options.MaxArguments);
+                    throw HtmlCssMathLimit.Exceeded(nameof(_options.MaxArguments), arguments.Count + 1, _options.MaxArguments);
                 if (!TryExpression(out HtmlCssMathExpression? next)) {
                     ExitNesting();
                     result = null;
@@ -343,7 +343,7 @@ public static class HtmlCssMathParser {
         private void EnterNesting() {
             _depth++;
             if (_depth > _options.MaxNestingDepth)
-                throw new HtmlCssMathLimitException(nameof(_options.MaxNestingDepth), _depth, _options.MaxNestingDepth);
+                throw HtmlCssMathLimit.Exceeded(nameof(_options.MaxNestingDepth), _depth, _options.MaxNestingDepth);
         }
 
         private void ExitNesting() {
@@ -354,7 +354,7 @@ public static class HtmlCssMathParser {
             _cancellation.ThrowIfCancellationRequested();
             _operations++;
             if (_operations > _options.MaxOperations)
-                throw new HtmlCssMathLimitException(nameof(_options.MaxOperations), _operations, _options.MaxOperations);
+                throw HtmlCssMathLimit.Exceeded(nameof(_options.MaxOperations), _operations, _options.MaxOperations);
         }
 
         private bool HasRequiredBinaryWhitespace() {

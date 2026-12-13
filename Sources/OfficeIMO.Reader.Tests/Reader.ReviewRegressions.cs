@@ -23,7 +23,7 @@ public sealed class ReaderReviewRegressionTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".native");
         File.WriteAllBytes(path, new byte[] { 1 });
         try {
-            await Assert.ThrowsAsync<ReaderResourceLimitException>(async () => {
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 var options = Options(limits);
                 if (route == "path") await reader.ReadDocumentAsync(path, options);
                 else if (route == "bytes") await reader.ReadDocumentAsync(new byte[] { 1 }, "input.native", options);
@@ -45,7 +45,7 @@ public sealed class ReaderReviewRegressionTests {
                 return result;
             }
         }).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(new byte[] { 1 }, "input.page",
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(new byte[] { 1 }, "input.page",
             Options(bytes ? new ReaderResourceLimits { MaxAssetBytes = 2 } : new ReaderResourceLimits { MaxAssets = 0 })));
         Assert.Single(reader.ReadDocument(new byte[] { 1 }, "input.page", Options(new ReaderResourceLimits {
             MaxAssets = 1, MaxAssetBytes = 3 })).Pages[0].Assets);
@@ -119,7 +119,7 @@ public sealed class ReaderReviewRegressionTests {
             : limit == "documents" ? new ReaderResourceLimits { MaxNestedDocuments = 0 }
             : new ReaderResourceLimits { MaxNestedInputBytes = 0 };
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "parent.eml", Options(limits)));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "parent.eml", Options(limits)));
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public sealed class ReaderReviewRegressionTests {
         Assert.All(nested.Document.Chunks, chunk => Assert.Equal(nested.Document.Source.SourceId, chunk.SourceId));
         Assert.All(result.Chunks, chunk => Assert.Equal(result.Source.SourceId, chunk.SourceId));
         child.Attachments.Add(new EmailAttachment { FileName = "grandchild.eml", ContentType = "message/rfc822", EmbeddedDocument = new EmailDocument { Subject = "Grandchild" } });
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(writer.ToBytes(parent, format), name,
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(writer.ToBytes(parent, format), name,
             Options(new ReaderResourceLimits { MaxNestedDepth = 1 })));
     }
 

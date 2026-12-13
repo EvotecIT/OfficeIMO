@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -8,9 +8,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class LegacyBiffUnsupportedSheetScanner {
         internal static void Scan(
             byte[] workbookStream,
-            IReadOnlyList<LegacyXlsUnsupportedSheet> unsupportedSheets,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
+            IReadOnlyList<XlsUnsupportedSheet> unsupportedSheets,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<LegacyXlsPivotTableRecord> pivotTableRecords,
             List<LegacyXlsChartRecord> chartRecords,
             List<LegacyXlsDrawingRecord> drawingRecords,
@@ -20,10 +20,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<string?> definedNames,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
-            foreach (LegacyXlsUnsupportedSheet sheet in unsupportedSheets) {
+            foreach (XlsUnsupportedSheet sheet in unsupportedSheets) {
                 if (!ShouldScan(sheet)) {
                     continue;
                 }
@@ -32,16 +32,16 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static bool ShouldScan(LegacyXlsUnsupportedSheet sheet) {
+        private static bool ShouldScan(XlsUnsupportedSheet sheet) {
             return sheet.StreamOffset > 0
-                && sheet.Kind != LegacyXlsUnsupportedSheetKind.DialogSheet;
+                && sheet.Kind != XlsUnsupportedSheetKind.DialogSheet;
         }
 
         private static void ScanSheet(
             byte[] workbookStream,
-            LegacyXlsUnsupportedSheet sheet,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
+            XlsUnsupportedSheet sheet,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
             List<LegacyXlsPivotTableRecord> pivotTableRecords,
             List<LegacyXlsChartRecord> chartRecords,
             List<LegacyXlsDrawingRecord> drawingRecords,
@@ -51,12 +51,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
             IReadOnlyList<string?> definedNames,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget) {
             if (sheet.StreamOffset >= workbookStream.Length) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-unsupported-sheet-offset-invalid",
                     $"Unsupported sheet stream offset {sheet.StreamOffset} is outside the BIFF stream.",
                     sheetName: sheet.Name,
@@ -70,8 +70,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
             while (offset < workbookStream.Length) {
                 if (offset + 4 > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-unsupported-sheet-truncated-header",
                         "An unsupported sheet substream ended inside a record header.",
                         sheetName: sheet.Name,
@@ -84,8 +84,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort length = BiffRecordReader.ReadUInt16(workbookStream, offset + 2);
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-unsupported-sheet-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the unsupported sheet substream ends early.",
                         sheetName: sheet.Name,
@@ -125,7 +125,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     int chartRecordCountBefore = chartRecords.Count;
                     var chartRecord = new BiffRecord(type, offset, payload);
                     if (BiffChartMetadataReader.TryRead(chartRecord, sheet.Name, chartRecords, chartMetadataState, externSheets, externalReferences, sheetNames, definedNames, decodedImageBudget)
-                        && sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet
+                        && sheet.Kind == XlsUnsupportedSheetKind.ChartSheet
                         && chartRecords.Count > chartRecordCountBefore) {
                         BiffChartMetadataReader.ScanFormulaTokens(chartRecord, sheet.Name, formulaTokenRecords);
                         sheet.AddChartRecord(chartRecords[chartRecords.Count - 1]);
@@ -143,9 +143,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     if (!isSupportedDrawingMetadata && !isSupportedChartMetadata && !isSupportedPivotTableMetadata) {
-                        LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(type, offset, sheet.Name);
+                        XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(type, offset, sheet.Name);
                         unsupportedFeatures.Add(feature);
-                        if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, length, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                        if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, length, out XlsPreservedFeatureRecord? preservedRecord)) {
                             preservedFeatureRecords.Add(preservedRecord!);
                         }
 
@@ -161,14 +161,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadFutureMetadata(
             byte[] workbookStream,
-            LegacyXlsUnsupportedSheet sheet,
+            XlsUnsupportedSheet sheet,
             ushort type,
             int recordOffset,
             int payloadOffset,
             ushort payloadLength) {
             byte[] payload = new byte[payloadLength];
             Buffer.BlockCopy(workbookStream, payloadOffset, payload, 0, payloadLength);
-            if (!BiffFutureMetadataReader.TryCreateWorksheetRecord(new BiffRecord(type, recordOffset, payload), out LegacyXlsSheetFutureMetadataRecord? futureMetadataRecord)) {
+            if (!BiffFutureMetadataReader.TryCreateWorksheetRecord(new BiffRecord(type, recordOffset, payload), out XlsSheetFutureMetadataRecord? futureMetadataRecord)) {
                 return false;
             }
 
@@ -178,15 +178,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadUnsupportedSheetMetadata(
             byte[] workbookStream,
-            LegacyXlsUnsupportedSheet sheet,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            XlsUnsupportedSheet sheet,
+            List<XlsImportDiagnostic> diagnostics,
             ushort type,
             int recordOffset,
             int payloadOffset,
             ushort payloadLength,
             List<LegacyXlsDrawingRecord> drawingRecords,
             LegacyXlsDecodedImageBudget? decodedImageBudget) {
-            if (sheet.Kind != LegacyXlsUnsupportedSheetKind.ChartSheet) {
+            if (sheet.Kind != XlsUnsupportedSheetKind.ChartSheet) {
                 return false;
             }
 
@@ -195,7 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 Buffer.BlockCopy(workbookStream, payloadOffset, payload, 0, payloadLength);
                 BiffDrawingMetadataReader.TryRead(new BiffRecord(type, recordOffset, payload), sheet.Name, drawingRecords, decodedImageBudget);
                 sheet.IncrementChartTextObjectCount();
-                sheet.AddMetadataRecord(LegacyXlsUnsupportedSheetMetadataKind.ChartTextObject, recordOffset, type);
+                sheet.AddMetadataRecord(XlsUnsupportedSheetMetadataKind.ChartTextObject, recordOffset, type);
                 return true;
             }
 
@@ -204,8 +204,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             if (payloadLength < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-chart-metadata-short",
                     "The chart sheet PrintSize record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -214,8 +214,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             } else {
                 ushort printSize = BiffRecordReader.ReadUInt16(workbookStream, payloadOffset);
                 if (printSize > 3) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-chart-printsize-unexpected",
                         $"The chart sheet PrintSize record contains unexpected value {printSize}.",
                         sheetName: sheet.Name,
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 sheet.SetChartPrintSize(printSize);
             }
 
-            sheet.AddMetadataRecord(LegacyXlsUnsupportedSheetMetadataKind.ChartPrintSize, recordOffset, type);
+            sheet.AddMetadataRecord(XlsUnsupportedSheetMetadataKind.ChartPrintSize, recordOffset, type);
             return true;
         }
     }

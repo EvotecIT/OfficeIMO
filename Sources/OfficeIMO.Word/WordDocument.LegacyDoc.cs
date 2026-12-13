@@ -1,5 +1,5 @@
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
 using OfficeIMO.Word.LegacyDoc.Docx;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Threading;
@@ -53,8 +53,8 @@ namespace OfficeIMO.Word {
             }
 
             LegacyDocDocument document = LegacyDocDocument.Load(bytes, importOptions ?? new LegacyDocImportOptions(), cancellationToken);
-            LegacyDocImportDiagnostic[] errors = document.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error)
+            DocImportDiagnostic[] errors = document.Diagnostics
+                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
@@ -81,8 +81,8 @@ namespace OfficeIMO.Word {
         private static WordDocument ProjectLoadedLegacyDocDocument(LegacyDocDocument legacyDocument, string? sourcePath, bool attachSourcePathForSave,
             bool readOnly = false, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            LegacyDocImportDiagnostic[] errors = legacyDocument.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error)
+            DocImportDiagnostic[] errors = legacyDocument.Diagnostics
+                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
@@ -168,9 +168,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static string FormatLegacyDocDiagnostics(IEnumerable<LegacyDocImportDiagnostic> diagnostics) {
+        private static string FormatLegacyDocDiagnostics(IEnumerable<DocImportDiagnostic> diagnostics) {
             const int maxDiagnostics = 6;
-            LegacyDocImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
+            DocImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
             string message = string.Join("; ", selected.Take(maxDiagnostics).Select(diagnostic => diagnostic.ToString()));
             if (selected.Length > maxDiagnostics) {
                 message += $"; and {selected.Length - maxDiagnostics} more";

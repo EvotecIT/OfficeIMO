@@ -51,8 +51,8 @@ internal static class PdfPageParallelReader {
                     cancellationToken.ThrowIfCancellationRequested();
                     results[index] = read(pages[index], cancellationToken);
                     done[index] = true;
-                } catch (PdfReadLimitException exception) when (
-                    exception.IsCallStackExhaustion && Environment.CurrentManagedThreadId != callingThread) {
+                } catch (OfficeLimitExceededException exception) when (
+                    PdfReadLimit.IsCallStackExhaustion(exception) && Environment.CurrentManagedThreadId != callingThread) {
                     // A worker thread can have a smaller stack than the caller. The calling thread reads this page
                     // again below, so deep nesting fails or succeeds exactly as it does in a sequential read.
                 } catch (Exception exception) {

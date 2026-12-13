@@ -275,7 +275,7 @@ internal static class TnefReader {
                     EmailCompoundReadPolicy.CreateForAttachment(state.Options, state.TotalAttachmentBytes),
                     out compound, out compoundError);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new EmailLimitExceededException(
+                throw EmailLimit.Exceeded(
                     exception.LimitName, exception.ActualValue, exception.MaximumValue);
             }
             if (compoundRead && compound != null) {

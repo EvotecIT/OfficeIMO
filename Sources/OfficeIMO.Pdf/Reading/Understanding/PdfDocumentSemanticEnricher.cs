@@ -180,7 +180,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         for (int pageIndex = 0; pageIndex < elements.Length; pageIndex++) {
             int actual = elements[pageIndex].Count;
             if (actual > maximum) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
             }
         }
     }

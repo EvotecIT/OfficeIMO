@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -72,7 +73,7 @@ internal static partial class CrystalSavedIndex {
                 if (size > 24573) throw new NotSupportedException("A saved picture exceeds one Base64 worksheet cell.");
                 int encoded = (size + 2) / 3 * 4;
                 if (encoded > remainingCharacters) {
-                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
+                    throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
                 }
                 remainingCharacters -= encoded;
                 var bytes = new byte[size];
@@ -83,7 +84,7 @@ internal static partial class CrystalSavedIndex {
                 }
                 int pixels = info.Width * info.Height;
                 if (pixels > remainingPixels) {
-                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxImagePixels), maximumPixels);
+                    throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxImagePixels), maximumPixels);
                 }
                 remainingPixels -= pixels;
                 if (pixels * 4 > remainingBytes) throw ResourceLimit(maximumBytes);
@@ -96,7 +97,7 @@ internal static partial class CrystalSavedIndex {
             }
             int characters = size / 2 - 1;
             if (characters > remainingCharacters) {
-                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
+                throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
             }
             remainingCharacters -= characters;
             if (OfficeLegacyImportBuffer.ReadUInt16(payload, offset + 4 + size - 2) != 0) {

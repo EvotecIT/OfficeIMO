@@ -1,5 +1,5 @@
 using System.Globalization;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -12,14 +12,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (collections.Length == 0) return;
             if (collections.Length > 1) {
                 AddDiagnostic("ppt-sound-collection-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The document contains multiple sound collections; the first collection is used.",
                     collections[1].Offset);
             }
             LegacyPptRecord collection = collections[0];
             if (collection.Version != 0x0F || collection.Instance != 5) {
                 AddDiagnostic("ppt-sound-collection-header",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The sound collection has a nonstandard record header.",
                     collection.Offset);
             }
@@ -31,11 +31,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 int seed = seedAtoms[0].ReadInt32(0);
                 if (seed > 0) SoundIdSeed = unchecked((uint)seed);
                 else AddDiagnostic("ppt-sound-seed",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The sound collection identifier seed is negative.", seedAtoms[0].Offset);
             } else {
                 AddDiagnostic("ppt-sound-seed",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The sound collection must contain one valid identifier-seed atom.",
                     collection.Offset);
             }
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     child.Type != RecordSoundCollectionAtom
                     && child.Type != RecordSound)) {
                 AddDiagnostic("ppt-sound-collection-unknown",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The sound collection contains unknown records that remain preserve-only.",
                     collection.Offset);
             }
@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             uint greatestId = _sounds.Count == 0 ? 0 : _sounds.Max(sound => sound.Id);
             if (SoundIdSeed.HasValue && SoundIdSeed.Value < greatestId) {
                 AddDiagnostic("ppt-sound-seed-range",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"The sound collection seed {SoundIdSeed.Value} is lower than sound identifier {greatestId}.",
                     seedAtoms.Length == 1 ? seedAtoms[0].Offset : collection.Offset);
             }
@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private void TryParseSound(LegacyPptRecord container,
             LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
-                AddDiagnostic("ppt-sound-header", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-sound-header", PptDiagnosticSeverity.Warning,
                     "A sound entry has a nonstandard record header and was skipped.",
                     container.Offset);
                 return;
@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     out string? idText)
                 || !int.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture,
                     out int parsedId) || parsedId <= 0) {
-                AddDiagnostic("ppt-sound-id", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-sound-id", PptDiagnosticSeverity.Warning,
                     "A sound entry has a missing or invalid positive identifier and was skipped.",
                     container.Offset);
                 return;
@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             uint id = unchecked((uint)parsedId);
             if (_soundsById.ContainsKey(id)) {
                 AddDiagnostic("ppt-sound-id-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Sound identifier {id} is defined more than once; the first definition is retained.",
                     container.Offset);
                 return;
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (extensions.Length != 1 || extensions[0].Version != 0
                     || extensions[0].PayloadLength != 8) {
                     AddDiagnostic("ppt-sound-extension",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"Sound {id} has duplicate or malformed extension data.",
                         container.Offset);
                 } else {
@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         out int parsedBuiltInId) || parsedBuiltInId < 100
                     || parsedBuiltInId > 125) {
                     AddDiagnostic("ppt-sound-builtin-id",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"Sound {id} has an invalid built-in sound identifier.",
                         container.Offset);
                 } else {
@@ -127,7 +127,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
             if (data.Length > 1) {
                 AddDiagnostic("ppt-sound-data-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Sound {id} has multiple data blobs; the first payload is retained.",
                     data[1].Offset);
             }
@@ -138,12 +138,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             _soundsById.Add(id, sound);
             if (!sound.HasData) {
                 AddDiagnostic("ppt-sound-data-missing",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Sound {id} has no embedded audio payload and cannot be projected.",
                     container.Offset);
             } else if (sound.ContentType == null) {
                 AddDiagnostic("ppt-sound-format",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Sound {id} is neither recognizable WAV nor AIFF audio and cannot be projected.",
                     container.Offset);
             }
@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     child.Type != RecordCString
                     && child.Type != RecordSoundDataBlob)) {
                 AddDiagnostic("ppt-sound-unknown",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Sound {id} contains unknown records that remain preserve-only.",
                     container.Offset);
             }
@@ -166,7 +166,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             value = null;
             if (records.Length != 1 || records[0].Version != 0
                 || (records[0].PayloadLength & 1) != 0) {
-                AddDiagnostic("ppt-sound-string", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-sound-string", PptDiagnosticSeverity.Warning,
                     $"A sound entry has duplicate or malformed {field} data.",
                     container.Offset);
                 return false;
@@ -243,12 +243,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private void ValidateSoundReference(uint id, string owner) {
             if (id == 0) {
                 AddDiagnostic("ppt-sound-reference-null",
-                    LegacyPptDiagnosticSeverity.Information,
+                    PptDiagnosticSeverity.Information,
                     $"The {owner} is marked to play a null sound reference; no sound was projected.",
                     null);
             } else if (!_soundsById.ContainsKey(id)) {
                 AddDiagnostic("ppt-sound-reference-missing",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"The {owner} references missing sound identifier {id}.", null);
             }
         }

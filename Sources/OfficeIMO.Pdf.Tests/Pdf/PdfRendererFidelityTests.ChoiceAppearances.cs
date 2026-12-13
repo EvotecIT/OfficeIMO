@@ -11,8 +11,8 @@ public sealed partial class PdfRendererFidelityTests {
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedTextCharacters = 1_000 } };
 
         PdfReadDocument document = PdfReadDocument.Open(bytes, readOptions);
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToDrawing());
-        Assert.Equal(PdfReadLimitKind.DecodedTextCharacters, error.Kind);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
     }
 
     [Theory]
@@ -26,14 +26,14 @@ public sealed partial class PdfRendererFidelityTests {
         PdfDocument document = PdfDocument.Load(bytes, readOptions);
         var values = new Dictionary<string, string> { ["List"] = label };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (incremental)
                 document.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
                     GenerateAppearanceStreams = true, KeepNeedAppearances = false
                 });
             else document.Forms.Fill(values);
         });
-        Assert.Equal(PdfReadLimitKind.DecodedTextCharacters, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
     }
 
     private static (byte[] Pdf, string Label) BuildRepeatedChoiceLabelPdf() {
@@ -111,7 +111,7 @@ public sealed partial class PdfRendererFidelityTests {
             PdfDocument bounded = PdfDocument.Load(source, new PdfLoadOptions {
                 Limits = new PdfReadLimits { MaxDecodedStreamBytes = 8 }
             });
-            Assert.Throws<PdfReadLimitException>(() => bounded.Forms.AppendRevision(
+            Assert.Throws<OfficeLimitExceededException>(() => bounded.Forms.AppendRevision(
                 new Dictionary<string, string> { ["Selection"] = "A" },
                 new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true, KeepNeedAppearances = false }));
         }
@@ -136,7 +136,7 @@ public sealed partial class PdfRendererFidelityTests {
         Assert.Contains("<0041>", content);
         Assert.Contains("<1234>", content);
         Assert.DoesNotContain("<00411234>", content);
-        Assert.Throws<PdfReadLimitException>(() => PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects, widget,
+        Assert.Throws<OfficeLimitExceededException>(() => PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects, widget,
             (PdfDictionary)document.Objects[8].Value, out _, maximumDecodedBytes: 8));
         using var cancelled = new System.Threading.CancellationTokenSource();
         cancelled.Cancel();

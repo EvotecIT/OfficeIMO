@@ -305,12 +305,12 @@ internal static class PdfAttachmentExtractor {
 
             traversedNodes++;
             if (traversedNodes > limits.MaxNameTreeNodes) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
             }
         }
 
         if (depth > limits.MaxNameTreeDepth) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
         }
 
         if (ResolveDictionary(objects, treeObject) is not PdfDictionary tree) {
@@ -546,7 +546,7 @@ internal static class PdfAttachmentExtractor {
             _sharedDecodedStreamBudget = sharedDecodedStreamBudget;
             _cancellationToken = cancellationToken;
             if (initialDecodedStreamBytes < 0 || initialDecodedStreamBytes > _maxTotalDecodedStreamBytes) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.TotalDecodedStreamBytes,
                     _maxTotalDecodedStreamBytes,
                     initialDecodedStreamBytes);
@@ -598,7 +598,7 @@ internal static class PdfAttachmentExtractor {
             Checkpoint();
             int nextCount = _attachmentCount + 1;
             if (nextCount > _limits.MaxAttachments) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.Attachments, _limits.MaxAttachments, nextCount);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Attachments, _limits.MaxAttachments, nextCount);
             }
 
             _attachmentCount = nextCount;
@@ -619,7 +619,7 @@ internal static class PdfAttachmentExtractor {
 
             long remainingBytes = _maxTotalAttachmentBytes - _decodedAttachmentBytes;
             if (remainingBytes <= 0L) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.AttachmentBytes,
                     _maxTotalAttachmentBytes,
                     _maxTotalAttachmentBytes + 1L);
@@ -629,7 +629,7 @@ internal static class PdfAttachmentExtractor {
                 ? _maxTotalDecodedStreamBytes - _decodedStreamBytes
                 : long.MaxValue;
             if (_sharedDecodedStreamBudget == null && remainingDecodedStreamBytes <= 0L) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.TotalDecodedStreamBytes,
                     _maxTotalDecodedStreamBytes,
                     _maxTotalDecodedStreamBytes + 1L);
@@ -648,17 +648,17 @@ internal static class PdfAttachmentExtractor {
                         ? StreamDecoder.DecodeRequired(stream, objects, decodeLimit, _cancellationToken)
                         : StreamDecoder.Decode(stream, objects, decodeLimit, _cancellationToken);
                 }
-            } catch (PdfReadLimitException exception) when (
-                exception.Kind == PdfReadLimitKind.DecodedStreamBytes &&
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+                exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
                 effectiveLimit < _limits.MaxDecodedStreamBytes) {
                 if (_sharedDecodedStreamBudget == null && remainingDecodedStreamBytes <= remainingBytes && remainingDecodedStreamBytes <= _maxSingleAttachmentBytes) {
-                    throw PdfReadLimitException.Create(
+                    throw PdfReadLimit.Exceeded(
                         PdfReadLimitKind.TotalDecodedStreamBytes,
                         _maxTotalDecodedStreamBytes,
                         _decodedStreamBytes + exception.Actual);
                 }
                 bool singleAttachmentLimitApplied = _maxSingleAttachmentBytes <= remainingBytes;
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.AttachmentBytes,
                     singleAttachmentLimitApplied ? _maxSingleAttachmentBytes : _maxTotalAttachmentBytes,
                     singleAttachmentLimitApplied ? exception.Actual : _decodedAttachmentBytes + exception.Actual);

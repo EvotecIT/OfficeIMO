@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -1358,20 +1359,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static LegacyXlsChartRecordKind GetKind(ushort type) {
+        private static XlsChartRecordKind GetKind(ushort type) {
             switch (type) {
                 case 0x0850: // ChartFrtInfo
                 case 0x0852: // StartBlock
                 case 0x0853: // EndBlock
-                    return LegacyXlsChartRecordKind.FutureMetadata;
+                    return XlsChartRecordKind.FutureMetadata;
                 case 0x0856: // CatLab
-                    return LegacyXlsChartRecordKind.Axis;
+                    return XlsChartRecordKind.Axis;
                 case 0x1001: // Units
                 case 0x1002: // Chart
                 case 0x1033: // Begin
                 case 0x1034: // End
                 case 0x1044: // ShtProps
-                    return LegacyXlsChartRecordKind.Container;
+                    return XlsChartRecordKind.Container;
                 case 0x1003: // Series
                 case 0x1016: // SeriesList
                 case 0x1022: // ChartFormatLink
@@ -1379,7 +1380,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1048: // SBaseRef
                 case 0x1051: // BRAI
                 case 0x1065: // SIIndex
-                    return LegacyXlsChartRecordKind.Series;
+                    return XlsChartRecordKind.Series;
                 case 0x101D: // Axis
                 case 0x101E: // Tick
                 case 0x101F: // ValueRange
@@ -1388,14 +1389,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1041: // AxisParent
                 case 0x1046: // AxesUsed
                 case 0x1062: // AxcExt
-                    return LegacyXlsChartRecordKind.Axis;
+                    return XlsChartRecordKind.Axis;
                 case 0x100C: // AttachedLabel
                 case 0x100D: // SeriesText
                 case 0x1024: // DefaultText
                 case 0x1025: // Text
                 case 0x1026: // FontX
                 case 0x1027: // ObjectLink
-                    return LegacyXlsChartRecordKind.Text;
+                    return XlsChartRecordKind.Text;
                 case 0x1006: // DataFormat
                 case 0x1007: // LineFormat
                 case 0x1009: // MarkerFormat
@@ -1410,16 +1411,16 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x105D: // SerFmt
                 case 0x1063: // Dat
                 case 0x1066: // GelFrame
-                    return LegacyXlsChartRecordKind.Formatting;
+                    return XlsChartRecordKind.Formatting;
                 case 0x1032: // Frame
                 case 0x1035: // PlotArea
                 case 0x104F: // Pos
                 case 0x1064: // PlotGrowth
                 case 0x089D: // CrtLayout12
                 case 0x08A7: // CrtLayout12A
-                    return LegacyXlsChartRecordKind.Layout;
+                    return XlsChartRecordKind.Layout;
                 case 0x089E: // CrtMlFrt
-                    return LegacyXlsChartRecordKind.Extension;
+                    return XlsChartRecordKind.Extension;
                 case 0x1015: // Legend
                 case 0x1017: // Bar
                 case 0x1018: // Line
@@ -1430,12 +1431,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x105F: // Chart3DBarShape
                 case 0x1061: // BopPop
                 case 0x1067: // BopPopCustom
-                    return LegacyXlsChartRecordKind.ChartType;
+                    return XlsChartRecordKind.ChartType;
                 case 0x1060: // Fbi
                 case 0x1068: // Fbi2
-                    return LegacyXlsChartRecordKind.Text;
+                    return XlsChartRecordKind.Text;
                 default:
-                    return LegacyXlsChartRecordKind.PreserveOnly;
+                    return XlsChartRecordKind.PreserveOnly;
             }
         }
     }

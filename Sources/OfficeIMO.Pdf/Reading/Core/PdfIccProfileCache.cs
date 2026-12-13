@@ -29,7 +29,7 @@ internal sealed class PdfIccProfileRetentionBudget {
             if (retainedLength <= priorCharge) return;
             long total = checked(_retainedBytes + retainedLength - priorCharge);
             if (total > _maximumRetainedBytes) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     _limitKind,
                     _maximumRetainedBytes,
                     total);
@@ -151,7 +151,7 @@ internal static class PdfIccProfileCache {
 
     private static void EnsureLimit(long decodedLength, int maxDecodedBytes) {
         if (decodedLength > maxDecodedBytes) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.DecodedStreamBytes,
                 maxDecodedBytes,
                 decodedLength);

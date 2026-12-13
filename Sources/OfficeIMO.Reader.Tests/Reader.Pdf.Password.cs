@@ -16,11 +16,11 @@ public sealed class ReaderPdfPasswordTests {
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } }));
         Assert.Throws<PdfPermissionDeniedException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "reader" } }));
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.ReadDocument(encrypted,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             readerOptions: new ReaderOptions { MaxInputBytes = encrypted.Length - 1 },
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "owner" } }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
-        Assert.Equal(encrypted.Length - 1, error.Maximum);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(encrypted.Length - 1, error.Limit);
         Assert.Equal(encrypted.Length, error.Actual);
     }
 

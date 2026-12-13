@@ -306,7 +306,7 @@ public partial class DrawingTests {
         var operation = CreateTestImageBatchOperation(options, "one", "two");
         int consumed = 0;
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => operation.ExportEach(_ => consumed++));
 
         Assert.Equal(1, consumed);
@@ -471,8 +471,8 @@ public partial class DrawingTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
 
         accept(new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1, png));
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(
                 () => accept(new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1, png)));
 
         Assert.Equal(1, consumed);
@@ -487,8 +487,8 @@ public partial class DrawingTests {
         int rendered = 0;
         int consumed = 0;
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeImageExportBatchProcessor.ForEachOrdered(
                     new[] { "one", "two" },
                     maximumDegreeOfParallelism: 2,
@@ -507,7 +507,7 @@ public partial class DrawingTests {
         Assert.Equal(0, consumed);
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         Assert.Equal(2, exception.Actual);
-        Assert.Equal(1, exception.Maximum);
+        Assert.Equal(1, exception.Limit);
     }
 
     [Fact]
@@ -575,7 +575,7 @@ public partial class DrawingTests {
         int produced = 0;
         int consumed = 0;
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeImageExportBatchProcessor.Run(
                 options,
                 (_, _) => produced++,
@@ -585,7 +585,7 @@ public partial class DrawingTests {
         Assert.Equal(0, produced);
         Assert.Equal(0, consumed);
         Assert.Equal(2, exception.Actual);
-        Assert.Equal(1, exception.Maximum);
+        Assert.Equal(1, exception.Limit);
     }
 
     [Fact]

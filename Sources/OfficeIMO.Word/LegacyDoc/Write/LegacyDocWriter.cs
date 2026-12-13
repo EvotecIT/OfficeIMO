@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
 using OfficeIMO.Word.OpenXml;
@@ -106,7 +107,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         private static void ThrowIfUnsupportedLegacyDocImportState(WordDocument document, WordSaveOptions? options) {
             bool hasLegacyDigitalSignature = document.LegacyDocCompoundFeatures.Any(feature =>
-                feature.Kind == LegacyDocCompoundFeatureKind.DigitalSignature);
+                feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             if (hasLegacyDigitalSignature
                 && (options?.SignatureMutationPolicy ?? OfficeSignatureMutationPolicy.BlockSave) == OfficeSignatureMutationPolicy.BlockSave) {
                 throw new NotSupportedException(

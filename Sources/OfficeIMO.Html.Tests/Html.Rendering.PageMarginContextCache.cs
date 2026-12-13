@@ -109,9 +109,9 @@ public sealed partial class HtmlRenderingTests {
         // reaches the same parsed page rules and root snapshot.
         limits.MaxCssDeclarations = 100;
         HtmlComputedStyleSet restricted = HtmlComputedStyleEngine.ComputeForRendering(document, options, limits);
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             rules.EnumerateMarginFontRequests(root, restricted, options, default).ToArray());
-        Assert.Equal("MaxCssDeclarations", error.LimitSource);
+        Assert.Equal("MaxCssDeclarations", error.LimitName);
     }
 
     [Fact]

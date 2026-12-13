@@ -50,9 +50,9 @@ public sealed class DocumentTextTests {
     [Fact]
     public void ExpansionAndSourceLimitsAndCancellationAreConsequential() {
         byte[] bytes = File.ReadAllBytes(Fixture("time-machine-selected.djvu"));
-        Assert.Equal(nameof(DjVuLoadOptions.MaxSourceBytes), Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxSourceBytes = bytes.Length - 1 })).LimitName);
-        Assert.Equal(nameof(DjVuLoadOptions.MaxExpandedBytes), Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxExpandedBytes = 8 })).LimitName);
-        Assert.Equal(nameof(DjVuLoadOptions.MaxPages), Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxPages = 1 })).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxSourceBytes), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxSourceBytes = bytes.Length - 1 })).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxExpandedBytes), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxExpandedBytes = 8 })).LimitName);
+        Assert.Equal(nameof(DjVuLoadOptions.MaxPages), Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(bytes, new DjVuLoadOptions { MaxPages = 1 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => DjVuDocument.Load(bytes, cancellationToken: new CancellationToken(true)));
     }
 
@@ -63,7 +63,7 @@ public sealed class DocumentTextTests {
         using var stream = new LimitedSourceStream(File.ReadAllBytes(Fixture("time-machine-selected.djvu")), seekable);
         stream.Position = 7;
 
-        var exception = Assert.Throws<DjVuResourceLimitException>(() =>
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             DjVuDocument.Load(stream, new DjVuLoadOptions { MaxSourceBytes = 64 }));
 
         Assert.Equal(nameof(DjVuLoadOptions.MaxSourceBytes), exception.LimitName);

@@ -25,7 +25,7 @@ internal static partial class ArchiveReaderAdapter {
             inspection = ArchiveReader.UsesStreamInventory(format)
                 ? ArchiveReader.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
                 : ArchiveReader.Open(source, options, context.Token);
-        } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
+        } catch (OfficeLimitExceededException error) {
             throw LimitExceeded(error, nestedDepth);
         }
         bool legacySolid = inspection.Kind == ArchiveFormatKind.RarLegacy && inspection.HasRarGroupedReads;
@@ -71,7 +71,7 @@ internal static partial class ArchiveReaderAdapter {
                         }
                     }
                 }
-            } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
+            } catch (OfficeLimitExceededException error) {
                 throw LimitExceeded(error, nestedDepth);
             }
 

@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             OfficeCompoundDocumentDetector.DocumentKind kind;
             try { kind = OfficeCompoundDocumentDetector.Detect(bytes, out _, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("excel", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("excel", exception.LimitName, exception.MaximumValue, exception);
             }
             switch (kind) {
                 case OfficeCompoundDocumentDetector.DocumentKind.ExcelWorkbook:

@@ -12,7 +12,7 @@ internal static partial class RtfHtmlReader {
                 HtmlDocumentParser.GetConversionRoot(htmlDocument, useBodyContentsOnly: false),
                 limits,
                 depth: 0);
-        } catch (HtmlDomLimitException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             ThrowLimitExceeded(options, exception);
         }
     }
@@ -25,7 +25,7 @@ internal static partial class RtfHtmlReader {
             : HtmlDomLimitTracker.Create(options.MaxHtmlNodes, options.MaxHtmlDepth);
         try {
             TraverseNode(HtmlDocumentParser.GetConversionRoot(htmlDocument, useBodyContentsOnly: false), context, limits, depth: 0);
-        } catch (HtmlDomLimitException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             ThrowLimitExceeded(options, exception);
         }
 
@@ -84,15 +84,15 @@ internal static partial class RtfHtmlReader {
         }
     }
 
-    private static void ThrowLimitExceeded(HtmlRtfExportOptions options, HtmlDomLimitException exception) {
-        var rtfException = new HtmlRtfConversionLimitException(
-            exception.Code,
+    private static void ThrowLimitExceeded(HtmlRtfExportOptions options, OfficeLimitExceededException exception) {
+        var rtfException = HtmlRtfLimit.Exceeded(
+            exception.Code!,
             exception.Message,
-            exception.LimitSource,
+            exception.LimitName,
             exception.Actual,
             exception.Limit,
             exception.Detail);
-        options.AddDiagnostic(exception.Code, exception.Message, exception.LimitSource, rtfException, HtmlRtfConversionDiagnosticSeverity.Error, RtfConversionAction.Blocked);
+        options.AddDiagnostic(exception.Code!, exception.Message, exception.LimitName, rtfException, HtmlRtfConversionDiagnosticSeverity.Error, RtfConversionAction.Blocked);
         throw rtfException;
     }
 }

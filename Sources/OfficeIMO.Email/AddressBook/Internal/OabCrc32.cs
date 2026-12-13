@@ -6,7 +6,7 @@ internal static class OabCrc32 {
         long progressByteInterval, Action<long>? progress, CancellationToken cancellationToken) {
         long payloadLength = Math.Max(0, source.Length - 12);
         if (payloadLength > maximumBytes) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(OfflineAddressBookValidationOptions.MaxChecksumBytesPerFile),
                 payloadLength, maximumBytes, source.SourcePath);
         }

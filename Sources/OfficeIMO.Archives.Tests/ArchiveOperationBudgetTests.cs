@@ -8,7 +8,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] bytes = msi ? ArchiveFixtures.Msi() : ArchiveFixtures.StoredCab(("a", new byte[3]), ("b", new byte[3]));
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 4 });
             using var fixture = new ArchiveFixtures();
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
+            var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(
                 fixture.Package(bytes), fixture.Destination, new() { OperationBudget = budget }));
             Assert.Equal("Operation.MaxSelectedBytes", error.LimitName);
             Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -36,7 +36,7 @@ namespace OfficeIMO.Archives.Tests {
             using var inspection = ArchiveReader.Open(new MemoryStream(bytes),
                 new() { OperationBudget = budget, MaxExpandedBytes = large.Length });
             for (int attempt = 0; attempt < 2; attempt++) {
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenStorageStream(large.Ordinal));
+                var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenStorageStream(large.Ordinal));
                 Assert.Equal("Operation." + limit, error.LimitName);
                 Assert.Equal(0, inspection.ReadBytes);
                 Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -56,7 +56,7 @@ namespace OfficeIMO.Archives.Tests {
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 4 });
             using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveZipInspectionTests.Zip(("a", "abc"), ("b", "def"))),
                 new() { OperationBudget = budget });
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 0, 1 }, 6));
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 0, 1 }, 6));
             Assert.Equal(0, inspection.ReadBytes);
             Assert.Equal(0, budget.Usage.SelectedBytes);
             Assert.Equal(0, budget.Usage.ExpandedBytes);
@@ -71,10 +71,10 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(zip.Length + cab.Length, budget.Usage.InputBytes);
             Assert.Equal(2, budget.Usage.EntryCount);
             Assert.Equal(1, budget.Usage.MaximumDepth);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(zip),
+            var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(zip),
                 new() { OperationBudget = budget.CreateNested().CreateNested() }));
             Assert.Equal("Operation.MaxDepth", error.LimitName);
-            Assert.Equal(1, error.Maximum);
+            Assert.Equal(1, error.Limit);
             Assert.Equal(2, budget.Usage.EntryCount);
         }
 
@@ -87,7 +87,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(8, budget.Usage.ExpandedBytes);
             Assert.Equal(3, budget.Usage.SelectedBytes);
             Assert.Equal(32768, budget.Usage.DecompressionWorkBytes);
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(1));
             Assert.Equal(8, budget.Usage.ExpandedBytes);
         }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Archives.Tests {
             using var inspection = ArchiveReader.Open(new MemoryStream(zip), new() { OperationBudget = budget });
             Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
             Assert.Equal(3, budget.Usage.ExpandedBytes);
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify());
+            Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify());
             Assert.Equal(3, budget.Usage.ExpandedBytes);
         }
 
@@ -109,7 +109,7 @@ namespace OfficeIMO.Archives.Tests {
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 3 });
             Assert.Single(ArchiveFormatReader.ReadZip(zip, new() { OperationBudget = budget }));
             using var fixture = new ArchiveFixtures();
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
+            var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(
                 fixture.Package(zip), fixture.Destination, new() { OperationBudget = budget }));
             Assert.Equal("Operation.MaxSelectedBytes", error.LimitName);
             Assert.False(Directory.Exists(fixture.Destination));

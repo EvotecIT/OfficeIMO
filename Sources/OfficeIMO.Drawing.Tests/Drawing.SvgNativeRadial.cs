@@ -44,7 +44,7 @@ public sealed class DrawingSvgNativeRadialTests {
         Assert.Equal("#404040", (string?)stops[1].Attribute("stop-color"));
         Assert.All(xml.Descendants(ns + "stop"), stop => Assert.Null(stop.Attribute("stop-opacity")));
         Assert.Throws<OperationCanceledException>(() => OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null, new CancellationToken(true)));
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null, 1000, CancellationToken.None));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null, 1000, CancellationToken.None));
     }
     [Theory]
     [InlineData(false)]

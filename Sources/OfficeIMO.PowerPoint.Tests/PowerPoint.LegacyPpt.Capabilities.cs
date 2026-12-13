@@ -1,34 +1,34 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public class PowerPointLegacyPptCapabilityTests {
         [Fact]
         public void CapabilityContract_CoversEveryFeatureExactlyOnce() {
-            LegacyPptFeature[] features = Enum.GetValues(typeof(LegacyPptFeature)).Cast<LegacyPptFeature>().ToArray();
+            PptFeature[] features = Enum.GetValues(typeof(PptFeature)).Cast<PptFeature>().ToArray();
 
-            Assert.Equal(features.Length, LegacyPptCapabilityCatalog.Capabilities.Count);
-            Assert.Equal(features.Length, LegacyPptCapabilityCatalog.Capabilities.Select(row => row.Feature).Distinct().Count());
-            foreach (LegacyPptFeature feature in features) {
-                Assert.Equal(feature, LegacyPptCapabilityCatalog.Get(feature).Feature);
+            Assert.Equal(features.Length, PptCapabilityCatalog.Capabilities.Count);
+            Assert.Equal(features.Length, PptCapabilityCatalog.Capabilities.Select(row => row.Feature).Distinct().Count());
+            foreach (PptFeature feature in features) {
+                Assert.Equal(feature, PptCapabilityCatalog.Get(feature).Feature);
             }
         }
 
         [Fact]
         public void CapabilityContract_SerializesDeterministicallyWithoutProvisionalStates() {
-            string first = LegacyPptCapabilityCatalog.ToJson();
-            string second = LegacyPptCapabilityCatalog.ToJson();
+            string first = PptCapabilityCatalog.ToJson();
+            string second = PptCapabilityCatalog.ToJson();
 
             Assert.Equal(first, second);
             Assert.Contains("\"schemaVersion\":1", first);
             Assert.Contains("\"feature\":\"UnknownRecordsAndStreams\"", first);
-            Assert.False(LegacyPptCapabilityCatalog.HasRemainingParityWork);
-            Assert.Empty(LegacyPptCapabilityCatalog.RemainingParityWork);
+            Assert.False(PptCapabilityCatalog.HasRemainingParityWork);
+            Assert.Empty(PptCapabilityCatalog.RemainingParityWork);
             Assert.DoesNotContain("Planned", first);
             Assert.Contains("| Preservation | UnknownRecordsAndStreams |",
-                LegacyPptCapabilityCatalog.ToMarkdown());
+                PptCapabilityCatalog.ToMarkdown());
         }
 
         [Fact]
@@ -41,12 +41,12 @@ namespace OfficeIMO.Tests {
             shape.Fill(OfficeColor.Parse("FF0000"));
             shape.Glow(OfficeColor.Parse("4472C4"), radius: OfficeIMO.OfficeLength.Points(4D));
 
-            LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 
             Assert.NotEmpty(report.Findings);
-            foreach (LegacyPptWriteFinding finding in report.Findings) {
-                LegacyPptCapability capability = LegacyPptCapabilityCatalog.Get(finding.Feature);
-                Assert.NotEqual(LegacyPptCapabilityState.Native, capability.PptxToBinary);
+            foreach (PptWriteFinding finding in report.Findings) {
+                PptCapability capability = PptCapabilityCatalog.Get(finding.Feature);
+                Assert.NotEqual(PptCapabilityState.Native, capability.PptxToBinary);
             }
         }
 
@@ -56,10 +56,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddChart();
 
-            LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
             OfficeConversionReport commonReport = report;
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 report.Findings,
                 item => item.Code == "ppt-write-chart-converted");
             OfficeDiagnostic diagnostic = Assert.Single(
@@ -76,238 +76,238 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsNativeRasterAuthoringAndPreservingRoundTrip() {
-            LegacyPptCapability raster = LegacyPptCapabilityCatalog.Get(LegacyPptFeature.RasterPictures);
+            PptCapability raster = PptCapabilityCatalog.Get(PptFeature.RasterPictures);
 
-            Assert.Equal(LegacyPptCapabilityState.Native, raster.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Preserved, raster.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native, raster.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native, raster.PptxToBinary);
+            Assert.Equal(PptCapabilityState.Native, raster.ImportToEditableModel);
+            Assert.Equal(PptCapabilityState.Preserved, raster.BinaryRoundTrip);
+            Assert.Equal(PptCapabilityState.Native, raster.NewBinaryWrite);
+            Assert.Equal(PptCapabilityState.Native, raster.PptxToBinary);
             Assert.Contains("deduplicates identical payloads", raster.Note);
             Assert.Contains("main, notes, and handout masters", raster.Note);
             Assert.Contains("unused picture-bearing layouts are loss-blocked",
                 raster.Note);
             Assert.Contains("protection-lock", raster.Note);
 
-            LegacyPptCapability crop = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.PictureCrop);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            PptCapability crop = PptCapabilityCatalog.Get(
+                PptFeature.PictureCrop);
+            Assert.Equal(PptCapabilityState.Native,
                 crop.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 crop.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 crop.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 crop.PptxToBinary);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeMetafileAuthoring() {
-            LegacyPptCapability metafiles = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.MetafilePictures);
+            PptCapability metafiles = PptCapabilityCatalog.Get(
+                PptFeature.MetafilePictures);
 
-            Assert.Equal(LegacyPptRepresentability.Native,
+            Assert.Equal(PptRepresentability.Native,
                 metafiles.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 metafiles.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 metafiles.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 metafiles.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 metafiles.PptxToBinary);
             Assert.Contains("placeable-WMF", metafiles.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeClassicShapeAuthoringWithExplicitGaps() {
-            LegacyPptCapability autoShapes = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.AutoShapes);
-            LegacyPptCapability connectors = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Connectors);
-            LegacyPptCapability groups = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Groups);
-            LegacyPptCapability transforms = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.ShapeTransforms);
-            LegacyPptCapability styles = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.ShapeStyles);
-            LegacyPptCapability effects = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.ShapeEffects);
+            PptCapability autoShapes = PptCapabilityCatalog.Get(
+                PptFeature.AutoShapes);
+            PptCapability connectors = PptCapabilityCatalog.Get(
+                PptFeature.Connectors);
+            PptCapability groups = PptCapabilityCatalog.Get(
+                PptFeature.Groups);
+            PptCapability transforms = PptCapabilityCatalog.Get(
+                PptFeature.ShapeTransforms);
+            PptCapability styles = PptCapabilityCatalog.Get(
+                PptFeature.ShapeStyles);
+            PptCapability effects = PptCapabilityCatalog.Get(
+                PptFeature.ShapeEffects);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 autoShapes.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 autoShapes.PptxToBinary);
             Assert.Contains("canonical classic preset families",
                 autoShapes.Note);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 connectors.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 connectors.PptxToBinary);
             Assert.Contains("Fresh or edited attachment rules",
                 connectors.Note);
-            Assert.Equal(LegacyPptRepresentability.Native,
+            Assert.Equal(PptRepresentability.Native,
                 groups.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 groups.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 groups.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 groups.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 groups.PptxToBinary);
             Assert.Contains("child anchors", groups.Note);
             Assert.Contains("Imported reparenting", groups.Note);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 transforms.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 transforms.PptxToBinary);
             Assert.Contains("child transform edits",
                 transforms.Note);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 styles.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 styles.PptxToBinary);
             Assert.Contains("per-shape hidden state", styles.Note);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 effects.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 effects.PptxToBinary);
             Assert.Contains("one RGB outer shadow", effects.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsExplicitStaticChartConversion() {
-            LegacyPptCapability charts = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Charts);
+            PptCapability charts = PptCapabilityCatalog.Get(
+                PptFeature.Charts);
 
-            Assert.Equal(LegacyPptRepresentability.Approximation,
+            Assert.Equal(PptRepresentability.Approximation,
                 charts.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 charts.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Converted,
+            Assert.Equal(PptCapabilityState.Converted,
                 charts.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 charts.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Converted,
+            Assert.Equal(PptCapabilityState.Converted,
                 charts.PptxToBinary);
             Assert.Contains("ppt-write-chart-converted", charts.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeEditableTables() {
-            LegacyPptCapability tables = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Tables);
+            PptCapability tables = PptCapabilityCatalog.Get(
+                PptFeature.Tables);
 
-            Assert.Equal(LegacyPptRepresentability.Native,
+            Assert.Equal(PptRepresentability.Native,
                 tables.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 tables.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 tables.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 tables.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 tables.PptxToBinary);
             Assert.Contains("native editable OfficeArt table groups", tables.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsExplicitStaticSmartArtConversion() {
-            LegacyPptCapability smartArt = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.SmartArt);
+            PptCapability smartArt = PptCapabilityCatalog.Get(
+                PptFeature.SmartArt);
 
-            Assert.Equal(LegacyPptRepresentability.Approximation,
+            Assert.Equal(PptRepresentability.Approximation,
                 smartArt.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 smartArt.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Converted,
+            Assert.Equal(PptCapabilityState.Converted,
                 smartArt.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 smartArt.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Converted,
+            Assert.Equal(PptCapabilityState.Converted,
                 smartArt.PptxToBinary);
             Assert.Contains("ppt-write-smartart-converted", smartArt.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsAccessibilityImportAndPreservingRoundTrip() {
-            LegacyPptCapability accessibility = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.AccessibilityMetadata);
+            PptCapability accessibility = PptCapabilityCatalog.Get(
+                PptFeature.AccessibilityMetadata);
 
-            Assert.Equal(LegacyPptCapabilityState.Native, accessibility.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native, accessibility.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native, accessibility.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native, accessibility.PptxToBinary);
+            Assert.Equal(PptCapabilityState.Native, accessibility.ImportToEditableModel);
+            Assert.Equal(PptCapabilityState.Native, accessibility.BinaryRoundTrip);
+            Assert.Equal(PptCapabilityState.Native, accessibility.NewBinaryWrite);
+            Assert.Equal(PptCapabilityState.Native, accessibility.PptxToBinary);
             Assert.Contains("explicitly loss-blocked", accessibility.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsCompletedTextLanes() {
-            foreach (LegacyPptFeature feature in new[] {
-                         LegacyPptFeature.PlainText,
-                         LegacyPptFeature.BulletsAndNumbering
+            foreach (PptFeature feature in new[] {
+                         PptFeature.PlainText,
+                         PptFeature.BulletsAndNumbering
                      }) {
-                LegacyPptCapability capability =
-                    LegacyPptCapabilityCatalog.Get(feature);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                PptCapability capability =
+                    PptCapabilityCatalog.Get(feature);
+                Assert.Equal(PptCapabilityState.Native,
                     capability.ImportToEditableModel);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.NewBinaryWrite);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.BinaryRoundTrip);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.PptxToBinary);
             }
 
-            foreach (LegacyPptFeature feature in new[] {
-                         LegacyPptFeature.RichText,
-                         LegacyPptFeature.ParagraphFormatting
+            foreach (PptFeature feature in new[] {
+                         PptFeature.RichText,
+                         PptFeature.ParagraphFormatting
                      }) {
-                LegacyPptCapability capability =
-                    LegacyPptCapabilityCatalog.Get(feature);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                PptCapability capability =
+                    PptCapabilityCatalog.Get(feature);
+                Assert.Equal(PptCapabilityState.Native,
                     capability.ImportToEditableModel);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.NewBinaryWrite);
-                Assert.Equal(LegacyPptCapabilityState.Preserved,
+                Assert.Equal(PptCapabilityState.Preserved,
                     capability.BinaryRoundTrip);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.PptxToBinary);
             }
-            LegacyPptCapability richText = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.RichText);
+            PptCapability richText = PptCapabilityCatalog.Get(
+                PptFeature.RichText);
             Assert.Contains("primary and alternate language LCIDs",
                 richText.Note);
             Assert.Contains("paragraph-end markers", richText.Note);
 
-            LegacyPptCapability autoFit = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.TextAutoFit);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            PptCapability autoFit = PptCapabilityCatalog.Get(
+                PptFeature.TextAutoFit);
+            Assert.Equal(PptCapabilityState.Native,
                 autoFit.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 autoFit.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 autoFit.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 autoFit.PptxToBinary);
             Assert.Contains("normal autofit", autoFit.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeClassicInteractions() {
-            foreach (LegacyPptFeature feature in new[] {
-                         LegacyPptFeature.Hyperlinks,
-                         LegacyPptFeature.Actions
+            foreach (PptFeature feature in new[] {
+                         PptFeature.Hyperlinks,
+                         PptFeature.Actions
                      }) {
-                LegacyPptCapability capability =
-                    LegacyPptCapabilityCatalog.Get(feature);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                PptCapability capability =
+                    PptCapabilityCatalog.Get(feature);
+                Assert.Equal(PptCapabilityState.Native,
                     capability.ImportToEditableModel);
-                Assert.Equal(LegacyPptCapabilityState.Native,
+                Assert.Equal(PptCapabilityState.Native,
                     capability.NewBinaryWrite);
-                Assert.Equal(LegacyPptCapabilityState.Preserved,
+                Assert.Equal(PptCapabilityState.Preserved,
                     capability.BinaryRoundTrip);
-                Assert.Equal(LegacyPptCapabilityState.Blocked,
+                Assert.Equal(PptCapabilityState.Blocked,
                     capability.PptxToBinary);
                 Assert.Contains("loss-blocked", capability.Note);
             }
@@ -315,40 +315,40 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsNativeLayoutHintsAndMaterializedConversion() {
-            LegacyPptCapability layouts = LegacyPptCapabilityCatalog.Get(LegacyPptFeature.Layouts);
+            PptCapability layouts = PptCapabilityCatalog.Get(PptFeature.Layouts);
 
-            Assert.Equal(LegacyPptCapabilityState.Native, layouts.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native, layouts.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved, layouts.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Converted, layouts.PptxToBinary);
+            Assert.Equal(PptCapabilityState.Native, layouts.ImportToEditableModel);
+            Assert.Equal(PptCapabilityState.Native, layouts.NewBinaryWrite);
+            Assert.Equal(PptCapabilityState.Preserved, layouts.BinaryRoundTrip);
+            Assert.Equal(PptCapabilityState.Converted, layouts.PptxToBinary);
             Assert.Contains("master-shape visibility maps to schema-valid root attributes and native inheritance flags",
                 layouts.Note);
             Assert.Contains("newly added supported layout shapes and placeholders append native OfficeArt shape containers",
                 layouts.Note);
             Assert.Contains("explicitly loss-blocked", layouts.Note);
 
-            LegacyPptCapability placeholders = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Placeholders);
-            Assert.Equal(LegacyPptCapabilityState.Native, placeholders.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native, placeholders.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved, placeholders.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native, placeholders.PptxToBinary);
+            PptCapability placeholders = PptCapabilityCatalog.Get(
+                PptFeature.Placeholders);
+            Assert.Equal(PptCapabilityState.Native, placeholders.ImportToEditableModel);
+            Assert.Equal(PptCapabilityState.Native, placeholders.NewBinaryWrite);
+            Assert.Equal(PptCapabilityState.Preserved, placeholders.BinaryRoundTrip);
+            Assert.Equal(PptCapabilityState.Native, placeholders.PptxToBinary);
             Assert.Contains("addition, and removal edits on imported slide and main-, title-, notes-, or handout-master placeholders",
                 placeholders.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsCompleteDrawingMlThemeConversion() {
-            LegacyPptCapability themes = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Themes);
+            PptCapability themes = PptCapabilityCatalog.Get(
+                PptFeature.Themes);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 themes.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 themes.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 themes.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 themes.PptxToBinary);
             Assert.Contains("all twelve colors", themes.Note);
             Assert.Contains("Imported main-, title-, notes-, and handout-master theme edits plus edits to existing imported slide and notes-page theme overrides",
@@ -359,26 +359,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsOlePropertySetParity() {
-            LegacyPptCapability builtIn = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.BuiltInProperties);
-            LegacyPptCapability custom = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.CustomProperties);
+            PptCapability builtIn = PptCapabilityCatalog.Get(
+                PptFeature.BuiltInProperties);
+            PptCapability custom = PptCapabilityCatalog.Get(
+                PptFeature.CustomProperties);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 builtIn.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 builtIn.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 builtIn.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 builtIn.PptxToBinary);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 custom.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 custom.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 custom.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 custom.PptxToBinary);
             Assert.Contains("loss-blocked", builtIn.Note);
             Assert.Contains("byte-preserved", custom.Note);
@@ -386,16 +386,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsBinaryEncryptionParity() {
-            LegacyPptCapability encryption = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Encryption);
+            PptCapability encryption = PptCapabilityCatalog.Get(
+                PptFeature.Encryption);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 encryption.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 encryption.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 encryption.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 encryption.PptxToBinary);
             Assert.Contains("EncryptedSummary", encryption.Note);
             Assert.Contains("40 through 128 bits", encryption.Note);
@@ -404,16 +404,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsPreservingMainMasterShapeEdits() {
-            LegacyPptCapability masters = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Masters);
+            PptCapability masters = PptCapabilityCatalog.Get(
+                PptFeature.Masters);
 
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 masters.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 masters.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 masters.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 masters.PptxToBinary);
             Assert.Contains("Imported main-, title-, notes-, and handout-master position, size, and structurally plain text edits",
                 masters.Note);
@@ -425,16 +425,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_ReportsPreservingMasterBackgroundEdits() {
-            LegacyPptCapability backgrounds = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Backgrounds);
+            PptCapability backgrounds = PptCapabilityCatalog.Get(
+                PptFeature.Backgrounds);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 backgrounds.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 backgrounds.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 backgrounds.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 backgrounds.PptxToBinary);
             Assert.Contains("Supported imported slide, notes-page, main-, title-, notes-, and handout-master background edits",
                 backgrounds.Note);
@@ -453,104 +453,104 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_FinalizesRichNotesAndUnknownPreservation() {
-            LegacyPptCapability richNotes = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.RichNotes);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            PptCapability richNotes = PptCapabilityCatalog.Get(
+                PptFeature.RichNotes);
+            Assert.Equal(PptCapabilityState.Native,
                 richNotes.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 richNotes.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 richNotes.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 richNotes.PptxToBinary);
 
-            LegacyPptCapability unknown = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.UnknownRecordsAndStreams);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            PptCapability unknown = PptCapabilityCatalog.Get(
+                PptFeature.UnknownRecordsAndStreams);
+            Assert.Equal(PptCapabilityState.Preserved,
                 unknown.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 unknown.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 unknown.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 unknown.PptxToBinary);
             Assert.Contains("explicitly loss-blocked", unknown.Note);
         }
 
         [Fact]
         public void CapabilityContract_ReportsHeaderFooterConversionAndPreservingEdits() {
-            LegacyPptCapability capability = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.HeadersAndFooters);
+            PptCapability capability = PptCapabilityCatalog.Get(
+                PptFeature.HeadersAndFooters);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 capability.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 capability.PptxToBinary);
         }
 
         [Fact]
         public void CapabilityContract_SeparatesClassicAndModernComments() {
-            LegacyPptCapability classic = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Comments);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            PptCapability classic = PptCapabilityCatalog.Get(
+                PptFeature.Comments);
+            Assert.Equal(PptCapabilityState.Native,
                 classic.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 classic.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 classic.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 classic.PptxToBinary);
 
-            LegacyPptCapability modern = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.ModernComments);
-            Assert.Equal(LegacyPptRepresentability.NotRepresentable,
+            PptCapability modern = PptCapabilityCatalog.Get(
+                PptFeature.ModernComments);
+            Assert.Equal(PptRepresentability.NotRepresentable,
                 modern.Representability);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 modern.PptxToBinary);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeClassicAndBlockedModernTransitions() {
-            LegacyPptCapability transitions = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Transitions);
+            PptCapability transitions = PptCapabilityCatalog.Get(
+                PptFeature.Transitions);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 transitions.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 transitions.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 transitions.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 transitions.PptxToBinary);
 
-            LegacyPptCapability sounds = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.TransitionAndActionSounds);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            PptCapability sounds = PptCapabilityCatalog.Get(
+                PptFeature.TransitionAndActionSounds);
+            Assert.Equal(PptCapabilityState.Native,
                 sounds.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 sounds.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 sounds.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 sounds.PptxToBinary);
         }
 
         [Fact]
         public void CapabilityContract_ReportsNativeClassicAndBlockedModernAnimations() {
-            LegacyPptCapability animations = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Animations);
+            PptCapability animations = PptCapabilityCatalog.Get(
+                PptFeature.Animations);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 animations.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 animations.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 animations.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 animations.PptxToBinary);
             Assert.Contains("visibility-set scaffold", animations.Note,
                 StringComparison.Ordinal);

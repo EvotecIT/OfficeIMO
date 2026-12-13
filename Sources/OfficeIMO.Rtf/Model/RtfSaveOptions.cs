@@ -29,7 +29,7 @@ public sealed class RtfSaveOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Maximum number of RTF characters to produce, or <see langword="null"/> for no limit. Serialization stops with
-    /// <see cref="RtfWriteLimitException"/> as soon as the output exceeds the limit, before the whole document is built.
+    /// <see cref="OfficeLimitExceededException"/> as soon as the output exceeds the limit, before the whole document is built.
     /// </summary>
     public int? MaxCharacters { get; set; }
 

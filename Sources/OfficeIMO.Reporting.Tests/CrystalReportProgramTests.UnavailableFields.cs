@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -13,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalUnavailableFormulaGraphLetsIndependentFieldsRunAndDiagnosesPrintUse(bool directMissingFields) {
         byte[] layout = RecordScopedPageLayout();
         byte[] source = [.. UnavailableFormulaDefinition(directMissingFields: directMissingFields), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default);

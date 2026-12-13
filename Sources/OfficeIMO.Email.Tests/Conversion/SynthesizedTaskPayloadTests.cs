@@ -78,7 +78,7 @@ public sealed class SynthesizedTaskPayloadTests {
         root.TaskCommunication.EmbeddedTask.Attachments[0].ContentSource = oversized;
         using var destination = new MemoryStream();
         destination.WriteByte(123);
-        await Assert.ThrowsAsync<EmailLimitExceededException>(() => new EmailDocumentWriter(new EmailSaveOptions {
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => new EmailDocumentWriter(new EmailSaveOptions {
             MaxOutputBytes = 1024
         })
             .WriteAsync(root, destination, format));
@@ -97,7 +97,7 @@ public sealed class SynthesizedTaskPayloadTests {
         task.Attachments.Add(new EmailAttachment { EmbeddedDocument = new EmailDocument { Subject = "Depth two" } });
         var bounded = new EmailDocumentWriter(new EmailSaveOptions { MaxNestedMessageDepth = 1 });
         foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
-            EmailLimitExceededException error = Assert.Throws<EmailLimitExceededException>(() => bounded.AnalyzeConversion(root, format));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.AnalyzeConversion(root, format));
             Assert.Equal(nameof(EmailSaveOptions.MaxNestedMessageDepth), error.LimitName);
         }
     }

@@ -15,12 +15,12 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
         try {
             result.RestoreCore(input, options, propertyLimit, openPart, diagnostics, cancellationToken);
             return result;
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             result.Dispose();
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)
                     ? nameof(EmailStoreReaderOptions.MaxMessageBytes) : EmailStoreMessageReader.ConvertLimit(exception).LimitName,
-                exception.ActualValue, exception.MaximumValue);
+                exception.Actual, exception.Limit);
         } catch { result.Dispose(); throw; }
     }
 
@@ -63,10 +63,10 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
                 continue;
             }
             if (length > options.MaxAttachmentBytes)
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, options.MaxAttachmentBytes);
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, options.MaxAttachmentBytes);
             totalDecoded = checked(totalDecoded + length);
             if (totalDecoded > options.MaxTotalAttachmentBytes)
-                throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), totalDecoded, options.MaxTotalAttachmentBytes);
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), totalDecoded, options.MaxTotalAttachmentBytes);
             if (_message == null) _message = OfficeTemporaryFile.Create("OfficeIMO.Email.PartialEmlx.", ".eml", FileOptions.SequentialScan, out _);
             using (var output = new EmailBoundedWriteStream(_message, options.MaxMessageBytes)) {
                 CopyRange(input, cursor, part.HeaderStart, output, buffer, cancellationToken);

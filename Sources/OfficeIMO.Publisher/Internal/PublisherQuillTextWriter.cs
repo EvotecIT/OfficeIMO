@@ -1,12 +1,13 @@
 using System.Text;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Internal;
 
 /// <summary>Preserves the observed single-story Quill profile while replacing styled paragraph text. Native acceptance remains unqualified.</summary>
 internal static class PublisherQuillTextWriter {
     internal static byte[]? TryRewrite(byte[] source, PublisherQuillStoryStyles binding,
-        PublisherTextStory before, PublisherTextStory after, OfficeLegacyImportLimits limits, long maximumBytes, CancellationToken token) {
+        PublisherTextStory before, PublisherTextStory after, LegacyImportLimits limits, long maximumBytes, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         int paragraphCount = before.Paragraphs.Count;
         if (paragraphCount == 0 || after.Paragraphs.Count != paragraphCount

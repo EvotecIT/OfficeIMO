@@ -88,7 +88,7 @@ public sealed class DrawingExportQualityTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public void DrawingRasterExportHonorsTheEncodedByteLimit(OfficeImageExportFormat format) {
         var drawing = new OfficeDrawing(24, 16);
-        var error = Assert.Throws<OfficeImageExportBatchLimitException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = 1 }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = 1 }));
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), error.LimitName);
         var expected = drawing.ToImage(new OfficeImageExportOptions { Format = format });
         var exact = drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = expected.Bytes.LongLength });
@@ -159,7 +159,7 @@ public sealed class DrawingExportQualityTests {
         var svg = drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
         Assert.Contains("Vector label", System.Text.Encoding.UTF8.GetString(svg.Bytes));
         options.MaxRasterPixels = 100; options.RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw;
-        Assert.Throws<OfficeImageExportLimitException>(() => drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+        Assert.Throws<OfficeLimitExceededException>(() => drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         Assert.Throws<OperationCanceledException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }, cancel.Token));
     }

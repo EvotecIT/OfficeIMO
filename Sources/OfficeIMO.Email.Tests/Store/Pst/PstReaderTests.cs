@@ -51,12 +51,12 @@ public sealed class PstReaderTests {
             new EmailStoreReaderOptions(maxPropertiesPerItem: 2));
 
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => session.ReadSummary(reference));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), exception.LimitName);
         Assert.Equal(3, exception.Actual);
-        Assert.Equal(2, exception.Maximum);
+        Assert.Equal(2, exception.Limit);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class PstReaderTests {
             maxAttachmentBytes: 16,
             maxTotalAttachmentBytes: 1024));
 
-        Assert.Throws<EmailStoreLimitExceededException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             reader.Read(stream, "mailbox.pst"));
     }
 
@@ -159,12 +159,12 @@ public sealed class PstReaderTests {
         var budget = new PstDecodedObjectBudget(16);
         budget.Add(16);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PstStoreReader.GetEmbeddedMessageMaximumDecodedBytes(128, budget, 16));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), exception.LimitName);
         Assert.Equal(17, exception.Actual);
-        Assert.Equal(16, exception.Maximum);
+        Assert.Equal(16, exception.Limit);
     }
 
     [Fact]
@@ -293,11 +293,11 @@ public sealed class PstReaderTests {
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
 
         using Stream payload = attachment.OpenContentStream();
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => payload.CopyTo(Stream.Null));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        Assert.True(exception.Actual > exception.Maximum);
+        Assert.True(exception.Actual > exception.Limit);
     }
 
     [Fact]
@@ -352,7 +352,7 @@ public sealed class PstReaderTests {
 
             Assert.Equal(content, ReadPayload(Assert.Single(messages[0].Document.Attachments)));
             Assert.Equal(content, ReadPayload(messages[1].Document.Attachments[0]));
-            EmailStoreLimitExceededException limit = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(
                 () => ReadPayload(messages[1].Document.Attachments[1]));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), limit.LimitName);
             Assert.Equal(content, ReadPayload(Assert.Single(messages[2].Document.Attachments)));
@@ -387,7 +387,7 @@ public sealed class PstReaderTests {
         using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => session.ReadItem(reference));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
@@ -415,7 +415,7 @@ public sealed class PstReaderTests {
         var options = new EmailStoreReaderOptions(maxInputBytes: bytes.Length - 1L);
         using var stream = new MemoryStream(bytes);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => new EmailStoreReader(options).Read(stream, "mailbox.pst"));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);

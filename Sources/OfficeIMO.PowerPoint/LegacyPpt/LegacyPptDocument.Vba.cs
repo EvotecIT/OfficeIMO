@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || atom.PayloadLength != 12) {
                 HasVbaContent = true;
                 AddDiagnostic("ppt-vba-info-malformed",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "The VBA information container is malformed and remains preserve-only.",
                     vbaInfo.Offset);
                 return;
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     out LegacyPptPersistObject? persistObject)
                 || persistObject.RecordType != RecordExternalOleObjectStorage) {
                 AddDiagnostic("ppt-vba-storage-missing",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"The VBA information references invalid persist object {persistId}; it remains preserve-only.",
                     atom.Offset);
                 return;
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             } catch (Exception exception) when (exception is InvalidDataException
                                                 or NotSupportedException) {
                 AddDiagnostic("ppt-vba-storage-malformed",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"The VBA project storage remains preserve-only: {exception.Message}",
                     unchecked((long)persistObject.StreamOffset));
             }

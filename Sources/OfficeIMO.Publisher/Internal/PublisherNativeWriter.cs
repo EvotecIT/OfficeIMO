@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Internal;
 
@@ -12,7 +13,7 @@ internal sealed partial class PublisherNativeWriter {
     private readonly List<PublisherQuillStoryStyles> _styleDependencies = new();
     private readonly Dictionary<int, (uint Original, uint Replacement)> _patches = new();
     private byte[]? _quillBytes;
-    private readonly OfficeLegacyImportLimits _sourceLimits;
+    private readonly LegacyImportLimits _sourceLimits;
     private readonly PublisherLoadOptions _sourceOptions;
     private readonly long _maximumBytes;
 
@@ -30,7 +31,7 @@ internal sealed partial class PublisherNativeWriter {
         if (imported?.NativeSource == null || imported.Baseline == null)
             return new PublisherNativePreparation(null, new[] { Finding("PUB_NATIVE_SOURCE_REQUIRED",
                 "Native preparation requires an imported source and its semantic baseline. Source-free authoring is not a native writer.", OfficeConversionLossKind.Failure, "Contents") });
-        OfficeLegacyImportLimits sourceLimits = sourceOptions.Limits;
+        LegacyImportLimits sourceLimits = sourceOptions.Limits;
         current = NormalizeEmptyStories(current, imported.Baseline, sourceLimits.MaxTextCharacters, token, out var normalizations);
         var writer = new PublisherNativeWriter(current, imported, sourceOptions, maximumBytes, token);
         writer.Compare();

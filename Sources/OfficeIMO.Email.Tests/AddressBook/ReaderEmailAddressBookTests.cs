@@ -12,7 +12,7 @@ public sealed class ReaderEmailAddressBookTests {
         using var iterator = EmailAddressBookEntryReader.Read(source, "bounded.oab",
             new ReaderOptions { ComputeHashes = hashes, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 } }).GetEnumerator();
         Assert.True(iterator.MoveNext());
-        Assert.Throws<ReaderResourceLimitException>(() => iterator.MoveNext());
+        Assert.Throws<OfficeLimitExceededException>(() => iterator.MoveNext());
     }
 
     [Fact]

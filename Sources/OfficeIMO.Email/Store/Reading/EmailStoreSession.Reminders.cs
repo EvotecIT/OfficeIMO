@@ -72,7 +72,7 @@ public sealed partial class EmailStoreSession {
                     throw;
                 } catch (Exception exception) when (effective.ContinueOnError &&
                     (exception is InvalidDataException || exception is NotSupportedException ||
-                     exception is IOException || exception is EmailStoreLimitExceededException)) {
+                     exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     complete = false;
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_ITEM_FAILED",
                         exception.Message, EmailStoreDiagnosticSeverity.Error,

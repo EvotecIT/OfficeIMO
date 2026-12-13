@@ -17,7 +17,7 @@ internal static class WordTableProjection {
         int totalRowCount = Math.Max(0, table.Rows.Count - dataStart);
         int emittedRowCount = maxRows > 0 ? Math.Min(totalRowCount, maxRows) : totalRowCount;
         if (table.LogicalColumnCount > MaximumProjectedCells / (emittedRowCount + 1L))
-            throw new ReaderResourceLimitException("word.MaxProjectedCells", MaximumProjectedCells);
+            throw ReaderLimit.Exceeded("word.MaxProjectedCells", MaximumProjectedCells);
 
         int columnCount = (int)table.LogicalColumnCount;
         IReadOnlyList<string> columns = hasHeaderRow

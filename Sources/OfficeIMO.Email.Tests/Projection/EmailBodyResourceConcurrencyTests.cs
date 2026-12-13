@@ -117,7 +117,7 @@ public sealed class EmailBodyResourceConcurrencyTests {
         using Stream source = await resource.OpenReadStreamAsync();
         var buffer = new byte[1];
 
-        EmailLimitExceededException exception = await Assert.ThrowsAsync<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             source.ReadAsync(buffer, 0, 1, CancellationToken.None));
 
         Assert.Equal("source-limit", exception.LimitName);
@@ -144,9 +144,9 @@ public sealed class EmailBodyResourceConcurrencyTests {
         Assert.False(waiting.IsCompleted);
 
         content.ReleaseProbe();
-        EmailLimitExceededException firstFailure = await Assert.ThrowsAsync<EmailLimitExceededException>(
+        OfficeLimitExceededException firstFailure = await Assert.ThrowsAsync<OfficeLimitExceededException>(
             async () => await poison);
-        EmailLimitExceededException secondFailure = await Assert.ThrowsAsync<EmailLimitExceededException>(
+        OfficeLimitExceededException secondFailure = await Assert.ThrowsAsync<OfficeLimitExceededException>(
             async () => await waiting);
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceBytes", firstFailure.LimitName);
@@ -429,7 +429,7 @@ public sealed class EmailBodyResourceConcurrencyTests {
         public override int Read(byte[] buffer, int offset, int count) {
             buffer[offset] = _value;
             _onAdvance();
-            throw new EmailLimitExceededException("source-limit", 2, 1);
+            throw EmailLimit.Exceeded("source-limit", 2, 1);
         }
         public override Task<int> ReadAsync(byte[] buffer, int offset, int count,
             CancellationToken cancellationToken) {

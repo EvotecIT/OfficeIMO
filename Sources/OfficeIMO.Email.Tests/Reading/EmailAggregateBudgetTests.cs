@@ -32,14 +32,14 @@ public sealed class EmailAggregateBudgetTests {
         var reader = new EmailDocumentReader(new EmailReaderOptions(
             maxAttachmentBytes: 8, maxTotalAttachmentBytes: 8));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(Encoding.ASCII.GetBytes(eml)));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        EmailDiagnostic diagnostic = exception.Diagnostic;
+        EmailDiagnostic diagnostic = EmailDiagnostic.FromLimit(exception, "Read");
         Assert.Equal(EmailDiagnosticDisposition.Stopped, diagnostic.Disposition);
         Assert.Equal(EmailDataLossRisk.None, diagnostic.DataLossRisk);
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.SuggestedAction));
-        Assert.Equal(exception.ActualValue, diagnostic.ActualValue);
+        Assert.Equal(exception.Actual, diagnostic.ActualValue);
     }
 }

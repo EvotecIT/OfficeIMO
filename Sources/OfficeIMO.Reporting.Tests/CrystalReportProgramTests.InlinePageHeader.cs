@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
@@ -11,7 +12,7 @@ namespace OfficeIMO.Reporting.Tests;
 public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void EmbeddedHeaderFieldsAndStandalonePageTotalsUseThePrintedPages() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Label} = \"Use\"",
@@ -60,7 +61,7 @@ public sealed partial class CrystalReportProgramTests {
 
         byte[] sourceWithEstablishedCaption = [.. Sort("Items.Caption", 2),
             .. InlineHeaderObject("Stale: ", new string('X', 4096), 2, null, 0, 2), .. source];
-        var bindingLimits = new OfficeLegacyImportLimits { MaxTextCharacters = 2048 };
+        var bindingLimits = new LegacyImportLimits { MaxTextCharacters = 2048 };
         var boundFields = CrystalDatabaseField.ReadPushedFields(sourceWithEstablishedCaption, bindingLimits, default);
         Assert.Equal("Items.Caption", boundFields[2].Name);
         Assert.Equal("Items.Period", boundFields[3].Name);

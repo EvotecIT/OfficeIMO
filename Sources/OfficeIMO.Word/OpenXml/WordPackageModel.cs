@@ -472,7 +472,7 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     private static bool IsPackageReadFailure(Exception exception) =>
-        exception is not OfficePackageSecurityException and not OfficeInspectionResourceLimitException
+        exception is not OfficePackageSecurityException and not OfficeLimitExceededException
         && exception is InvalidDataException or XmlException or IOException or ArgumentException or FormatException
             or NotSupportedException or InvalidOperationException or OverflowException;
 

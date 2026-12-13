@@ -1,11 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                     EndSound = true
                 });
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                     Id = string.Empty,
                     Action = "ppaction://customshow?id=99"
                 });
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 addedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                     Assert.Single(savedPackage.PresentationPart!
                         .Presentation!.CustomShowList!.Elements<P.CustomShow>(),
                         candidate => candidate.Id?.Value == show.Id));
-                LegacyPptWritePreflightReport report = imported
+                PptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(source.CustomShows).Node.Parent.Append(PowerPointPackageFixture.ReadNode(duplicate));
             source.PresentationPartRef.MarkEdited();
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-custom-show");
             Assert.Contains("unique", finding.Description,
@@ -206,7 +206,7 @@ namespace OfficeIMO.Tests {
             })));
             source.PresentationPartRef.MarkEdited();
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-custom-show");
 
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
                 appended.AddTextBox("Appended");
                 PowerPointCustomShow show = Assert.Single(imported.CustomShows);
                 imported.SetCustomShowSlides(show, new[] { imported.Slides[0], appended });
-                LegacyPptWritePreflightReport report = imported
+                PptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(appendedBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.RemoveSlide(1);
-                LegacyPptWritePreflightReport report = imported
+                PptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>

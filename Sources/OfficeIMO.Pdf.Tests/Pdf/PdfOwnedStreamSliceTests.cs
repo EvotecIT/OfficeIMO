@@ -38,7 +38,7 @@ public sealed class PdfOwnedStreamSliceTests {
         var stream = new PdfStream(dictionary, compressed);
         var malformed = new PdfStream(dictionary, Encoding.ASCII.GetBytes("not-valid-flate-data"));
 
-        Assert.Throws<PdfReadLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             StreamDecoder.ValidateRequired(stream, maxOutputBytes: expanded.Length - 1));
         Assert.Throws<InvalidDataException>(() =>
             StreamDecoder.ValidateRequired(malformed, maxOutputBytes: expanded.Length));
@@ -78,7 +78,7 @@ public sealed class PdfOwnedStreamSliceTests {
         dictionary.Items["Filter"] = new PdfName("UnsupportedFilter");
         PdfStream stream = PdfStream.FromOwnedSource(dictionary, source, 2, 4);
 
-        Assert.Throws<PdfReadLimitException>(() => StreamDecoder.Decode(stream, maxOutputBytes: 3));
+        Assert.Throws<OfficeLimitExceededException>(() => StreamDecoder.Decode(stream, maxOutputBytes: 3));
         stream.GetDataSegment(out byte[] retained, out int offset, out int length);
         Assert.Same(source, retained);
         Assert.Equal(2, offset);

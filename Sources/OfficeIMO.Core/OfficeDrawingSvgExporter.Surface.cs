@@ -196,7 +196,7 @@ public static partial class OfficeDrawingSvgExporter {
 #endif
             svg = FinishSvg(builder, drawing, resourceIdPrefix, cancellationToken, maximumCharacters);
         } catch (ArgumentOutOfRangeException) {
-            throw new OfficeImageExportBatchLimitException(
+            throw OfficeImageBatchLimit.Exceeded(
                 nameof(OfficeImageExportOptions.MaxOutputBytes),
                 maximumUtf8Bytes == long.MaxValue ? long.MaxValue : maximumUtf8Bytes + 1L,
                 maximumUtf8Bytes);
@@ -204,7 +204,7 @@ public static partial class OfficeDrawingSvgExporter {
         cancellationToken.ThrowIfCancellationRequested();
         long byteCount = GetUtf8ByteCount(svg, maximumUtf8Bytes, cancellationToken);
         if (byteCount > maximumUtf8Bytes) {
-            throw new OfficeImageExportBatchLimitException(
+            throw OfficeImageBatchLimit.Exceeded(
                 nameof(OfficeImageExportOptions.MaxOutputBytes),
                 byteCount,
                 maximumUtf8Bytes);
@@ -228,7 +228,7 @@ public static partial class OfficeDrawingSvgExporter {
             byteCount += Encoding.UTF8.GetByteCount(chunk.Span);
         }
         if (byteCount > maximumUtf8Bytes) {
-            throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputBytes), byteCount, maximumUtf8Bytes);
+            throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), byteCount, maximumUtf8Bytes);
         }
         var bytes = new byte[checked((int)byteCount)];
         int offset = 0;

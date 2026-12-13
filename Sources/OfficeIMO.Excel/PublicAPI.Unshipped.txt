@@ -42,6 +42,12 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorkbookMetadataPart(string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorksheetMetadataPart(OfficeIMO.Excel.ExcelSheet! sheet, string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Save() -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Save(OfficeIMO.Excel.ExcelSaveOptions? options) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Save(System.IO.Stream! destination) -> void
@@ -145,9 +151,325 @@
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseCellValueNumberFormats.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseSharedStrings.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseSharedStrings.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.Alignment.get -> OfficeIMO.Excel.ExcelHorizontalAlignment?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.CachedValue.get -> object?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.Column.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.Comment.get -> string?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.Formula.get -> string?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.NumberFormat.get -> string?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.Row.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.SheetName.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent.SourceFormat.get -> byte
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetChartMetadata
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetChartMetadata.PayloadLength.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetChartMetadata.SheetName.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetChartMetadata.SourceRecord.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection.Confidence.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection.Format.get -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection.ProfileId.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection.Reason.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.Dif = 5 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.Lotus123 = 0 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.MicrosoftWorks = 3 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.Multiplan = 2 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.QuattroPro = 1 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat.Sylk = 4 -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.FormatHint.get -> OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.FormatHint.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.LegacySpreadsheetImportOptions() -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.Limits.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.RequireStructured.get -> bool
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.RequireStructured.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.SourceName.get -> string?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.SourceName.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.TextEncoding.get -> System.Text.Encoding?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions.TextEncoding.set -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.LegacySpreadsheetCellContent!>!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.LegacySpreadsheetChartMetadata!>!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Detection.get -> OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Dispose() -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.HasLoss.get -> bool
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Names.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent!>!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Report.get -> OfficeIMO.OfficeLegacyImportReport!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.RequireValue() -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.ThrowIfLoss() -> void
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult.Value.get -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.FirstColumn.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.FirstRow.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.LastColumn.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.LastRow.get -> int
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.ProjectedName.get -> string?
+*REMOVED*OfficeIMO.Excel.Legacy.LegacySpreadsheetNameContent.SheetName.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity.Info = 0 -> OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity.Warning = 1 -> OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.DetailCode.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.FormulaContext.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.FormulaToken.get -> byte?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.FormulaTokenName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.FormulaTokenOffset.get -> int?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.LegacyXlsImportDiagnostic(OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity severity, string! code, string! message, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null, string? formulaContext = null, byte? formulaToken = null, int? formulaTokenOffset = null, string? formulaTokenName = null) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.RecordOffset.get -> int?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.RecordType.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.Severity.get -> OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.SheetName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize.DefaultsUnchanged = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize.DefinedInChartRecord = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize.FillPage = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize.FitPage = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Axis = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.ChartType = 7 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Container = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Extension = 8 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Formatting = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.FutureMetadata = 9 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Layout = 6 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.PreserveOnly = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Series = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind.Text = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartPrintSize.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartPrintSizeKind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartPrintSizeName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartRecordCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartRecordsByChartType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartRecordsByKind.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind, int>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.ChartTextObjectCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.FutureMetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.LegacyXlsChartSheet(string! name, int streamOffset, byte visibility, byte sheetType) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.MetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataRecord!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.SheetType.get -> byte
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.StreamOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.Visibility.get -> byte
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.VisibilityKind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet.VisibilityName.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind.ChartPrintSize = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind.ChartTextObject = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind.FutureMetadata = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataRecord
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataRecord.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataRecord.RecordOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheetMetadataRecord.RecordType.get -> ushort
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.BinaryStream = 7 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.DigitalSignatureStream = 6 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.EmptyStream = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.OlePayloadStream = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.Storage = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.Unknown = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.VbaCompressedContainer = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.ContentKind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.IsStorage.get -> bool
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.IsStream.get -> bool
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.LegacyXlsCompoundFeatureEntryInfo(string! path, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole role, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType objectType = OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType.Unknown, long? sizeBytes = null, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind contentKind = OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind.Unknown) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.ObjectType.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.Path.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.Role.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo.SizeBytes.get -> long?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType.RootStorage = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType.Storage = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType.Stream = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType.Unknown = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStorage = 11 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStream = 10 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.OleNativeStream = 7 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.OleObjectPoolStorage = 6 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.OleObjectStorage = 9 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.OleStream = 8 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.Unknown = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.VbaDirStream = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.VbaModuleStream = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.VbaProjectStream = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.VbaStorage = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.XmlDigitalSignatureStorage = 12 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole.XmlDigitalSignatureStream = 13 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.Entries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntryByteCount.get -> long
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntryContentKinds.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntryDetails.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryInfo!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntryObjectTypes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntryRoles.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.EntrySizes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.LegacyXlsCompoundFeatureRecord(OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind kind, System.Collections.Generic.IReadOnlyList<string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryRole>? entryRoles = null, System.Collections.Generic.IReadOnlyDictionary<string!, long>? entrySizes = null, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryObjectType>? entryObjectTypes = null, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureEntryContentKind>? entryContentKinds = null) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.VbaModuleByteCount.get -> long
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.VbaModuleCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord.VbaModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind.DigitalSignature = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind.OleObject = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind.VbaProject = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecordKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.Code.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.Description.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.DetailCode.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.LegacyXlsPreservedFeatureRecord(OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind kind, string! code, string! description, string? sheetName, int recordOffset, ushort recordType, int payloadLength, string? detailCode) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.PayloadLength.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.RecordOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.RecordType.get -> ushort
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsPreservedFeatureRecord.SheetName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.BodyByteCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.HasMatchingFutureRecordHeader.get -> bool
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.HeaderFlags.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.HeaderRecordType.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.HeaderState.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.LegacyXlsSheetFutureMetadataRecord(OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind kind, int recordOffset, ushort recordType, int payloadLength, ushort? headerRecordType, ushort? headerFlags) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.PayloadLength.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.RecordOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord.RecordType.get -> ushort
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility.Hidden = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility.VeryHidden = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility.Visible = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.Code.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.Description.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.DetailCode.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.LegacyXlsUnsupportedFeature(OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind kind, string! code, string! description, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.RecordOffset.get -> int?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.RecordType.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature.SheetName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria = 16 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.Chart = 20 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.ChartSheet = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.Comment = 12 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.ConditionalFormatting = 19 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.DataValidation = 18 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.DialogSheet = 10 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.DigitalSignature = 8 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.DocumentProperty = 9 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.DrawingObject = 13 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.ExternalReference = 15 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.FeatureExtension = 29 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.Formula = 17 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.Hyperlink = 11 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.MacroSheet = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.OleObject = 7 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.PhoneticGuide = 30 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.PivotTable = 14 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.StyleExtension = 24 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.TableDefinition = 26 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.TableStyle = 25 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.Theme = 27 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.UnsupportedRecord = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.UnsupportedSheet = 31 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.VbaModuleSheet = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.VbaProject = 6 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.WorkbookMetadata = 28 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.WorksheetProtection = 21 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.WorksheetSort = 23 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind.WorksheetView = 22 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartPrintSize.get -> ushort?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartPrintSizeKind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartPrintSize?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartPrintSizeName.get -> string?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartRecordCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartRecordsByChartType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartRecordsByKind.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartRecordKind, int>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.ChartTextObjectCount.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.FutureMetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetFutureMetadataRecord!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.LegacyXlsUnsupportedSheet(string! name, int streamOffset, byte visibility, byte sheetType, OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind kind) -> void
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.MetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataRecord!>!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.SheetType.get -> byte
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.StreamOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.Visibility.get -> byte
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.VisibilityKind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsSheetVisibility?
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet.VisibilityName.get -> string!
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind.ChartSheet = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind.DialogSheet = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind.MacroSheet = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind.Unknown = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind.VbaModuleSheet = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind.ChartPrintSize = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind.ChartTextObject = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind.FutureMetadata = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataRecord
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataRecord.Kind.get -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataRecord.RecordOffset.get -> int
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheetMetadataRecord.RecordType.get -> ushort
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Backup = 0 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Biff5BookStreamMarker = 4 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Biff5WorkbookGlobalsMarker = 5 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.BookExtension = 2 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.BookOptions = 1 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.BuiltInFunctionGroupCount = 3 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.CodeName = 7 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.CodePage = 6 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Compatibility12 = 32 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.CompressPictures = 40 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Country = 8 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.ExtendedEncryption = 27 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.FileSharing = 28 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.FunctionGroup12 = 37 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.FutureRecordContinuation = 29 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.HeaderFooter = 41 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.HiddenObjects = 9 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.InterfaceCodePage = 10 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.InterfaceEnd = 11 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.MultiThreadedRecalculationSettings = 39 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.NameComment = 34 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.NameFunctionGroup12 = 38 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.NamePublish = 33 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.NaturalLanguageFormulas = 12 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.PageLayoutView = 30 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.PrintSize = 17 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.PrinterSettings = 16 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.RecalculationIdentifier = 26 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.RefreshAll = 15 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.ReservedDsf = 14 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.RevisionProtection = 18 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.RevisionProtectionPassword = 19 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.SheetExtension = 31 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.SheetTabIds = 20 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.SortData = 35 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.TypeLibraryGuid = 36 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.VbaProjectMarker = 13 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.VbaProjectNoMacrosMarker = 21 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Window = 23 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumPageBreakImages = 1000 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumRenderedCells = 100000 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes = 268435456 -> long
+*REMOVED*override OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.ToString() -> string!
 *REMOVED*static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
 *REMOVED*static OfficeIMO.Excel.ExcelChartData.CreateDefault() -> OfficeIMO.Excel.ExcelChartData!
 *REMOVED*static OfficeIMO.Excel.ExcelChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, string!>! categorySelector, params OfficeIMO.Excel.ExcelChartSeriesDefinition<T>![]! seriesDefinitions) -> OfficeIMO.Excel.ExcelChartData!
@@ -200,6 +522,18 @@
 *REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.SaveOptions(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.Excel.ExcelSaveOptions? value) -> OfficeIMO.Excel.ExcelWriterOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseCellValueNumberFormats(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseSharedStrings(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.FormatHint(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat? value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, OfficeIMO.OfficeLegacyImportLimits! value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, System.Action<OfficeIMO.OfficeLegacyImportLimits!>! configure) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.RequireStructured(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, bool value = true) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.SourceName(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, string? value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.TextEncoding(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, System.Text.Encoding? value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Detect(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Detect(byte[]! data, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Detect(string! path, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetDetection!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
+*REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
 OfficeIMO.Excel.ExcelBorderLine
 OfficeIMO.Excel.ExcelBorderLine.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Excel.ExcelBorderLine.Equals(OfficeIMO.Excel.ExcelBorderLine other) -> bool
@@ -304,6 +638,12 @@ OfficeIMO.Excel.ExcelCreateOptions.PackageOptions.set -> void
 OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
 OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
 OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsChartSheet!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsImportDiagnostic!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsUnsupportedFeature!>!
+OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsUnsupportedSheet!>!
 OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
 OfficeIMO.Excel.ExcelDocument.Save(OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Excel.ExcelDocument.Save(System.IO.Stream! stream, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -455,6 +795,8 @@ OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO
 OfficeIMO.Excel.ExcelRangeScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.Indent(int indent) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelSaveOptions.FastPackageWriter.get -> bool
+OfficeIMO.Excel.ExcelSaveOptions.FastPackageWriter.set -> void
 OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool
 OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.set -> void
 OfficeIMO.Excel.ExcelSaveOptions.ValidatePackage.get -> bool
@@ -611,6 +953,321 @@ OfficeIMO.Excel.ExcelWriterOptions.Clone() -> OfficeIMO.Excel.ExcelWriterOptions
 OfficeIMO.Excel.ExcelWriterOptions.SaveOptions.get -> OfficeIMO.Excel.ExcelSaveOptions!
 OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.get -> bool
 OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Alignment.get -> OfficeIMO.Excel.ExcelHorizontalAlignment?
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.CachedValue.get -> object?
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Column.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Comment.get -> string?
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Formula.get -> string?
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.NumberFormat.get -> string?
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Row.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.SheetName.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetCellContent.SourceFormat.get -> byte
+OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata
+OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.PayloadLength.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.SheetName.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.SourceRecord.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetDetection
+OfficeIMO.Excel.Legacy.SpreadsheetDetection.Confidence.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetDetection.Format.get -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetDetection.ProfileId.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetDetection.Reason.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.Dif = 5 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.Lotus123 = 0 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.MicrosoftWorks = 3 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.Multiplan = 2 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.QuattroPro = 1 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetFormat.Sylk = 4 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.FormatHint.get -> OfficeIMO.Excel.Legacy.SpreadsheetFormat?
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.FormatHint.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits!
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.Limits.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.RequireStructured.get -> bool
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.RequireStructured.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.SourceName.get -> string?
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.SourceName.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.SpreadsheetImportOptions() -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.TextEncoding.get -> System.Text.Encoding?
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.TextEncoding.set -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetCellContent!>!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata!>!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Detection.get -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Dispose() -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.HasLoss.get -> bool
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Names.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetNameContent!>!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Report.get -> OfficeIMO.Legacy.LegacyImportReport!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.RequireValue() -> OfficeIMO.Excel.ExcelDocument!
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.ThrowIfLoss() -> void
+OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Value.get -> OfficeIMO.Excel.ExcelDocument!
+OfficeIMO.Excel.Legacy.SpreadsheetImporter
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.FirstColumn.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.FirstRow.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.LastColumn.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.LastRow.get -> int
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.Name.get -> string!
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.ProjectedName.get -> string?
+OfficeIMO.Excel.Legacy.SpreadsheetNameContent.SheetName.get -> string!
+OfficeIMO.Excel.Legacy.XlsChartPrintSize
+OfficeIMO.Excel.Legacy.XlsChartPrintSize.DefaultsUnchanged = 0 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
+OfficeIMO.Excel.Legacy.XlsChartPrintSize.DefinedInChartRecord = 3 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
+OfficeIMO.Excel.Legacy.XlsChartPrintSize.FillPage = 1 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
+OfficeIMO.Excel.Legacy.XlsChartPrintSize.FitPage = 2 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
+OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Axis = 3 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.ChartType = 7 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Container = 1 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Extension = 8 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Formatting = 5 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.FutureMetadata = 9 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Layout = 6 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.PreserveOnly = 0 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Series = 2 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartRecordKind.Text = 4 -> OfficeIMO.Excel.Legacy.XlsChartRecordKind
+OfficeIMO.Excel.Legacy.XlsChartSheet
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartPrintSize.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartPrintSizeKind.get -> OfficeIMO.Excel.Legacy.XlsChartPrintSize?
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartPrintSizeName.get -> string?
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartRecordCount.get -> int
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartRecordsByChartType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartRecordsByKind.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Excel.Legacy.XlsChartRecordKind, int>!
+OfficeIMO.Excel.Legacy.XlsChartSheet.ChartTextObjectCount.get -> int
+OfficeIMO.Excel.Legacy.XlsChartSheet.FutureMetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord!>!
+OfficeIMO.Excel.Legacy.XlsChartSheet.MetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsChartSheetMetadataRecord!>!
+OfficeIMO.Excel.Legacy.XlsChartSheet.Name.get -> string!
+OfficeIMO.Excel.Legacy.XlsChartSheet.SheetType.get -> byte
+OfficeIMO.Excel.Legacy.XlsChartSheet.StreamOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsChartSheet.Visibility.get -> byte
+OfficeIMO.Excel.Legacy.XlsChartSheet.VisibilityKind.get -> OfficeIMO.Excel.Legacy.XlsSheetVisibility?
+OfficeIMO.Excel.Legacy.XlsChartSheet.VisibilityName.get -> string!
+OfficeIMO.Excel.Legacy.XlsChartSheet.XlsChartSheet(string! name, int streamOffset, byte visibility, byte sheetType) -> void
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind.ChartPrintSize = 0 -> OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind.ChartTextObject = 1 -> OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind.FutureMetadata = 2 -> OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataRecord
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataRecord.Kind.get -> OfficeIMO.Excel.Legacy.XlsChartSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataRecord.RecordOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsChartSheetMetadataRecord.RecordType.get -> ushort
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.BinaryStream = 7 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.DigitalSignatureStream = 6 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.EmptyStream = 2 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.OlePayloadStream = 5 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.Storage = 1 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.Unknown = 0 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.VbaCompressedContainer = 3 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream = 4 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.ContentKind.get -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.IsStorage.get -> bool
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.IsStream.get -> bool
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.ObjectType.get -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.Path.get -> string!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.Role.get -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.SizeBytes.get -> long?
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo.XlsCompoundFeatureEntryInfo(string! path, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole role, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType objectType = OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType.Unknown, long? sizeBytes = null, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind contentKind = OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind.Unknown) -> void
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType.RootStorage = 5 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType.Storage = 1 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType.Stream = 2 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType.Unknown = 0 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.DigitalSignatureStorage = 11 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.DigitalSignatureStream = 10 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.OleNativeStream = 7 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.OleObjectPoolStorage = 6 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.OleObjectStorage = 9 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.OleStream = 8 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.Unknown = 0 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.VbaDirStream = 3 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.VbaModuleStream = 5 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.VbaProjectStorage = 1 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.VbaProjectStream = 4 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.VbaStorage = 2 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.XmlDigitalSignatureStorage = 12 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole.XmlDigitalSignatureStream = 13 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.Entries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntryByteCount.get -> long
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntryContentKinds.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntryDetails.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryInfo!>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntryObjectTypes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntryRoles.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.EntrySizes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.Kind.get -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.VbaModuleByteCount.get -> long
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.VbaModuleCount.get -> int
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.VbaModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord.XlsCompoundFeatureRecord(OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind kind, System.Collections.Generic.IReadOnlyList<string!>! entries, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryRole>? entryRoles = null, System.Collections.Generic.IReadOnlyDictionary<string!, long>? entrySizes = null, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryObjectType>? entryObjectTypes = null, System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Excel.Legacy.XlsCompoundFeatureEntryContentKind>? entryContentKinds = null) -> void
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.DigitalSignature = 2 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.OleObject = 1 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
+OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.VbaProject = 0 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
+OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Info = 0 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Warning = 1 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Code.get -> string!
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.DetailCode.get -> string?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.FormulaContext.get -> string?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.FormulaToken.get -> byte?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.FormulaTokenName.get -> string?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.FormulaTokenOffset.get -> int?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Message.get -> string!
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.RecordOffset.get -> int?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.RecordType.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Severity.get -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.SheetName.get -> string?
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.XlsImportDiagnostic(OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity severity, string! code, string! message, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null, string? formulaContext = null, byte? formulaToken = null, int? formulaTokenOffset = null, string? formulaTokenName = null) -> void
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.Code.get -> string!
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.Description.get -> string!
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.DetailCode.get -> string?
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.Kind.get -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.PayloadLength.get -> int
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.RecordOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.RecordType.get -> ushort
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.SheetName.get -> string?
+OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.XlsPreservedFeatureRecord(OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind kind, string! code, string! description, string? sheetName, int recordOffset, ushort recordType, int payloadLength, string? detailCode) -> void
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.BodyByteCount.get -> int
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.HasMatchingFutureRecordHeader.get -> bool
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.HeaderFlags.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.HeaderRecordType.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.HeaderState.get -> string!
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.Kind.get -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.PayloadLength.get -> int
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.RecordOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.RecordType.get -> ushort
+OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord.XlsSheetFutureMetadataRecord(OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind kind, int recordOffset, ushort recordType, int payloadLength, ushort? headerRecordType, ushort? headerFlags) -> void
+OfficeIMO.Excel.Legacy.XlsSheetVisibility
+OfficeIMO.Excel.Legacy.XlsSheetVisibility.Hidden = 1 -> OfficeIMO.Excel.Legacy.XlsSheetVisibility
+OfficeIMO.Excel.Legacy.XlsSheetVisibility.VeryHidden = 2 -> OfficeIMO.Excel.Legacy.XlsSheetVisibility
+OfficeIMO.Excel.Legacy.XlsSheetVisibility.Visible = 0 -> OfficeIMO.Excel.Legacy.XlsSheetVisibility
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.Code.get -> string!
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.Description.get -> string!
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.DetailCode.get -> string?
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.Kind.get -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.RecordOffset.get -> int?
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.RecordType.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.SheetName.get -> string?
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeature.XlsUnsupportedFeature(OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind kind, string! code, string! description, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null) -> void
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.AutoFilterCriteria = 16 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.Chart = 20 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.ChartSheet = 4 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.Comment = 12 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.ConditionalFormatting = 19 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.DataValidation = 18 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.DialogSheet = 10 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.DigitalSignature = 8 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.DocumentProperty = 9 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.DrawingObject = 13 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.EncryptedWorkbook = 1 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.ExternalReference = 15 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.FeatureExtension = 29 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.Formula = 17 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.Hyperlink = 11 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.MacroSheet = 3 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.OleObject = 7 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.PhoneticGuide = 30 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.PivotTable = 14 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.StyleExtension = 24 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.TableDefinition = 26 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.TableStyle = 25 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.Theme = 27 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.UnsupportedBiffVersion = 2 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.UnsupportedRecord = 0 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.UnsupportedSheet = 31 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.VbaModuleSheet = 5 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.VbaProject = 6 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.WorkbookMetadata = 28 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.WorksheetProtection = 21 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.WorksheetSort = 23 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind.WorksheetView = 22 -> OfficeIMO.Excel.Legacy.XlsUnsupportedFeatureKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartPrintSize.get -> ushort?
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartPrintSizeKind.get -> OfficeIMO.Excel.Legacy.XlsChartPrintSize?
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartPrintSizeName.get -> string?
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartRecordCount.get -> int
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartRecordsByChartType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartRecordsByKind.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Excel.Legacy.XlsChartRecordKind, int>!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.ChartTextObjectCount.get -> int
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.FutureMetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsSheetFutureMetadataRecord!>!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.Kind.get -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.MetadataRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataRecord!>!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.Name.get -> string!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.SheetType.get -> byte
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.StreamOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.Visibility.get -> byte
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.VisibilityKind.get -> OfficeIMO.Excel.Legacy.XlsSheetVisibility?
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.VisibilityName.get -> string!
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheet.XlsUnsupportedSheet(string! name, int streamOffset, byte visibility, byte sheetType, OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind kind) -> void
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind.ChartSheet = 2 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind.DialogSheet = 4 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind.MacroSheet = 1 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind.Unknown = 0 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind.VbaModuleSheet = 3 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind.ChartPrintSize = 0 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind.ChartTextObject = 1 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind.FutureMetadata = 2 -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataRecord
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataRecord.Kind.get -> OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataKind
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataRecord.RecordOffset.get -> int
+OfficeIMO.Excel.Legacy.XlsUnsupportedSheetMetadataRecord.RecordType.get -> ushort
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Backup = 0 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Biff5BookStreamMarker = 4 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Biff5WorkbookGlobalsMarker = 5 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.BookExtension = 2 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.BookOptions = 1 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.BuiltInFunctionGroupCount = 3 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.CodeName = 7 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.CodePage = 6 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Compatibility12 = 32 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.CompressPictures = 40 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Country = 8 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.ExtendedEncryption = 27 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.FileSharing = 28 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.FunctionGroup12 = 37 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.FutureRecordContinuation = 29 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.HeaderFooter = 41 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.HiddenObjects = 9 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.InterfaceCodePage = 10 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.InterfaceEnd = 11 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.MultiThreadedRecalculationSettings = 39 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.NameComment = 34 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.NameFunctionGroup12 = 38 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.NamePublish = 33 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.NaturalLanguageFormulas = 12 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.PageLayoutView = 30 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.PrintSize = 17 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.PrinterSettings = 16 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.RecalculationIdentifier = 26 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.RefreshAll = 15 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.ReservedDsf = 14 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.RevisionProtection = 18 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.RevisionProtectionPassword = 19 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.SheetExtension = 31 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.SheetTabIds = 20 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.SortData = 35 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.TypeLibraryGuid = 36 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.VbaProjectMarker = 13 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.VbaProjectNoMacrosMarker = 21 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Window = 23 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.get -> string!
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.set -> void
 abstract OfficeIMO.Excel.ExcelDrawingObject.Remove() -> void
@@ -631,6 +1288,7 @@ override OfficeIMO.Excel.ExcelImage.Remove() -> void
 override OfficeIMO.Excel.ExcelShape.Name.get -> string!
 override OfficeIMO.Excel.ExcelShape.Name.set -> void
 override OfficeIMO.Excel.ExcelShape.Remove() -> void
+override OfficeIMO.Excel.Legacy.XlsImportDiagnostic.ToString() -> string!
 static OfficeIMO.Excel.ExcelBorderLine.operator !=(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
 static OfficeIMO.Excel.ExcelBorderLine.operator ==(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
 static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCell
@@ -709,6 +1367,9 @@ static OfficeIMO.Excel.ExcelRangeFluent.Locked(this OfficeIMO.Excel.ExcelRange! 
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Configure(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<OfficeIMO.Excel.ExcelSaveOptions!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.FastPackageWriter(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.FileConflict(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.LossPolicy(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, long value) -> OfficeIMO.Excel.ExcelSaveOptions!
@@ -775,3 +1436,15 @@ static OfficeIMO.Excel.ExcelWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Ex
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.Progress(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.SaveOptions(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.Excel.ExcelSaveOptions! value) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.SharedStrings(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.FormatHint(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, OfficeIMO.Excel.Legacy.SpreadsheetFormat? value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, OfficeIMO.Legacy.LegacyImportLimits! value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, System.Action<OfficeIMO.Legacy.LegacyImportLimits!>! configure) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.RequireStructured(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, bool value = true) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.SourceName(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, string? value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.TextEncoding(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, System.Text.Encoding? value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
+static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!

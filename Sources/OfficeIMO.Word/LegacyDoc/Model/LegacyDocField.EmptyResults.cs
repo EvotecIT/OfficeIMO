@@ -1,9 +1,11 @@
+using OfficeIMO.Word.Legacy;
+
 namespace OfficeIMO.Word.LegacyDoc.Model {
     internal static partial class LegacyDocField {
         /// <summary>Reports omitted empty caches without widening the field import grammar.</summary>
         internal static ISet<int> ReportUnprojectedEmptyResults(
             IReadOnlyList<LegacyDocTextCharacter> characters, LegacyDocFib fib,
-            Action<LegacyDocUnsupportedFeature> report, bool readableComments, bool readableBodyTextBox) {
+            Action<DocUnsupportedFeature> report, bool readableComments, bool readableBodyTextBox) {
             var reportedEnds = new HashSet<int>();
             for (int index = 0; index < characters.Count; index++) {
                 if (characters[index].Character != Begin
@@ -27,7 +29,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     ? "has a separator and an empty cached result"
                     : "has no result separator or cached result";
                 reportedEnds.Add(endPosition);
-                report(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Formatting,
+                report(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Formatting,
                     "doc-field-empty-result-unprojected",
                     $"The {story} field '{trimmed}' beginning at global character position {beginPosition} and ending at {endPosition} {resultState}. Its source instruction and empty result are not retained as an editable field by the current projection.",
                     "WordDocument", "Field:" + story + ":EmptyResult"));

@@ -1,9 +1,9 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffTableStyleReader {
-        internal static bool TryRead(BiffRecord record, LegacyXlsWorkbook workbook, List<LegacyXlsImportDiagnostic> diagnostics, out bool projectable) {
+        internal static bool TryRead(BiffRecord record, LegacyXlsWorkbook workbook, List<XlsImportDiagnostic> diagnostics, out bool projectable) {
             projectable = false;
             switch ((BiffRecordType)record.Type) {
                 case BiffRecordType.TableStyles:
@@ -35,11 +35,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static bool TryReadTableStyles(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out LegacyXlsTableStyleCollection? collection) {
+        private static bool TryReadTableStyles(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsTableStyleCollection? collection) {
             collection = null;
             if (record.Payload.Length < 20) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-tablestyles-short",
                     "The TableStyles record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -65,11 +65,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadTableStyle(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out LegacyXlsTableStyle? style) {
+        private static bool TryReadTableStyle(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsTableStyle? style) {
             style = null;
             if (record.Payload.Length < 20) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-tablestyle-short",
                     "The TableStyle record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -98,11 +98,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadTableStyleElement(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out LegacyXlsTableStyleElement? element) {
+        private static bool TryReadTableStyleElement(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsTableStyleElement? element) {
             element = null;
             if (record.Payload.Length < 24) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-tablestyleelement-short",
                     "The TableStyleElement record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static string? ReadUnicodeCharacters(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             ref int offset,
             ushort characterCount,
             string fieldName) {
@@ -136,8 +136,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             int byteCount = checked(characterCount * 2);
             if (offset + byteCount > record.Payload.Length) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-tablestyle-string-truncated",
                     $"The {fieldName} extends beyond the end of the table style record.",
                     recordOffset: record.Offset,

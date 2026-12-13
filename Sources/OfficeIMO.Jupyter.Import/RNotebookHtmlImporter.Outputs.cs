@@ -69,7 +69,7 @@ internal static partial class RNotebookHtmlImporter {
             token.ThrowIfCancellationRequested();
             omissions = noticed;
             return normalized.Length > 0 ? Display("text/html", normalized) : null;
-        } catch (HtmlDomLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             return null;
         }
     }

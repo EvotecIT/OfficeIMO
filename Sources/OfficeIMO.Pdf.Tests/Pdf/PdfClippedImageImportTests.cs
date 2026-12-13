@@ -130,7 +130,7 @@ public sealed class PdfClippedImageImportTests {
 
         Assert.Contains("Visible text", logical.Text, StringComparison.Ordinal);
         PdfLogicalImage image = Assert.Single(Assert.Single(logical.Pages).Images);
-        Assert.Throws<PdfReadLimitException>(() => image.SourceImage.Bytes);
+        Assert.Throws<OfficeLimitExceededException>(() => image.SourceImage.Bytes);
     }
 
     [Fact]

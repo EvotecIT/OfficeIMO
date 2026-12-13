@@ -464,7 +464,7 @@ internal static partial class OneNotePageRenderer {
                     contentType = substituteContentType;
                 }
                 _drawing.AddImage(bytes, contentType, projection, image.AltText);
-            } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException || exception is InvalidOperationException) {
+            } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException || exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 AddDiagnostic("ONENOTE_RENDER_IMAGE_UNSUPPORTED", exception.Message, image.FileName);
                 return RenderImagePlaceholder(image, x, y, renderWidth);
             }

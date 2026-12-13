@@ -109,7 +109,7 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt");
 presentation.ReplaceAll("Draft", "Approved");
 
-LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 if (!report.CanWrite) {
     foreach (var finding in report.Findings) Console.WriteLine(finding);
     return;
@@ -117,7 +117,7 @@ if (!report.CanWrite) {
 presentation.SaveCopy("approved.ppt");
 ```
 
-`LegacyPptCapabilityCatalog` lists what each binary feature supports for import, authoring, round-trip, and conversion from PPTX. Tables, charts, and SmartArt convert to static pictures in binary files only when you accept that loss explicitly.
+`PptCapabilityCatalog` lists what each binary feature supports for import, authoring, round-trip, and conversion from PPTX. Tables, charts, and SmartArt convert to static pictures in binary files only when you accept that loss explicitly.
 
 ## Turn a list of objects into a deck
 

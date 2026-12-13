@@ -16,7 +16,7 @@ public sealed class EmailStoreConfigurationData {
                 XmlText = Encoding.UTF8.GetString(EmailStoreConfigurationXml.Serialize(
                     EmailStoreConfigurationXml.Parse(XmlBytes, maxXmlBytes, "The roaming XML stream")));
             } catch (Exception exception) when (exception is InvalidDataException ||
-                exception is EmailStoreLimitExceededException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_XML_INVALID", exception.Message,
                     EmailStoreDiagnosticSeverity.Error, location));
             }
@@ -25,7 +25,7 @@ public sealed class EmailStoreConfigurationData {
             try {
                 Dictionary = EmailStoreConfigurationDictionary.Parse(DictionaryBytes, maxXmlBytes);
             } catch (Exception exception) when (exception is InvalidDataException ||
-                exception is EmailStoreLimitExceededException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_DICTIONARY_INVALID", exception.Message,
                     EmailStoreDiagnosticSeverity.Error, location));
             }

@@ -1221,12 +1221,12 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
             BuildEpub(signed: false, encryptedChapter: true)));
 
-        var characterLimit = Assert.Throws<OfficeInspectionResourceLimitException>(() => EpubDocument.InspectContentSafety(
+        var characterLimit = Assert.Throws<OfficeLimitExceededException>(() => EpubDocument.InspectContentSafety(
             input,
             new OfficeContentSafetyOptions { MaxCharacters = 64 }));
         Assert.Equal("content-safety", characterLimit.Owner);
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxCharacters), characterLimit.LimitName);
-        Assert.Equal(64L, characterLimit.Maximum);
+        Assert.Equal(64L, characterLimit.Limit);
 
         Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
             BuildEpub(signed: false, multipleRootfiles: true)));

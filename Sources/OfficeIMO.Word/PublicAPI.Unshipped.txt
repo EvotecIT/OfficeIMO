@@ -1,4 +1,202 @@
 #nullable enable
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordBlockContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent.Notes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordNoteContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordParagraphContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordResourceReference!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordSectionContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordContent.Styles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordStyleContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordDetection
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordDetection.Confidence.get -> int
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordDetection.Format.get -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordDetection.ProfileId.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordDetection.Reason.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.AmiPro = 2 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.LotusWordPro = 3 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.MicrosoftWorks = 4 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.MicrosoftWrite = 5 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.WordForDos = 6 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.WordPerfect = 0 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordFormat.WordStar = 1 -> OfficeIMO.Word.Legacy.LegacyWordFormat
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterContent.IsFooter.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterContent.Occurrence.get -> OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordParagraphContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence.All = 0 -> OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence.Even = 2 -> OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence.Odd = 1 -> OfficeIMO.Word.Legacy.LegacyWordHeaderFooterOccurrence
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImageContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImageContent.GetPngBytes() -> byte[]!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImageContent.GetSourceBytes() -> byte[]!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImageContent.Height.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImageContent.Width.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.FormatHint.get -> OfficeIMO.Word.Legacy.LegacyWordFormat?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.FormatHint.set -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.LegacyWordImportOptions() -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.Limits.set -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.RequireStructured.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.RequireStructured.set -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.SourceName.get -> string?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptions.SourceName.set -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Content.get -> OfficeIMO.Word.Legacy.LegacyWordContent!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Detection.get -> OfficeIMO.Word.Legacy.LegacyWordDetection!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Dispose() -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.HasLoss.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.PlainText.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Report.get -> OfficeIMO.OfficeLegacyImportReport!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.RequireValue() -> OfficeIMO.Word.WordDocument!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.ThrowIfLoss() -> void
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImportResult.Value.get -> OfficeIMO.Word.WordDocument!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordImporter
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteContent.IsAnchored.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteContent.Kind.get -> OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordParagraphContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteContent.Text.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteKind.Annotation = 2 -> OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteKind.Comment = 3 -> OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteKind.Endnote = 1 -> OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordNoteKind.Footnote = 0 -> OfficeIMO.Word.Legacy.LegacyWordNoteKind
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.IsList.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.KeepLinesTogether.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.KeepWithNext.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.LineSpacing.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.ListLevel.get -> int
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.PageBreakBefore.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordRunContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.SpacingAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.SpacingBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.StyleName.get -> string?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordParagraphContent.Text.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordResourceReference
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordResourceReference.Kind.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordResourceReference.Reference.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Bold.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Color.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.FontFamily.get -> string?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.FontSize.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Image.get -> OfficeIMO.Word.Legacy.LegacyWordImageContent?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Italic.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.NoteIndex.get -> int?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Strikethrough.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Text.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordRunContent.VerticalPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordBlockContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.HeadersAndFooters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordHeaderFooterContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.MarginBottom.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.MarginLeft.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.MarginRight.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.MarginTop.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.PageHeight.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.PageWidth.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordSectionContent.StartsNewPage.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Bold.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Color.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.FontFamily.get -> string?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.FontSize.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Italic.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.KeepLinesTogether.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.KeepWithNext.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.LineSpacing.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Name.get -> string!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.PageBreakBefore.get -> bool
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.SpacingAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.SpacingBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordStyleContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableCellContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableCellContent.ColumnSpan.get -> int
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableCellContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordParagraphContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableContent.ColumnWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableContent.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordTableRowContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableRowContent
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableRowContent.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.LegacyWordTableCellContent!>!
+*REMOVED*OfficeIMO.Word.Legacy.LegacyWordTableRowContent.IsHeader.get -> bool
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity.Error = 2 -> OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity.Info = 0 -> OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity.Warning = 1 -> OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.LegacyDocImportDiagnostic(string! code, OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity severity, string! message) -> void
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.Severity.get -> OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocDiagnosticSeverity
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.Code.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.Description.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.DetailCode.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.EntryCount.get -> int
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.EntryPath.get -> string?
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.Kind.get -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.LegacyDocCompoundFeature(OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind kind, string! code, string! description, string? entryPath, string! detailCode, int entryCount, long totalBytes) -> void
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature.TotalBytes.get -> long
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.ActiveXControl = 2 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.BinaryData = 4 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.DigitalSignature = 5 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.EmbeddedPackage = 3 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.OleObject = 1 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind.VbaProject = 0 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature.Code.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature.Description.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature.DetailCode.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature.Kind.get -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature.LegacyDocPreservedFeature(OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind kind, string! code, string! description, string! detailCode) -> void
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind.Bookmark = 2 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind.Picture = 0 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind.RevisionTracking = 1 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.Code.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.Description.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.DetailCode.get -> string?
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.EntryPath.get -> string?
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.Kind.get -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature.LegacyDocUnsupportedFeature(OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind kind, string! code, string! description, string? entryPath = null, string? detailCode = null) -> void
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.ActiveXControl = 2 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.BinaryData = 4 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Bookmark = 15 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Comment = 12 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.DigitalSignature = 5 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.DocumentProperty = 18 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.EmbeddedPackage = 3 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Endnote = 11 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.FastSave = 6 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Footnote = 10 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Formatting = 20 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.HeaderFooter = 8 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.MergedTableCell = 16 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.NestedTable = 17 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Numbering = 19 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.OleObject = 1 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Picture = 7 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.RevisionTracking = 13 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Section = 9 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.TextBox = 14 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.VbaProject = 0 -> OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.DiagnosticCode.get -> string!
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.EncodedByteCount.get -> long?
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.EnsureSupported() -> OfficeIMO.Word.LegacyDocWriteAssessment!
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.IsSupported.get -> bool
+*REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.Message.get -> string!
 *REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, OfficeIMO.OfficeChartOptions? options, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Word.WordChart!
@@ -6,10 +204,15 @@
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, OfficeIMO.OfficeChartOptions? options, params string![]! series) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, params string![]! series) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.LegacyDocWriteAssessment!
 *REMOVED*OfficeIMO.Word.WordDocument.GetDocumentVariables() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReview() -> OfficeIMO.Word.WordReviewInfo!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Word.WordReviewInfo!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReviewReport(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+*REMOVED*OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature!>!
+*REMOVED*OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic!>!
+*REMOVED*OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature!>!
+*REMOVED*OfficeIMO.Word.WordDocument.LegacyDocUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature!>!
 *REMOVED*OfficeIMO.Word.WordDocument.Save() -> void
 *REMOVED*OfficeIMO.Word.WordDocument.Save(OfficeIMO.Word.WordSaveOptions? options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.Save(System.IO.Stream! outputStream) -> void
@@ -55,6 +258,18 @@
 *REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.set -> void
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
+*REMOVED*override OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.ToString() -> string!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.FormatHint(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.Word.Legacy.LegacyWordFormat? value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.OfficeLegacyImportLimits! value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, System.Action<OfficeIMO.OfficeLegacyImportLimits!>! configure) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.RequireStructured(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, bool value = true) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.SourceName(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, string? value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Detect(System.IO.Stream! stream, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordDetection!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Detect(byte[]! data, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordDetection!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Detect(string! path, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordDetection!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(System.IO.Stream! stream, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(byte[]! data, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
+*REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(string! path, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
 *REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
@@ -70,6 +285,204 @@
 *REMOVED*static OfficeIMO.Word.WordReviewReport.From(OfficeIMO.Word.WordReviewInfo! review, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
 *REMOVED*static OfficeIMO.Word.WordSaveOptions.Default.get -> OfficeIMO.Word.WordSaveOptions!
 *REMOVED*static OfficeIMO.Word.WordSaveOptionsFluent.AllowLoss(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, bool value = true) -> OfficeIMO.Word.WordSaveOptions!
+OfficeIMO.Word.Legacy.DocCompoundFeature
+OfficeIMO.Word.Legacy.DocCompoundFeature.Code.get -> string!
+OfficeIMO.Word.Legacy.DocCompoundFeature.Description.get -> string!
+OfficeIMO.Word.Legacy.DocCompoundFeature.DetailCode.get -> string!
+OfficeIMO.Word.Legacy.DocCompoundFeature.DocCompoundFeature(OfficeIMO.Word.Legacy.DocCompoundFeatureKind kind, string! code, string! description, string? entryPath, string! detailCode, int entryCount, long totalBytes) -> void
+OfficeIMO.Word.Legacy.DocCompoundFeature.EntryCount.get -> int
+OfficeIMO.Word.Legacy.DocCompoundFeature.EntryPath.get -> string?
+OfficeIMO.Word.Legacy.DocCompoundFeature.Kind.get -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeature.TotalBytes.get -> long
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.ActiveXControl = 2 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.BinaryData = 4 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.DigitalSignature = 5 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.EmbeddedPackage = 3 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.OleObject = 1 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocCompoundFeatureKind.VbaProject = 0 -> OfficeIMO.Word.Legacy.DocCompoundFeatureKind
+OfficeIMO.Word.Legacy.DocDiagnosticSeverity
+OfficeIMO.Word.Legacy.DocDiagnosticSeverity.Error = 2 -> OfficeIMO.Word.Legacy.DocDiagnosticSeverity
+OfficeIMO.Word.Legacy.DocDiagnosticSeverity.Info = 0 -> OfficeIMO.Word.Legacy.DocDiagnosticSeverity
+OfficeIMO.Word.Legacy.DocDiagnosticSeverity.Warning = 1 -> OfficeIMO.Word.Legacy.DocDiagnosticSeverity
+OfficeIMO.Word.Legacy.DocImportDiagnostic
+OfficeIMO.Word.Legacy.DocImportDiagnostic.Code.get -> string!
+OfficeIMO.Word.Legacy.DocImportDiagnostic.DocImportDiagnostic(string! code, OfficeIMO.Word.Legacy.DocDiagnosticSeverity severity, string! message) -> void
+OfficeIMO.Word.Legacy.DocImportDiagnostic.Message.get -> string!
+OfficeIMO.Word.Legacy.DocImportDiagnostic.Severity.get -> OfficeIMO.Word.Legacy.DocDiagnosticSeverity
+OfficeIMO.Word.Legacy.DocPreservedFeature
+OfficeIMO.Word.Legacy.DocPreservedFeature.Code.get -> string!
+OfficeIMO.Word.Legacy.DocPreservedFeature.Description.get -> string!
+OfficeIMO.Word.Legacy.DocPreservedFeature.DetailCode.get -> string!
+OfficeIMO.Word.Legacy.DocPreservedFeature.DocPreservedFeature(OfficeIMO.Word.Legacy.DocPreservedFeatureKind kind, string! code, string! description, string! detailCode) -> void
+OfficeIMO.Word.Legacy.DocPreservedFeature.Kind.get -> OfficeIMO.Word.Legacy.DocPreservedFeatureKind
+OfficeIMO.Word.Legacy.DocPreservedFeatureKind
+OfficeIMO.Word.Legacy.DocPreservedFeatureKind.Bookmark = 2 -> OfficeIMO.Word.Legacy.DocPreservedFeatureKind
+OfficeIMO.Word.Legacy.DocPreservedFeatureKind.Picture = 0 -> OfficeIMO.Word.Legacy.DocPreservedFeatureKind
+OfficeIMO.Word.Legacy.DocPreservedFeatureKind.RevisionTracking = 1 -> OfficeIMO.Word.Legacy.DocPreservedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeature
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.Code.get -> string!
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.Description.get -> string!
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.DetailCode.get -> string?
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.DocUnsupportedFeature(OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind kind, string! code, string! description, string? entryPath = null, string? detailCode = null) -> void
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.EntryPath.get -> string?
+OfficeIMO.Word.Legacy.DocUnsupportedFeature.Kind.get -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.ActiveXControl = 2 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.BinaryData = 4 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Bookmark = 15 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Comment = 12 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.DigitalSignature = 5 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.DocumentProperty = 18 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.EmbeddedPackage = 3 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Endnote = 11 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.FastSave = 6 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Footnote = 10 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Formatting = 20 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.HeaderFooter = 8 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.MergedTableCell = 16 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.NestedTable = 17 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Numbering = 19 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.OleObject = 1 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Picture = 7 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.RevisionTracking = 13 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Section = 9 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.TextBox = 14 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.VbaProject = 0 -> OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind
+OfficeIMO.Word.Legacy.DocWriteAssessment
+OfficeIMO.Word.Legacy.DocWriteAssessment.DiagnosticCode.get -> string!
+OfficeIMO.Word.Legacy.DocWriteAssessment.EncodedByteCount.get -> long?
+OfficeIMO.Word.Legacy.DocWriteAssessment.EnsureSupported() -> OfficeIMO.Word.Legacy.DocWriteAssessment!
+OfficeIMO.Word.Legacy.DocWriteAssessment.IsSupported.get -> bool
+OfficeIMO.Word.Legacy.DocWriteAssessment.Message.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorBlockContent
+OfficeIMO.Word.Legacy.WordProcessorContent
+OfficeIMO.Word.Legacy.WordProcessorContent.Notes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorNoteContent!>!
+OfficeIMO.Word.Legacy.WordProcessorContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorParagraphContent!>!
+OfficeIMO.Word.Legacy.WordProcessorContent.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorResourceReference!>!
+OfficeIMO.Word.Legacy.WordProcessorContent.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorSectionContent!>!
+OfficeIMO.Word.Legacy.WordProcessorContent.Styles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorStyleContent!>!
+OfficeIMO.Word.Legacy.WordProcessorDetection
+OfficeIMO.Word.Legacy.WordProcessorDetection.Confidence.get -> int
+OfficeIMO.Word.Legacy.WordProcessorDetection.Format.get -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorDetection.ProfileId.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorDetection.Reason.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.AmiPro = 2 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.LotusWordPro = 3 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.MicrosoftWorks = 4 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.MicrosoftWrite = 5 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.WordForDos = 6 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.WordPerfect = 0 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorFormat.WordStar = 1 -> OfficeIMO.Word.Legacy.WordProcessorFormat
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent.IsFooter.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent.Occurrence.get -> OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorParagraphContent!>!
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence.All = 0 -> OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence.Even = 2 -> OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence
+OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence.Odd = 1 -> OfficeIMO.Word.Legacy.WordProcessorHeaderFooterOccurrence
+OfficeIMO.Word.Legacy.WordProcessorImageContent
+OfficeIMO.Word.Legacy.WordProcessorImageContent.GetPngBytes() -> byte[]!
+OfficeIMO.Word.Legacy.WordProcessorImageContent.GetSourceBytes() -> byte[]!
+OfficeIMO.Word.Legacy.WordProcessorImageContent.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.Legacy.WordProcessorImageContent.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.Legacy.WordProcessorImportOptions
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.FormatHint.get -> OfficeIMO.Word.Legacy.WordProcessorFormat?
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.FormatHint.set -> void
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits!
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.Limits.set -> void
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.RequireStructured.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.RequireStructured.set -> void
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.SourceName.get -> string?
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.SourceName.set -> void
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.WordProcessorImportOptions() -> void
+OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent
+OfficeIMO.Word.Legacy.WordProcessorImportResult
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Content.get -> OfficeIMO.Word.Legacy.WordProcessorContent!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Detection.get -> OfficeIMO.Word.Legacy.WordProcessorDetection!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Dispose() -> void
+OfficeIMO.Word.Legacy.WordProcessorImportResult.HasLoss.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.PlainText.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Report.get -> OfficeIMO.Legacy.LegacyImportReport!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.RequireValue() -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.Legacy.WordProcessorImportResult.ThrowIfLoss() -> void
+OfficeIMO.Word.Legacy.WordProcessorImportResult.Value.get -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.Legacy.WordProcessorImporter
+OfficeIMO.Word.Legacy.WordProcessorNoteContent
+OfficeIMO.Word.Legacy.WordProcessorNoteContent.IsAnchored.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorNoteContent.Kind.get -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorNoteContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorParagraphContent!>!
+OfficeIMO.Word.Legacy.WordProcessorNoteContent.Text.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorNoteKind.Annotation = 2 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorNoteKind.Comment = 3 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorNoteKind.Endnote = 1 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorNoteKind.Footnote = 0 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.IsList.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.KeepLinesTogether.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.KeepWithNext.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.LineSpacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.ListLevel.get -> int
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.PageBreakBefore.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorRunContent!>!
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.StyleName.get -> string?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.Text.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorResourceReference
+OfficeIMO.Word.Legacy.WordProcessorResourceReference.Kind.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorResourceReference.Reference.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorRunContent
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Bold.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.FontFamily.get -> string?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.FontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Image.get -> OfficeIMO.Word.Legacy.WordProcessorImageContent?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Italic.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorRunContent.NoteIndex.get -> int?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Strikethrough.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Text.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.VerticalPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorBlockContent!>!
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.HeadersAndFooters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent!>!
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.MarginBottom.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.MarginLeft.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.MarginRight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.MarginTop.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.PageHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.PageWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorSectionContent.StartsNewPage.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Bold.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.FontFamily.get -> string?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.FontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Italic.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.KeepLinesTogether.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.KeepWithNext.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.LineSpacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Name.get -> string!
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.PageBreakBefore.get -> bool
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+OfficeIMO.Word.Legacy.WordProcessorTableCellContent
+OfficeIMO.Word.Legacy.WordProcessorTableCellContent.ColumnSpan.get -> int
+OfficeIMO.Word.Legacy.WordProcessorTableCellContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorParagraphContent!>!
+OfficeIMO.Word.Legacy.WordProcessorTableContent
+OfficeIMO.Word.Legacy.WordProcessorTableContent.ColumnWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.Word.Legacy.WordProcessorTableContent.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorTableRowContent!>!
+OfficeIMO.Word.Legacy.WordProcessorTableRowContent
+OfficeIMO.Word.Legacy.WordProcessorTableRowContent.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorTableCellContent!>!
+OfficeIMO.Word.Legacy.WordProcessorTableRowContent.IsHeader.get -> bool
 OfficeIMO.Word.WordArtOptions
 OfficeIMO.Word.WordArtOptions.Bold.get -> bool
 OfficeIMO.Word.WordArtOptions.Bold.set -> void
@@ -150,6 +563,7 @@ OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
 OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
 OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
+OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.Legacy.DocWriteAssessment!
 OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
 OfficeIMO.Word.WordDocument.CommentAuthors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentAuthor!>!
 OfficeIMO.Word.WordDocument.CustomXmlParts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCustomXmlPart!>!
@@ -159,6 +573,10 @@ OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> 
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
 OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
 OfficeIMO.Word.WordDocument.InspectReview(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocCompoundFeature!>!
+OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocImportDiagnostic!>!
+OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocPreservedFeature!>!
+OfficeIMO.Word.WordDocument.LegacyDocUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocUnsupportedFeature!>!
 OfficeIMO.Word.WordDocument.PackageParts.get -> OfficeIMO.Word.WordPackageParts!
 OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
 OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
@@ -372,8 +790,20 @@ OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
 OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
 OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
+override OfficeIMO.Word.Legacy.DocImportDiagnostic.ToString() -> string!
 override OfficeIMO.Word.WordPackagePart.ToString() -> string!
 override OfficeIMO.Word.WordPackageRelationship.ToString() -> string!
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.FormatHint(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, OfficeIMO.Word.Legacy.WordProcessorFormat? value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, OfficeIMO.Legacy.LegacyImportLimits! value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, System.Action<OfficeIMO.Legacy.LegacyImportLimits!>! configure) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.RequireStructured(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, bool value = true) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.SourceName(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, string? value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Detect(System.IO.Stream! stream, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorDetection!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Detect(byte[]! data, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorDetection!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Detect(string! path, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorDetection!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(System.IO.Stream! stream, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(byte[]! data, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
+static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(string! path, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
 static OfficeIMO.Word.WordArtOptionsFluent.Bold(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.FillColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.FontFamily(this OfficeIMO.Word.WordArtOptions! wordArtOptions, string? value) -> OfficeIMO.Word.WordArtOptions!

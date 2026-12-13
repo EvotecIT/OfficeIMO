@@ -117,12 +117,12 @@ public sealed class UnixCompressTests {
         using var source = File.OpenRead(Fixture("native-byte.Z"));
         using var output = new MemoryStream();
 
-        var window = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var window = Assert.Throws<OfficeLimitExceededException>(() =>
             UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxWindowBytes = 524287 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), window.LimitName);
-        Assert.Equal(524287L, window.Maximum);
+        Assert.Equal(524287L, window.Limit);
         source.Position = 0;
-        var work = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var work = Assert.Throws<OfficeLimitExceededException>(() =>
             UnixCompressArchive.Decompress(source, output, new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 3 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), work.LimitName);
         Assert.Equal(0, output.Length);

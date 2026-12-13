@@ -1,0 +1,19 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio"
+  ],
+  "description": "Types for the old binary formats are in `OfficeIMO.<Format>.Legacy` and named after the format: `LegacyXlsChartSheet` is `OfficeIMO.Excel.Legacy.XlsChartSheet`.",
+  "breaking": [
+    "core/legacy-import-contracts",
+    "excel/legacy-spreadsheet-types",
+    "word/legacy-word-types",
+    "powerpoint/legacy-powerpoint-types",
+    "visio/legacy-visio-import-options"
+  ]
+}

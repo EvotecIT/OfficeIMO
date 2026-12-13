@@ -346,10 +346,10 @@ public class PdfMutationPlannerTests {
         using var stream = new ChunkedNonSeekableStream(padded, 256);
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = 1024 } };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfMutationPlanner.Plan(stream, PdfMutationOperation.UpdateMetadata, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
         Assert.InRange(stream.BytesRead, 1025, 1280);
     }
 

@@ -72,8 +72,8 @@ public sealed class OpenDocumentRepeatedTableRowTests {
         presentationTable.Element.Descendants(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1000001);
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = textTable.Rows);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = presentationTable.Rows);
+        Assert.Throws<OfficeLimitExceededException>(() => _ = textTable.Rows);
+        Assert.Throws<OfficeLimitExceededException>(() => _ = presentationTable.Rows);
     }
 
     [Fact]

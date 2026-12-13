@@ -27,7 +27,7 @@ public sealed class TomlConfigurationTests {
 
         void AssertLimit(Action<Stream> read) {
             var error = Assert.Throws<FormatException>(() => read(stream));
-            Assert.IsType<TomlLimitExceededException>(error.InnerException);
+            Assert.IsType<OfficeLimitExceededException>(error.InnerException);
             Assert.Equal(5, stream.Position);
         }
     }

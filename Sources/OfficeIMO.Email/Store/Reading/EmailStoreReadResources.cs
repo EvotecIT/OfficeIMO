@@ -13,7 +13,7 @@ internal sealed class EmailStoreReadResources : IDisposable {
         if (_disposed) throw new ObjectDisposedException(nameof(EmailStoreSession));
         if (!result.UsesFileBackedContent) return;
         if (_resources.Count >= _options.MaxItemCount) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxItemCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                 _resources.Count + 1L, _options.MaxItemCount);
         }
         long total = EmailStoreAttachmentBudget.AddDocument(result.Document, _attachmentBytes, _options.MaxTotalAttachmentBytes);

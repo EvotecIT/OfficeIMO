@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers.Binary;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -54,7 +55,7 @@ namespace OfficeIMO.Tests {
                 text.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1D);
                 text.Rotation = -15D;
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -133,7 +134,7 @@ namespace OfficeIMO.Tests {
             shadow.Distance = long.MaxValue;
             PowerPointPackageFixture.WriteShapeMarkup(shape, element);
 
-            LegacyPptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = source.AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-shape-style");
@@ -161,7 +162,7 @@ namespace OfficeIMO.Tests {
                 connector.Rotation = 15D;
                 connector.HorizontalFlip = true;
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -211,7 +212,7 @@ namespace OfficeIMO.Tests {
             connectorProperties.Append(PowerPointPackageFixture.ReadNode(new A.StartConnection { Id = 2U, Index = 0U }));
             connector.OwnerPartRef.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -233,7 +234,7 @@ namespace OfficeIMO.Tests {
                     OfficePresetShapeType.Donut, OfficeIMO.OfficeLength.Points(170), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(90));
                 SetAdjustment(donut, "val 40000");
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -270,7 +271,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(70));
             SetAdjustment(round, "val 33334");
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -302,7 +303,7 @@ namespace OfficeIMO.Tests {
                 outer.Rotation = 12D;
                 outer.HorizontalFlip = true;
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -363,7 +364,7 @@ namespace OfficeIMO.Tests {
                 }, $"Group {depth}");
             }
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -382,7 +383,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             shape.Glow(OfficeColor.Parse("4472C4"), radius: OfficeIMO.OfficeLength.Points(5D));
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -422,7 +423,7 @@ namespace OfficeIMO.Tests {
             edited.VerticalFlip = true;
             edited.ClearShadow();
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -467,7 +468,7 @@ namespace OfficeIMO.Tests {
                     "Hidden group");
                 group.Hidden = true;
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -530,7 +531,7 @@ namespace OfficeIMO.Tests {
                 visible.Hidden = true;
                 hidden.Hidden = false;
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -622,7 +623,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(picture.Hidden);
                 picture.Hidden = true;
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

@@ -45,7 +45,7 @@ internal sealed class OfficeRasterTransformedTextBudget {
         maximumRasterPixels = Math.Min(_maximumRasterPixels, maximumRasterPixels);
         long consumed = IntermediatePixels;
         if (pixels < 0L || pixels > GetRemainingIntermediateSurfacePixels(maximumRasterPixels)) {
-            throw new OfficeImageExportLimitException(1D,
+            throw OfficeImageRasterLimit.Exceeded(1D,
                 pixels > long.MaxValue - consumed ? long.MaxValue : consumed + pixels,
                 maximumRasterPixels,
                 OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));

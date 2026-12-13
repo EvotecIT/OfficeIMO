@@ -357,7 +357,7 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 signer = CreateCertificate("OfficeIMO bounded outbound signer");
         EmailDocument source = CreateOutboundDocument("bounded");
 
-        Assert.Throws<EmailLimitExceededException>(() => EmailSmime.Sign(
+        Assert.Throws<OfficeLimitExceededException>(() => EmailSmime.Sign(
             source,
             signer,
             OfficeSecurityProvider.Default,
@@ -370,7 +370,7 @@ public sealed class EmailSmimeTests {
         EmailDocument source = CreateOutboundDocument("bounded recipients");
         int enumerated = 0;
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() => EmailSmime.Encrypt(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => EmailSmime.Encrypt(
             source,
             EnumerateRecipients(recipient, () => enumerated++),
             OfficeSecurityProvider.Default,

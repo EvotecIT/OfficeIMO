@@ -9,7 +9,7 @@ public sealed class PdfInspectionProjectionPrerequisitesTests {
     public void OptionalImagesAndWidgetsAreSkippedBeforeMaterializationWhileNativeTextRemains() {
         byte[] bytes = PdfInspectionProjectionFixture.Build(32);
         PdfDocument bounded = PdfDocument.Load(bytes, new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 20 } });
-        Assert.Throws<PdfReadLimitException>(() => bounded.ReadForInspection());
+        Assert.Throws<OfficeLimitExceededException>(() => bounded.ReadForInspection());
         var noImages = new UnexpectedImageStage();
         PdfLoadOptions options = new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false,
             Pipeline = new PdfUnderstandingPipelineOptions { ImageRegionDetection = noImages } };
@@ -33,7 +33,7 @@ public sealed class PdfInspectionProjectionPrerequisitesTests {
         byte[] bytes = PdfInspectionProjectionFixture.Build();
         var options = new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false,
             Pipeline = new PdfUnderstandingPipelineOptions { MaxTextCharactersPerPage = 1 } };
-        Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(bytes).ReadForInspection(options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(bytes).ReadForInspection(options));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => PdfDocument.Load(bytes).ReadForInspection(
             new PdfLoadOptions { IncludeImages = false }, cancellation.Token));

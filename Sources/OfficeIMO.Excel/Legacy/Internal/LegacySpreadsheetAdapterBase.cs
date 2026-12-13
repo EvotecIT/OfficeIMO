@@ -1,18 +1,20 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Excel.Legacy;
 
 internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter {
     protected const int ExcelCellTextLimit = 32_767;
-    public abstract LegacySpreadsheetFormat Format { get; }
+    public abstract SpreadsheetFormat Format { get; }
     public abstract string ProfileId { get; }
-    public virtual string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+    public virtual string GetProfileId(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return ProfileId;
     }
-    public abstract int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason);
-    public virtual int Probe(byte[] data, string? sourceName, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) =>
+    public abstract int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason);
+    public virtual int Probe(byte[] data, string? sourceName, SpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) =>
         Probe(data, sourceName, options.Limits, cancellationToken, out reason);
-    public abstract LegacySpreadsheetModel Parse(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken);
-    public virtual LegacySpreadsheetModel Parse(byte[] data, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken) =>
+    public abstract LegacySpreadsheetModel Parse(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken);
+    public virtual LegacySpreadsheetModel Parse(byte[] data, SpreadsheetImportOptions options, CancellationToken cancellationToken) =>
         Parse(data, options.Limits, cancellationToken);
 
     protected static bool ExtensionIs(string? sourceName, params string[] extensions) {
@@ -30,10 +32,10 @@ internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter
 
     internal static OfficeCompatibilityFinding LossFinding(string code, string category, string message) => Loss(code, category, message);
 
-    protected static LegacySpreadsheetModel ParseDelimitedSalvage(byte[] data, OfficeLegacyImportLimits limits, string limitation, CancellationToken cancellationToken) {
+    protected static LegacySpreadsheetModel ParseDelimitedSalvage(byte[] data, LegacyImportLimits limits, string limitation, CancellationToken cancellationToken) {
         string text = OfficeLegacyImportBuffer.ExtractPrintableText(data, 0, data.Length, limits.MaxTextCharacters, false, cancellationToken: cancellationToken);
         if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("Legacy spreadsheet did not contain recoverable bounded text.");
-        var model = new LegacySpreadsheetModel { Quality = OfficeLegacyImportQuality.Salvage };
+        var model = new LegacySpreadsheetModel { Quality = LegacyImportQuality.Salvage };
         var sheet = new LegacySpreadsheetSheet("Sheet1");
         model.Sheets.Add(sheet);
         int row = 1;
@@ -69,7 +71,7 @@ internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter
         int row,
         LegacySpreadsheetSheet sheet,
         LegacySpreadsheetModel model,
-        OfficeLegacyImportLimits limits,
+        LegacyImportLimits limits,
         ref int truncatedCellCount) {
         int lineEnd = lineStart + lineLength;
         int tab = text.IndexOf('\t', lineStart, lineLength);

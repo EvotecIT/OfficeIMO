@@ -42,7 +42,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     if (visitor != null) visitor(paragraph);
                     else output!.Append(_budget.ReadParagraph(paragraph, ref _remainingInCell));
                 } else if (block.Table is OdtTable table) {
-                    if (depth >= MaximumDepth) throw new ReaderResourceLimitException("OpenDocument.MaxTableDepth", MaximumDepth);
+                    if (depth >= MaximumDepth) throw ReaderLimit.Exceeded("OpenDocument.MaxTableDepth", MaximumDepth);
                     var rows = table.ReadRows(MaximumTableColumns);
                     RowsTruncated |= rows.Count > _maximumRows;
                     int count = Math.Min(rows.Count, _maximumRows);

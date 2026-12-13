@@ -1,6 +1,7 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -41,7 +42,7 @@ public sealed partial class CrystalReportProgramTests {
     public void SavedPictureChargesAllDecodedPixelsIncludingRepeatedReferences() {
         using var rows = ReadSavedPictures(Thumbnail(), pixels: 32);
         Assert.Equal(513, rows.Rows.Count);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(Thumbnail(), pixels: 31));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(Thumbnail(), pixels: 31));
     }
 
     [Fact]
@@ -51,8 +52,8 @@ public sealed partial class CrystalReportProgramTests {
         int bytes = 3 * 18 + 513 * (58 + 12 + 4) + image.Length + 8 + 2 * 4 * 4 * 4;
         using var rows = ReadSavedPictures(image, chars: characters, bytes: bytes);
         Assert.Equal(513, rows.Rows.Count);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(image, chars: characters - 1));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedPictures(image, bytes: bytes - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(image, chars: characters - 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadSavedPictures(image, bytes: bytes - 1));
     }
 
     private static byte[] Thumbnail() =>
@@ -115,11 +116,11 @@ public sealed partial class CrystalReportProgramTests {
             Dword(0), Dword(end + index.Length), new byte[20], Dword(payload.Length), new byte[8],
             Word(3), Word(0), Word(0), Word(1), Batch(512, 58, 0, left.Length), Batch(1, 58, left.Length, right.Length),
             Batch(513, 12, end, index.Length), Batch(513, 0, 0, payload.Length), empty, empty));
-        if (damage == "") CrystalSavedIndexCatalog.ValidateUnsupportedLayout(fields.ToArray(), metadata.ToArray(), new OfficeLegacyImportLimits(), default);
-        var catalog = CrystalSavedIndexCatalog.Read(fields.ToArray(), metadata.ToArray(), new OfficeLegacyImportLimits(), default);
+        if (damage == "") CrystalSavedIndexCatalog.ValidateUnsupportedLayout(fields.ToArray(), metadata.ToArray(), new LegacyImportLimits(), default);
+        var catalog = CrystalSavedIndexCatalog.Read(fields.ToArray(), metadata.ToArray(), new LegacyImportLimits(), default);
         using var stream = new MemoryStream([.. left, .. right, .. index]);
         using var values = new MemoryStream(payload);
-        return CrystalSavedIndex.Read(stream, catalog, SyntheticFormatKey, new OfficeLegacyImportLimits {
+        return CrystalSavedIndex.Read(stream, catalog, SyntheticFormatKey, new LegacyImportLimits {
             MaxTextCharacters = chars, MaxResourceBytes = bytes, MaxImagePixels = pixels
         }, 0, default, memoStream: values);
     }

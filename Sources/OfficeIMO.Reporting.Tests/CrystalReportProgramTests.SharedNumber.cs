@@ -1,5 +1,6 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
@@ -77,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void LinkedParentFieldMustMatchTheQualifiedCatalogColumnAtItsOrdinal() {
         var (root, child) = SharedNumberDefinitions("Qualifier");
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         CrystalSubreportReader.ReadRootData(root, _ => child, limits, default, out var invocations);
         var failure = Assert.Throws<ReportException>(() => CrystalReportProgram.Read(root, [
             new CrystalDatabaseField("Items.Id", CrystalSavedFieldType.Int32),

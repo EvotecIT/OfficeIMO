@@ -102,9 +102,9 @@ public sealed class PackageContainerTests {
     [Fact]
     public void CpioInventoryAdmitsMetadataAndPhysicalWorkBeforeReadingMembers() {
         string path = PathFor("newc.cpio");
-        var metadata = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(path, new() { MaxMetadataBytes = 1 }));
+        var metadata = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, new() { MaxMetadataBytes = 1 }));
         Assert.Equal("MaxMetadataBytes", metadata.LimitName);
-        var work = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(path, new() { MaxDecompressionWorkBytes = 109 }));
+        var work = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, new() { MaxDecompressionWorkBytes = 109 }));
         Assert.Equal("MaxDecompressionWorkBytes", work.LimitName);
     }
 
@@ -115,7 +115,7 @@ public sealed class PackageContainerTests {
         Assert.Equal(5, archive.Entries.Count);
         Assert.Equal(5, budget.Usage.EntryCount);
 
-        var exceeded = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 4 }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryCount), exceeded.LimitName);
     }

@@ -210,7 +210,7 @@ internal static class PdfCommandUtilities
             PdfInvalidPasswordException => ErrorCategory.SecurityError,
             PdfPermissionDeniedException => ErrorCategory.PermissionDenied,
             UnauthorizedAccessException => ErrorCategory.PermissionDenied,
-            PdfReadLimitException => ErrorCategory.LimitsExceeded,
+            OfficeLimitExceededException => ErrorCategory.LimitsExceeded,
             IOException => outputOperation ? ErrorCategory.WriteError : ErrorCategory.ReadError,
             _ => ErrorCategory.InvalidOperation
         };

@@ -18,11 +18,11 @@ public sealed class HtmlPrintFittingBudgetTests {
         // Each individual scan fits this limit. Width fitting and layout together
         // must consume one operation ledger rather than restarting the budget.
         options.AutoFitWidePrintContent = true;
-        HtmlDomLimitException error = asyncPath
-            ? await Assert.ThrowsAsync<HtmlDomLimitException>(() => source.ToPdfAsync(options))
-            : Assert.Throws<HtmlDomLimitException>(() => (source.ToPdf(options)).ToBytes());
+        OfficeLimitExceededException error = asyncPath
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => source.ToPdfAsync(options))
+            : Assert.Throws<OfficeLimitExceededException>(() => (source.ToPdf(options)).ToBytes());
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("text decoration", error.Message);
     }
 
@@ -54,7 +54,7 @@ public sealed class HtmlPrintFittingBudgetTests {
         var budget = new HtmlRenderOperationBudget();
         budget.ChargeLayoutOperations(99L, options.MaxLayoutOperations, "previous render work");
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssPrintFitResolver.TryApplyWideRoot(document, styles, new HtmlCssPageRuleSet(), options,
                 CancellationToken.None, budget));
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);

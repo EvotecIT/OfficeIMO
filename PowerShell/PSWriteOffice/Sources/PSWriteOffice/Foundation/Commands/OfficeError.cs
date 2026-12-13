@@ -32,6 +32,7 @@ public static class OfficeError {
         FileNotFoundException or DirectoryNotFoundException or ItemNotFoundException => ErrorCategory.ObjectNotFound,
         UnauthorizedAccessException or System.Security.SecurityException => ErrorCategory.PermissionDenied,
         OperationCanceledException or PipelineStoppedException => ErrorCategory.OperationStopped,
+        OfficeLimitExceededException => ErrorCategory.LimitsExceeded,
         IOException => ErrorCategory.WriteError,
         NotSupportedException => ErrorCategory.NotImplemented,
         _ => ErrorCategory.InvalidOperation

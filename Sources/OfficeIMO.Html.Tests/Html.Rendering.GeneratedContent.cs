@@ -659,11 +659,11 @@ public sealed partial class HtmlRenderingTests {
             + "Leaf"
             + string.Concat(Enumerable.Repeat("</div>", 8));
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions { MaxLayoutDepth = 3 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.DepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitName);
         Assert.Equal(3, exception.Limit);
     }
 

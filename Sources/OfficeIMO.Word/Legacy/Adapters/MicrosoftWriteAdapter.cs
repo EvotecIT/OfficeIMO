@@ -1,10 +1,12 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Word.Legacy;
 
 internal sealed class MicrosoftWriteAdapter : LegacyWordAdapterBase {
-    public override LegacyWordFormat Format => LegacyWordFormat.MicrosoftWrite;
+    public override WordProcessorFormat Format => WordProcessorFormat.MicrosoftWrite;
     public override string ProfileId => "microsoft-write-wri-salvage";
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         bool sharedHeader = data.Length > 96 && (data[0] == 0x31 || data[0] == 0x32) && data[1] == 0xBE && data[5] == 0xAB;
         if (sharedHeader && data[96] != 0) {
@@ -19,7 +21,7 @@ internal sealed class MicrosoftWriteAdapter : LegacyWordAdapterBase {
         return 0;
     }
 
-    public override LegacyWordModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
+    public override LegacyWordModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
         Salvage(data, limits, System.Math.Min(128, data.Length), false, ProfileId,
             "Microsoft Write text and paragraph boundaries were salvaged; formatting runs, objects, headers, footers, and page layout were omitted.", cancellationToken);
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Word.Legacy;
@@ -6,9 +7,9 @@ namespace OfficeIMO.Word.Legacy;
 /// <summary>Bounded parser for the documented WordStar 3-7 character and symmetrical-sequence grammar.</summary>
 internal sealed class WordStarStructuredParser {
     private readonly byte[] _data;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _cancellationToken;
-    private readonly LegacyWordModel _model = new() { Quality = OfficeLegacyImportQuality.Structured };
+    private readonly LegacyWordModel _model = new() { Quality = LegacyImportQuality.Structured };
     private readonly List<LegacyWordRun> _runs = new();
     private readonly StringBuilder _text = new();
     private readonly RunState _state = new();
@@ -27,7 +28,7 @@ internal sealed class WordStarStructuredParser {
     private string? _paragraphStyleName;
     private int _pendingPageBreakCount;
 
-    internal WordStarStructuredParser(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+    internal WordStarStructuredParser(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         _data = data;
         _limits = limits;
         _cancellationToken = cancellationToken;
@@ -110,17 +111,17 @@ internal sealed class WordStarStructuredParser {
         int payloadOffset = index + 4;
         int payloadLength = totalLength - 7;
         switch (type) {
-            case 0x03: AddNote(LegacyWordNoteKind.Footnote, ExtractSequenceText(payloadOffset, payloadLength)); break;
-            case 0x04: AddNote(LegacyWordNoteKind.Endnote, ExtractSequenceText(payloadOffset, payloadLength)); break;
-            case 0x05: AddNote(LegacyWordNoteKind.Annotation, ExtractSequenceText(payloadOffset, payloadLength)); break;
-            case 0x06: AddNote(LegacyWordNoteKind.Comment, ExtractSequenceText(payloadOffset, payloadLength)); break;
+            case 0x03: AddNote(WordProcessorNoteKind.Footnote, ExtractSequenceText(payloadOffset, payloadLength)); break;
+            case 0x04: AddNote(WordProcessorNoteKind.Endnote, ExtractSequenceText(payloadOffset, payloadLength)); break;
+            case 0x05: AddNote(WordProcessorNoteKind.Annotation, ExtractSequenceText(payloadOffset, payloadLength)); break;
+            case 0x06: AddNote(WordProcessorNoteKind.Comment, ExtractSequenceText(payloadOffset, payloadLength)); break;
             case 0x10:
                 string payloadText = ExtractSequenceText(payloadOffset, payloadLength);
                 if (payloadText.Length > 0) {
                     ConsumeItem("resource reference");
                     ConsumeText(payloadText.Length);
                     _model.Resources.Add(new LegacyWordResource("Graphics", payloadText));
-                    _model.InertContent |= OfficeLegacyInertContentKind.ExternalLinks;
+                    _model.InertContent |= LegacyInertContentKind.ExternalLinks;
                     if (++_graphicsReferenceCount == 1) {
                         _model.Findings.Add(LegacyWordAdapterBase.InertFinding("wordstar-graphics-reference-inert", "Images", "One or more WordStar graphics references were recorded but were not resolved or loaded; the total is available in metadata."));
                     }
@@ -179,7 +180,7 @@ internal sealed class WordStarStructuredParser {
         return result.ToString().Trim('\0', ' ');
     }
 
-    private void AddNote(LegacyWordNoteKind kind, string text) {
+    private void AddNote(WordProcessorNoteKind kind, string text) {
         if (string.IsNullOrWhiteSpace(text)) {
             if (++_emptyNoteCount == 1) {
                 _model.Findings.Add(LegacyWordAdapterBase.LossFinding("wordstar-note-empty-omitted", "Notes", "One or more structurally valid WordStar note records had no recoverable text and were omitted; the total is available in metadata."));

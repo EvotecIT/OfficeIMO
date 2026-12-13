@@ -16,7 +16,7 @@ public sealed class HtmlApiConsistencyTests {
             "<main style='width:320px;height:180px;background:#369'>Bounded HTML raster export</main>");
         var options = new HtmlRenderOptions { MaxOutputBytes = 8L };
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);

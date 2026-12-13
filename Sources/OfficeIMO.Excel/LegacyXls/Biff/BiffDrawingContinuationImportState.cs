@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -22,9 +22,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         internal bool TryReadDrawing(
             BiffRecord record,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             if (_pendingDrawing != null || record.Type != (ushort)BiffRecordType.Drawing) {
                 return false;
@@ -64,9 +64,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         internal bool TryReadContinue(
             byte[] payload,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics,
             out BiffRecord? assembledRecord) {
             assembledRecord = null;
@@ -110,9 +110,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal void AddUnresolvedFeatures(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             if (_pendingDrawing == null) {
                 return;
@@ -155,19 +155,19 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private void AddUnsupportedFeature(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics,
             ushort recordType,
             int recordOffset,
             int payloadLength) {
-            LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
+            XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
                 recordType,
                 recordOffset,
                 _sheetName);
             unsupportedFeatures.Add(feature);
-            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+            if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                 preservedFeatureRecords.Add(preservedRecord!);
             }
 

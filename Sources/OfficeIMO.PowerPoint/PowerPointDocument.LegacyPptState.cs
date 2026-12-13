@@ -1,6 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.Drawing;
 using System.Security.Cryptography;
@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         // Field initializers would run in every constructor, so these start null.
-        private LegacyPptImportDiagnostic[]? _legacyPptImportDiagnostics;
+        private PptImportDiagnostic[]? _legacyPptImportDiagnostics;
         private string? _legacyPptSourcePath;
         private LegacyPptPackage? _legacyPptPackage;
         private LegacyPptProjectionMap? _legacyPptProjectionMap;
@@ -44,8 +44,8 @@ namespace OfficeIMO.PowerPoint {
             : string.IsNullOrWhiteSpace(FilePath) ? null : FilePath;
 
         /// <summary>Gets diagnostics produced while importing a legacy binary presentation.</summary>
-        public IReadOnlyList<LegacyPptImportDiagnostic> LegacyPptImportDiagnostics =>
-            _legacyPptImportDiagnostics ?? Array.Empty<LegacyPptImportDiagnostic>();
+        public IReadOnlyList<PptImportDiagnostic> LegacyPptImportDiagnostics =>
+            _legacyPptImportDiagnostics ?? Array.Empty<PptImportDiagnostic>();
 
         /// <summary>Tries to read an original source retained by a compatibility conversion.</summary>
         public bool TryGetCompatibilitySourcePayload(
@@ -86,8 +86,8 @@ namespace OfficeIMO.PowerPoint {
             _legacyPptImportDiagnostics = legacy.Diagnostics.ToArray();
             _sourceLoadDiagnostics = legacy.CreateImportReport().Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
                 legacy.Diagnostics.FirstOrDefault(item => item.Code == d.Code)?.Severity switch {
-                    LegacyPptDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
-                    LegacyPptDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    PptDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                    PptDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                     _ => OfficeDiagnosticSeverity.Warning
                 }, d.Message, d.Location, d.Format, d.LossKind)).ToArray();
             _legacyPptPackage = legacy.Package;

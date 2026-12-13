@@ -1,5 +1,5 @@
 using OfficeIMO.Drawing.Binary;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 style.IsFillGradientStopTableTruncated || hasUnresolvedGradientStop);
 
             if (options.ReportUnsupportedContent && NeedsBackgroundDiagnostic(result)) {
-                AddDiagnostic("ppt-background-partial", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-background-partial", PptDiagnosticSeverity.Warning,
                     GetBackgroundDiagnostic(result), container.Offset);
             }
             return result;

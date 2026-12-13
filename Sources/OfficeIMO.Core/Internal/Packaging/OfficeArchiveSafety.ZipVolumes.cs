@@ -374,7 +374,7 @@ internal static partial class OfficeArchiveSafety {
 
     private static void ChargeZipVolumeMetadata(long amount, ref long remaining, long maximum) {
         if (amount > remaining)
-            throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximum);
+            throw OfficeInspectionLimit.Exceeded("archives", "MaxMetadataBytes", maximum);
         remaining -= amount;
     }
 

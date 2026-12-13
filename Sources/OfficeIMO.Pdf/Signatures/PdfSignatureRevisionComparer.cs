@@ -172,7 +172,7 @@ internal sealed class PdfSignatureRevisionComparer {
     private void CheckBudget() {
         _token.ThrowIfCancellationRequested();
         TimeSpan limit = _current.ReadOptions.Limits.MaxObjectParsingTime;
-        if (_timer.Elapsed > limit) throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectParsingTime,
+        if (_timer.Elapsed > limit) throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectParsingTime,
             (long)limit.TotalMilliseconds, (long)_timer.Elapsed.TotalMilliseconds);
     }
 

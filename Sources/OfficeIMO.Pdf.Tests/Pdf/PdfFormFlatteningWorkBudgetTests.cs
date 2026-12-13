@@ -18,9 +18,9 @@ public sealed class PdfFormFlatteningWorkBudgetTests {
             }
         };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf, options).Forms.Flatten());
-        Assert.Equal(expectedLimit, error.Kind);
+        Assert.Equal(expectedLimit.ToString(), error.LimitName);
     }
 
     [Fact]

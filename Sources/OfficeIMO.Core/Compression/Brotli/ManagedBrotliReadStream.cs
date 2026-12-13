@@ -155,7 +155,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
             }
         }
         _window = (1 << bits) - 16;
-        if (_window > _maxWindow) throw new OfficeInspectionResourceLimitException("Brotli", "MaxWindowBytes", _maxWindow);
+        if (_window > _maxWindow) throw OfficeInspectionLimit.Exceeded("Brotli", "MaxWindowBytes", _maxWindow);
     }
 
     private void AllocateHistory() {
@@ -183,7 +183,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
         if (nibbles > 4 && length >> ((nibbles - 1) * 4) == 0)
             throw new ManagedBrotliFormatException(_input.LastByteOffset, "a minimal meta-block length");
         _remaining = length + 1;
-        if (_remaining > _maxOutput - _total) throw new OfficeInspectionResourceLimitException("Brotli", OutputLimitName, _maxOutput);
+        if (_remaining > _maxOutput - _total) throw OfficeInspectionLimit.Exceeded("Brotli", OutputLimitName, _maxOutput);
         if (_history == null) AllocateHistory();
         _literals = _copyLength = 0;
         bool raw = !_lastBlock && _input.Read(1) != 0;

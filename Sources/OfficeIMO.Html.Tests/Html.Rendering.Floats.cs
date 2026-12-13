@@ -256,11 +256,11 @@ public sealed partial class HtmlRenderingTests {
             + "<span style='float:left'>Float</span>"
             + string.Concat(Enumerable.Repeat("</span>", 12)) + "</span>";
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutDepth = 8 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.DepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitName);
     }
 
     [Fact]

@@ -16,13 +16,13 @@ public sealed class HtmlEditableLayoutReviewWave17Tests {
             "<p>One</p><p>Two</p><p>Three</p>",
             new HtmlConversionDocumentOptions { Limits = limits });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlEditableLayoutProjector.Project(
                 document,
                 new HtmlRenderOptions { MaxHtmlNodes = 2 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.NodeLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxHtmlNodes), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxHtmlNodes), exception.LimitName);
         Assert.Equal(2, exception.Limit);
     }
 

@@ -42,10 +42,10 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html,
             new HtmlConversionDocumentOptions { Limits = limits });
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => HtmlRenderTestDriver.Render(source));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSelectorEvaluationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), error.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), error.LimitName);
     }
 }

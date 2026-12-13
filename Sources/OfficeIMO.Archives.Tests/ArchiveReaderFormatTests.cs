@@ -76,7 +76,7 @@ public sealed class ArchiveReaderFormatTests {
         using var input = new MemoryStream(archive);
         using var chunks = reader.Enumerate(input, "documents.tar", new ReaderOptions { ComputeHashes = false }).GetEnumerator();
 
-        var error = Assert.Throws<ReaderResourceLimitException>(() => chunks.MoveNext());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => chunks.MoveNext());
         Assert.Equal("Operation.MaxSelectedBytes", error.LimitName);
         Assert.Equal(0, budget.Usage.SelectedBytes);
         Assert.Equal(0, budget.Usage.ExpandedBytes);
@@ -147,11 +147,11 @@ public sealed class ArchiveReaderFormatTests {
         byte[] cabinet = ArchiveFixtures.StoredCab(("big.txt", Encoding.UTF8.GetBytes(new string('b', 2048))));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddArchiveHandler(new ArchiveTraversalOptions { MaxEntryBytes = 1024 }).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
 
         reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddArchiveHandler(new ArchiveTraversalOptions { MaxExpandedBytes = 1024 }).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class ArchiveReaderFormatTests {
         Assert.Contains(chunks, chunk => chunk.Location.Path == "outer.zip::ok.txt" && chunk.Text.Contains("still read"));
 
         // The cumulative budget still ends the whole read.
-        Assert.Throws<ReaderResourceLimitException>(() => ReadWith(null, outer, "outer.zip", options: new ReaderArchiveOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => ReadWith(null, outer, "outer.zip", options: new ReaderArchiveOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 3 })
         }));
     }

@@ -52,7 +52,7 @@ public sealed class SevenZipDeflateTests {
     public void Deflate64WindowLimitAppliesToASelectedNativeSolidMember() {
         byte[] source = Fixture("native-far-deflate64.7z");
         var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "far-b.bin", MaxWindowBytes = 65535 };
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(source, options));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadSevenZip(source, options));
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxWindowBytes), failure.LimitName);
 
         options.MaxWindowBytes = 65536;

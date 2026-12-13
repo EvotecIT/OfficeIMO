@@ -43,7 +43,7 @@ internal sealed class HtmlDomLimitTracker {
     public void RecordElementStart(int depth) {
         RecordNodeCount();
         if (_maxHtmlDepth.HasValue && depth > _maxHtmlDepth.Value) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded,
                 "HTML nesting depth exceeded the configured conversion limit.",
                 "MaxHtmlDepth",
@@ -55,7 +55,7 @@ internal sealed class HtmlDomLimitTracker {
     private void RecordNodeCount() {
         _nodes++;
         if (_maxHtmlNodes.HasValue && _nodes > _maxHtmlNodes.Value) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.NodeLimitExceeded,
                 "HTML node count exceeded the configured conversion limit.",
                 "MaxHtmlNodes",

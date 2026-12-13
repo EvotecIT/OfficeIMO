@@ -64,15 +64,15 @@ public sealed class BZip2ArchiveTests {
     public void BlockCapacityExpansionAndWorkRespectSeparateLimits() {
         using var source = File.OpenRead(Fixture("rle1-max-bzh1.bz2"));
         var limits = new ArchiveDecompressionOptions { MaxWindowBytes = 99999 };
-        Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
         limits = new ArchiveDecompressionOptions { MaxEntryBytes = 5179999 };
-        Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
         limits = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 20 };
-        Assert.Equal(nameof(limits.MaxDecompressionWorkBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxDecompressionWorkBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
     }
 

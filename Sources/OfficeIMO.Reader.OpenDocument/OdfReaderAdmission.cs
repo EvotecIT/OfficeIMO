@@ -6,14 +6,16 @@ namespace OfficeIMO.Reader.OpenDocument;
 internal static class OdfReaderAdmission {
     internal static T Run<T>(Func<T> read) {
         try { return read(); }
-        catch (OfficeInspectionResourceLimitException exception) {
-            throw new ReaderResourceLimitException(exception.Owner + "." + exception.LimitName, exception.Maximum, exception);
+        catch (OfficeLimitExceededException exception) when (!ReaderLimit.IsTerminal(exception)) {
+            throw ReaderLimit.Exceeded(exception.Owner + "." + exception.LimitName, exception.Limit, exception);
         } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.CompressionRatio) {
-            throw new ReaderAdmissionLimitException("OpenDocument.MaxCompressionRatio", exception.Limit, exception.ObservedValue, exception);
+            throw ReaderLimit.NotAdmitted("OpenDocument.MaxCompressionRatio", Whole(exception.Limit), Whole(exception.ObservedValue), exception, exception.Message);
         } catch (OdfEncryptedPackageException exception) when (exception.Reason == OdfEncryptionFailureReason.ResourceLimitExceeded) {
-            throw new ReaderAdmissionLimitException("OpenDocument.Encryption.ResourceLimitExceeded", null, null, exception);
+            throw ReaderLimit.NotAdmitted("OpenDocument.Encryption.ResourceLimitExceeded", null, null, exception);
         }
     }
+
+    private static long? Whole(double? value) => value is double number ? (long)Math.Ceiling(Math.Min(number, 1e18)) : null;
 
     internal static IEnumerable<T> Enumerate<T>(Func<IEnumerable<T>> read) {
         using IEnumerator<T> enumerator = Run(() => read().GetEnumerator());

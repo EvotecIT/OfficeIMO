@@ -35,7 +35,7 @@ public sealed partial class PdfReadPage {
         double height = Math.Ceiling((fitted.Y + fitted.Height) * scale) - topPixel;
         if (!IsFinite(width) || !IsFinite(height) || width > int.MaxValue || height > int.MaxValue ||
             width * height > int.MaxValue / 4D)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.FunctionShadingPixels, int.MaxValue / 4, long.MaxValue);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FunctionShadingPixels, int.MaxValue / 4, long.MaxValue);
         if (width <= 0D || height <= 0D) return;
         int pixelWidth = (int)width, pixelHeight = (int)height;
         field.ChargePixels?.Invoke((long)pixelWidth * pixelHeight);

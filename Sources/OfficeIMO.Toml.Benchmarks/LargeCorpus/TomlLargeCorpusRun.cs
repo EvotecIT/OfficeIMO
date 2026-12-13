@@ -69,6 +69,8 @@ internal static class TomlLargeCorpusRun {
             document = TomlDocument.Load(new MemoryStream(bytes));
         } catch (TomlException ex) {
             error = ex.Code + " at " + ex.Position + ": " + ex.Message;
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Toml) {
+            error = ex.Code + " at " + ex.Position + ": " + ex.Message;
         }
         totals.LoadTime += watch.Elapsed;
 
@@ -220,6 +222,8 @@ internal static class TomlLargeCorpusRun {
             try {
                 while (reader.Read()) trace.Append((int)reader.TokenType).Append(' ').Append(reader.Start.Offset).Append(' ').Append(reader.End).Append('\n');
             } catch (TomlException ex) {
+                trace.Append(ex.Code).Append(ex.Position);
+            } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Toml) {
                 trace.Append(ex.Code).Append(ex.Position);
             }
         }

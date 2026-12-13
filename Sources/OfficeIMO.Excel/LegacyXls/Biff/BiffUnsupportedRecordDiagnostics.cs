@@ -1,15 +1,15 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffUnsupportedRecordDiagnostics {
-        internal static LegacyXlsUnsupportedFeature CreateFilePassFeature(BiffRecord record) {
+        internal static XlsUnsupportedFeature CreateFilePassFeature(BiffRecord record) {
             string encryptionTypeName = GetFilePassEncryptionTypeName(record);
             string encryptionDescription = encryptionTypeName == "Unknown"
                 ? string.Empty
                 : $" The FilePass record declares {encryptionTypeName} password-to-open protection.";
-            return new LegacyXlsUnsupportedFeature(
-                LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook,
+            return new XlsUnsupportedFeature(
+                XlsUnsupportedFeatureKind.EncryptedWorkbook,
                 "xls-biff-filepass-unsupported",
                 "The workbook contains a FilePass record, which means password-to-open encryption is present, but it could not be decrypted with the supplied import options." + encryptionDescription,
                 recordOffset: record.Offset,
@@ -17,10 +17,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 detailCode: $"Encryption:FilePass:{encryptionTypeName}");
         }
 
-        internal static void AddFilePassDiagnostic(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics) {
-            LegacyXlsUnsupportedFeature feature = CreateFilePassFeature(record);
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Error,
+        internal static void AddFilePassDiagnostic(BiffRecord record, List<XlsImportDiagnostic> diagnostics) {
+            XlsUnsupportedFeature feature = CreateFilePassFeature(record);
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Error,
                 feature.Code,
                 feature.Description,
                 recordOffset: feature.RecordOffset,
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 detailCode: feature.DetailCode));
         }
 
-        internal static LegacyXlsUnsupportedFeature CreateUnsupportedBiffVersionFeature(
+        internal static XlsUnsupportedFeature CreateUnsupportedBiffVersionFeature(
             int offset,
             ushort version,
             ushort substreamType,
@@ -36,8 +36,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string versionName = GetBiffVersionName(version);
             string substreamName = GetBofSubstreamName(substreamType);
             string substreamDetailName = GetBofSubstreamDetailName(substreamType);
-            return new LegacyXlsUnsupportedFeature(
-                LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion,
+            return new XlsUnsupportedFeature(
+                XlsUnsupportedFeatureKind.UnsupportedBiffVersion,
                 "xls-biff-version-unsupported",
                 $"The workbook contains a {versionName} {substreamName} substream. This legacy XLS import phase supports BIFF8 only.",
                 sheetName: sheetName,
@@ -47,14 +47,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static void AddUnsupportedBiffVersionDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             int offset,
             ushort version,
             ushort substreamType,
             string? sheetName) {
-            LegacyXlsUnsupportedFeature feature = CreateUnsupportedBiffVersionFeature(offset, version, substreamType, sheetName);
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Error,
+            XlsUnsupportedFeature feature = CreateUnsupportedBiffVersionFeature(offset, version, substreamType, sheetName);
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Error,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -63,12 +63,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 detailCode: feature.DetailCode));
         }
 
-        internal static LegacyXlsUnsupportedFeature CreateUnsupportedRecordFeature(
+        internal static XlsUnsupportedFeature CreateUnsupportedRecordFeature(
             ushort type,
             int offset,
             string? sheetName) {
-            GetUnsupportedRecordInfo(type, out LegacyXlsUnsupportedFeatureKind kind, out string code, out string message, out string detailCode);
-            return new LegacyXlsUnsupportedFeature(
+            GetUnsupportedRecordInfo(type, out XlsUnsupportedFeatureKind kind, out string code, out string message, out string detailCode);
+            return new XlsUnsupportedFeature(
                 kind,
                 code,
                 message,
@@ -79,14 +79,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static void AddUnsupportedRecordDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             ushort type,
             int offset,
             string? sheetName) {
-            LegacyXlsUnsupportedFeature feature = CreateUnsupportedRecordFeature(type, offset, sheetName);
+            XlsUnsupportedFeature feature = CreateUnsupportedRecordFeature(type, offset, sheetName);
 
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -96,22 +96,22 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static bool IsPreserveOnlyFeatureRecord(ushort type) {
-            GetUnsupportedRecordInfo(type, out LegacyXlsUnsupportedFeatureKind kind, out _, out _, out _);
-            return kind != LegacyXlsUnsupportedFeatureKind.UnsupportedRecord;
+            GetUnsupportedRecordInfo(type, out XlsUnsupportedFeatureKind kind, out _, out _, out _);
+            return kind != XlsUnsupportedFeatureKind.UnsupportedRecord;
         }
 
         internal static bool TryCreatePreservedFeatureRecord(
-            LegacyXlsUnsupportedFeature feature,
+            XlsUnsupportedFeature feature,
             int payloadLength,
-            out LegacyXlsPreservedFeatureRecord? preservedRecord) {
+            out XlsPreservedFeatureRecord? preservedRecord) {
             preservedRecord = null;
-            if (feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedRecord
+            if (feature.Kind == XlsUnsupportedFeatureKind.UnsupportedRecord
                 || !feature.RecordOffset.HasValue
                 || !feature.RecordType.HasValue) {
                 return false;
             }
 
-            preservedRecord = new LegacyXlsPreservedFeatureRecord(
+            preservedRecord = new XlsPreservedFeatureRecord(
                 feature.Kind,
                 feature.Code,
                 feature.Description,
@@ -125,118 +125,118 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static void GetUnsupportedRecordInfo(
             ushort type,
-            out LegacyXlsUnsupportedFeatureKind kind,
+            out XlsUnsupportedFeatureKind kind,
             out string code,
             out string message,
             out string detailCode) {
-            kind = LegacyXlsUnsupportedFeatureKind.UnsupportedRecord;
+            kind = XlsUnsupportedFeatureKind.UnsupportedRecord;
             code = "XLS-BIFF-RECORD-UNSUPPORTED";
             message = $"BIFF record 0x{type:X4} is not imported in this phase.";
             detailCode = "BiffRecord:" + GetBiffRecordName(type);
 
             if (type == (ushort)BiffRecordType.HLink) {
-                kind = LegacyXlsUnsupportedFeatureKind.Hyperlink;
+                kind = XlsUnsupportedFeatureKind.Hyperlink;
                 code = "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED";
                 message = "A hyperlink record is present but its target shape is not supported by the current legacy XLS import phase.";
                 detailCode = "Hyperlink:" + GetBiffRecordName(type);
             } else if (type == (ushort)BiffRecordType.Note) {
-                kind = LegacyXlsUnsupportedFeatureKind.Comment;
+                kind = XlsUnsupportedFeatureKind.Comment;
                 code = "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED";
                 message = "Comment records are present but comment import is not implemented in this phase.";
                 detailCode = "Comment:" + GetBiffRecordName(type);
             } else if (IsDrawingRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.DrawingObject;
+                kind = XlsUnsupportedFeatureKind.DrawingObject;
                 code = "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED";
                 message = "Drawing or object records are present but drawing import is not implemented in this phase.";
                 detailCode = "Drawing:" + GetBiffRecordName(type);
             } else if (IsPivotTableRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.PivotTable;
+                kind = XlsUnsupportedFeatureKind.PivotTable;
                 code = "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED";
                 message = "PivotTable records are present but pivot table import is not implemented in this phase.";
                 detailCode = "PivotTable:" + GetBiffRecordName(type);
             } else if (IsExternalReferenceRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.ExternalReference;
+                kind = XlsUnsupportedFeatureKind.ExternalReference;
                 code = "xls-biff-feature-external-reference-unsupported";
                 message = "External reference records are present but external link import is not implemented in this phase.";
                 detailCode = "ExternalReference:" + GetBiffRecordName(type);
             } else if (IsAutoFilterCriteriaRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria;
+                kind = XlsUnsupportedFeatureKind.AutoFilterCriteria;
                 code = "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED";
                 message = "AutoFilter criteria records are present but this criteria shape is not supported by the current legacy XLS import phase.";
                 detailCode = "AutoFilter:" + GetBiffRecordName(type);
             } else if (IsFormulaFeatureRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.Formula;
+                kind = XlsUnsupportedFeatureKind.Formula;
                 code = "XLS-BIFF-FEATURE-FORMULA-UNSUPPORTED";
                 message = "Formula support records are present but this formula shape is not supported by the current legacy XLS import phase.";
                 detailCode = "Formula:" + GetBiffRecordName(type);
             } else if (IsDataValidationRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.DataValidation;
+                kind = XlsUnsupportedFeatureKind.DataValidation;
                 code = "XLS-BIFF-FEATURE-DATA-VALIDATION-UNSUPPORTED";
                 message = "Data validation records are present but data validation import is not implemented in this phase.";
                 detailCode = "DataValidation:" + GetBiffRecordName(type);
             } else if (IsConditionalFormattingRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.ConditionalFormatting;
+                kind = XlsUnsupportedFeatureKind.ConditionalFormatting;
                 code = "XLS-BIFF-FEATURE-CONDITIONAL-FORMATTING-UNSUPPORTED";
                 message = "Conditional formatting records are present but conditional formatting import is not implemented in this phase.";
                 detailCode = "ConditionalFormatting:" + GetBiffRecordName(type);
             } else if (type == (ushort)BiffRecordType.Pane) {
-                kind = LegacyXlsUnsupportedFeatureKind.WorksheetView;
+                kind = XlsUnsupportedFeatureKind.WorksheetView;
                 code = "XLS-BIFF-FEATURE-WORKSHEET-VIEW-UNSUPPORTED";
                 message = "A split pane record is present but non-frozen split panes are not projected by the current legacy XLS import phase.";
                 detailCode = "WorksheetView:Pane:Split";
             } else if (IsStyleExtensionRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.StyleExtension;
+                kind = XlsUnsupportedFeatureKind.StyleExtension;
                 code = "XLS-BIFF-FEATURE-STYLE-EXTENSION-UNSUPPORTED";
                 message = "Style extension records are present but extended style property projection is not implemented in this phase.";
                 detailCode = "StyleExtension:" + GetBiffRecordName(type);
             } else if (IsTableStyleRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.TableStyle;
+                kind = XlsUnsupportedFeatureKind.TableStyle;
                 code = "XLS-BIFF-FEATURE-TABLE-STYLE-UNSUPPORTED";
                 message = "Table style records are present but extended table style projection is not implemented in this phase.";
                 detailCode = "TableStyle:" + GetBiffRecordName(type);
             } else if (IsTableDefinitionRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.TableDefinition;
+                kind = XlsUnsupportedFeatureKind.TableDefinition;
                 code = "XLS-BIFF-FEATURE-TABLE-DEFINITION-UNSUPPORTED";
                 message = "Legacy table/list definition records are present but editable worksheet table projection is not implemented in this phase.";
                 detailCode = "TableDefinition:" + GetBiffRecordName(type);
             } else if (IsThemeRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.Theme;
+                kind = XlsUnsupportedFeatureKind.Theme;
                 code = "XLS-BIFF-FEATURE-THEME-UNSUPPORTED";
                 message = "A Theme record is present but this theme shape is not supported by the current legacy XLS import phase.";
                 detailCode = "Theme:" + GetBiffRecordName(type);
             } else if (IsWorkbookMetadataRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.WorkbookMetadata;
+                kind = XlsUnsupportedFeatureKind.WorkbookMetadata;
                 code = "XLS-BIFF-FEATURE-WORKBOOK-METADATA-UNSUPPORTED";
                 message = "Extended workbook metadata records are present but full projection is not implemented in this phase.";
                 detailCode = "WorkbookMetadata:" + GetBiffRecordName(type);
             } else if (IsFeatureExtensionRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.FeatureExtension;
+                kind = XlsUnsupportedFeatureKind.FeatureExtension;
                 code = "XLS-BIFF-FEATURE-EXTENSION-UNSUPPORTED";
                 message = "Future feature extension records are present but feature extension projection is not implemented in this phase.";
                 detailCode = "FeatureExtension:" + GetBiffRecordName(type);
             } else if (IsPhoneticGuideRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.PhoneticGuide;
+                kind = XlsUnsupportedFeatureKind.PhoneticGuide;
                 code = "XLS-BIFF-FEATURE-PHONETIC-GUIDE-UNSUPPORTED";
                 message = "Phonetic guide records are present but phonetic text projection is not implemented in this phase.";
                 detailCode = "PhoneticGuide:" + GetBiffRecordName(type);
             } else if (IsChartRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.Chart;
+                kind = XlsUnsupportedFeatureKind.Chart;
                 code = "XLS-BIFF-FEATURE-CHART-UNSUPPORTED";
                 message = "Chart records are present but chart import is not implemented in this phase.";
                 detailCode = "Chart:" + GetBiffRecordName(type);
             } else if (IsWorksheetProtectionRecord(type)) {
-                kind = LegacyXlsUnsupportedFeatureKind.WorksheetProtection;
+                kind = XlsUnsupportedFeatureKind.WorksheetProtection;
                 code = "XLS-BIFF-FEATURE-WORKSHEET-PROTECTION-UNSUPPORTED";
                 message = "Worksheet protection records are present but this protection shape is not supported by the current legacy XLS import phase.";
                 detailCode = "WorksheetProtection:" + GetBiffRecordName(type);
             }
         }
 
-        internal static LegacyXlsUnsupportedFeature CreateExternalReferenceFeature(BiffRecord record, LegacyXlsExternalReference reference) {
+        internal static XlsUnsupportedFeature CreateExternalReferenceFeature(BiffRecord record, LegacyXlsExternalReference reference) {
             string description = GetExternalReferenceDescription(reference);
             string target = string.IsNullOrWhiteSpace(reference.Target) ? string.Empty : $" Target: {reference.Target}.";
-            return new LegacyXlsUnsupportedFeature(
-                LegacyXlsUnsupportedFeatureKind.ExternalReference,
+            return new XlsUnsupportedFeature(
+                XlsUnsupportedFeatureKind.ExternalReference,
                 "xls-biff-feature-external-reference-unsupported",
                 $"The workbook contains a {description}. External link import is not implemented in this phase.{target}",
                 recordOffset: record.Offset,
@@ -245,12 +245,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static void AddExternalReferenceDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             BiffRecord record,
             LegacyXlsExternalReference reference) {
-            LegacyXlsUnsupportedFeature feature = CreateExternalReferenceFeature(record, reference);
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            XlsUnsupportedFeature feature = CreateExternalReferenceFeature(record, reference);
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 feature.Code,
                 feature.Description,
                 recordOffset: feature.RecordOffset,
@@ -643,13 +643,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static void AddUnsupportedSheetTypeDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             BiffRecord record,
-            LegacyXlsUnsupportedSheet unsupportedSheet) {
-            LegacyXlsUnsupportedFeature feature = CreateUnsupportedSheetTypeFeature(record, unsupportedSheet);
+            XlsUnsupportedSheet unsupportedSheet) {
+            XlsUnsupportedFeature feature = CreateUnsupportedSheetTypeFeature(record, unsupportedSheet);
 
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -658,9 +658,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 detailCode: feature.DetailCode));
         }
 
-        internal static LegacyXlsUnsupportedFeature CreateUnsupportedSheetTypeFeature(BiffRecord record, LegacyXlsUnsupportedSheet unsupportedSheet) {
-            GetUnsupportedSheetDiagnostic(unsupportedSheet, out LegacyXlsUnsupportedFeatureKind kind, out string code, out string description);
-            return new LegacyXlsUnsupportedFeature(
+        internal static XlsUnsupportedFeature CreateUnsupportedSheetTypeFeature(BiffRecord record, XlsUnsupportedSheet unsupportedSheet) {
+            GetUnsupportedSheetDiagnostic(unsupportedSheet, out XlsUnsupportedFeatureKind kind, out string code, out string description);
+            return new XlsUnsupportedFeature(
                 kind,
                 code,
                 $"The workbook contains a {description} entry. This legacy XLS import phase imports worksheet sheets only.",
@@ -670,11 +670,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 detailCode: "Sheet:" + unsupportedSheet.Kind);
         }
 
-        internal static LegacyXlsUnsupportedFeature CreateUnsupportedDialogSheetFeature(
+        internal static XlsUnsupportedFeature CreateUnsupportedDialogSheetFeature(
             int offset,
-            LegacyXlsUnsupportedSheet unsupportedSheet) {
-            return new LegacyXlsUnsupportedFeature(
-                LegacyXlsUnsupportedFeatureKind.DialogSheet,
+            XlsUnsupportedSheet unsupportedSheet) {
+            return new XlsUnsupportedFeature(
+                XlsUnsupportedFeatureKind.DialogSheet,
                 "xls-biff-feature-dialog-sheet-unsupported",
                 "The workbook contains a dialog sheet entry. This legacy XLS import phase imports worksheet sheets only.",
                 sheetName: unsupportedSheet.Name,
@@ -684,12 +684,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static void AddUnsupportedDialogSheetDiagnostic(
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             int offset,
-            LegacyXlsUnsupportedSheet unsupportedSheet) {
-            LegacyXlsUnsupportedFeature feature = CreateUnsupportedDialogSheetFeature(offset, unsupportedSheet);
-            diagnostics.Add(new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Info,
+            XlsUnsupportedSheet unsupportedSheet) {
+            XlsUnsupportedFeature feature = CreateUnsupportedDialogSheetFeature(offset, unsupportedSheet);
+            diagnostics.Add(new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Info,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -699,28 +699,28 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private static void GetUnsupportedSheetDiagnostic(
-            LegacyXlsUnsupportedSheet unsupportedSheet,
-            out LegacyXlsUnsupportedFeatureKind kind,
+            XlsUnsupportedSheet unsupportedSheet,
+            out XlsUnsupportedFeatureKind kind,
             out string code,
             out string description) {
             switch (unsupportedSheet.Kind) {
-                case LegacyXlsUnsupportedSheetKind.MacroSheet:
-                    kind = LegacyXlsUnsupportedFeatureKind.MacroSheet;
+                case XlsUnsupportedSheetKind.MacroSheet:
+                    kind = XlsUnsupportedFeatureKind.MacroSheet;
                     code = "XLS-BIFF-FEATURE-MACRO-SHEET-UNSUPPORTED";
                     description = "macro sheet";
                     break;
-                case LegacyXlsUnsupportedSheetKind.ChartSheet:
-                    kind = LegacyXlsUnsupportedFeatureKind.ChartSheet;
+                case XlsUnsupportedSheetKind.ChartSheet:
+                    kind = XlsUnsupportedFeatureKind.ChartSheet;
                     code = "XLS-BIFF-FEATURE-CHART-SHEET-UNSUPPORTED";
                     description = "chart sheet";
                     break;
-                case LegacyXlsUnsupportedSheetKind.VbaModuleSheet:
-                    kind = LegacyXlsUnsupportedFeatureKind.VbaModuleSheet;
+                case XlsUnsupportedSheetKind.VbaModuleSheet:
+                    kind = XlsUnsupportedFeatureKind.VbaModuleSheet;
                     code = "XLS-BIFF-FEATURE-VBA-MODULE-SHEET-UNSUPPORTED";
                     description = "VBA module sheet";
                     break;
                 default:
-                    kind = LegacyXlsUnsupportedFeatureKind.UnsupportedSheet;
+                    kind = XlsUnsupportedFeatureKind.UnsupportedSheet;
                     code = "XLS-BIFF-FEATURE-SHEET-TYPE-UNSUPPORTED";
                     description = $"sheet type 0x{unsupportedSheet.SheetType:X2}";
                     break;

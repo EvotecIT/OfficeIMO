@@ -9,7 +9,7 @@ internal static partial class OpenXmlReaderAdmission {
 
     internal static bool CanRetryEncrypted(Exception exception, ReaderOptions options) =>
         !string.IsNullOrEmpty(options.OpenPassword)
-        && exception is not OfficePackageSecurityException and not OfficeInspectionResourceLimitException and not ReaderResourceLimitException
+        && exception is not OfficePackageSecurityException and not OfficeLimitExceededException
         && exception is InvalidDataException or IOException or System.Security.Cryptography.CryptographicException;
 
     internal static OfficePackageSecurityOptions? Policy(ReaderOptions options, long nativeInputLimit, bool requirePolicy = false) {
@@ -26,13 +26,13 @@ internal static partial class OpenXmlReaderAdmission {
 
     internal static T Load<T>(ReaderOptions options, Func<T> load) {
         try { return load(); }
-        catch (OfficeInspectionResourceLimitException exception) {
+        catch (OfficeLimitExceededException exception) when (!ReaderLimit.IsTerminal(exception)) {
             throw NativeReaderAdmission.TranslateLimit(exception);
         } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.PartSize && options.OpenXmlMaxPartUncompressedBytes.HasValue) {
-            throw new ReaderResourceLimitException(nameof(options.OpenXmlMaxPartUncompressedBytes),
+            throw ReaderLimit.Exceeded(nameof(options.OpenXmlMaxPartUncompressedBytes),
                 Math.Min(new OfficePackageSecurityOptions().MaxPartUncompressedBytes, options.OpenXmlMaxPartUncompressedBytes!.Value), exception);
         } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.TotalUncompressedSize && options.OpenXmlMaxTotalUncompressedBytes.HasValue) {
-            throw new ReaderResourceLimitException(nameof(options.OpenXmlMaxTotalUncompressedBytes),
+            throw ReaderLimit.Exceeded(nameof(options.OpenXmlMaxTotalUncompressedBytes),
                 Math.Min(new OfficePackageSecurityOptions().MaxTotalUncompressedBytes, options.OpenXmlMaxTotalUncompressedBytes!.Value), exception);
         }
     }

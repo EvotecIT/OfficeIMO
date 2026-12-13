@@ -275,7 +275,7 @@ public static partial class EmailSmime {
             using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailReaderOptions.Default).ReadDocument(content);
             foreach (EmailDiagnostic diagnostic in read.Diagnostics) diagnostics.Add(diagnostic);
             return read.Document;
-        } catch (Exception exception) when (exception is InvalidDataException or EmailLimitExceededException or NotSupportedException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_CONTENT_PARSE_FAILED",
                 "The protected MIME content was retained but could not be projected: " + exception.Message,

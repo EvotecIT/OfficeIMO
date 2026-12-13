@@ -113,8 +113,8 @@ internal static class PngPredictorDecoder {
         return trimmed;
     }
 
-    private static PdfReadLimitException CreateDecodedLimitException(int maximum, long actual) =>
-        PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
+    private static OfficeLimitExceededException CreateDecodedLimitException(int maximum, long actual) =>
+        PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
 
     private static int PaethPredictor(int left, int up, int upLeft) {
         int prediction = left + up - upLeft;

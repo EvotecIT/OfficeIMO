@@ -3,11 +3,11 @@ namespace OfficeIMO.Email;
 /// <summary>Structured diagnostic produced while reading or writing an email artifact.</summary>
 public sealed class EmailDiagnostic {
     /// <summary>Creates a non-sensitive actionable diagnostic for a bounded parser stop.</summary>
-    public static EmailDiagnostic FromLimit(EmailLimitExceededException exception, string operation,
+    public static EmailDiagnostic FromLimit(OfficeLimitExceededException exception, string operation,
         string? location = null) {
         ArgumentNullException.ThrowIfNull(exception);
         return new EmailDiagnostic("EMAIL_LIMIT_EXCEEDED", exception.Message, EmailDiagnosticSeverity.Error,
-            location, operation, null, exception.LimitName, exception.ActualValue, exception.MaximumValue,
+            location, operation, null, exception.LimitName, exception.Actual, exception.Limit,
             EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.None,
             "Raise the named limit only after validating the source and the caller's resource budget.",
             isRetryable: false,

@@ -1,5 +1,5 @@
 using System.Text;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc.Model;
 
 namespace OfficeIMO.Word.LegacyDoc {
@@ -17,8 +17,8 @@ namespace OfficeIMO.Word.LegacyDoc {
             CompoundFeatureCount = document.CompoundFeatures.Count;
             UnsupportedFeatureCount = document.UnsupportedFeatures.Count;
             DiagnosticCount = document.Diagnostics.Count;
-            ErrorCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error);
-            WarningCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Warning);
+            ErrorCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
+            WarningCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Warning);
             PreservedFeatures = document.PreservedFeatures.ToArray();
             PreservedFeaturesByCode = document.PreservedFeatures
                 .GroupBy(feature => feature.Code)
@@ -98,37 +98,37 @@ namespace OfficeIMO.Word.LegacyDoc {
         public IReadOnlyDictionary<string, int> DiagnosticsByCode { get; }
 
         /// <summary>Gets preserved non-compound feature families discovered while importing.</summary>
-        public IReadOnlyList<LegacyDocPreservedFeature> PreservedFeatures { get; }
+        public IReadOnlyList<DocPreservedFeature> PreservedFeatures { get; }
 
         /// <summary>Gets preserved features grouped by stable code.</summary>
         public IReadOnlyDictionary<string, int> PreservedFeaturesByCode { get; }
 
         /// <summary>Gets preserved features grouped by structured feature category.</summary>
-        public IReadOnlyDictionary<LegacyDocPreservedFeatureKind, int> PreservedFeaturesByKind { get; }
+        public IReadOnlyDictionary<DocPreservedFeatureKind, int> PreservedFeaturesByKind { get; }
 
         /// <summary>Gets preserved features grouped by stable kind, code, and detail key.</summary>
         public IReadOnlyDictionary<string, int> PreservedFeaturesByDetail { get; }
 
         /// <summary>Gets preserved compound storage feature families discovered while importing.</summary>
-        public IReadOnlyList<LegacyDocCompoundFeature> CompoundFeatures { get; }
+        public IReadOnlyList<DocCompoundFeature> CompoundFeatures { get; }
 
         /// <summary>Gets preserved compound features grouped by stable code.</summary>
         public IReadOnlyDictionary<string, int> CompoundFeaturesByCode { get; }
 
         /// <summary>Gets preserved compound features grouped by structured feature category.</summary>
-        public IReadOnlyDictionary<LegacyDocCompoundFeatureKind, int> CompoundFeaturesByKind { get; }
+        public IReadOnlyDictionary<DocCompoundFeatureKind, int> CompoundFeaturesByKind { get; }
 
         /// <summary>Gets preserved compound features grouped by stable kind, code, and detail key.</summary>
         public IReadOnlyDictionary<string, int> CompoundFeaturesByDetail { get; }
 
         /// <summary>Gets unsupported or preserve-only features discovered while importing.</summary>
-        public IReadOnlyList<LegacyDocUnsupportedFeature> UnsupportedFeatures { get; }
+        public IReadOnlyList<DocUnsupportedFeature> UnsupportedFeatures { get; }
 
         /// <summary>Gets unsupported features grouped by stable code.</summary>
         public IReadOnlyDictionary<string, int> UnsupportedFeaturesByCode { get; }
 
         /// <summary>Gets unsupported features grouped by structured feature category.</summary>
-        public IReadOnlyDictionary<LegacyDocUnsupportedFeatureKind, int> UnsupportedFeaturesByKind { get; }
+        public IReadOnlyDictionary<DocUnsupportedFeatureKind, int> UnsupportedFeaturesByKind { get; }
 
         /// <summary>Gets unsupported features grouped by stable kind, code, and detail key.</summary>
         public IReadOnlyDictionary<string, int> UnsupportedFeaturesByDetail { get; }
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                 builder.AppendLine();
                 builder.AppendLine("| Kind | Code | Detail |");
                 builder.AppendLine("| --- | --- | --- |");
-                foreach (LegacyDocPreservedFeature feature in PreservedFeatures) {
+                foreach (DocPreservedFeature feature in PreservedFeatures) {
                     builder.AppendLine($"| {feature.Kind} | {feature.Code} | {feature.DetailCode} |");
                 }
             }
@@ -169,7 +169,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                 builder.AppendLine();
                 builder.AppendLine("| Kind | Code | Detail | Entry | Entries | Bytes |");
                 builder.AppendLine("| --- | --- | --- | --- | ---: | ---: |");
-                foreach (LegacyDocCompoundFeature feature in CompoundFeatures) {
+                foreach (DocCompoundFeature feature in CompoundFeatures) {
                     builder.AppendLine($"| {feature.Kind} | {feature.Code} | {feature.DetailCode} | {feature.EntryPath ?? string.Empty} | {feature.EntryCount} | {feature.TotalBytes} |");
                 }
             }
@@ -180,7 +180,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                 builder.AppendLine();
                 builder.AppendLine("| Kind | Code | Detail | Entry |");
                 builder.AppendLine("| --- | --- | --- | --- |");
-                foreach (LegacyDocUnsupportedFeature feature in UnsupportedFeatures) {
+                foreach (DocUnsupportedFeature feature in UnsupportedFeatures) {
                     builder.AppendLine($"| {feature.Kind} | {feature.Code} | {feature.DetailCode ?? string.Empty} | {feature.EntryPath ?? string.Empty} |");
                 }
             }
@@ -199,7 +199,7 @@ namespace OfficeIMO.Word.LegacyDoc {
             return builder.ToString();
         }
 
-        private static string GetUnsupportedFeatureDetailKey(LegacyDocUnsupportedFeature feature) {
+        private static string GetUnsupportedFeatureDetailKey(DocUnsupportedFeature feature) {
             return string.Join("|", new[] {
                 feature.Kind.ToString(),
                 feature.Code,
@@ -207,7 +207,7 @@ namespace OfficeIMO.Word.LegacyDoc {
             });
         }
 
-        private static string GetPreservedFeatureDetailKey(LegacyDocPreservedFeature feature) {
+        private static string GetPreservedFeatureDetailKey(DocPreservedFeature feature) {
             return string.Join("|", new[] {
                 feature.Kind.ToString(),
                 feature.Code,
@@ -215,7 +215,7 @@ namespace OfficeIMO.Word.LegacyDoc {
             });
         }
 
-        private static string GetCompoundFeatureDetailKey(LegacyDocCompoundFeature feature) {
+        private static string GetCompoundFeatureDetailKey(DocCompoundFeature feature) {
             return string.Join("|", new[] {
                 feature.Kind.ToString(),
                 feature.Code,

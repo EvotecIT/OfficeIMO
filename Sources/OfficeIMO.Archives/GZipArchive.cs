@@ -64,7 +64,7 @@ internal static class GZipArchive {
     /// the operation budget as selected bytes.
     /// Nonseekable input is snapshotted first. The source stays open.</summary>
     /// <exception cref="ArchiveCorruptionException">The input is not gzip, is truncated, or fails a checksum.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     public static GZipReadResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

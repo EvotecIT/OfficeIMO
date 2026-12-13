@@ -27,7 +27,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ICollection<GridTrack> tracks,
         int depth) {
         if (depth > _options.MaxLayoutDepth) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.DepthLimitExceeded,
                 "Nested CSS grid functions exceeded the configured layout depth.",
                 nameof(HtmlRenderOptions.MaxLayoutDepth),
@@ -176,7 +176,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void AddGridTrack(ICollection<GridTrack> tracks, GridTrack track) {
         if (tracks.Count >= _options.MaxGridTracks) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.GridTrackLimitExceeded,
                 "Grid track expansion exceeded the configured maximum.",
                 nameof(HtmlRenderOptions.MaxGridTracks),
@@ -196,7 +196,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string source,
         string axis) {
         if (count > _options.MaxGridTracks) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.GridTrackLimitExceeded,
                 "Implicit grid track expansion exceeded the configured maximum.",
                 nameof(HtmlRenderOptions.MaxGridTracks),

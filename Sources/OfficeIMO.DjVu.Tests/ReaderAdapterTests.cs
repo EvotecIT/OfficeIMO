@@ -111,8 +111,8 @@ public sealed class ReaderAdapterTests {
         Assert.All(rich.OcrCandidates, c => Assert.NotNull(c.AssetId));
         Assert.All(rich.Assets, a => { Assert.Equal("image/png", a.MediaType); Assert.True(a.PayloadBytes!.Length > 8); });
         var readerOptions = ReaderOptions.CreateSafeIngestion(); readerOptions.MaxChars = 3; readerOptions.ResourceLimits!.MaxChunks = 1;
-        Assert.Throws<ReaderResourceLimitException>(() => document.ToReadResult(readerOptions: readerOptions));
-        Assert.Throws<ReaderResourceLimitException>(() => document.ToReadResult(new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages, MaxPageImages = 1 }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(readerOptions: readerOptions));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages, MaxPageImages = 1 }));
         Assert.Throws<OperationCanceledException>(() => document.ToReadResult(cancellationToken: new CancellationToken(true)));
     }
 
@@ -143,8 +143,8 @@ public sealed class ReaderAdapterTests {
         Assert.Equal("https://example.org/archive", document.Bookmarks[1].Target);
         Assert.Null(document.Bookmarks[1].PageNumber);
         Assert.Equal(3, document.Bookmarks[2].PageNumber);
-        Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(Fixture("reader-book.djvu"), new DjVuLoadOptions { MaxBookmarks = 4 }));
-        Assert.Throws<DjVuResourceLimitException>(() => DjVuDocument.Load(Fixture("reader-book.djvu"), new DjVuLoadOptions { MaxBookmarkDepth = 1 }));
+        Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(Fixture("reader-book.djvu"), new DjVuLoadOptions { MaxBookmarks = 4 }));
+        Assert.Throws<OfficeLimitExceededException>(() => DjVuDocument.Load(Fixture("reader-book.djvu"), new DjVuLoadOptions { MaxBookmarkDepth = 1 }));
     }
 
     [Theory]
@@ -162,9 +162,9 @@ public sealed class ReaderAdapterTests {
             case "total": images.MaxTotalPageImageBytes = 8; break;
             case "reader": reader.ResourceLimits = new ReaderResourceLimits { MaxAssetBytes = 0 }; break;
         }
-        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ToReadResult(images, readerOptions: reader));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(images, readerOptions: reader));
         Assert.Equal(expected, error.LimitName);
-        Assert.Equal(budget == "count" || budget == "reader" ? 0 : 8, error.Maximum);
+        Assert.Equal(budget == "count" || budget == "reader" ? 0 : 8, error.Limit);
         Assert.Empty(document.ToReadResult(new ReaderDjVuOptions { MaxPageImages = 0 }).Assets);
     }
 }

@@ -68,7 +68,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         bool useAsync, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxEmbeddedMessageDepth) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 nameof(EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth),
                 depth, _options.MaxEmbeddedMessageDepth);
         }

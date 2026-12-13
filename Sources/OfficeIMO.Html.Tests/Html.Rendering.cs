@@ -1638,11 +1638,11 @@ public sealed partial class HtmlRenderingTests {
             MaxLayoutOperations = 100
         };
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 
     [Fact]

@@ -5,13 +5,13 @@ internal static class EmailAttachmentContent {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
         if (attachment.Content != null && !EmailAttachmentStreamScope.HasStagedContent(attachment)) {
-            if (attachment.Content.LongLength > maximumBytes) throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), attachment.Content.LongLength, maximumBytes);
+            if (attachment.Content.LongLength > maximumBytes) throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), attachment.Content.LongLength, maximumBytes);
             return attachment.Content;
         }
         if (attachment.ContentSource == null && !EmailAttachmentStreamScope.HasStagedContent(attachment)) return null;
         long? length = EmailAttachmentStreamScope.GetLength(attachment);
         if (length.HasValue && length.Value > maximumBytes) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes),
                 length.Value, maximumBytes);
         }
 

@@ -112,7 +112,7 @@ internal sealed class PstHeap {
             length = _ndb.GetDataTreeLength(subnode.DataBid);
         }
         if (length > maximumBytes) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxAttachmentBytes), length, maximumBytes);
         }
         return length;
@@ -147,7 +147,7 @@ internal sealed class PstHeap {
         uint parentHid, int parentRecordIndex) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxBTreeDepth) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
                 depth, _options.MaxBTreeDepth);
         }
         if (!visited.Add(hid)) throw new InvalidDataException("The PST BTree-on-Heap contains a cycle.");

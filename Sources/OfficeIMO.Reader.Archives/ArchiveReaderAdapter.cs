@@ -311,13 +311,14 @@ internal static partial class ArchiveReaderAdapter {
 
     /// <summary>Reports an exceeded archive limit. A nested archive over one of its own limits is skipped with a warning, so
     /// its siblings are still read; an exhausted cumulative budget ends the whole read.</summary>
-    private static Exception LimitExceeded(OfficeIMO.OfficeInspectionResourceLimitException error, int nestedDepth) =>
+    private static Exception LimitExceeded(OfficeLimitExceededException error, int nestedDepth) =>
         nestedDepth > 0 && !error.LimitName.StartsWith("Operation.", StringComparison.Ordinal)
             ? new InvalidDataException(error.Message, error)
-            : new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            : ReaderLimit.Exceeded(error.LimitName, error.Limit, error);
 
-    private static bool IsRecoverable(Exception error) => error is not OperationCanceledException and not ReaderResourceLimitException
-        and not ReaderAdmissionLimitException and not OfficeIMO.OfficeInspectionResourceLimitException;
+    private static bool IsRecoverable(Exception error) => error is not OperationCanceledException and not OfficeLimitExceededException {
+        Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission or OfficeLimitOwners.Archives
+    };
 
     private static ReaderArchiveOptions Normalize(ReaderArchiveOptions? options) {
         var source = options ?? new ReaderArchiveOptions();
@@ -362,7 +363,7 @@ internal static partial class ArchiveReaderAdapter {
             byte[] payload = output.GetBuffer();
             ReaderNestedContent.MarkReservedPayload(payload);
             return payload;
-        } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
+        } catch (OfficeLimitExceededException error) {
             throw LimitExceeded(error, nestedDepth);
         }
     }
@@ -371,7 +372,7 @@ internal static partial class ArchiveReaderAdapter {
         // Every caller holds either Reader's private snapshot or a verified nested member's immutable
         // bytes until inspection is disposed. Borrow that source instead of making a second snapshot.
         try { return ArchiveReader.OpenZipSnapshot(source, options, token, leaveOpen: true); }
-        catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
+        catch (OfficeLimitExceededException error) {
             throw LimitExceeded(error, nestedDepth);
         }
     }

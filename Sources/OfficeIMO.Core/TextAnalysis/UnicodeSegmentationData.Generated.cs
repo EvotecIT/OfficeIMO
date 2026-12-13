@@ -11,11 +11,7 @@
 // Unicode data files are licensed under Unicode License v3 (https://www.unicode.org/license.txt).
 // </auto-generated>
 
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 internal static partial class UnicodeSegmentationData {
     /// <summary>Unicode version the tables were generated from.</summary>

@@ -142,13 +142,13 @@ internal static class AccessReaderAdapter {
             _rows = options.MaxRows;
         }
         internal void CheckChunks(int count) {
-            if (count > _chunks) throw new ReaderResourceLimitException("MaxChunks", _chunks);
+            if (count > _chunks) throw ReaderLimit.Exceeded("MaxChunks", _chunks);
         }
         internal void TakeRow() {
-            if (++_read > _rows) throw new ReaderResourceLimitException("MaxRows", _rows);
+            if (++_read > _rows) throw ReaderLimit.Exceeded("MaxRows", _rows);
         }
         internal void Reserve(long amount) {
-            if ((_used += amount) > _characters) throw new ReaderResourceLimitException("MaxChunkCharacters", _characters);
+            if ((_used += amount) > _characters) throw ReaderLimit.Exceeded("MaxChunkCharacters", _characters);
         }
     }
 }

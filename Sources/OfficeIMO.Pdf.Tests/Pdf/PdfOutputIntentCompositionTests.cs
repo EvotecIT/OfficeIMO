@@ -110,20 +110,20 @@ public sealed class PdfOutputIntentCompositionTests {
     [Fact]
     public void SvgExport_RejectsProofSurfaceBeyondTheCallerRasterBudget() {
         PdfReadPage page = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1];
-        OfficeImageExportLimitException error = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 0.75D, MaxRasterPixels = 100, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
-        Assert.Equal(100, error.MaximumPixels);
-        Assert.Equal(128 * 96, error.RequestedPixels);
+        Assert.Equal(100, error.Limit);
+        Assert.Equal(128 * 96, error.Actual);
     }
 
     [Fact]
     public void ProofedSvg_ReportsTheCallerEncodedByteBudget() {
         OfficeDrawing drawing = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1].ToDrawing();
-        OfficeImageExportBatchLimitException error = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputBytes = 256 }));
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), error.LimitName);
-        Assert.Equal(256, error.Maximum);
-        Assert.True(error.Actual > error.Maximum);
+        Assert.Equal(256, error.Limit);
+        Assert.True(error.Actual > error.Limit);
     }
 
     [Fact]

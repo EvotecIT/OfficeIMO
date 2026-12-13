@@ -106,7 +106,7 @@ internal static class TomlMutationRun {
                     var saved = new MemoryStream();
                     document.Save(saved);
                     if (!saved.ToArray().AsSpan().SequenceEqual(mutant)) outcome.Failure = "loaded but saved different bytes";
-                } catch (TomlLimitExceededException) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Toml) {
                     outcome.Limited = true;
                 } catch (TomlException) {
                 }
@@ -114,7 +114,7 @@ internal static class TomlMutationRun {
                 using var reader = new TomlReader(new MemoryStream(mutant), options, cancellation.Token);
                 try {
                     while (reader.Read()) { }
-                } catch (TomlException) {
+                } catch (Exception exception) when (exception is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
                 }
             } catch (OperationCanceledException) {
                 outcome.Failure = "did not finish within " + TimeLimit.TotalSeconds + " s";

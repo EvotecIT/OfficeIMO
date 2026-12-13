@@ -9,7 +9,7 @@ internal static class EmailStoreSourceFingerprint {
         cancellationToken.ThrowIfCancellationRequested();
         long currentLength = stream.Length;
         if (currentLength > maximumBytes) {
-            throw new EmailStoreLimitExceededException(
+            throw EmailStoreLimit.Exceeded(
                 nameof(EmailStoreReaderOptions.MaxInputBytes), currentLength, maximumBytes);
         }
         if (currentLength != expectedLength) {
@@ -36,7 +36,7 @@ internal static class EmailStoreSourceFingerprint {
             }
             long finalLength = stream.Length;
             if (finalLength > maximumBytes) {
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxInputBytes), finalLength, maximumBytes);
             }
             if (finalLength != expectedLength) {

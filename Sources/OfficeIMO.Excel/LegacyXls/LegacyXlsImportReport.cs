@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Globalization;
@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToArray();
             LegacyXlsConditionalFormatting[] conditionalFormattings = workbook.Worksheets.SelectMany(sheet => sheet.ConditionalFormattings).ToArray();
             LegacyXlsConditionalFormattingExtensionRecord[] conditionalFormattingExtensions = workbook.Worksheets.SelectMany(sheet => sheet.ConditionalFormattingExtensions).ToArray();
-            LegacyXlsUnsupportedFeature[] unsupportedProjectionGaps = GetUnsupportedProjectionGaps(workbook);
+            XlsUnsupportedFeature[] unsupportedProjectionGaps = GetUnsupportedProjectionGaps(workbook);
             WorksheetCount = workbook.Worksheets.Count;
             ChartSheetCount = workbook.ChartSheets.Count;
             UnsupportedSheetCount = workbook.UnsupportedSheets.Count;
@@ -360,10 +360,10 @@ namespace OfficeIMO.Excel.LegacyXls {
             UnsupportedFeatureCount = workbook.UnsupportedFeatures.Count;
             UnsupportedProjectionGapCount = unsupportedProjectionGaps.Length;
             PreservedFeatureRecordCount = workbook.PreservedFeatureRecords.Count;
-            ErrorCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
-            WarningCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning);
+            ErrorCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            WarningCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning);
             DiagnosticsByCode = CountByCode(workbook.Diagnostics.Select(diagnostic => diagnostic.Code));
-            LegacyXlsImportDiagnostic[] formulaTokenDiagnostics = workbook.Diagnostics
+            XlsImportDiagnostic[] formulaTokenDiagnostics = workbook.Diagnostics
                 .Where(diagnostic => string.Equals(diagnostic.Code, "xls-biff-formula-tokens-unsupported", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             FormulaTokenBlockers = CountByCode(formulaTokenDiagnostics
@@ -473,16 +473,16 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .Where(IsFileFormatBlocker)
                 .Select(GetFeatureLocationKey));
             EncryptedWorkbooksByMethod = CountByCode(workbook.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.EncryptedWorkbook)
                 .Select(GetEncryptionMethodKey));
             UnsupportedBiffVersionsByVersion = CountByCode(workbook.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedBiffVersion)
                 .Select(GetBiffVersionKey));
             UnsupportedBiffVersionsBySubstream = CountByCode(workbook.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedBiffVersion)
                 .Select(GetBiffSubstreamKey));
             UnsupportedBiffVersionsByVersionAndSubstream = CountByCode(workbook.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedBiffVersion)
                 .Select(feature => $"{GetBiffVersionKey(feature)}|{GetBiffSubstreamKey(feature)}"));
             UnsupportedSheetsByKind = CountUnsupportedSheetsByKind(workbook.UnsupportedSheets);
             UnsupportedSheetsByType = CountByCode(workbook.UnsupportedSheets.Select(sheet => $"0x{sheet.SheetType:X2}|{sheet.Kind}"));
@@ -519,26 +519,26 @@ namespace OfficeIMO.Excel.LegacyXls {
             ChartSheetChartTypesBySheet = CountChartSheetChartTypesBySheet(workbook.ChartSheets);
             ChartSheetStates = CountByCode(workbook.ChartSheets.Select(GetChartSheetStateKey));
             UnsupportedChartSheetPrintSizes = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet && sheet.ChartPrintSize.HasValue)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet && sheet.ChartPrintSize.HasValue)
                 .Select(sheet => $"PrintSize:{sheet.ChartPrintSize!.Value}"));
             UnsupportedChartSheetPrintSizeKinds = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet && !string.IsNullOrWhiteSpace(sheet.ChartPrintSizeName))
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet && !string.IsNullOrWhiteSpace(sheet.ChartPrintSizeName))
                 .Select(sheet => sheet.ChartPrintSizeName!));
             UnsupportedChartSheetTextObjectCounts = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet && sheet.ChartTextObjectCount > 0)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet && sheet.ChartTextObjectCount > 0)
                 .Select(sheet => $"TextObjects:{sheet.ChartTextObjectCount}"));
             UnsupportedChartSheetChartRecordCounts = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet && sheet.ChartRecordCount > 0)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet && sheet.ChartRecordCount > 0)
                 .Select(sheet => $"ChartRecords:{sheet.ChartRecordCount}"));
             UnsupportedChartSheetChartRecordCountsBySheet = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet && sheet.ChartRecordCount > 0)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet && sheet.ChartRecordCount > 0)
                 .Select(sheet => $"Sheet:{sheet.Name};ChartRecords:{sheet.ChartRecordCount}"));
             UnsupportedChartSheetChartRecordKinds = CountUnsupportedChartSheetChartRecordKinds(workbook.UnsupportedSheets);
             UnsupportedChartSheetChartRecordKindsBySheet = CountUnsupportedChartSheetChartRecordKindsBySheet(workbook.UnsupportedSheets);
             UnsupportedChartSheetChartTypes = CountUnsupportedChartSheetChartTypes(workbook.UnsupportedSheets);
             UnsupportedChartSheetChartTypesBySheet = CountUnsupportedChartSheetChartTypesBySheet(workbook.UnsupportedSheets);
             UnsupportedChartSheetStates = CountByCode(workbook.UnsupportedSheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet)
                 .Select(GetUnsupportedChartSheetStateKey));
             ExternalReferencesByKind = CountExternalReferencesByKind(workbook.ExternalReferences);
             ExternalReferencesByTarget = CountByCode(workbook.ExternalReferences.Select(GetExternalReferenceTargetKey));
@@ -1755,34 +1755,34 @@ namespace OfficeIMO.Excel.LegacyXls {
             CompoundVbaModulesByName = CountByCode(workbook.CompoundFeatureRecords.SelectMany(record => record.VbaModuleNames));
             CompoundVbaModulesByPath = CountByCode(workbook.CompoundFeatureRecords
                 .SelectMany(record => record.EntryDetails)
-                .Where(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream)
+                .Where(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaModuleStream)
                 .Select(entry => entry.Path));
             CompoundVbaModulesBySize = CountByCode(workbook.CompoundFeatureRecords
                 .SelectMany(record => record.EntryDetails)
-                .Where(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream)
+                .Where(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaModuleStream)
                 .Select(GetCompoundFeatureEntrySizeKey));
             CompoundVbaModulesByNameAndSize = CountByCode(workbook.CompoundFeatureRecords
                 .SelectMany(record => record.EntryDetails)
-                .Where(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream)
+                .Where(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaModuleStream)
                 .Select(entry => $"{GetCompoundFeatureEntryLeafName(entry.Path)}|{GetCompoundFeatureEntrySizeKey(entry)}"));
             CompoundVbaModulesByContentKind = CountByCode(workbook.CompoundFeatureRecords
                 .SelectMany(record => record.EntryDetails)
-                .Where(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream)
+                .Where(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaModuleStream)
                 .Select(entry => entry.ContentKind.ToString()));
             CompoundVbaModulesByNameAndContentKind = CountByCode(workbook.CompoundFeatureRecords
                 .SelectMany(record => record.EntryDetails)
-                .Where(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream)
+                .Where(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaModuleStream)
                 .Select(entry => $"{GetCompoundFeatureEntryLeafName(entry.Path)}|{entry.ContentKind}"));
             CompoundVbaModulesByCodeNameMatch = CountByCode(GetCompoundVbaModuleCodeNameMatchKeys(workbook));
             CompoundVbaModulesByCodeNameMatchAndName = CountByCode(GetCompoundVbaModuleCodeNameMatchAndNameKeys(workbook));
             CompoundVbaProjectsByModuleCount = CountByCode(workbook.CompoundFeatureRecords
-                .Where(record => record.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)
+                .Where(record => record.Kind == XlsCompoundFeatureRecordKind.VbaProject)
                 .Select(record => $"Modules:{record.VbaModuleCount}"));
             CompoundVbaProjectsByModuleByteCount = CountByCode(workbook.CompoundFeatureRecords
-                .Where(record => record.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)
+                .Where(record => record.Kind == XlsCompoundFeatureRecordKind.VbaProject)
                 .Select(record => $"Bytes:{record.VbaModuleByteCount.ToString(CultureInfo.InvariantCulture)}"));
             CompoundVbaProjectsByStructure = CountByCode(workbook.CompoundFeatureRecords
-                .Where(record => record.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)
+                .Where(record => record.Kind == XlsCompoundFeatureRecordKind.VbaProject)
                 .Select(GetCompoundVbaProjectStructureKey));
             VbaProjectWorkbookStates = CountByCode(GetVbaProjectWorkbookStateKeys(workbook));
             CalculationSettingsByKind = CountCalculationSettingsByKind(workbook.CalculationSettings.Records);
@@ -2451,7 +2451,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> UnsupportedFeaturesByCode { get; }
 
         /// <summary>Gets unsupported/preserve-only feature counts grouped by feature kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsUnsupportedFeatureKind, int> UnsupportedFeaturesByKind { get; }
+        internal IReadOnlyDictionary<XlsUnsupportedFeatureKind, int> UnsupportedFeaturesByKind { get; }
 
         /// <summary>Gets unsupported/preserve-only feature counts grouped by kind, code, and BIFF record type.</summary>
         internal IReadOnlyDictionary<string, int> UnsupportedFeaturesByRecordType { get; }
@@ -2463,7 +2463,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> UnsupportedFeaturesByLocation { get; }
 
         /// <summary>Gets unsupported feature counts after subtracting records that are already preserve-modeled.</summary>
-        internal IReadOnlyDictionary<LegacyXlsUnsupportedFeatureKind, int> UnsupportedProjectionGapsByKind { get; }
+        internal IReadOnlyDictionary<XlsUnsupportedFeatureKind, int> UnsupportedProjectionGapsByKind { get; }
 
         /// <summary>Gets unsupported feature counts after subtracting preserve-modeled records, grouped by kind, code, and BIFF record type.</summary>
         internal IReadOnlyDictionary<string, int> UnsupportedProjectionGapsByRecordType { get; }
@@ -2499,7 +2499,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> UnsupportedBiffVersionsByVersionAndSubstream { get; }
 
         /// <summary>Gets unsupported sheet entries grouped by decoded sheet kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsUnsupportedSheetKind, int> UnsupportedSheetsByKind { get; }
+        internal IReadOnlyDictionary<XlsUnsupportedSheetKind, int> UnsupportedSheetsByKind { get; }
 
         /// <summary>Gets unsupported sheet entries grouped by raw BoundSheet type and decoded kind.</summary>
         internal IReadOnlyDictionary<string, int> UnsupportedSheetsByType { get; }
@@ -3123,7 +3123,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> PivotTableAdditionalClassTransitionsByClassType { get; }
 
         /// <summary>Gets preserve-only chart BIFF records grouped by shallow category.</summary>
-        internal IReadOnlyDictionary<LegacyXlsChartRecordKind, int> ChartRecordsByKind { get; }
+        internal IReadOnlyDictionary<XlsChartRecordKind, int> ChartRecordsByKind { get; }
 
         /// <summary>Gets preserve-only chart BIFF records grouped by record name.</summary>
         internal IReadOnlyDictionary<string, int> ChartRecordsByName { get; }
@@ -3882,10 +3882,10 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> DrawingRecordsByLocation { get; }
 
         /// <summary>Gets preserve-only compound feature records grouped by kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsCompoundFeatureRecordKind, int> CompoundFeatureRecordsByKind { get; }
+        internal IReadOnlyDictionary<XlsCompoundFeatureRecordKind, int> CompoundFeatureRecordsByKind { get; }
 
         /// <summary>Gets matching compound feature entries grouped by feature kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsCompoundFeatureRecordKind, int> CompoundFeatureEntriesByKind { get; }
+        internal IReadOnlyDictionary<XlsCompoundFeatureRecordKind, int> CompoundFeatureEntriesByKind { get; }
 
         /// <summary>Gets matching compound feature entries grouped by compound entry path or name.</summary>
         internal IReadOnlyDictionary<string, int> CompoundFeatureEntriesByName { get; }
@@ -4005,7 +4005,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> CellStyleExtensionPropertiesByColorValue { get; }
 
         /// <summary>Gets parsed workbook metadata records grouped by metadata kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsWorkbookMetadataKind, int> WorkbookMetadataRecordsByKind { get; }
+        internal IReadOnlyDictionary<XlsWorkbookMetadataKind, int> WorkbookMetadataRecordsByKind { get; }
 
         /// <summary>Gets preserve-only workbook future metadata records grouped by metadata kind.</summary>
         internal IReadOnlyDictionary<string, int> WorkbookFutureMetadataRecordsByKind { get; }
@@ -4065,7 +4065,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> WorksheetFutureMetadataRecordsByBodyByteCount { get; }
 
         /// <summary>Gets parsed unsupported-sheet metadata records grouped by metadata kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsUnsupportedSheetMetadataKind, int> UnsupportedSheetMetadataRecordsByKind { get; }
+        internal IReadOnlyDictionary<XlsUnsupportedSheetMetadataKind, int> UnsupportedSheetMetadataRecordsByKind { get; }
 
         /// <summary>Gets preserve-only unsupported-sheet future metadata records grouped by metadata kind.</summary>
         internal IReadOnlyDictionary<string, int> UnsupportedSheetFutureMetadataRecordsByKind { get; }
@@ -4098,7 +4098,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         internal IReadOnlyDictionary<string, int> UnsupportedSheetFutureMetadataRecordsByBodyByteCount { get; }
 
         /// <summary>Gets preserved feature record counts grouped by feature kind.</summary>
-        internal IReadOnlyDictionary<LegacyXlsUnsupportedFeatureKind, int> PreservedFeatureRecordsByKind { get; }
+        internal IReadOnlyDictionary<XlsUnsupportedFeatureKind, int> PreservedFeatureRecordsByKind { get; }
 
         /// <summary>Gets preserved feature record counts grouped by kind, code, and stable feature subtype.</summary>
         internal IReadOnlyDictionary<string, int> PreservedFeatureRecordsByDetail { get; }
@@ -4962,14 +4962,14 @@ namespace OfficeIMO.Excel.LegacyXls {
             }
         }
 
-        private static IReadOnlyDictionary<LegacyXlsUnsupportedFeatureKind, int> CountByKind(IEnumerable<LegacyXlsUnsupportedFeature> features) {
+        private static IReadOnlyDictionary<XlsUnsupportedFeatureKind, int> CountByKind(IEnumerable<XlsUnsupportedFeature> features) {
             return features
                 .GroupBy(feature => feature.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static LegacyXlsUnsupportedFeature[] GetUnsupportedProjectionGaps(LegacyXlsWorkbook workbook) {
+        private static XlsUnsupportedFeature[] GetUnsupportedProjectionGaps(LegacyXlsWorkbook workbook) {
             var projectedFeatureKeys = new HashSet<string>(
                 GetProjectedFeatureKeys(workbook),
                 StringComparer.Ordinal);
@@ -4980,11 +4980,11 @@ namespace OfficeIMO.Excel.LegacyXls {
         }
 
         private static IEnumerable<string> GetProjectedFeatureKeys(LegacyXlsWorkbook workbook) {
-            foreach (LegacyXlsPreservedFeatureRecord record in workbook.PreservedFeatureRecords) {
+            foreach (XlsPreservedFeatureRecord record in workbook.PreservedFeatureRecords) {
                 yield return GetPreservedFeatureRecordKey(record);
             }
 
-            foreach (LegacyXlsCompoundFeatureRecord record in workbook.CompoundFeatureRecords) {
+            foreach (XlsCompoundFeatureRecord record in workbook.CompoundFeatureRecords) {
                 string? key = GetCompoundFeatureRecordKey(record);
                 if (key != null) {
                     yield return key;
@@ -4992,7 +4992,7 @@ namespace OfficeIMO.Excel.LegacyXls {
             }
         }
 
-        private static string GetUnsupportedFeatureKey(LegacyXlsUnsupportedFeature feature) {
+        private static string GetUnsupportedFeatureKey(XlsUnsupportedFeature feature) {
             return GetProjectedFeatureKey(
                 feature.Kind,
                 feature.Code,
@@ -5002,7 +5002,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 feature.DetailCode);
         }
 
-        private static string GetPreservedFeatureRecordKey(LegacyXlsPreservedFeatureRecord record) {
+        private static string GetPreservedFeatureRecordKey(XlsPreservedFeatureRecord record) {
             return GetProjectedFeatureKey(
                 record.Kind,
                 record.Code,
@@ -5012,18 +5012,18 @@ namespace OfficeIMO.Excel.LegacyXls {
                 record.DetailCode);
         }
 
-        private static string? GetCompoundFeatureRecordKey(LegacyXlsCompoundFeatureRecord record) {
+        private static string? GetCompoundFeatureRecordKey(XlsCompoundFeatureRecord record) {
             return record.Kind switch {
-                LegacyXlsCompoundFeatureRecordKind.VbaProject => GetProjectedFeatureKey(
-                    LegacyXlsUnsupportedFeatureKind.VbaProject,
+                XlsCompoundFeatureRecordKind.VbaProject => GetProjectedFeatureKey(
+                    XlsUnsupportedFeatureKind.VbaProject,
                     "xls-compound-feature-vba-project-preserved",
                     detailCode: "Compound:VbaProjectStorage"),
-                LegacyXlsCompoundFeatureRecordKind.OleObject => GetProjectedFeatureKey(
-                    LegacyXlsUnsupportedFeatureKind.OleObject,
+                XlsCompoundFeatureRecordKind.OleObject => GetProjectedFeatureKey(
+                    XlsUnsupportedFeatureKind.OleObject,
                     "xls-compound-feature-ole-object-preserved",
                     detailCode: "Compound:OleObjectStorage"),
-                LegacyXlsCompoundFeatureRecordKind.DigitalSignature => GetProjectedFeatureKey(
-                    LegacyXlsUnsupportedFeatureKind.DigitalSignature,
+                XlsCompoundFeatureRecordKind.DigitalSignature => GetProjectedFeatureKey(
+                    XlsUnsupportedFeatureKind.DigitalSignature,
                     "xls-compound-feature-digital-signature-diagnosed",
                     detailCode: "Compound:DigitalSignature"),
                 _ => null
@@ -5031,7 +5031,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         }
 
         private static string GetProjectedFeatureKey(
-            LegacyXlsUnsupportedFeatureKind kind,
+            XlsUnsupportedFeatureKind kind,
             string code,
             string? sheetName = null,
             int? recordOffset = null,
@@ -5046,21 +5046,21 @@ namespace OfficeIMO.Excel.LegacyXls {
                 detailCode ?? string.Empty);
         }
 
-        private static IReadOnlyDictionary<LegacyXlsUnsupportedFeatureKind, int> CountPreservedRecordsByKind(IEnumerable<LegacyXlsPreservedFeatureRecord> records) {
+        private static IReadOnlyDictionary<XlsUnsupportedFeatureKind, int> CountPreservedRecordsByKind(IEnumerable<XlsPreservedFeatureRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<LegacyXlsUnsupportedSheetKind, int> CountUnsupportedSheetsByKind(IEnumerable<LegacyXlsUnsupportedSheet> sheets) {
+        private static IReadOnlyDictionary<XlsUnsupportedSheetKind, int> CountUnsupportedSheetsByKind(IEnumerable<XlsUnsupportedSheet> sheets) {
             return sheets
                 .GroupBy(sheet => sheet.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<string, int> CountChartSheetChartRecordKinds(IEnumerable<LegacyXlsChartSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountChartSheetChartRecordKinds(IEnumerable<XlsChartSheet> sheets) {
             return sheets
                 .SelectMany(sheet => sheet.ChartRecordsByKind)
                 .GroupBy(entry => entry.Key.ToString(), StringComparer.OrdinalIgnoreCase)
@@ -5068,7 +5068,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountChartSheetChartRecordKindsBySheet(IEnumerable<LegacyXlsChartSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountChartSheetChartRecordKindsBySheet(IEnumerable<XlsChartSheet> sheets) {
             return sheets
                 .SelectMany(sheet => sheet.ChartRecordsByKind.Select(entry => new {
                     Key = $"Sheet:{sheet.Name};Kind:{entry.Key}",
@@ -5079,7 +5079,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountChartSheetChartTypes(IEnumerable<LegacyXlsChartSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountChartSheetChartTypes(IEnumerable<XlsChartSheet> sheets) {
             return sheets
                 .SelectMany(sheet => sheet.ChartRecordsByChartType)
                 .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
@@ -5087,7 +5087,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountChartSheetChartTypesBySheet(IEnumerable<LegacyXlsChartSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountChartSheetChartTypesBySheet(IEnumerable<XlsChartSheet> sheets) {
             return sheets
                 .SelectMany(sheet => sheet.ChartRecordsByChartType.Select(entry => new {
                     Key = $"Sheet:{sheet.Name};ChartType:{entry.Key}",
@@ -5098,18 +5098,18 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartRecordKinds(IEnumerable<LegacyXlsUnsupportedSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartRecordKinds(IEnumerable<XlsUnsupportedSheet> sheets) {
             return sheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet)
                 .SelectMany(sheet => sheet.ChartRecordsByKind)
                 .GroupBy(entry => entry.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartRecordKindsBySheet(IEnumerable<LegacyXlsUnsupportedSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartRecordKindsBySheet(IEnumerable<XlsUnsupportedSheet> sheets) {
             return sheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet)
                 .SelectMany(sheet => sheet.ChartRecordsByKind.Select(entry => new {
                     Key = $"Sheet:{sheet.Name};Kind:{entry.Key}",
                     entry.Value
@@ -5119,18 +5119,18 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartTypes(IEnumerable<LegacyXlsUnsupportedSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartTypes(IEnumerable<XlsUnsupportedSheet> sheets) {
             return sheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet)
                 .SelectMany(sheet => sheet.ChartRecordsByChartType)
                 .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartTypesBySheet(IEnumerable<LegacyXlsUnsupportedSheet> sheets) {
+        private static IReadOnlyDictionary<string, int> CountUnsupportedChartSheetChartTypesBySheet(IEnumerable<XlsUnsupportedSheet> sheets) {
             return sheets
-                .Where(sheet => sheet.Kind == LegacyXlsUnsupportedSheetKind.ChartSheet)
+                .Where(sheet => sheet.Kind == XlsUnsupportedSheetKind.ChartSheet)
                 .SelectMany(sheet => sheet.ChartRecordsByChartType.Select(entry => new {
                     Key = $"Sheet:{sheet.Name};ChartType:{entry.Key}",
                     entry.Value
@@ -5211,7 +5211,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<LegacyXlsChartRecordKind, int> CountChartRecordsByKind(IEnumerable<LegacyXlsChartRecord> records) {
+        private static IReadOnlyDictionary<XlsChartRecordKind, int> CountChartRecordsByKind(IEnumerable<LegacyXlsChartRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
@@ -5225,21 +5225,21 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<LegacyXlsCompoundFeatureRecordKind, int> CountCompoundFeatureRecordsByKind(IEnumerable<LegacyXlsCompoundFeatureRecord> records) {
+        private static IReadOnlyDictionary<XlsCompoundFeatureRecordKind, int> CountCompoundFeatureRecordsByKind(IEnumerable<XlsCompoundFeatureRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<LegacyXlsCompoundFeatureRecordKind, int> CountCompoundFeatureEntriesByKind(IEnumerable<LegacyXlsCompoundFeatureRecord> records) {
+        private static IReadOnlyDictionary<XlsCompoundFeatureRecordKind, int> CountCompoundFeatureEntriesByKind(IEnumerable<XlsCompoundFeatureRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Sum(record => record.Entries.Count));
         }
 
-        private static string GetCompoundFeatureEntrySizeKey(LegacyXlsCompoundFeatureEntryInfo entry) {
+        private static string GetCompoundFeatureEntrySizeKey(XlsCompoundFeatureEntryInfo entry) {
             return entry.SizeBytes.HasValue
                 ? $"Bytes:{entry.SizeBytes.Value.ToString(CultureInfo.InvariantCulture)}"
                 : "Bytes:Unknown";
@@ -5287,17 +5287,17 @@ namespace OfficeIMO.Excel.LegacyXls {
             }
         }
 
-        private static string GetCompoundVbaProjectStructureKey(LegacyXlsCompoundFeatureRecord record) {
-            int dirStreams = record.EntryDetails.Count(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaDirStream);
-            int projectStreams = record.EntryDetails.Count(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaProjectStream);
-            int storageEntries = record.EntryDetails.Count(entry => entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage
-                || entry.Role == LegacyXlsCompoundFeatureEntryRole.VbaStorage);
+        private static string GetCompoundVbaProjectStructureKey(XlsCompoundFeatureRecord record) {
+            int dirStreams = record.EntryDetails.Count(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaDirStream);
+            int projectStreams = record.EntryDetails.Count(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaProjectStream);
+            int storageEntries = record.EntryDetails.Count(entry => entry.Role == XlsCompoundFeatureEntryRole.VbaProjectStorage
+                || entry.Role == XlsCompoundFeatureEntryRole.VbaStorage);
             return $"Modules:{record.VbaModuleCount}|DirStreams:{dirStreams}|ProjectStreams:{projectStreams}|Storages:{storageEntries}";
         }
 
         private static IEnumerable<string> GetVbaProjectWorkbookStateKeys(LegacyXlsWorkbook workbook) {
-            LegacyXlsCompoundFeatureRecord[] vbaProjectRecords = workbook.CompoundFeatureRecords
-                .Where(record => record.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)
+            XlsCompoundFeatureRecord[] vbaProjectRecords = workbook.CompoundFeatureRecords
+                .Where(record => record.Kind == XlsCompoundFeatureRecordKind.VbaProject)
                 .ToArray();
             bool hasCompoundProject = vbaProjectRecords.Length > 0;
             int moduleCount = vbaProjectRecords.Sum(record => record.VbaModuleCount);
@@ -5315,7 +5315,7 @@ namespace OfficeIMO.Excel.LegacyXls {
             return value ? "Present" : "Missing";
         }
 
-        private static IReadOnlyDictionary<LegacyXlsWorkbookMetadataKind, int> CountWorkbookMetadataRecordsByKind(IEnumerable<LegacyXlsWorkbookMetadataRecord> records) {
+        private static IReadOnlyDictionary<XlsWorkbookMetadataKind, int> CountWorkbookMetadataRecordsByKind(IEnumerable<LegacyXlsWorkbookMetadataRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
@@ -5329,21 +5329,21 @@ namespace OfficeIMO.Excel.LegacyXls {
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static IReadOnlyDictionary<LegacyXlsUnsupportedSheetMetadataKind, int> CountUnsupportedSheetMetadataRecordsByKind(IEnumerable<LegacyXlsUnsupportedSheetMetadataRecord> records) {
+        private static IReadOnlyDictionary<XlsUnsupportedSheetMetadataKind, int> CountUnsupportedSheetMetadataRecordsByKind(IEnumerable<XlsUnsupportedSheetMetadataRecord> records) {
             return records
                 .GroupBy(record => record.Kind)
                 .OrderBy(group => group.Key.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.Count());
         }
 
-        private static string GetFeatureLocationKey(LegacyXlsUnsupportedFeature feature) {
+        private static string GetFeatureLocationKey(XlsUnsupportedFeature feature) {
             string location = string.IsNullOrWhiteSpace(feature.SheetName) ? "(workbook)" : feature.SheetName!;
             return feature.Code + "|" + location;
         }
 
         private static IEnumerable<string> GetFileFormatStateKeys(LegacyXlsWorkbook workbook) {
-            bool encrypted = workbook.UnsupportedFeatures.Any(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook);
-            bool unsupportedBiff = workbook.UnsupportedFeatures.Any(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion);
+            bool encrypted = workbook.UnsupportedFeatures.Any(feature => feature.Kind == XlsUnsupportedFeatureKind.EncryptedWorkbook);
+            bool unsupportedBiff = workbook.UnsupportedFeatures.Any(feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedBiffVersion);
             bool malformedBof = workbook.Diagnostics.Any(IsBofDiagnostic);
             bool truncatedStream = workbook.Diagnostics.Any(IsBiffTruncationDiagnostic);
 
@@ -5374,33 +5374,33 @@ namespace OfficeIMO.Excel.LegacyXls {
             }
         }
 
-        private static bool IsBofDiagnostic(LegacyXlsImportDiagnostic diagnostic) {
+        private static bool IsBofDiagnostic(XlsImportDiagnostic diagnostic) {
             return diagnostic.Code.IndexOf("-bof-", StringComparison.Ordinal) >= 0;
         }
 
-        private static bool IsBiffTruncationDiagnostic(LegacyXlsImportDiagnostic diagnostic) {
+        private static bool IsBiffTruncationDiagnostic(XlsImportDiagnostic diagnostic) {
             return diagnostic.Code.StartsWith("xls-biff-", StringComparison.Ordinal)
                 && diagnostic.Code.IndexOf("truncated", StringComparison.Ordinal) >= 0;
         }
 
-        private static bool IsFileFormatBlocker(LegacyXlsUnsupportedFeature feature) {
-            return feature.Kind == LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook
-                || feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion;
+        private static bool IsFileFormatBlocker(XlsUnsupportedFeature feature) {
+            return feature.Kind == XlsUnsupportedFeatureKind.EncryptedWorkbook
+                || feature.Kind == XlsUnsupportedFeatureKind.UnsupportedBiffVersion;
         }
 
-        private static string GetEncryptionMethodKey(LegacyXlsUnsupportedFeature feature) {
+        private static string GetEncryptionMethodKey(XlsUnsupportedFeature feature) {
             const string prefix = "Encryption:FilePass:";
             return feature.DetailCode != null && feature.DetailCode.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                 ? feature.DetailCode.Substring(prefix.Length)
                 : feature.DetailCode ?? feature.Code;
         }
 
-        private static string GetBiffVersionKey(LegacyXlsUnsupportedFeature feature) {
+        private static string GetBiffVersionKey(XlsUnsupportedFeature feature) {
             string[] parts = (feature.DetailCode ?? string.Empty).Split(':');
             return parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]) ? parts[1] : feature.DetailCode ?? feature.Code;
         }
 
-        private static string GetBiffSubstreamKey(LegacyXlsUnsupportedFeature feature) {
+        private static string GetBiffSubstreamKey(XlsUnsupportedFeature feature) {
             string[] parts = (feature.DetailCode ?? string.Empty).Split(':');
             return parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2] : feature.DetailCode ?? feature.Code;
         }
@@ -5409,14 +5409,14 @@ namespace OfficeIMO.Excel.LegacyXls {
             return string.IsNullOrWhiteSpace(record.SheetName) ? "(workbook)" : record.SheetName!;
         }
 
-        private static string GetUnsupportedChartSheetStateKey(LegacyXlsUnsupportedSheet sheet) {
+        private static string GetUnsupportedChartSheetStateKey(XlsUnsupportedSheet sheet) {
             return $"PrintSize:{GetPresenceKey(sheet.ChartPrintSize.HasValue)}"
                 + $"|TextObjects:{GetPresenceKey(sheet.ChartTextObjectCount > 0)}"
                 + $"|ChartRecords:{GetPresenceKey(sheet.ChartRecordCount > 0)}"
                 + $"|ChartTypes:{GetPresenceKey(sheet.ChartRecordsByChartType.Count > 0)}";
         }
 
-        private static string GetChartSheetStateKey(LegacyXlsChartSheet sheet) {
+        private static string GetChartSheetStateKey(XlsChartSheet sheet) {
             return $"PrintSize:{GetPresenceKey(sheet.ChartPrintSize.HasValue)}"
                 + $"|TextObjects:{GetPresenceKey(sheet.ChartTextObjectCount > 0)}"
                 + $"|ChartRecords:{GetPresenceKey(sheet.ChartRecordCount > 0)}"
@@ -5425,7 +5425,7 @@ namespace OfficeIMO.Excel.LegacyXls {
 
         private static IEnumerable<string> GetChartWorkbookStateKeys(
             IReadOnlyCollection<LegacyXlsChartRecord> records,
-            IReadOnlyCollection<LegacyXlsChartSheet> chartSheets) {
+            IReadOnlyCollection<XlsChartSheet> chartSheets) {
             if (records.Count == 0) {
                 yield break;
             }
@@ -5434,15 +5434,15 @@ namespace OfficeIMO.Excel.LegacyXls {
                 chartSheets.Select(sheet => sheet.Name),
                 StringComparer.OrdinalIgnoreCase);
 
-            yield return $"Containers:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Container))}"
-                + $"|ChartTypes:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.ChartType))}"
-                + $"|Series:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Series))}"
-                + $"|Axes:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Axis))}"
-                + $"|Text:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Text))}"
-                + $"|Formatting:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Formatting))}"
-                + $"|Layout:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.Layout))}"
-                + $"|Future:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.FutureMetadata))}"
-                + $"|PreserveOnly:{GetPresenceKey(records.Any(record => record.Kind == LegacyXlsChartRecordKind.PreserveOnly))}"
+            yield return $"Containers:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Container))}"
+                + $"|ChartTypes:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.ChartType))}"
+                + $"|Series:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Series))}"
+                + $"|Axes:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Axis))}"
+                + $"|Text:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Text))}"
+                + $"|Formatting:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Formatting))}"
+                + $"|Layout:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.Layout))}"
+                + $"|Future:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.FutureMetadata))}"
+                + $"|PreserveOnly:{GetPresenceKey(records.Any(record => record.Kind == XlsChartRecordKind.PreserveOnly))}"
                 + $"|Scopes:{GetChartRecordScopeKey(records, chartSheetNames)}";
         }
 
@@ -5680,11 +5680,11 @@ namespace OfficeIMO.Excel.LegacyXls {
             return value.ToString("G15", CultureInfo.InvariantCulture);
         }
 
-        private static string GetDiagnosticSheetKey(LegacyXlsImportDiagnostic diagnostic) {
+        private static string GetDiagnosticSheetKey(XlsImportDiagnostic diagnostic) {
             return string.IsNullOrWhiteSpace(diagnostic.SheetName) ? "(workbook)" : diagnostic.SheetName!;
         }
 
-        private static string GetDiagnosticFormulaContextKey(LegacyXlsImportDiagnostic diagnostic) {
+        private static string GetDiagnosticFormulaContextKey(XlsImportDiagnostic diagnostic) {
             return string.IsNullOrWhiteSpace(diagnostic.FormulaContext) ? "Unknown" : diagnostic.FormulaContext!;
         }
 

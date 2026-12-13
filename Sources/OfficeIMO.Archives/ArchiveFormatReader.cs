@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 internal static partial class ArchiveFormatReader {
     /// <summary>Reads a ZIP from bytes using the same strict member validation as extraction.
     /// Returns only after every selected payload is fully verified. Do not modify the input during this call.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or managed admission ceiling is exhausted.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadZip(byte[] bytes, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
@@ -17,7 +17,7 @@ internal static partial class ArchiveFormatReader {
     /// <summary>Reads from the stream's current position to EOF into a bounded snapshot.
     /// Supports nonseekable streams, leaves the caller's stream open, and advances its position by the bytes read.
     /// Selected content is independent of the stream after return.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or managed admission ceiling is exhausted.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadZip(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

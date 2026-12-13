@@ -106,7 +106,7 @@ public sealed class Lz4ArchiveTests {
             .Concat(ReadFixture("text.lz4")).ToArray());
         using var output = new ArchiveFixtures();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (extracting) ArchiveReader.Extract(input, output.Destination, new() {
                 OperationBudget = budget, MaxDecompressionWorkBytes = localMaximum
             });
@@ -209,7 +209,7 @@ public sealed class Lz4ArchiveTests {
             default: options.MaxDecompressionWorkBytes = 64; break;
         }
         using var output = new MemoryStream();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             Lz4Archive.Decompress(new MemoryStream(ReadFixture("text.lz4")), output, options));
         Assert.Equal(limit, error.LimitName);
         Assert.Equal(0, output.Length);

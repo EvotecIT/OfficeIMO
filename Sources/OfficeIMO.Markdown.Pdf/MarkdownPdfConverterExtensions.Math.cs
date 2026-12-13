@@ -175,7 +175,7 @@ public static partial class MarkdownPdfConverterExtensions {
         byte[] png;
         try {
             png = OfficeDrawingRasterRenderer.ToPng(drawing, InlineMathRasterScale);
-        } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or ArgumentException) {
+        } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } or ArgumentException) {
             AddWarning(options!, "math-unsupported", math.Source, "The inline math could not be painted and is shown as source. " + ex.Message);
             return false;
         }

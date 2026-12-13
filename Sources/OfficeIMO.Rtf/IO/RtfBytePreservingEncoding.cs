@@ -76,9 +76,9 @@ internal static class RtfBytePreservingEncoding {
 #endif
     }
 
-    private static RtfReadLimitException CreateInputLimitException(Stream stream, long limit) {
+    private static OfficeLimitExceededException CreateInputLimitException(Stream stream, long limit) {
         long actual = stream.CanSeek ? stream.Length : checked(limit + 1);
-        return new RtfReadLimitException(
+        return RtfLimit.ReadExceeded(
             "RtfInputByteLimitExceeded",
             $"RTF input exceeded {nameof(RtfReadLimits.MaxInputBytes)} ({actual} > {limit}).",
             nameof(RtfReadLimits.MaxInputBytes),

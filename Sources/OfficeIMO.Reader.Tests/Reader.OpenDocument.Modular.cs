@@ -36,8 +36,8 @@ public class ReaderOpenDocumentModularTests {
         byte[] bytes = OdfDocument.LoadFlatXml(stream).ToBytes();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(
             new ReaderOpenDocumentOptions { MaxExtractedCharacters = 1000 }).Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(bytes, "repeated." + kind).ToArray());
-        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(1000, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(bytes, "repeated." + kind).ToArray());
+        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(1000, error.Limit);
     }
 
     [Fact]

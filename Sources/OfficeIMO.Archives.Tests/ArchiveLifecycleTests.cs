@@ -130,7 +130,7 @@ public sealed class ArchiveLifecycleTests {
         byte[] archive = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
             new ZipArchiveWriterOptions { Password = "archive test password" });
         var budget = new ArchiveOperationBudget();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
             MaxDecompressionWorkBytes = 128, OperationBudget = budget, Password = "incorrect password"
         }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -284,7 +284,7 @@ public sealed class ArchiveLifecycleTests {
         var root = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxInputBytes = 0, MaxDepth = 0 });
         using var fixture = new ArchiveFixtures();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(input, fixture.Destination,
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(input, fixture.Destination,
             new ArchiveExtractionOptions { OperationBudget = rejectDepth ? root.CreateNested() : root }));
         Assert.Equal(rejectDepth ? "Operation.MaxDepth" : "Operation.MaxInputBytes", error.LimitName);
         Assert.Equal(rejectDepth ? 0 : 1, input.Position);

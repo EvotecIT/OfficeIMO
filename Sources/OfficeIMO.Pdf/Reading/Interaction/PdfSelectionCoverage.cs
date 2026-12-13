@@ -50,7 +50,7 @@ internal static partial class PdfSelectionCoverage {
 
         void EnsureRetainedIntersectionCapacity() {
             if ((long)rectangles.Count + polygons.Count >= maximumRetainedIntersections)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts,
                     maximumRetainedIntersections, (long)rectangles.Count + polygons.Count + 1L);
         }
     }

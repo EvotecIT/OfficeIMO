@@ -23,8 +23,8 @@ public class PdfInspectionInputLimitTests {
                 file => PdfComplianceAnalyzer.AssessReadback(PdfComplianceProfile.PdfA3B, file, options)
             };
             foreach (Action<string> route in pathRoutes) {
-                PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(path));
-                Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+                OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(path));
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
                 Assert.Equal(pdf.Length - 1, error.Limit);
             }
 
@@ -44,8 +44,8 @@ public class PdfInspectionInputLimitTests {
             foreach (Action<Stream> route in streamRoutes) {
                 using var input = new MemoryStream(prefixed);
                 input.Position = 3;
-                PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-                Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+                OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
                 Assert.Equal(3, input.Position);
             }
         } finally {
@@ -72,8 +72,8 @@ public class PdfInspectionInputLimitTests {
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } };
         using var input = new ForwardOnlyStream(pdf);
 
-        Assert.Equal(PdfReadLimitKind.InputBytes,
-            Assert.Throws<PdfReadLimitException>(() => PdfDocument.Preflight(input, options)).Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Preflight(input, options)).LimitName);
         using var invalid = new InvalidDataStream();
         Assert.Equal("caller stream failed",
             Assert.Throws<InvalidDataException>(() => PdfDocument.Preflight(invalid, options)).Message);

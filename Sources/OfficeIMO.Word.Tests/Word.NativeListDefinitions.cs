@@ -158,7 +158,7 @@ public partial class Word {
         table[text + 2] = 0; table[text + 3] = 0;
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["1Table"] = table });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
-        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Numbering);
+        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Numbering);
     }
 
     [Theory]
@@ -195,7 +195,7 @@ public partial class Word {
         if (!malformed) BitConverter.GetBytes(0).CopyTo(word, 0x2EE);
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["WordDocument"] = word });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
-        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Numbering);
+        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Numbering);
         Assert.Throws<NotSupportedException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 

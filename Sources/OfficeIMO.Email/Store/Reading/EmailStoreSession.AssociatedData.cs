@@ -49,7 +49,7 @@ public sealed partial class EmailStoreSession {
                 throw;
             } catch (Exception exception) when (effective.ContinueOnError &&
                 (exception is InvalidDataException || exception is NotSupportedException ||
-                 exception is IOException || exception is EmailStoreLimitExceededException)) {
+                 exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                 complete = false;
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_FAI_ITEM_READ_FAILED", exception.Message,
@@ -107,7 +107,7 @@ public sealed partial class EmailStoreSession {
                         EmailStoreDiagnosticSeverity.Warning, location));
                 }
             } catch (Exception exception) when (exception is InvalidDataException ||
-                exception is EmailStoreLimitExceededException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_CATEGORY_INVALID", exception.Message,
                     EmailStoreDiagnosticSeverity.Error, location));
             }

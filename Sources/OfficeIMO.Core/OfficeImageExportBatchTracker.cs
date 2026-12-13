@@ -34,6 +34,6 @@ internal sealed class OfficeImageExportBatchTracker {
     }
 
     private static void EnsureWithin(string name, long actual, long maximum) {
-        if (actual > maximum) throw new OfficeImageExportBatchLimitException(name, actual, maximum);
+        if (actual > maximum) throw OfficeImageBatchLimit.Exceeded(name, actual, maximum);
     }
 }

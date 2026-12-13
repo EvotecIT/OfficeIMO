@@ -1,4 +1,5 @@
 using System.Data;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -50,8 +51,8 @@ public sealed partial class CrystalReportProgramTests {
         using var duplicate = BlankSectionReport(DeclarativeDefinition(additionalParameter: LanguageParameter("languagecode", 1)));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(duplicate)).Code);
         using var source = BlankSectionReport(DeclarativeDefinition());
-        var options = new CrystalReportLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 3 } };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => CrystalReport.ReadParameters(source, options));
+        var options = new CrystalReportLoadOptions { Limits = new LegacyImportLimits { MaxItems = 3 } };
+        Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.ReadParameters(source, options));
         source.Position = 0;
         options.Limits.MaxItems = 4;
         Assert.Equal("LanguageCode", Assert.Single(CrystalReport.ReadParameters(source, options)).Name);

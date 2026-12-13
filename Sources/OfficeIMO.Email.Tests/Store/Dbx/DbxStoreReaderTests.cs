@@ -113,7 +113,7 @@ public sealed partial class DbxStoreReaderTests {
         using var input = new MemoryStream(CreateDatabase());
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
             new EmailStoreReaderOptions(maxMessageBytes: 600));
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => session.ReadItem(session.EnumerateItems().First()));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes), error.LimitName);
     }
@@ -230,7 +230,7 @@ public sealed partial class DbxStoreReaderTests {
                 ? new EmailStoreReaderOptions(maxInputBytes: catalog.LongLength + mailbox.LongLength - 1)
                 : new EmailStoreReaderOptions(maxDirectoryFileCount: 1);
 
-            EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStoreSession.Open(catalogPath, options));
 
             Assert.Equal(bytesLimit ? nameof(EmailStoreReaderOptions.MaxInputBytes) :
@@ -253,7 +253,7 @@ public sealed partial class DbxStoreReaderTests {
             UInt32(second, 0xe4, second.Length + 8);
             File.WriteAllBytes(Path.Combine(root, "Second.dbx"), second);
 
-            EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStoreSession.Open(catalogPath, new EmailStoreReaderOptions(maxItemCount: 3)));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);

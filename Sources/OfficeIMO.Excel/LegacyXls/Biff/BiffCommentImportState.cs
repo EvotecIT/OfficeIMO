@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -79,9 +79,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal void AddPendingDrawingFeatures(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             while (_pendingDrawingRecords.Count > 0) {
                 PendingDrawingRecord pendingDrawing = _pendingDrawingRecords.Dequeue();
@@ -89,12 +89,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     continue;
                 }
 
-                LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
+                XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
                     pendingDrawing.RecordType,
                     pendingDrawing.RecordOffset,
                     _sheet.Name);
                 unsupportedFeatures.Add(feature);
-                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, pendingDrawing.RecordPayloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, pendingDrawing.RecordPayloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                     preservedFeatureRecords.Add(preservedRecord!);
                 }
 
@@ -172,18 +172,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal void AddUnresolvedFeatures(
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics,
             bool reportDiagnostics) {
             foreach (KeyValuePair<ushort, PendingNote> entry in _notes) {
                 if (!_imported.Contains(entry.Key)) {
-                    LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
+                    XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedRecordFeature(
                         (ushort)BiffRecordType.Note,
                         entry.Value.RecordOffset,
                         _sheet.Name);
                     unsupportedFeatures.Add(feature);
-                    if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, entry.Value.RecordPayloadLength, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                    if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, entry.Value.RecordPayloadLength, out XlsPreservedFeatureRecord? preservedRecord)) {
                         preservedFeatureRecords.Add(preservedRecord!);
                     }
 

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                         }));
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
                         }));
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -222,7 +222,7 @@ namespace OfficeIMO.Tests {
                 run.Language = "pl-PL";
                 run.Text += "!";
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -279,11 +279,11 @@ namespace OfficeIMO.Tests {
                 .AddTextBox("Neutral language",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
             Assert.Single(textBox.Paragraphs[0].Runs).Language = language;
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 preflight.Findings, item =>
                     item.Code == "ppt-write-rich-text");
             Assert.Contains("no classic PowerPoint LCID mapping",
@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(original.Diagnostics, diagnostic =>
                 diagnostic.Code == "ppt-text-special-info-partial"
                 && diagnostic.Severity
-                    == LegacyPptDiagnosticSeverity.Information);
+                    == PptDiagnosticSeverity.Information);
 
             byte[] movedBytes;
             using (var input = new MemoryStream(sourceBytes,
@@ -358,7 +358,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument imported = PowerPointDocument
                        .Load(input)) {
                 Assert.Single(imported.Slides[0].TextBoxes).Left += OfficeIMO.OfficeLength.Emus(15875);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
                 .Load(rewriteInput);
             Assert.Single(Assert.Single(rewrite.Slides[0].TextBoxes)
                 .Paragraphs[0].Runs).Language = "pl-PL";
-            LegacyPptWritePreflightReport rewritePreflight = rewrite
+            PptWritePreflightReport rewritePreflight = rewrite
                 .AnalyzeLegacyPptWrite();
             Assert.False(rewritePreflight.CanWrite);
             Assert.Contains(rewritePreflight.Findings, finding =>

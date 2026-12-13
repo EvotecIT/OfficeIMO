@@ -1,11 +1,11 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Compound;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Projection;
 using System.Globalization;
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_BiffRecordReader_ReadsRecordsAndReportsTruncation() {
-            var diagnostics = new List<LegacyXlsImportDiagnostic>();
+            var diagnostics = new List<XlsImportDiagnostic>();
             byte[] bytes = {
                 0x09, 0x08, 0x02, 0x00, 0x01, 0x02,
                 0x03, 0x02, 0x04, 0x00, 0x01
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = legacy.CreateImportReport();
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Sheet1", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Name"));
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Sheet1", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Name"));
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Sheet1", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 2 && cell.Column == 2 && Equals(cell.Value, 42d));
@@ -112,10 +112,10 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsWorkbook legacy = LegacyXlsWorkbook.Load(compound, new LegacyXlsImportOptions());
 
-            LegacyXlsImportDiagnostic diagnostic = Assert.Single(
+            XlsImportDiagnostic diagnostic = Assert.Single(
                 legacy.Diagnostics,
                 item => item.Code == "xls-compound-corrupt");
-            Assert.Equal(LegacyXlsDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(XlsDiagnosticSeverity.Error, diagnostic.Severity);
             Assert.Contains("could not be read", diagnostic.Message);
         }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.True(legacy.Uses1904DateSystem);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Inline"));
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.True(legacy.Uses1904DateSystem);
             LegacyXlsCell dateCellModel = Assert.Single(Assert.Single(legacy.Worksheets).Cells);
             Assert.Equal(1d, dateCellModel.Value);
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.RecordType == (ushort)BiffRecordType.Continue);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "First"));
@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(2, legacy.Worksheets.Count);
 
             LegacyXlsWorksheet bounds = legacy.Worksheets[0];
@@ -247,7 +247,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && cell.IsFormula && Equals(cell.Value, 42d));
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2 && cell.IsFormula && Equals(cell.Value, true));
@@ -306,14 +306,14 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(legacy.Diagnostics, d =>
                 d.Code == "xls-biff-filepass-unsupported"
-                && d.Severity == LegacyXlsDiagnosticSeverity.Error
+                && d.Severity == XlsDiagnosticSeverity.Error
                 && d.DetailCode == "Encryption:FilePass:XorObfuscation"
                 && d.Message.Contains("XorObfuscation"));
             Assert.Equal(1, report.ErrorCount);
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook]);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.EncryptedWorkbook]);
             Assert.Equal(1, report.UnsupportedFeaturesByDetail["EncryptedWorkbook|xls-biff-filepass-unsupported|Encryption:FilePass:XorObfuscation"]);
             Assert.Equal(1, report.PreservedFeatureRecordCount);
-            Assert.Equal(1, report.PreservedFeatureRecordsByKind[LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook]);
+            Assert.Equal(1, report.PreservedFeatureRecordsByKind[XlsUnsupportedFeatureKind.EncryptedWorkbook]);
             Assert.Equal(0, report.UnsupportedProjectionGapCount);
             Assert.Empty(report.UnsupportedProjectionGapsByKind);
             Assert.Empty(report.UnsupportedProjectionGapsByDetail);
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(legacy.Worksheets);
             Assert.Empty(legacy.UnsupportedFeatures);
             Assert.Contains(legacy.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-filepass-password-invalid"
                 && diagnostic.DetailCode == "Encryption:FilePass:XorObfuscation");
             Assert.True(report.HasImportErrors);
@@ -450,7 +450,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(legacy.Worksheets);
             Assert.Empty(legacy.UnsupportedFeatures);
             Assert.Contains(legacy.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-filepass-password-invalid"
                 && diagnostic.DetailCode == "Encryption:FilePass:Rc4");
             Assert.True(report.HasImportErrors);
@@ -488,7 +488,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(legacy.Diagnostics, d =>
                 d.Code == "xls-biff-filepass-unsupported"
-                && d.Severity == LegacyXlsDiagnosticSeverity.Error
+                && d.Severity == XlsDiagnosticSeverity.Error
                 && d.DetailCode == "Encryption:FilePass:Rc4"
                 && d.Message.Contains("Rc4"));
             Assert.Equal(1, report.FileFormatBlockers["EncryptedWorkbook|Encryption:FilePass:Rc4"]);
@@ -506,8 +506,8 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = legacy.CreateImportReport();
 
-            LegacyXlsUnsupportedFeature feature = Assert.Single(legacy.UnsupportedFeatures);
-            Assert.Equal(LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook, feature.Kind);
+            XlsUnsupportedFeature feature = Assert.Single(legacy.UnsupportedFeatures);
+            Assert.Equal(XlsUnsupportedFeatureKind.EncryptedWorkbook, feature.Kind);
             Assert.Equal("xls-biff-filepass-unsupported", feature.Code);
             Assert.Single(legacy.Diagnostics);
             Assert.Equal(1, report.ErrorCount);
@@ -528,17 +528,17 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Contains(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED" && d.SheetName == "Features");
             Assert.Contains(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED" && d.SheetName == "Features");
             Assert.Contains(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED" && d.SheetName == "Features");
             Assert.Contains(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED" && d.SheetName == "Features");
             Assert.Contains(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED" && d.SheetName == "Features");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Hyperlink && feature.SheetName == "Features" && feature.RecordType == 0x01b8);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Comment && feature.SheetName == "Features" && feature.RecordType == 0x001c);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.SheetName == "Features" && feature.RecordType == 0x00ec);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PivotTable && feature.SheetName == "Features" && feature.RecordType == 0x00b0);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria && feature.SheetName == "Features" && feature.RecordType == 0x009e);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Hyperlink && feature.SheetName == "Features" && feature.RecordType == 0x01b8);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Comment && feature.SheetName == "Features" && feature.RecordType == 0x001c);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.SheetName == "Features" && feature.RecordType == 0x00ec);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PivotTable && feature.SheetName == "Features" && feature.RecordType == 0x00b0);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.AutoFilterCriteria && feature.SheetName == "Features" && feature.RecordType == 0x009e);
         }
 
         [Fact]
@@ -550,37 +550,37 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedRecord);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.WorkbookMetadata);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedRecord);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.WorkbookMetadata);
             Assert.Equal(10, legacy.FutureMetadataRecords.Count);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.RecalculationIdentifier && record.RecordType == 0x01c0);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.ExtendedEncryption && record.RecordType == 0x01c1);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.PageLayoutView && record.RecordType == 0x088b);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.Compatibility12 && record.RecordType == 0x088c);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.TypeLibraryGuid && record.HasMatchingFutureRecordHeader);
-            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == LegacyXlsWorkbookMetadataKind.HeaderFooter && record.HasMatchingFutureRecordHeader);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference && feature.DetailCode == "ExternalReference:DConRef");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference && feature.DetailCode == "ExternalReference:DbQueryExt");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PivotTable && feature.DetailCode == "PivotTable:Sxvs");
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.RecalculationIdentifier && record.RecordType == 0x01c0);
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.ExtendedEncryption && record.RecordType == 0x01c1);
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.PageLayoutView && record.RecordType == 0x088b);
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.Compatibility12 && record.RecordType == 0x088c);
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.TypeLibraryGuid && record.HasMatchingFutureRecordHeader);
+            Assert.Contains(legacy.FutureMetadataRecords, record => record.Kind == XlsWorkbookMetadataKind.HeaderFooter && record.HasMatchingFutureRecordHeader);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.ExternalReference && feature.DetailCode == "ExternalReference:DConRef");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.ExternalReference && feature.DetailCode == "ExternalReference:DbQueryExt");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PivotTable && feature.DetailCode == "PivotTable:Sxvs");
             LegacyXlsPivotTableRecord cacheSourceRecord = Assert.Single(legacy.PivotTableRecords, record => record.RecordName == "Sxvs");
             Assert.Equal(LegacyXlsPivotTableRecordKind.CacheSource, cacheSourceRecord.Kind);
             Assert.True(cacheSourceRecord.HasSupportedPivotTableMetadata);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.FeatureExtension && feature.DetailCode == "FeatureExtension:Feat");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.ConditionalFormatting && feature.DetailCode == "ConditionalFormatting:Dxf");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.TableStyle && feature.DetailCode == "TableStyle:TableStyles");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.FeatureExtension && feature.DetailCode == "FeatureExtension:Feat");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.ConditionalFormatting && feature.DetailCode == "ConditionalFormatting:Dxf");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.TableStyle && feature.DetailCode == "TableStyle:TableStyles");
             LegacyXlsThemeRecord themeRecord = Assert.Single(legacy.ThemeRecords);
             Assert.Equal(0x0896, themeRecord.RecordType);
             Assert.Equal(124226U, themeRecord.ThemeVersion);
             Assert.Equal("Default", themeRecord.ThemeVersionName);
             Assert.False(themeRecord.HasThemeBytes);
             Assert.True(themeRecord.IsDefaultThemeMarker);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Theme && feature.DetailCode == "Theme:Theme" && feature.RecordType == 0x0896);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:ShapePropsStream");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Chart && feature.DetailCode == "Chart:CrtLayout12");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PhoneticGuide);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Theme && feature.DetailCode == "Theme:Theme" && feature.RecordType == 0x0896);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:ShapePropsStream");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Chart && feature.DetailCode == "Chart:CrtLayout12");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PhoneticGuide);
             LegacyXlsChartRecord layoutRecord = Assert.Single(legacy.ChartRecords, record => record.RecordName == "CrtLayout12");
-            Assert.Equal(LegacyXlsChartRecordKind.Layout, layoutRecord.Kind);
+            Assert.Equal(XlsChartRecordKind.Layout, layoutRecord.Kind);
             Assert.True(layoutRecord.HasSupportedChartMetadata);
             Assert.Contains(legacy.Worksheets, sheet => sheet.PhoneticSettings != null);
             Assert.Contains(legacy.Worksheets.SelectMany(sheet => sheet.MetadataRecords), record => record.Kind == LegacyXlsWorksheetMetadataKind.PhoneticSettings && record.RecordType == (ushort)BiffRecordType.PhoneticInfo);
@@ -648,7 +648,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.DoesNotContain(result.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.ExternalReference
+                feature.Kind == XlsUnsupportedFeatureKind.ExternalReference
                 && feature.DetailCode == "ExternalReference:DbQueryExt");
 
             using var output = new MemoryStream();
@@ -688,11 +688,11 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.UnsupportedRecord);
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Formula && feature.DetailCode == "Formula:Array");
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.WorksheetProtection);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:HFPicture");
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.UnsupportedRecord);
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Formula && feature.DetailCode == "Formula:Array");
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.WorksheetProtection);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:HFPicture");
             Assert.Equal(legacy.UnsupportedFeatures.Count, legacy.PreservedFeatureRecords.Count);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.NotNull(sheet.Protection);
@@ -700,11 +700,11 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.Protection.ProtectScenarios);
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.Formula]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.WorksheetProtection, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
-            Assert.Equal(1, report.PreservedFeatureRecordsByKind[LegacyXlsUnsupportedFeatureKind.Formula]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.WorksheetProtection, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.Formula]);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.WorksheetProtection, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.Equal(1, report.PreservedFeatureRecordsByKind[XlsUnsupportedFeatureKind.Formula]);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.WorksheetProtection, report.PreservedFeatureRecordsByKind.Keys);
             Assert.Equal(1, report.DrawingRecordsByKind[LegacyXlsDrawingRecordKind.HeaderFooterPicture]);
             Assert.Equal(1, report.DrawingRecordsByName["HFPicture"]);
             Assert.Equal(1, report.DrawingHeaderFooterPictureHeaderStates["Complete"]);
@@ -745,7 +745,7 @@ namespace OfficeIMO.Tests {
             Assert.True(blip.HasImportableImagePayload);
             Assert.Equal("image/png", blip.EmbeddedBlipContentType);
             Assert.DoesNotContain(result.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject
+                feature.Kind == XlsUnsupportedFeatureKind.DrawingObject
                 && feature.DetailCode == "Drawing:HFPicture");
 
             ExcelSheet.ExcelHeaderFooterInfo headerFooter = result.Document.Sheets.Single().GetHeaderFooter();
@@ -776,14 +776,14 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:HFPicture");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.DetailCode == "Drawing:HFPicture");
             LegacyXlsDrawingRecord headerFooterPicture = Assert.Single(legacy.DrawingRecords, record => record.Kind == LegacyXlsDrawingRecordKind.HeaderFooterPicture);
             Assert.True(headerFooterPicture.HasHeaderFooterPicture);
             Assert.False(headerFooterPicture.HasSupportedHeaderFooterPictureMetadata);
             Assert.Empty(headerFooterPicture.OfficeArtRecords);
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.DrawingObject]);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.DrawingObject]);
             Assert.Equal(1, report.DrawingHeaderFooterPictureHeaderStates["MismatchedFutureRecordHeader"]);
             Assert.Equal(1, report.DrawingHeaderFooterPictureDrawingByteCounts["DrawingBytes:0"]);
         }
@@ -798,16 +798,16 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code.StartsWith("xls-biff-feature-", StringComparison.Ordinal));
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Hyperlink && feature.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Comment && feature.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.Code == "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PivotTable && feature.Code == "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED");
-            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria && feature.Code == "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED");
-            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.Hyperlink && record.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
-            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.Comment && record.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED");
-            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && record.Code == "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED");
-            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.PivotTable && record.Code == "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED");
-            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria && record.Code == "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Hyperlink && feature.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Comment && feature.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.Code == "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PivotTable && feature.Code == "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED");
+            Assert.Contains(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.AutoFilterCriteria && feature.Code == "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED");
+            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.Hyperlink && record.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
+            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.Comment && record.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED");
+            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.DrawingObject && record.Code == "XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED");
+            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.PivotTable && record.Code == "XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED");
+            Assert.Contains(legacy.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.AutoFilterCriteria && record.Code == "XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED");
         }
 
         [Fact]
@@ -820,23 +820,23 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Empty(legacy.UnsupportedSheets);
-            LegacyXlsChartSheet chartSheet = Assert.Single(legacy.ChartSheets);
+            XlsChartSheet chartSheet = Assert.Single(legacy.ChartSheets);
             Assert.Equal("Chart1", chartSheet.Name);
             Assert.Equal((ushort)2, chartSheet.ChartPrintSize);
-            Assert.Equal(LegacyXlsChartPrintSize.FitPage, chartSheet.ChartPrintSizeKind);
+            Assert.Equal(XlsChartPrintSize.FitPage, chartSheet.ChartPrintSizeKind);
             Assert.Equal("FitPage", chartSheet.ChartPrintSizeName);
             Assert.Equal(1, chartSheet.ChartTextObjectCount);
             Assert.Equal(0, chartSheet.ChartRecordCount);
             Assert.Empty(chartSheet.ChartRecordsByKind);
             Assert.Empty(chartSheet.ChartRecordsByChartType);
             Assert.Equal(2, chartSheet.MetadataRecords.Count);
-            LegacyXlsChartSheetMetadataRecord printSizeMetadata = Assert.Single(chartSheet.MetadataRecords, metadata => metadata.Kind == LegacyXlsChartSheetMetadataKind.ChartPrintSize);
+            XlsChartSheetMetadataRecord printSizeMetadata = Assert.Single(chartSheet.MetadataRecords, metadata => metadata.Kind == XlsChartSheetMetadataKind.ChartPrintSize);
             Assert.Equal((ushort)BiffRecordType.PrintSize, printSizeMetadata.RecordType);
-            LegacyXlsChartSheetMetadataRecord textObjectMetadata = Assert.Single(chartSheet.MetadataRecords, metadata => metadata.Kind == LegacyXlsChartSheetMetadataKind.ChartTextObject);
+            XlsChartSheetMetadataRecord textObjectMetadata = Assert.Single(chartSheet.MetadataRecords, metadata => metadata.Kind == XlsChartSheetMetadataKind.ChartTextObject);
             Assert.Equal((ushort)BiffRecordType.Txo, textObjectMetadata.RecordType);
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.PrintSize);
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.Txo);
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.ChartSheet);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.ChartSheet);
 
             LegacyXlsImportReport report = new LegacyXlsImportReport(legacy);
             Assert.Equal(1, report.ChartSheetCount);
@@ -899,7 +899,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject);
             LegacyXlsDrawingRecord drawing = Assert.Single(legacy.DrawingRecords);
             Assert.Equal(LegacyXlsDrawingRecordKind.Drawing, drawing.Kind);
             Assert.Equal(LegacyXlsDrawingEscherRecordType.OfficeArtFClientTextbox, drawing.EscherRecordTypeKind);
@@ -911,7 +911,7 @@ namespace OfficeIMO.Tests {
             Assert.False(officeArtRecord.IsContainer);
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
             Assert.Equal(1, report.DrawingRecordsByName["MsoDrawing"]);
             Assert.Equal(1, report.DrawingRecordsByEscherRecordTypeName["OfficeArtFClientTextbox"]);
             Assert.Equal(1, report.DrawingOfficeArtRecordsByTypeName["OfficeArtFClientTextbox"]);
@@ -926,7 +926,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject);
             LegacyXlsDrawingRecord drawing = Assert.Single(legacy.DrawingRecords, record => record.RecordName == "MsoDrawing");
             Assert.True(drawing.HasSupportedOfficeArtMetadata);
             Assert.True(drawing.HasSupportedDrawingMetadata);
@@ -943,7 +943,7 @@ namespace OfficeIMO.Tests {
             }, drawing.OfficeArtRecords.Select(record => record.RecordTypeName).ToArray());
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
             Assert.Equal(1, report.DrawingRecordsByName["MsoDrawing"]);
             Assert.Equal(1, report.DrawingRecordsByEscherRecordTypeName["OfficeArtDgContainer"]);
             Assert.Equal(1, report.DrawingShapeEntriesByType["PictureFrame"]);
@@ -988,7 +988,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject);
             LegacyXlsDrawingRecord drawing = Assert.Single(legacy.DrawingRecords, record => record.RecordName == "MsoDrawing");
             Assert.True(drawing.HasSupportedPartialOfficeArtContainerMetadata);
             Assert.True(drawing.HasSupportedDrawingMetadata);
@@ -1002,7 +1002,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, drawingGroupInfo.DrawingId);
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
             Assert.Equal(1, report.DrawingRecordsByName["MsoDrawing"]);
             Assert.Equal(1, report.DrawingRecordsByEscherRecordTypeName["OfficeArtDgContainer"]);
             Assert.Equal(1, report.DrawingOfficeArtRecordsByTypeName["OfficeArtFDG"]);
@@ -1017,7 +1017,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject);
+            Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject);
             LegacyXlsDrawingRecord drawing = Assert.Single(legacy.DrawingRecords, record => record.RecordName == "MsoDrawing");
             Assert.True(drawing.HasSupportedPartialOfficeArtContainerMetadata);
             Assert.True(drawing.HasSupportedDrawingMetadata);
@@ -1035,7 +1035,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(drawing.AnchorEntries);
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
             Assert.Equal(1, report.DrawingRecordsByName["MsoDrawing"]);
             Assert.Equal(1, report.DrawingRecordsByEscherRecordTypeName["OfficeArtSpContainer"]);
             Assert.Equal(1, report.DrawingShapeEntriesByType["Rectangle"]);
@@ -1110,7 +1110,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsWorkbookMetadataRecord metadata = Assert.Single(
                 legacy.MetadataRecords,
-                record => record.Kind == LegacyXlsWorkbookMetadataKind.ReservedDsf);
+                record => record.Kind == XlsWorkbookMetadataKind.ReservedDsf);
             Assert.Equal((ushort)BiffRecordType.Dsf, metadata.RecordType);
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.Dsf);
             Assert.DoesNotContain(legacy.Diagnostics, diagnostic => diagnostic.RecordType == (ushort)BiffRecordType.Dsf);
@@ -1128,13 +1128,13 @@ namespace OfficeIMO.Tests {
             Assert.True(legacy.HasVbaProjectMarker);
             LegacyXlsWorkbookMetadataRecord metadata = Assert.Single(
                 legacy.MetadataRecords,
-                record => record.Kind == LegacyXlsWorkbookMetadataKind.VbaProjectMarker);
+                record => record.Kind == XlsWorkbookMetadataKind.VbaProjectMarker);
             Assert.Equal((ushort)BiffRecordType.ObProj, metadata.RecordType);
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.ObProj);
             Assert.DoesNotContain(legacy.Diagnostics, diagnostic => diagnostic.RecordType == (ushort)BiffRecordType.ObProj);
 
             LegacyXlsImportReport report = new LegacyXlsImportReport(legacy);
-            Assert.Equal(1, report.WorkbookMetadataRecordsByKind[LegacyXlsWorkbookMetadataKind.VbaProjectMarker]);
+            Assert.Equal(1, report.WorkbookMetadataRecordsByKind[XlsWorkbookMetadataKind.VbaProjectMarker]);
             Assert.Equal(1, report.VbaProjectWorkbookStates["BiffMarker:Present|NoMacrosMarker:Missing|CompoundProject:Missing|Modules:Missing"]);
         }
 
@@ -1150,13 +1150,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal((ushort)0x0010, legacy.BuiltInFunctionGroupCount.GetValueOrDefault());
             LegacyXlsWorkbookMetadataRecord metadata = Assert.Single(
                 legacy.MetadataRecords,
-                record => record.Kind == LegacyXlsWorkbookMetadataKind.BuiltInFunctionGroupCount);
+                record => record.Kind == XlsWorkbookMetadataKind.BuiltInFunctionGroupCount);
             Assert.Equal((ushort)BiffRecordType.BuiltInFnGroupCount, metadata.RecordType);
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.BuiltInFnGroupCount);
             Assert.DoesNotContain(legacy.Diagnostics, diagnostic => diagnostic.RecordType == (ushort)BiffRecordType.BuiltInFnGroupCount);
 
             LegacyXlsImportReport report = new LegacyXlsImportReport(legacy);
-            Assert.Equal(1, report.WorkbookMetadataRecordsByKind[LegacyXlsWorkbookMetadataKind.BuiltInFunctionGroupCount]);
+            Assert.Equal(1, report.WorkbookMetadataRecordsByKind[XlsWorkbookMetadataKind.BuiltInFunctionGroupCount]);
             Assert.Equal(1, report.WorkbookBuiltInFunctionGroupCounts["Count:16"]);
         }
 
@@ -1211,13 +1211,13 @@ namespace OfficeIMO.Tests {
             Assert.False(result.HasImportErrors);
             Assert.True(result.HasUnsupportedFeatures);
             Assert.Same(result, result.EnsureNoImportErrors());
-            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Hyperlink && feature.SheetName == "Features");
-            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.Comment && feature.SheetName == "Features");
-            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DrawingObject && feature.SheetName == "Features");
-            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PivotTable && feature.SheetName == "Features");
-            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria && feature.SheetName == "Features");
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.DrawingObject]);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.AutoFilterCriteria]);
+            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Hyperlink && feature.SheetName == "Features");
+            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.Comment && feature.SheetName == "Features");
+            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DrawingObject && feature.SheetName == "Features");
+            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PivotTable && feature.SheetName == "Features");
+            Assert.Contains(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.AutoFilterCriteria && feature.SheetName == "Features");
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.DrawingObject]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.AutoFilterCriteria]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["XLS-BIFF-FEATURE-AUTOFILTER-CRITERIA-UNSUPPORTED"]);
             Assert.Same(result.Workbook.Diagnostics, result.NativeDiagnostics);
@@ -1243,7 +1243,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(3, legacy.Worksheets.Count);
 
             LegacyXlsWorksheet layout = legacy.Worksheets[0];
@@ -1289,13 +1289,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal(18.5d, layout.DefaultRowHeight);
             Assert.False(layout.DefaultRowsHidden);
             Assert.Equal(11d, layout.DefaultColumnWidth);
-            Assert.Equal(LegacyXlsSheetVisibility.Visible, layout.VisibilityKind);
+            Assert.Equal(XlsSheetVisibility.Visible, layout.VisibilityKind);
             Assert.Equal("Visible", layout.VisibilityName);
             Assert.Equal(1, legacy.Worksheets[1].Visibility);
-            Assert.Equal(LegacyXlsSheetVisibility.Hidden, legacy.Worksheets[1].VisibilityKind);
+            Assert.Equal(XlsSheetVisibility.Hidden, legacy.Worksheets[1].VisibilityKind);
             Assert.Equal("Hidden", legacy.Worksheets[1].VisibilityName);
             Assert.Equal(2, legacy.Worksheets[2].Visibility);
-            Assert.Equal(LegacyXlsSheetVisibility.VeryHidden, legacy.Worksheets[2].VisibilityKind);
+            Assert.Equal(XlsSheetVisibility.VeryHidden, legacy.Worksheets[2].VisibilityKind);
             Assert.Equal("VeryHidden", legacy.Worksheets[2].VisibilityName);
             LegacyXlsImportReport report = legacy.CreateImportReport();
             Assert.Equal(1, report.WorksheetsByVisibility["Visible"]);
@@ -1399,7 +1399,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.DoesNotContain(result.UnsupportedFeatures, item =>
-                item.Kind == LegacyXlsUnsupportedFeatureKind.WorksheetView
+                item.Kind == XlsUnsupportedFeatureKind.WorksheetView
                 && item.RecordType == (ushort)BiffRecordType.Pane);
             Assert.DoesNotContain(result.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "XLS-BIFF-FEATURE-WORKSHEET-VIEW-UNSUPPORTED"
@@ -1433,7 +1433,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsNumberFormat numberFormat = Assert.Single(legacy.NumberFormats);
             Assert.Equal(164, numberFormat.FormatId);
             Assert.Equal("yyyy-mm-dd", numberFormat.FormatCode);
@@ -1658,12 +1658,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["FillBackgroundColor:0xFF00AA00"]);
             Assert.Equal(1, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["TopBorder:0xFF0066FF"]);
             Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.RecordType == 0x0293);
-            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x087c);
-            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x087d);
-            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x0892);
-            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x087c);
-            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x087d);
-            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == LegacyXlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x0892);
+            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x087c);
+            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x087d);
+            Assert.DoesNotContain(reportResult.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.StyleExtension && feature.RecordType == 0x0892);
+            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x087c);
+            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x087d);
+            Assert.DoesNotContain(reportResult.Workbook.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.StyleExtension && record.RecordType == 0x0892);
             Assert.DoesNotContain(reportResult.Workbook.Diagnostics, diagnostic => diagnostic.Code == "XLS-BIFF-FEATURE-STYLE-EXTENSION-UNSUPPORTED" && diagnostic.DetailCode == "StyleExtension:XFCRC");
             Assert.DoesNotContain(reportResult.Workbook.Diagnostics, diagnostic => diagnostic.Code == "XLS-BIFF-FEATURE-STYLE-EXTENSION-UNSUPPORTED" && diagnostic.DetailCode == "StyleExtension:XfExt");
             Assert.DoesNotContain(reportResult.Workbook.Diagnostics, diagnostic => diagnostic.Code == "XLS-BIFF-FEATURE-STYLE-EXTENSION-UNSUPPORTED" && diagnostic.DetailCode == "StyleExtension:StyleExt");
@@ -1875,7 +1875,7 @@ namespace OfficeIMO.Tests {
             LegacyXlsThemeRecord themeRecord = Assert.Single(result.Workbook.ThemeRecords);
             Assert.True(themeRecord.HasThemeBytes);
             Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.Theme
+                feature.Kind == XlsUnsupportedFeatureKind.Theme
                 && feature.RecordType == (ushort)BiffRecordType.Theme);
 
             ExcelWorkbookThemeInfo projectedTheme = result.Document.GetWorkbookTheme(includeXml: true);
@@ -1896,9 +1896,9 @@ namespace OfficeIMO.Tests {
             LegacyXlsThemeRecord themeRecord = Assert.Single(result.Workbook.ThemeRecords);
             Assert.True(themeRecord.IsDefaultThemeMarker);
             Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature =>
-                feature.Kind == LegacyXlsUnsupportedFeatureKind.Theme
+                feature.Kind == XlsUnsupportedFeatureKind.Theme
                 && feature.RecordType == (ushort)BiffRecordType.Theme);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.Theme, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.Theme, result.ImportReport.UnsupportedFeaturesByKind.Keys);
 
             ExcelWorkbookThemeInfo projectedTheme = result.Document.GetWorkbookTheme(includeXml: true);
             Assert.True(projectedTheme.HasTheme);

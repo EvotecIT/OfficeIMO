@@ -31,8 +31,8 @@ public static class HtmlCssSyntaxParser {
                 MaxInputCharacters = effective.MaxInputCharacters,
                 MaxTokens = effective.MaxTokens
             }, cancellationToken);
-        } catch (HtmlCssTokenizationLimitException exception) {
-            throw new HtmlCssSyntaxLimitException(exception.LimitName, exception.Actual, exception.Maximum);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
+            throw HtmlCssSyntaxLimit.Exceeded(exception.LimitName, exception.Actual, exception.Limit);
         }
         var context = new ParseContext(source, tokens, effective, cancellationToken);
         IReadOnlyList<HtmlCssSyntaxNode> contents = new Parser(context, 0, tokens.Count - 1, 0).ParseContents(topLevel);
@@ -65,11 +65,11 @@ public static class HtmlCssSyntaxParser {
             Cancellation.ThrowIfCancellationRequested();
             int actual = checked(++_syntaxNodes);
             if (Options.MaxSyntaxNodes.HasValue && actual > Options.MaxSyntaxNodes.Value)
-                throw new HtmlCssSyntaxLimitException(nameof(Options.MaxSyntaxNodes), actual, Options.MaxSyntaxNodes.Value);
+                throw HtmlCssSyntaxLimit.Exceeded(nameof(Options.MaxSyntaxNodes), actual, Options.MaxSyntaxNodes.Value);
         }
         internal void CheckDepth(int depth, HtmlCssToken token) {
             if (Options.MaxNestingDepth.HasValue && depth > Options.MaxNestingDepth.Value)
-                throw new HtmlCssSyntaxLimitException(nameof(Options.MaxNestingDepth), depth, Options.MaxNestingDepth.Value);
+                throw HtmlCssSyntaxLimit.Exceeded(nameof(Options.MaxNestingDepth), depth, Options.MaxNestingDepth.Value);
             Cancellation.ThrowIfCancellationRequested();
         }
         internal void Diagnose(string code, string message, int offset, int length) {

@@ -65,7 +65,7 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
             WriteObject(report);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException
-            or UnauthorizedAccessException or ArgumentException or OfficeInspectionResourceLimitException) {
+            or UnauthorizedAccessException or ArgumentException or OfficeLimitExceededException) {
             ItemError(error, "archive-recovery-failed", LiteralPath);
         }
     }

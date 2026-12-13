@@ -1,3 +1,5 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads the database field references and index batches declared by DataSourceManager.</summary>
@@ -28,12 +30,12 @@ internal sealed partial class CrystalSavedIndexCatalog {
     internal MemoLayout? Memo { get; private init; }
     internal bool CanContainCurrencyMirror => _currencyMirrorDefinition is not null;
 
-    internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
+    internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, LegacyImportLimits limits,
         CancellationToken cancellationToken) =>
         ReadOptional(definition, catalog, limits, cancellationToken)
         ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
 
-    internal static CrystalSavedIndexCatalog? ReadOptional(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
+    internal static CrystalSavedIndexCatalog? ReadOptional(byte[] definition, byte[] catalog, LegacyImportLimits limits,
         CancellationToken cancellationToken) {
         var definitions = CrystalDatabaseField.ReadDeclarations(definition, limits, cancellationToken);
         var fields = new List<Field>();
@@ -54,7 +56,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 continue;
             }
             if (fields.Count == limits.MaxItems) {
-                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var field = ReadField(record, definitions, limits.MaxTextCharacters, ref remainingCharacters, fields.Count, memoFields, ref sequential);
             if (field.Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture) memoFields++;
@@ -165,7 +167,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
 
     private static int BatchCapacity(int width, bool picture) => picture ? Math.Min(1000, 1048576 / width) : 1000;
 
-    internal static void ValidateUnsupportedLayout(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits, CancellationToken token) {
+    internal static void ValidateUnsupportedLayout(byte[] definition, byte[] catalog, LegacyImportLimits limits, CancellationToken token) {
         // Check the common framing before a pushed load sets the cached layout aside.
         // Unsupported directories can group main and supplemental entries differently.
         var reader = new CrystalRecordReader(catalog);
@@ -185,7 +187,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 continue;
             }
             if (fieldCount == limits.MaxItems) {
-                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var header = ReadFieldHeader(record, limits.MaxTextCharacters, ref remainingCharacters);
             hasPicture |= header.Pool == 0 && header.Index < declarations.Count
@@ -200,7 +202,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         directory.Skip(4);
         int count = directory.ReadInt32();
         if ((long)count * fieldCount > limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
         }
         // Options, four stream references and a reserved word precede the stream spans.
         directory.Skip(12 + 4 * 6 + 2);
@@ -242,14 +244,14 @@ internal sealed partial class CrystalSavedIndexCatalog {
     }
 
     private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields, byte[] definition,
-        OfficeLegacyImportLimits limits, CancellationToken cancellationToken, int memoFields) {
+        LegacyImportLimits limits, CancellationToken cancellationToken, int memoFields) {
         int width = structure.ReadUInt16();
         int memoWidth = structure.ReadUInt16();
         int formulaWidth = structure.ReadUInt16();
         if (memoWidth != memoFields) throw new NotSupportedException("The saved memo field count is inconsistent.");
         int count = structure.ReadInt32();
         if ((long)count * fields.Count > limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
         }
         int presenceBytes = fields.Count <= 8 ? 1 : fields.Count / 8 + 1;
         if (fields[0].Offset < presenceBytes || fields[fields.Count - 1].Offset >= width) {
@@ -458,7 +460,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         return lastWidth > 0 && last.Offset + lastWidth + CurrencyMirrorTailWidth == recordWidth;
     }
 
-    internal int? FindMirroredCurrencyField(OfficeLegacyImportLimits limits, CancellationToken token) {
+    internal int? FindMirroredCurrencyField(LegacyImportLimits limits, CancellationToken token) {
         if (_currencyMirrorDefinition is not { } definition) return null;
         int remainingCharacters = limits.MaxTextCharacters;
         string? source = null;

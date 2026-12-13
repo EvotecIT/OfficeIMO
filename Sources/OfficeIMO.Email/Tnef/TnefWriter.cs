@@ -186,11 +186,11 @@ internal static class TnefWriter {
     private static void WriteAttribute(Stream output, TnefAttributeLevel level, uint tag, Stream input,
         long length, long maximumInputBytes) {
         if (length < 0 || length > uint.MaxValue) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length,
                 Math.Min(maximumInputBytes, uint.MaxValue));
         }
         if (length > maximumInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length,
                 maximumInputBytes);
         }
         output.WriteByte((byte)level);
@@ -237,7 +237,7 @@ internal static class TnefWriter {
                     if (read == 0) break;
                     copied = checked(copied + read);
                     if (copied > maximumInputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), copied,
+                        throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
                             maximumInputBytes);
                     }
                     output.Write(buffer, 0, read);

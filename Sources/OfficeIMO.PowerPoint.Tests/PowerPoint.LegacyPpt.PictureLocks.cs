@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -35,7 +36,7 @@ namespace OfficeIMO.Tests {
                     PowerPointPackageFixture.WriteShapeMarkup(model, picture);
                 }
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

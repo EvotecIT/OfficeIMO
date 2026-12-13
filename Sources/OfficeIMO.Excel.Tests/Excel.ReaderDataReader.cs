@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 MaxDataReaderBufferedCells = 2
             });
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadRangeAsDataReader("A1:C2"));
 
             Assert.Equal("excel", exception.Owner);
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             using var reader = ExcelDocumentReader.Open(reordered.ToArray(), new ExcelReaderOptions {
                 MaxDataReaderBufferedCells = 4
             });
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => {
                 using var dataReader = reader.GetSheet("Data").ReadRangeAsDataReader(
                     "A1:B4098",
                     headersInFirstRow: false,
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                 memory.ToArray(),
                 new ExcelReaderOptions { MaxDataReaderBufferedCells = 999 });
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadUsedRangeAsDataReader());
 
             Assert.Equal("excel", exception.Owner);

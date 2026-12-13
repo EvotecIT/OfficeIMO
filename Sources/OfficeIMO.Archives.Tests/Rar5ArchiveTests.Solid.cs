@@ -55,7 +55,7 @@ public sealed partial class Rar5ArchiveTests {
         using var destination = new MemoryStream();
         destination.WriteByte(42);
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(1, destination));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.CopyTo(1, destination));
         Assert.Equal("Operation.MaxExpandedBytes", error.LimitName);
         Assert.Equal(0, budget.Usage.ExpandedBytes);
         Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -65,7 +65,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void DeferredEntryLimitStillDecodesAndChargesAnOversizedSolidPredecessor() {
         using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
-        var strict = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var strict = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(source, new ArchiveReaderOptions { MaxEntryBytes = 3 }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
 
@@ -82,7 +82,7 @@ public sealed partial class Rar5ArchiveTests {
             () => inspection.OpenRead(0),
             () => inspection.CopyTo(0, Stream.Null)
         }) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(readOversized);
+            var error = Assert.Throws<OfficeLimitExceededException>(readOversized);
             Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), error.LimitName);
         }
 

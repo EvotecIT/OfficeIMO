@@ -52,10 +52,10 @@ public class YamlDocumentLimitTests {
 
     [Fact]
     public void AliasBombFailsWhileLoadingWithoutExpanding() {
-        YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse(BillionLaughs()));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Parse(BillionLaughs()));
         Assert.Equal(nameof(YamlLoadOptions.MaxAliasExpansion), error.LimitName);
         Assert.Equal(100_000, error.Limit);
-        Assert.True(error.Line > 1);
+        Assert.True(error.Position!.Value.Line > 1);
     }
 
     // Each alias counts the nodes its anchor stands for, nested aliases included: *a stands for 2 nodes and *b for
@@ -64,7 +64,7 @@ public class YamlDocumentLimitTests {
     public void AliasExpansionCountsNestedAliasesAtEveryUse() {
         const string yaml = "a: &a [x]\nb: &b [*a, *a]\nc: *b\n";
         YamlDocument.Parse(yaml, new YamlLoadOptions { MaxAliasExpansion = 9 });
-        Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse(yaml, new YamlLoadOptions { MaxAliasExpansion = 8 }));
+        Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Parse(yaml, new YamlLoadOptions { MaxAliasExpansion = 8 }));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class YamlDocumentLimitTests {
     [InlineData("a: [1, 2]\n---\na: [1, 2]\n", 5)]
     public void NodeCountBeyondTheLimitFails(string yaml, int nodes) {
         YamlDocument.Parse(yaml, new YamlLoadOptions { MaxNodes = nodes });
-        YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse(yaml, new YamlLoadOptions { MaxNodes = nodes - 1 }));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Parse(yaml, new YamlLoadOptions { MaxNodes = nodes - 1 }));
         Assert.Equal(nameof(YamlLoadOptions.MaxNodes), error.LimitName);
     }
 
@@ -103,7 +103,7 @@ public class YamlDocumentLimitTests {
     public async Task StreamLargerThanTheInputLimitFailsForSyncAndAsyncLoads() {
         byte[] yaml = Encoding.UTF8.GetBytes("a: " + new string('b', 200) + "\n");
         var options = new YamlLoadOptions { MaxInputBytes = 100 };
-        Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Load(new MemoryStream(yaml), options));
-        await Assert.ThrowsAsync<YamlLimitExceededException>(() => YamlDocument.LoadAsync(new MemoryStream(yaml), options));
+        Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Load(new MemoryStream(yaml), options));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => YamlDocument.LoadAsync(new MemoryStream(yaml), options));
     }
 }

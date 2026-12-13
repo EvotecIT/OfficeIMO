@@ -301,6 +301,42 @@
           "new": "options.RenderingProfile(profile)"
         }
       ]
+    },
+    {
+      "id": "legacy-import-contracts",
+      "title": "Shared legacy import types move to `OfficeIMO.Legacy`",
+      "action": "move",
+      "old": [
+        "OfficeLegacyImportQuality",
+        "OfficeLegacyInertContentKind",
+        "OfficeLegacyImportLimits",
+        "OfficeLegacyImportReport"
+      ],
+      "new": [
+        "LegacyImportQuality",
+        "LegacyInertContentKind",
+        "LegacyImportLimits",
+        "LegacyImportReport"
+      ],
+      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.",
+      "renames": [
+        {
+          "old": "OfficeLegacyImportQuality",
+          "new": "LegacyImportQuality"
+        },
+        {
+          "old": "OfficeLegacyInertContentKind",
+          "new": "LegacyInertContentKind"
+        },
+        {
+          "old": "OfficeLegacyImportLimits",
+          "new": "LegacyImportLimits"
+        },
+        {
+          "old": "OfficeLegacyImportReport",
+          "new": "LegacyImportReport"
+        }
+      ]
     }
   ]
 }

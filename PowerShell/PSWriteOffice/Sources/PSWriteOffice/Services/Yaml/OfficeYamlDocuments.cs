@@ -36,6 +36,7 @@ internal static class OfficeYamlDocuments {
     /// <summary>Reports a YAML failure with the diagnostic code of <see cref="YamlException.ToDiagnostic"/> as the error ID.</summary>
     internal static ErrorRecord Error(Exception exception, object? input) => exception switch {
         YamlException yaml => OfficeError.Create(yaml, yaml.ToDiagnostic().Code, input, ErrorCategory.InvalidData),
+        OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml } limit => OfficeError.Create(exception, limit.ToDiagnostic().Code, input, ErrorCategory.InvalidData),
         OfficePatchException => OfficeError.Create(exception, "yaml-patch-failed", input, ErrorCategory.InvalidOperation),
         YamlKeyConversionException => OfficeError.Create(exception, "yaml-key-conversion", input, ErrorCategory.InvalidData),
         InvalidDataException => OfficeError.Create(exception, "yaml-multiple-documents", input, ErrorCategory.InvalidData),

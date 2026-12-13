@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         internal static LegacyPptDocument Load(byte[] bytes, LegacyPptImportOptions? options, CancellationToken cancellationToken) {
             try { return LoadCore(bytes, options, cancellationToken); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
             catch (OverflowException exception) {
                 // Record sizes and offsets are validated with checked arithmetic; an overflow means a corrupt file.

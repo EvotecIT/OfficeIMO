@@ -679,6 +679,204 @@
         "before": "sheet.Cell(1, 1).Value(DBNull.Value);",
         "after": "sheet.Cell(1, 1).Value(string.Empty);"
       }
+    },
+    {
+      "id": "legacy-spreadsheet-types",
+      "title": "Legacy spreadsheet types move to `OfficeIMO.Excel.Legacy`",
+      "action": "move",
+      "old": [
+        "LegacySpreadsheetFormat",
+        "LegacySpreadsheetDetection",
+        "LegacySpreadsheetImportOptions",
+        "LegacySpreadsheetChartMetadata",
+        "LegacySpreadsheetCellContent",
+        "LegacySpreadsheetNameContent",
+        "LegacySpreadsheetImportResult",
+        "LegacySpreadsheetImporter",
+        "LegacyXlsDiagnosticSeverity",
+        "LegacyXlsImportDiagnostic",
+        "LegacyXlsChartPrintSize",
+        "LegacyXlsChartRecordKind",
+        "LegacyXlsChartSheet",
+        "LegacyXlsChartSheetMetadataKind",
+        "LegacyXlsChartSheetMetadataRecord",
+        "LegacyXlsCompoundFeatureEntryContentKind",
+        "LegacyXlsCompoundFeatureEntryInfo",
+        "LegacyXlsCompoundFeatureEntryObjectType",
+        "LegacyXlsCompoundFeatureEntryRole",
+        "LegacyXlsCompoundFeatureRecord",
+        "LegacyXlsCompoundFeatureRecordKind",
+        "LegacyXlsPreservedFeatureRecord",
+        "LegacyXlsSheetFutureMetadataRecord",
+        "LegacyXlsSheetVisibility",
+        "LegacyXlsUnsupportedFeature",
+        "LegacyXlsUnsupportedFeatureKind",
+        "LegacyXlsUnsupportedSheet",
+        "LegacyXlsUnsupportedSheetKind",
+        "LegacyXlsUnsupportedSheetMetadataKind",
+        "LegacyXlsUnsupportedSheetMetadataRecord",
+        "LegacyXlsWorkbookMetadataKind"
+      ],
+      "new": [
+        "SpreadsheetFormat",
+        "SpreadsheetDetection",
+        "SpreadsheetImportOptions",
+        "SpreadsheetChartMetadata",
+        "SpreadsheetCellContent",
+        "SpreadsheetNameContent",
+        "SpreadsheetImportResult",
+        "SpreadsheetImporter",
+        "XlsDiagnosticSeverity",
+        "XlsImportDiagnostic",
+        "XlsChartPrintSize",
+        "XlsChartRecordKind",
+        "XlsChartSheet",
+        "XlsChartSheetMetadataKind",
+        "XlsChartSheetMetadataRecord",
+        "XlsCompoundFeatureEntryContentKind",
+        "XlsCompoundFeatureEntryInfo",
+        "XlsCompoundFeatureEntryObjectType",
+        "XlsCompoundFeatureEntryRole",
+        "XlsCompoundFeatureRecord",
+        "XlsCompoundFeatureRecordKind",
+        "XlsPreservedFeatureRecord",
+        "XlsSheetFutureMetadataRecord",
+        "XlsSheetVisibility",
+        "XlsUnsupportedFeature",
+        "XlsUnsupportedFeatureKind",
+        "XlsUnsupportedSheet",
+        "XlsUnsupportedSheetKind",
+        "XlsUnsupportedSheetMetadataKind",
+        "XlsUnsupportedSheetMetadataRecord",
+        "XlsWorkbookMetadataKind"
+      ],
+      "replacement": "Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the importer for older spreadsheet programs starts with `Spreadsheet`. Members are unchanged.",
+      "renames": [
+        {
+          "old": "LegacySpreadsheetFormat",
+          "new": "SpreadsheetFormat"
+        },
+        {
+          "old": "LegacySpreadsheetDetection",
+          "new": "SpreadsheetDetection"
+        },
+        {
+          "old": "LegacySpreadsheetImportOptions",
+          "new": "SpreadsheetImportOptions"
+        },
+        {
+          "old": "LegacySpreadsheetChartMetadata",
+          "new": "SpreadsheetChartMetadata"
+        },
+        {
+          "old": "LegacySpreadsheetCellContent",
+          "new": "SpreadsheetCellContent"
+        },
+        {
+          "old": "LegacySpreadsheetNameContent",
+          "new": "SpreadsheetNameContent"
+        },
+        {
+          "old": "LegacySpreadsheetImportResult",
+          "new": "SpreadsheetImportResult"
+        },
+        {
+          "old": "LegacySpreadsheetImporter",
+          "new": "SpreadsheetImporter"
+        },
+        {
+          "old": "LegacyXlsDiagnosticSeverity",
+          "new": "XlsDiagnosticSeverity"
+        },
+        {
+          "old": "LegacyXlsImportDiagnostic",
+          "new": "XlsImportDiagnostic"
+        },
+        {
+          "old": "LegacyXlsChartPrintSize",
+          "new": "XlsChartPrintSize"
+        },
+        {
+          "old": "LegacyXlsChartRecordKind",
+          "new": "XlsChartRecordKind"
+        },
+        {
+          "old": "LegacyXlsChartSheet",
+          "new": "XlsChartSheet"
+        },
+        {
+          "old": "LegacyXlsChartSheetMetadataKind",
+          "new": "XlsChartSheetMetadataKind"
+        },
+        {
+          "old": "LegacyXlsChartSheetMetadataRecord",
+          "new": "XlsChartSheetMetadataRecord"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureEntryContentKind",
+          "new": "XlsCompoundFeatureEntryContentKind"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureEntryInfo",
+          "new": "XlsCompoundFeatureEntryInfo"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureEntryObjectType",
+          "new": "XlsCompoundFeatureEntryObjectType"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureEntryRole",
+          "new": "XlsCompoundFeatureEntryRole"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureRecord",
+          "new": "XlsCompoundFeatureRecord"
+        },
+        {
+          "old": "LegacyXlsCompoundFeatureRecordKind",
+          "new": "XlsCompoundFeatureRecordKind"
+        },
+        {
+          "old": "LegacyXlsPreservedFeatureRecord",
+          "new": "XlsPreservedFeatureRecord"
+        },
+        {
+          "old": "LegacyXlsSheetFutureMetadataRecord",
+          "new": "XlsSheetFutureMetadataRecord"
+        },
+        {
+          "old": "LegacyXlsSheetVisibility",
+          "new": "XlsSheetVisibility"
+        },
+        {
+          "old": "LegacyXlsUnsupportedFeature",
+          "new": "XlsUnsupportedFeature"
+        },
+        {
+          "old": "LegacyXlsUnsupportedFeatureKind",
+          "new": "XlsUnsupportedFeatureKind"
+        },
+        {
+          "old": "LegacyXlsUnsupportedSheet",
+          "new": "XlsUnsupportedSheet"
+        },
+        {
+          "old": "LegacyXlsUnsupportedSheetKind",
+          "new": "XlsUnsupportedSheetKind"
+        },
+        {
+          "old": "LegacyXlsUnsupportedSheetMetadataKind",
+          "new": "XlsUnsupportedSheetMetadataKind"
+        },
+        {
+          "old": "LegacyXlsUnsupportedSheetMetadataRecord",
+          "new": "XlsUnsupportedSheetMetadataRecord"
+        },
+        {
+          "old": "LegacyXlsWorkbookMetadataKind",
+          "new": "XlsWorkbookMetadataKind"
+        }
+      ]
     }
   ]
 }

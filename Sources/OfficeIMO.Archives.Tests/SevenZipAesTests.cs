@@ -161,8 +161,8 @@ public sealed class SevenZipAesTests {
         } else {
             const string limit = "MaxSevenZipPasswordCodeUnits";
             foreach (Action read in reads)
-                Assert.Equal(limit, Assert.Throws<OfficeInspectionResourceLimitException>(read).LimitName);
-            Assert.Equal(limit, Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(selection)).LimitName);
+                Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(read).LimitName);
+            Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify(selection)).LimitName);
         }
         Assert.Equal(entry.Length, inspection.PlanRead(selection).SelectedBytes);
     }
@@ -198,7 +198,7 @@ public sealed class SevenZipAesTests {
         byte[] source = Fixture("data-copy.7z");
         var limited = new ArchiveMemberReadOptions { Password = Password, MaxDecompressionWorkBytes = 100_000 };
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxDecompressionWorkBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(source, limited)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadSevenZip(source, limited)).LimitName);
 
         using var stream = new MemoryStream(source, writable: false);
         using var inspection = ArchiveReader.Open(stream, new ArchiveReaderOptions {

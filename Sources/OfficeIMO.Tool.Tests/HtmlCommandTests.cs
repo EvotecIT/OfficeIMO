@@ -98,7 +98,7 @@ public sealed class HtmlCommandTests {
             input, output, error);
 
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);
-        Assert.Contains("HtmlDomLimitException", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("OfficeLimitExceededException", error.ToString(), StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
     }
 

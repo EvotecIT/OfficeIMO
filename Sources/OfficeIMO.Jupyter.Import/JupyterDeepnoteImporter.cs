@@ -67,7 +67,7 @@ internal static partial class JupyterDeepnoteImporter {
         options.MaxScalarLength = (int)Math.Min(context.Limits.MaxInputBytes, int.MaxValue);
         try {
             return YamlDocument.Parse(text, options, context.CancellationToken);
-        } catch (YamlLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
             throw new InvalidDataException("The Deepnote YAML exceeds an import limit.", exception);
         } catch (YamlException exception) {
             throw new FormatException("The Deepnote YAML is invalid.", exception);

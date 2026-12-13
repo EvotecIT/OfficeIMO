@@ -16,7 +16,7 @@ public class PdfAttachmentEditorTests {
         };
         byte[] source = PdfFileAssembler.Assemble(objects, 1, 0);
         byte[] snapshot = (byte[])source.Clone();
-        Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(source).Inspect());
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(source).Inspect());
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxObjectNestingDepth = 256, MaxInputBytes = source.LongLength }
         });
@@ -34,7 +34,7 @@ public class PdfAttachmentEditorTests {
             Assert.Equal(256, saved.ReadOptions.Limits.MaxObjectNestingDepth);
             Assert.True(saved.ReadOptions.Limits.MaxInputBytes >= result.ToBytes().LongLength);
             Assert.Single(saved.Inspect().Pages);
-            Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(result.ToBytes()).Inspect());
+            Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(result.ToBytes()).Inspect());
         }
         Assert.Equal("approved", Encoding.UTF8.GetString(Assert.Single(replaced.ToDocument().Attachments.Extract()).Bytes));
         Assert.Empty(removed.ToDocument().Attachments.Extract());
@@ -243,9 +243,9 @@ public class PdfAttachmentEditorTests {
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 8 } };
 
         PdfReadDocument document = PdfReadDocument.Open(source, options);
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => document.ExtractAttachments());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.ExtractAttachments());
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.Equal(8, exception.Limit);
     }
 

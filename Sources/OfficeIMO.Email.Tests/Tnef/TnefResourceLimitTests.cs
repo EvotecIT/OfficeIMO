@@ -12,24 +12,24 @@ public sealed class TnefResourceLimitTests {
         parent.Attachments.Add(new EmailAttachment { FileName = "child.dat", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Tnef);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxAttachmentBytes: 512)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.True(exception.ActualValue > 512);
+        Assert.True(exception.Actual > 512);
     }
 
     [Fact]
     public void RejectsAttachDataBeforeCopyingAnOversizedAttribute() {
         byte[] bytes = CreateTnefAttachment(new byte[1024]);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: 512,
                 includeAttachmentContent: false)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.Equal(1024, exception.ActualValue);
+        Assert.Equal(1024, exception.Actual);
     }
 
     [Fact]
@@ -39,11 +39,11 @@ public sealed class TnefResourceLimitTests {
         }, 1252, new List<EmailDiagnostic>(), "tnef/mapi");
         byte[] bytes = CreateTnef((TnefAttributeLevel.Message, TnefConstants.MessageProperties, properties));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxDecodedPropertyBytes: 512)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxDecodedPropertyBytes), exception.LimitName);
-        Assert.Equal(1024, exception.ActualValue);
+        Assert.Equal(1024, exception.Actual);
     }
 
     [Fact]
@@ -53,11 +53,11 @@ public sealed class TnefResourceLimitTests {
         }, 1252, new List<EmailDiagnostic>(), "tnef/recipients");
         byte[] bytes = CreateTnef((TnefAttributeLevel.Message, TnefConstants.RecipientTable, recipients));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(maxDecodedPropertyBytes: 512)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxDecodedPropertyBytes), exception.LimitName);
-        Assert.Equal(1024, exception.ActualValue);
+        Assert.Equal(1024, exception.Actual);
     }
 
     [Fact]
@@ -70,13 +70,13 @@ public sealed class TnefResourceLimitTests {
             (TnefAttributeLevel.Attachment, TnefConstants.AttachRendData, new byte[14]),
             (TnefAttributeLevel.Attachment, TnefConstants.AttachmentProperties, properties));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: 512,
                 includeAttachmentContent: false)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.Equal(1024, exception.ActualValue);
+        Assert.Equal(1024, exception.Actual);
     }
 
     [Fact]
@@ -90,13 +90,13 @@ public sealed class TnefResourceLimitTests {
             (TnefAttributeLevel.Attachment, TnefConstants.AttachRendData, new byte[14]),
             (TnefAttributeLevel.Attachment, TnefConstants.AttachmentProperties, properties));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(new EmailReaderOptions(
                 maxAttachmentBytes: 6,
                 includeAttachmentContent: false)).ReadDocument(bytes));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxAttachmentBytes), exception.LimitName);
-        Assert.Equal(8, exception.ActualValue);
+        Assert.Equal(8, exception.Actual);
     }
 
     [Fact]
@@ -151,12 +151,12 @@ public sealed class TnefResourceLimitTests {
             maxAttachmentBytes: mapiPayload.Length,
             maxTotalAttachmentBytes: mapiPayload.Length);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(restrictiveOptions).ReadDocument(
                 new MemoryStream(bytes, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "dual-payload.dat"));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        Assert.Equal(5, exception.ActualValue);
+        Assert.Equal(5, exception.Actual);
 
         var permissiveOptions = new EmailReaderOptions(
             maxAttachmentBytes: mapiPayload.Length,
@@ -181,12 +181,12 @@ public sealed class TnefResourceLimitTests {
             maxTotalAttachmentBytes: 150,
             includeAttachmentContent: false);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailDocumentReader(options).ReadDocument(
                 new MemoryStream(bytes, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "repeated-attach-data.dat"));
 
         Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        Assert.Equal(200, exception.ActualValue);
+        Assert.Equal(200, exception.Actual);
     }
 
     [Fact]

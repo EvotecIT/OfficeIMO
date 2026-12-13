@@ -2,13 +2,14 @@ using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads print resources from the same compound report as the definition.</summary>
 internal sealed class CrystalPrintResources {
     private readonly OfficeCompoundFileReader.ReadSession _compound;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly string _streamPrefix;
     private readonly int _availableBytes;
@@ -23,7 +24,7 @@ internal sealed class CrystalPrintResources {
     private OfficeOlePropertySection? _summary;
 
     // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
-    internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
+    internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, LegacyImportLimits limits,
         int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;
@@ -75,11 +76,11 @@ internal sealed class CrystalPrintResources {
         // Charge the identified raster before decoding it, so neither limit is exceeded by the decoder's allocation.
         long pixels = (long)info.Width * info.Height;
         if (pixels > Pixels.Remaining) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxImagePixels), _limits.MaxImagePixels);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxImagePixels), _limits.MaxImagePixels);
         }
         long rasterBytes = pixels * 4;
         if (rasterBytes > Allowance.Bytes) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }
         Pixels.Remaining -= pixels;
         Allowance.Bytes -= (int)rasterBytes;
@@ -99,7 +100,7 @@ internal sealed class CrystalPrintResources {
         if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");
         using Stream source = _compound.OpenStream(matches[0].Path);
         if (source.Length > Allowance.Bytes) {
-            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }
         var bytes = new byte[checked((int)source.Length)];
         source.ReadExactly(bytes);

@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -211,7 +212,7 @@ namespace OfficeIMO.Tests {
                     new A.ListStyle(), first, second);
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -306,7 +307,7 @@ namespace OfficeIMO.Tests {
             paragraph.ParagraphProperties.LeftMargin = 0;
             PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-rich-text");
@@ -327,7 +328,7 @@ namespace OfficeIMO.Tests {
                 textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
                 SetFixtureBodyFlags(textBox, "none", true);
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -421,7 +422,7 @@ namespace OfficeIMO.Tests {
                         LegacyPptProjectedShape.Resolve(view, textBox)));
                 }
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -513,7 +514,7 @@ namespace OfficeIMO.Tests {
                             new A.Text("Appended rich text"))));
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(preflight.CanWrite);
                 Assert.Contains(preflight.Findings, finding =>
@@ -605,7 +606,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -650,7 +651,7 @@ namespace OfficeIMO.Tests {
             defaults.SetInt32Attribute("sz", 4500);
             master.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -684,7 +685,7 @@ namespace OfficeIMO.Tests {
             tab.Position = tab.Position!.Value + 15875;
             PowerPointPackageFixture.WriteShapeMarkup(textBox, title);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
 
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));

@@ -162,11 +162,11 @@ public sealed class HtmlContextualFragmentTests {
         HtmlElement context = HtmlDocumentEngine.Default.ParseDocument("<div id='context'></div>")
             .QuerySelector("#context")!;
 
-        Assert.Throws<HtmlParseLimitException>(() => HtmlDocumentEngine.Default.ParseFragment(
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlDocumentEngine.Default.ParseFragment(
             "<span><b>value</b></span>",
             context,
             new HtmlParseOptions { MaxNodes = 2 }));
-        Assert.Throws<HtmlParseLimitException>(() => HtmlDocumentEngine.Default.ParseFragment(
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlDocumentEngine.Default.ParseFragment(
             "<span><b>value</b></span>",
             context,
             new HtmlParseOptions { MaxDepth = 1 }));

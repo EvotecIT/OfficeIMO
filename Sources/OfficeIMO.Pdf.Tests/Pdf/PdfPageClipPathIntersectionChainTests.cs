@@ -21,7 +21,7 @@ public sealed class PdfPageClipPathIntersectionChainTests {
         PdfPageClipPath second = BuildChain(new PdfTextClippingBudget(), 200);
         var tightBudget = new PdfTextClippingBudget(new PdfReadLimits { MaxClippingIntersectionWorkPerPage = 100 });
 
-        Assert.Throws<PdfReadLimitException>(() => tightBudget.ResolveActiveClip(first, second));
+        Assert.Throws<OfficeLimitExceededException>(() => tightBudget.ResolveActiveClip(first, second));
         PdfPageClipPath combined = new PdfTextClippingBudget().ResolveActiveClip(first, second);
         Assert.Equal(400, combined.RenderingIntersectionCount);
         Assert.Equal(200, new PdfTextClippingBudget().ResolveActiveClip(first, first).RenderingIntersectionCount);

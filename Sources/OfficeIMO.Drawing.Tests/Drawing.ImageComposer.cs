@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
                     1))
                 .ToArray();
 
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeImageComposer.ComposeSvgBytes(
                     20,
                     100,
@@ -87,8 +87,8 @@ namespace OfficeIMO.Tests {
                     cancellationToken: CancellationToken.None));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-            Assert.Equal(1_024L, exception.Maximum);
-            Assert.True(exception.Actual > exception.Maximum);
+            Assert.Equal(1_024L, exception.Limit);
+            Assert.True(exception.Actual > exception.Limit);
         }
 
         [Fact]

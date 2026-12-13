@@ -86,8 +86,8 @@ public sealed partial class SharedStringIndexTests {
         if (exit == "LatePhoneticRun") {
             AssertExactIndexedValues(failed, expected);
         } else if (exit == "Items") {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => failed.EnsureLoaded());
-            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(options.MaxSharedStringItems, error.Maximum);
+            var error = Assert.Throws<OfficeLimitExceededException>(() => failed.EnsureLoaded());
+            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(options.MaxSharedStringItems, error.Limit);
         } else {
             Assert.Throws<OperationCanceledException>(() => failed.EnsureLoaded());
         }

@@ -266,7 +266,7 @@ internal static partial class TextContentParser {
         internal void ChargeActualText(int characters) {
             long next = _actualTextCharacters + characters;
             if (next > _maxActualTextCharacters) {
-                throw PdfReadLimitException.Create(_actualTextLimitKind, _maxActualTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_actualTextLimitKind, _maxActualTextCharacters, next);
             }
 
             _actualTextCharacters = next;
@@ -275,21 +275,21 @@ internal static partial class TextContentParser {
         internal void EnsureActualTextMayFit(int characters) {
             long next = _actualTextCharacters + characters;
             if (next > _maxActualTextCharacters) {
-                throw PdfReadLimitException.Create(_actualTextLimitKind, _maxActualTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_actualTextLimitKind, _maxActualTextCharacters, next);
             }
         }
 
         internal void ChargeDecodedText(int characters) {
             long next = _decodedTextCharacters + characters;
             if (next > _maxDecodedTextCharacters) {
-                throw PdfReadLimitException.Create(_decodedTextLimitKind, _maxDecodedTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_decodedTextLimitKind, _maxDecodedTextCharacters, next);
             }
 
             _decodedTextCharacters = next;
         }
 
         internal void ThrowDecodedTextLimitExceeded() =>
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 _decodedTextLimitKind,
                 _maxDecodedTextCharacters,
                 (long)_maxDecodedTextCharacters + 1L);

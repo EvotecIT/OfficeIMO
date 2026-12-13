@@ -21,8 +21,8 @@ public class PdfExtractionInputLimitTests {
             using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 4);
             input.Position = 3;
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -43,16 +43,16 @@ public class PdfExtractionInputLimitTests {
                 input => PdfAttachmentExtractor.ExtractAttachments(input)
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(() => route(path)).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(() => route(path)).LimitName);
             }
 
             string textDirectory = Path.Combine(root, "text");
             string imageDirectory = Path.Combine(root, "images");
             string attachmentDirectory = Path.Combine(root, "attachments");
-            Assert.Throws<PdfReadLimitException>(() => PdfTextExtractor.ExtractTextByPage(path, textDirectory));
-            Assert.Throws<PdfReadLimitException>(() => PdfImageExtractor.ExtractImages(path, imageDirectory));
-            Assert.Throws<PdfReadLimitException>(() => PdfAttachmentExtractor.ExtractAttachments(path, attachmentDirectory));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfTextExtractor.ExtractTextByPage(path, textDirectory));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfImageExtractor.ExtractImages(path, imageDirectory));
+            Assert.Throws<OfficeLimitExceededException>(() => PdfAttachmentExtractor.ExtractAttachments(path, attachmentDirectory));
             Assert.False(Directory.Exists(textDirectory));
             Assert.False(Directory.Exists(imageDirectory));
             Assert.False(Directory.Exists(attachmentDirectory));
@@ -67,8 +67,8 @@ public class PdfExtractionInputLimitTests {
         using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1);
         using var output = new MemoryStream();
 
-        Assert.Equal(PdfReadLimitKind.InputBytes,
-            Assert.Throws<PdfReadLimitException>(() => PdfTextExtractor.ExtractAllText(input, output)).Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => PdfTextExtractor.ExtractAllText(input, output)).LimitName);
         Assert.Equal(0, output.Length);
         Assert.False(input.WasRead);
     }

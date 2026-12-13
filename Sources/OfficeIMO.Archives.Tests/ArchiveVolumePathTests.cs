@@ -123,7 +123,7 @@ public sealed class ArchiveVolumePathTests {
     public void PrefixScanOfANonseekableVolumeStopsAtTheInputLimit() {
         var input = new PackageContainerWriterTests.NonSeekablePayload(new byte[64 * 1024]);
         var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new Stream[] { input }, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new Stream[] { input }, options));
         Assert.Equal("MaxInputBytes", error.LimitName);
     }
 

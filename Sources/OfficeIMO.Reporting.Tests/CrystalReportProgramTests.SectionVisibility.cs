@@ -1,5 +1,6 @@
 using System.Data;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -9,7 +10,7 @@ namespace OfficeIMO.Reporting.Tests;
 public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void CrystalPageNumberVisibilityCollapsesTheFirstHeaderAndKeepsSelectedRows() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var (layout, fields, compiled) = ReadPageNumberVisibility("pagenumber=1\r\n", limits, attributes: 5);
         var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
         using var rows = new DataTable();
@@ -48,7 +49,7 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void CrystalPageNumberVisibilityLetsATallDetailFitOnTheNextPage() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber = 2", limits, attributes: 5, pageHeight: 1900,
             detailHeight: 1300);
         var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
@@ -71,7 +72,7 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void CrystalPageNumberVisibilityWithoutItsPageAttributeKeepsTheDataDefinition() {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber = 1", limits, attributes: 1);
 
         Assert.Equal(typeof(short), compiled.Dataset.FieldTypes!["Items.Code"]);
@@ -81,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (byte[] Layout, IReadOnlyList<CrystalDatabaseField> Fields, CrystalCompiledDefinition Definition) ReadPageNumberVisibility(
-        string predicate, OfficeLegacyImportLimits limits, int attributes, int pageHeight = 2100, int detailHeight = 500) {
+        string predicate, LegacyImportLimits limits, int attributes, int pageHeight = 2100, int detailHeight = 500) {
         byte[] formulas = [
             .. Calculated("Continued", "'Continued'", CrystalSavedFieldType.String, false, false, [], textBytes: 20),
             .. PrintCondition("Section_Visibility", 22, predicate, [Reference("Page Number", 3, 17)], attributes)
@@ -109,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] layout = RecordScopedPageLayout();
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, recordSelection: selection,
             extraFields: [.. Field("Open", CrystalSavedFieldType.Number), .. Field("Filter", CrystalSavedFieldType.String)]), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);

@@ -1,6 +1,7 @@
 using System.Reflection;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -44,7 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             PowerPointSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(presentation);
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation);
-            LegacyPptWritePreflightReport preflight = LegacyPptWritePreflight.Analyze(view, presentation);
+            PptWritePreflightReport preflight = LegacyPptWritePreflight.Analyze(view, presentation);
             presentation.AcceptLegacyPptLoss(preflight, options);
             if (!TryReadAllClassicComments(view, presentation,
                     out IReadOnlyDictionary<string, IReadOnlyList<LegacyPptWriterComment>> commentsBySlide,

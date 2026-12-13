@@ -177,7 +177,7 @@ public sealed class ImageReleaseQualityWorkload {
         ValidateFidelity(_source, Decode(encoded));
         byte[] repeated = OfficeRasterImageEncoder.Encode(_source, _format, _options, MaximumEncodedBytes);
         RecordEncoded(encoded, encoded.AsSpan().SequenceEqual(repeated));
-        OfficeImageExportBatchLimitException limit = ExpectException<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException limit = ExpectException<OfficeLimitExceededException>(() =>
             OfficeRasterImageEncoder.Encode(_source, _format, _options, 8L));
         if (limit.LimitName != nameof(OfficeImageExportOptions.MaxOutputBytes))
             throw new InvalidOperationException("The bounded encoder reported the wrong public limit.");

@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
+using OfficeIMO.Visio.Legacy;
 
 namespace OfficeIMO.Visio {
     // The binary adapter projects cached ShapeSheet values into the existing XML/model loader.
@@ -7,13 +9,13 @@ namespace OfficeIMO.Visio {
     internal sealed partial class VisioLegacyBinaryCodec {
         private static readonly XNamespace Ns = VisioLegacyXmlCodec.Legacy;
         private readonly VisioBinaryContainer _container;
-        private readonly VisioLegacyBinaryImportOptions _options;
+        private readonly VsdImportOptions _options;
         private readonly CancellationToken _token;
         private readonly Dictionary<uint, int> _unmapped = new();
         private readonly List<OfficeCompatibilityFinding> _findings = new();
         private int _items, _characters;
 
-        internal VisioLegacyBinaryCodec(byte[] source, VisioLegacyBinaryImportOptions options, CancellationToken token) {
+        internal VisioLegacyBinaryCodec(byte[] source, VsdImportOptions options, CancellationToken token) {
             _options = options; _token = token; _container = new(source, options, token);
         }
 
@@ -43,7 +45,7 @@ namespace OfficeIMO.Visio {
             return new XDocument(document);
         }
 
-        internal OfficeLegacyImportReport CreateReport(VisioXmlConversionReport normalization) {
+        internal LegacyImportReport CreateReport(VisioXmlConversionReport normalization) {
             _findings.Add(new OfficeCompatibilityFinding("VSD_CACHED_RECONSTRUCTION", "ShapeSheet",
                 "Version 11 cached transforms, supported geometry, styles and text are reconstructed. Native formulas, recalculation, page/master/shape names, advanced styling, custom data and binary carriers are not preserved; this is an editable conversion rather than binary round-trip support.",
                 OfficeCompatibilityState.Approximated, OfficeCompatibilitySeverity.Warning,
@@ -59,17 +61,17 @@ namespace OfficeIMO.Visio {
                     diagnostic.LossKind == OfficeConversionLossKind.Omission ? OfficeCompatibilityState.Dropped : OfficeCompatibilityState.Approximated,
                     OfficeCompatibilitySeverity.Warning, OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability,
                     representsLoss: diagnostic.LossKind != OfficeConversionLossKind.None, sourceLocation: diagnostic.Location));
-            OfficeLegacyInertContentKind inert = OfficeLegacyInertContentKind.None;
+            LegacyInertContentKind inert = LegacyInertContentKind.None;
             foreach (var entry in _container.DirectoryEntries) {
                 string name = entry.Name;
                 if (name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0 || name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase))
-                    inert |= OfficeLegacyInertContentKind.Macros;
+                    inert |= LegacyInertContentKind.Macros;
                 if (name.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0)
-                    inert |= OfficeLegacyInertContentKind.EmbeddedObjects;
+                    inert |= LegacyInertContentKind.EmbeddedObjects;
             }
-            if (_unmapped.ContainsKey(0x1f) || _unmapped.ContainsKey(0x0c)) inert |= OfficeLegacyInertContentKind.EmbeddedObjects;
-            if (_unmapped.ContainsKey(0xc4)) inert |= OfficeLegacyInertContentKind.ExternalLinks;
-            return new OfficeLegacyImportReport("visio-binary-v11", OfficeLegacyImportQuality.Structured, _findings, inert, _items);
+            if (_unmapped.ContainsKey(0x1f) || _unmapped.ContainsKey(0x0c)) inert |= LegacyInertContentKind.EmbeddedObjects;
+            if (_unmapped.ContainsKey(0xc4)) inert |= LegacyInertContentKind.ExternalLinks;
+            return new LegacyImportReport("visio-binary-v11", LegacyImportQuality.Structured, _findings, inert, _items);
         }
 
         private List<VisioBinaryChunks.Chunk> Chunks(VisioBinaryContainer.Node node) {

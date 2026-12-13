@@ -1,10 +1,10 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
@@ -99,9 +99,9 @@ namespace OfficeIMO.Tests {
 
             foreach (string fixture in expectedFixtures) {
                 using LegacyXlsLoadResult result = LoadApachePoiFixture(fixture);
-                Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
                 Assert.DoesNotContain(result.NativeDiagnostics, diagnostic =>
-                    diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning
+                    diagnostic.Severity == XlsDiagnosticSeverity.Warning
                     && diagnostic.Code != "xls-biff-lbl-empty-name");
                 Assert.Equal(0, result.ImportReport.UnsupportedProjectionGapCount);
             }
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(8, result.ImportReport.CompoundVbaModuleCount);
             Assert.Equal(7664, result.ImportReport.CompoundVbaModuleByteCount);
             Assert.Equal(1, result.ImportReport.CompoundVbaModulesByPath["_VBA_PROJECT_CUR/VBA/ThisWorkbook"]);
@@ -206,7 +206,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Equal(1, result.ImportReport.ExternalReferencesByTarget["external-source.xls"]);
             Assert.Equal(1, result.ImportReport.ExternalSheetNamesByTarget["external-source.xls!Data"]);
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.True(result.ImportReport.DrawingRecordsByObjectTypeName["Picture"] >= 1);
             Assert.True(result.ImportReport.DrawingRecordsByObjectTypeName["Button"] >= 1);
             Assert.True(result.ImportReport.DrawingRecordsByObjectTypeName["Checkbox"] >= 1);
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(4, result.ImportReport.AutoFilterCriteriaCount);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByKind["Blanks"]);
             Assert.Equal(1, result.ImportReport.AutoFilterCriteriaByKind["NonBlanks"]);
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(9, result.ImportReport.DataValidationCount);
             Assert.Equal(1, result.ImportReport.DataValidationCollectionRecordCount);
             Assert.Equal(1, result.ImportReport.DataValidationCollectionsBySheet["Validation"]);
@@ -504,7 +504,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Equal(8, result.ImportReport.ConditionalFormattingCount);
             Assert.Equal(7, result.ImportReport.ConditionalFormattingsByType["CellIs"]);
@@ -540,7 +540,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, result.ImportReport.ConditionalFormattingExtensionInlineFormattingByteCounts["Bytes:38"]);
             Assert.Equal(2, result.ImportReport.ConditionalFormattingExtensionInlineFormattingByteCounts["Bytes:152"]);
             Assert.Equal(2, result.ImportReport.ConditionalFormattingExtensionInlineFormattingByteCounts["Bytes:156"]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.ConditionalFormatting, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.ConditionalFormatting, result.ImportReport.UnsupportedFeaturesByKind.Keys);
             Assert.DoesNotContain("ConditionalFormatting|XLS-BIFF-FEATURE-CONDITIONAL-FORMATTING-UNSUPPORTED|ConditionalFormatting:Dxf", result.ImportReport.UnsupportedFeaturesByDetail.Keys);
             Assert.DoesNotContain("ConditionalFormatting|XLS-BIFF-FEATURE-CONDITIONAL-FORMATTING-UNSUPPORTED|ConditionalFormatting:CfEx", result.ImportReport.UnsupportedFeaturesByDetail.Keys);
             Assert.Equal(1, result.ImportReport.WorksheetFeatureStates["DataValidations:0|ConditionalFormatting:8|AutoFilterCriteria:0|AutoFilterDropDowns:Missing"]);
@@ -596,9 +596,9 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Workbook.UnsupportedSheets, sheet => sheet.Name == "RevenueChart");
-            LegacyXlsChartSheet chartSheet = Assert.Single(result.Workbook.ChartSheets, sheet => sheet.Name == "RevenueChart");
+            XlsChartSheet chartSheet = Assert.Single(result.Workbook.ChartSheets, sheet => sheet.Name == "RevenueChart");
             Assert.Equal(0x02, chartSheet.SheetType);
             LegacyXlsChartRecord sheetPropertiesRecord = Assert.Single(result.Workbook.ChartRecords, record => record.RecordName == "ShtProps" && record.SheetName == "RevenueChart");
             Assert.NotNull(sheetPropertiesRecord.SheetProperties);
@@ -658,9 +658,9 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
-            Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.PhoneticGuide);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.PhoneticGuide, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.PhoneticGuide);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.PhoneticGuide, result.ImportReport.UnsupportedFeaturesByKind.Keys);
 
             LegacyXlsWorksheet[] phoneticWorksheets = result.Workbook.Worksheets
                 .Where(sheet => sheet.PhoneticSettings != null)
@@ -690,7 +690,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-tokens-unsupported");
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-shared-unresolved");
             Assert.Empty(result.ImportReport.FormulaTokenBlockers);
@@ -755,7 +755,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Empty(result.ImportReport.FormulaTokenBlockers);
 
@@ -808,7 +808,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Equal(0, result.ImportReport.FutureFunctionAliasCount);
             Assert.Equal(2, result.Workbook.DefinedNames.Count);
@@ -863,7 +863,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-filepass-unsupported");
             Assert.Contains("PtgMul", result.ImportReport.FormulaTokensByName.Keys);
 
@@ -922,14 +922,14 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(workbook.Worksheets);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-filepass-unsupported"
                 && diagnostic.DetailCode == "Encryption:FilePass:Rc4");
-            LegacyXlsUnsupportedFeature feature = Assert.Single(workbook.UnsupportedFeatures);
-            Assert.Equal(LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook, feature.Kind);
+            XlsUnsupportedFeature feature = Assert.Single(workbook.UnsupportedFeatures);
+            Assert.Equal(XlsUnsupportedFeatureKind.EncryptedWorkbook, feature.Kind);
             Assert.Equal("xls-biff-filepass-unsupported", feature.Code);
             Assert.True(report.HasImportErrors);
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook]);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.EncryptedWorkbook]);
             Assert.Equal(1, report.EncryptedWorkbooksByMethod["Rc4"]);
             Assert.Equal(1, report.FileFormatBlockers["EncryptedWorkbook|Encryption:FilePass:Rc4"]);
             Assert.Equal(1, report.FileFormatBlockersByRecordType["EncryptedWorkbook|0x002F"]);
@@ -955,7 +955,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(workbook.Worksheets);
             Assert.Empty(workbook.UnsupportedFeatures);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-filepass-password-invalid"
                 && diagnostic.DetailCode == "Encryption:FilePass:Rc4CryptoApi");
             Assert.True(report.HasImportErrors);
@@ -984,8 +984,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, report.WorksheetCount);
                 Assert.Equal(0, report.UnsupportedFeatureCount);
                 Assert.Empty(workbook.UnsupportedFeatures);
-                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
-                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning);
+                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning);
                 Assert.DoesNotContain(report.FileFormatBlockers.Keys, key => key.Contains("EncryptedWorkbook", StringComparison.Ordinal));
 
                 LegacyXlsWorksheet sheet = Assert.Single(workbook.Worksheets);
@@ -1031,8 +1031,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, report.WorksheetCount);
                 Assert.Equal(0, report.UnsupportedFeatureCount);
                 Assert.Empty(workbook.UnsupportedFeatures);
-                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
-                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning);
+                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning);
                 Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-version-unsupported");
                 Assert.False(report.UnsupportedBiffVersionsByVersion.ContainsKey("BIFF5"));
                 Assert.DoesNotContain(report.FileFormatBlockers.Keys, key => key.Contains("UnsupportedBiffVersion", StringComparison.Ordinal));

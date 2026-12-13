@@ -58,7 +58,7 @@ public sealed class EmailStoreOutputLimitTests {
         try {
             File.WriteAllText(path, "existing");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { MaxOutputBytes = 4_096 })) {
-                Assert.Throws<EmailLimitExceededException>(() => {
+                Assert.Throws<OfficeLimitExceededException>(() => {
                     writer.AddItem(writer.AddFolder("Inbox"), new EmailDocument { Subject = "Too large" });
                     writer.Complete();
                 });

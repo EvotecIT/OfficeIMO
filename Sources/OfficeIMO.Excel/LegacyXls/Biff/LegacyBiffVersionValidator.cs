@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -19,8 +19,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             BiffRecord first = records[0];
             if (first.Type != (ushort)BiffRecordType.Bof) {
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-biff-bof-missing",
                     "The BIFF workbook stream does not start with a BOF record.",
                     recordOffset: first.Offset,
@@ -35,9 +35,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[] payload,
             int offset,
             string sheetName,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics) {
             return ValidateBofPayload(payload, offset, expectedSubstreamType: null, sheetName, unsupportedFeatures, preservedFeatureRecords, diagnostics);
         }
 
@@ -46,12 +46,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset,
             ushort? expectedSubstreamType,
             string? sheetName,
-            List<LegacyXlsUnsupportedFeature> unsupportedFeatures,
-            List<LegacyXlsPreservedFeatureRecord> preservedFeatureRecords,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsUnsupportedFeature> unsupportedFeatures,
+            List<XlsPreservedFeatureRecord> preservedFeatureRecords,
+            List<XlsImportDiagnostic> diagnostics) {
             if (payload.Length < 4) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-biff-bof-short",
                     "A BIFF BOF record was too short to identify the workbook version and substream type.",
                     sheetName: sheetName,
@@ -63,9 +63,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort version = BiffRecordReader.ReadUInt16(payload, 0);
             ushort substreamType = BiffRecordReader.ReadUInt16(payload, 2);
             if (version != Biff8Version && version != Biff5Version) {
-                LegacyXlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedBiffVersionFeature(offset, version, substreamType, sheetName);
+                XlsUnsupportedFeature feature = BiffUnsupportedRecordDiagnostics.CreateUnsupportedBiffVersionFeature(offset, version, substreamType, sheetName);
                 unsupportedFeatures.Add(feature);
-                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payload.Length, out LegacyXlsPreservedFeatureRecord? preservedRecord)) {
+                if (BiffUnsupportedRecordDiagnostics.TryCreatePreservedFeatureRecord(feature, payload.Length, out XlsPreservedFeatureRecord? preservedRecord)) {
                     preservedFeatureRecords.Add(preservedRecord!);
                 }
 
@@ -74,8 +74,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             if (expectedSubstreamType.HasValue && substreamType != expectedSubstreamType.Value) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-biff-bof-substream-unexpected",
                     $"The BIFF stream starts with substream type 0x{substreamType:X4}, but workbook globals were expected.",
                     sheetName: sheetName,

@@ -117,6 +117,6 @@ internal sealed class EmailProcessingBudget {
         AttachmentCount, AttachmentBytes, TnefAttributeCount);
 
     private static void Ensure(string name, long actual, long maximum) {
-        if (actual > maximum) throw new EmailLimitExceededException(name, actual, maximum);
+        if (actual > maximum) throw EmailLimit.Exceeded(name, actual, maximum);
     }
 }

@@ -90,10 +90,10 @@ public sealed class DrawingBmpEncodingBoundsTests {
     public void BmpKnownOutputLimitIsRejectedBeforeMaterialization() {
         OfficeRasterImage image = Pattern(17, 3);
         byte[] before = image.GetPixels();
-        var failure = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        var failure = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Bmp, null, 128L));
         Assert.Equal(122L + before.Length, failure.Actual);
-        Assert.Equal(128L, failure.Maximum);
+        Assert.Equal(128L, failure.Limit);
         Assert.Equal(before, image.GetPixels());
     }
 
