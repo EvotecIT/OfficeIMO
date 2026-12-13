@@ -354,7 +354,7 @@ namespace OfficeIMO.Excel {
                         : OfficeCompatibilityImpact.None,
                     CreateXlsbSourceLocation(diagnostic.PartName, diagnostic.RecordOffset)));
             }
-            foreach (XlsbPreservedRecordInfo record in document.XlsbPreservedRecords) {
+            foreach (XlsbPreservedRecordInfo record in document.XlsbPreservedRecords.Where(static record => record.CarriesContent)) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     OfficeDiagnosticCodes.XlsbUnprojectedRecord,
                     OfficeConversionDiagnosticCategory.DataLoss,

@@ -4,7 +4,7 @@
   "packages": [
     "*"
   ],
-  "description": "Every document saves the same way: `Save`, `SaveAsync` and `ToBytes` take the same arguments in every format, and each save returns a report of anything the file couldn't keep. A save that would lose content, such as macros saved to a macro-free type, is refused unless `LossPolicy` allows it. Visio files keep their document properties.",
+  "description": "Every document saves the same way: `Save`, `SaveAsync` and `ToBytes` take the same arguments in every format, and each save returns a report of anything the file couldn't keep. A save that would lose content, such as macros saved to a macro-free type, is refused unless `LossPolicy` allows it. Visio files keep their themes and document properties.",
   "breaking": [
     "general/saves-return-a-report",
     "general/macro-free-saves-are-a-loss",

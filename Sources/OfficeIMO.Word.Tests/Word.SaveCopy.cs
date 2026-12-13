@@ -61,8 +61,9 @@ namespace OfficeIMO.Tests {
 #if NET
 #endif
             string copy = Path.Combine(_directoryWithFiles, "MacroFree.docx");
-            if (asynchronous) await document.SaveCopyAsync(copy);
-            else document.SaveCopy(copy);
+            var options = new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+            if (asynchronous) await document.SaveCopyAsync(copy, options);
+            else document.SaveCopy(copy, options);
 
             using var reopened = WordprocessingDocument.Open(copy, false);
             Assert.Null(reopened.MainDocumentPart!.VbaProjectPart);

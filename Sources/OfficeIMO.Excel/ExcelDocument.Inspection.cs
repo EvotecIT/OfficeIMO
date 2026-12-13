@@ -16,6 +16,13 @@ namespace OfficeIMO.Excel {
             || _materializedDirectDataSetFastSaveModel?.Sheets.Count > 0
             || ReadSheetElements().Any(sheet => ReadSheetRelationshipId(sheet) is string id && ExcelPartRef.Workbook(this).GetPartById(id).Kind == ExcelPartKind.Worksheet));
 
+        /// <summary>The number of worksheets, counted like <see cref="HasWorksheets"/> without loading waiting rows.</summary>
+        private int SavedSheetCount => ExecuteReadWithoutMaterializing(() =>
+            _deferredWorkbook is { } deferred ? deferred.Sheets.Count(sheet => sheet.IsWorksheet)
+            : _directDataSetSaveCandidate?.Model.Sheets.Count
+            ?? _materializedDirectDataSetFastSaveModel?.Sheets.Count
+            ?? ReadSheetElements().Count(sheet => ReadSheetRelationshipId(sheet) is string id && ExcelPartRef.Workbook(this).GetPartById(id).Kind == ExcelPartKind.Worksheet));
+
         /// <summary>Counts all workbook sheet entries, including chart sheets, for source-level inspection.</summary>
         internal int GetWorkbookSheetCount(CancellationToken cancellationToken) {
             MaterializeDeferredDataSetImport(cancellationToken);

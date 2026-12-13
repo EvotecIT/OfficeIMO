@@ -86,6 +86,13 @@ namespace OfficeIMO.Visio {
                 if (includeTheme) {
                     themePart = package.CreatePart("/visio/theme/theme1.xml", ThemeContentType);
                     documentPart.CreateRelationship(ThemeRelationshipType, "theme/theme1.xml", $"rId{nextDocumentRelationshipId++}");
+                } else {
+                    for (int i = 0; i < _loadedThemes.Count; i++) {
+                        using (Stream output = package.CreatePart($"/visio/theme/theme{i + 1}.xml", OfficeOpcContentTypes.Theme).OpenWrite()) {
+                            _loadedThemes[i].Save(output, SaveOptions.DisableFormatting);
+                        }
+                        documentPart.CreateRelationship(OfficeOpcRelationshipTypes.Theme, $"theme/theme{i + 1}.xml", $"rId{nextDocumentRelationshipId++}");
+                    }
                 }
 
                 VisioPackagePart? commentsPart = null;

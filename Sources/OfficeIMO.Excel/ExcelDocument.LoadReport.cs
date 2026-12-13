@@ -102,7 +102,7 @@ public partial class ExcelDocument {
             }, d.Message, d.PartName, "Excel",
             d.Severity == XlsbImportDiagnosticSeverity.Information ? OfficeConversionLossKind.None :
                 d.Severity == XlsbImportDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Approximation)).ToList();
-        foreach (var record in workbook.PreservedRecords)
+        foreach (var record in workbook.PreservedRecords.Where(static record => record.CarriesContent))
             findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.XlsbUnprojectedRecord, OfficeDiagnosticSeverity.Warning,
                 "A preserved binary record is not projected into the editable workbook: " + record.RecordType,
                 format: "Excel", lossKind: OfficeConversionLossKind.Omission));

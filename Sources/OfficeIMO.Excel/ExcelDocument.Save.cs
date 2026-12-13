@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrEmpty(FilePath) && _sourceStream != null) return Save(_sourceStream, options, cancellationToken);
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             SaveFile(FilePath, options, cancellationToken);
-            return saved.Report.ToPath(FilePath!, Sheets.Count);
+            return saved.Report.ToPath(FilePath!, SavedSheetCount);
         }
 
         /// <summary>Saves the workbook to an Excel file and makes it the associated file.</summary>
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             SaveFile(path, options, cancellationToken);
-            return saved.Report.ToPath(path, Sheets.Count);
+            return saved.Report.ToPath(path, SavedSheetCount);
         }
 
         /// <summary>Saves the workbook to a stream, which stays open. The associated destination does not change.</summary>
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             else if (ResolveSavePassword(options) is string password) SaveEncrypted(stream, password, format, options);
             else Save(stream, format, options, cancellationToken);
             signatures.Complete();
-            return saved.Report.ToStream(format.ToString().ToUpperInvariant(), Sheets.Count);
+            return saved.Report.ToStream(format.ToString().ToUpperInvariant(), SavedSheetCount);
         }
 
         /// <summary>Asynchronously saves the workbook back to the file or stream it was opened from.</summary>
@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
                 return await SaveAsync(_sourceStream, options, cancellationToken).ConfigureAwait(false);
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             await SaveFileAsync(FilePath, options, cancellationToken).ConfigureAwait(false);
-            return saved.Report.ToPath(FilePath!, Sheets.Count);
+            return saved.Report.ToPath(FilePath!, SavedSheetCount);
         }
 
         /// <summary>Asynchronously saves the workbook to an Excel file and makes it the associated file.</summary>
@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             await SaveFileAsync(path, options, cancellationToken).ConfigureAwait(false);
-            return saved.Report.ToPath(path, Sheets.Count);
+            return saved.Report.ToPath(path, SavedSheetCount);
         }
 
         /// <summary>Asynchronously saves the workbook to a stream, which stays open. The associated destination does not change.</summary>
@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
             options = CopyForSave(options);
             await SaveToStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
-            return saved.Report.ToStream((options?.Format ?? ExcelFileFormat.Xlsx).ToString().ToUpperInvariant(), Sheets.Count);
+            return saved.Report.ToStream((options?.Format ?? ExcelFileFormat.Xlsx).ToString().ToUpperInvariant(), SavedSheetCount);
         }
 
         /// <summary>Saves an independent copy without changing this workbook's associated destination.</summary>
@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             CommitPreparedPackageToFile(path, bytes, options);
             signatures.Complete();
-            return saved.Report.ToPath(path, Sheets.Count);
+            return saved.Report.ToPath(path, SavedSheetCount);
         }
 
         /// <summary>Asynchronously saves an independent copy without changing this workbook's associated destination.</summary>
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = CreateCopyBytes(path, ref options);
             await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
-            return saved.Report.ToPath(path, Sheets.Count);
+            return saved.Report.ToPath(path, SavedSheetCount);
         }
 
         /// <summary>Encodes the workbook in the format and with the settings the options select.</summary>

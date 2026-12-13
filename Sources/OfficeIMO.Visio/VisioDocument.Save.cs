@@ -129,8 +129,8 @@ namespace OfficeIMO.Visio {
             try {
                 using VisioPackage package = CreatePackage();
                 ReportDroppedContent(package, saved);
-                saved.ThrowIfRefused(options.LossPolicy, "The Visio package cannot keep everything in this document. "
-                    + "Set LossPolicy to Report to save it without the listed content.");
+                saved.ThrowIfRefused(options.LossPolicy, "The save would leave out some content. "
+                    + string.Join(" ", saved.Losses) + " Set VisioSaveOptions.LossPolicy to Report to save without it.");
                 using var output = new MemoryStream();
                 package.Save(output);
                 return output.ToArray();
@@ -151,7 +151,7 @@ namespace OfficeIMO.Visio {
             if (_unmodelledParts.Count == 0) return;
             var written = new HashSet<string>(package.Parts.Select(part => part.ContentType), StringComparer.OrdinalIgnoreCase);
             foreach (IGrouping<string, UnmodelledPart> dropped in _unmodelledParts
-                .Where(part => !written.Contains(part.ContentType)).GroupBy(part => part.ContentType, StringComparer.OrdinalIgnoreCase)) {
+                .Where(part => !written.Contains(part.ContentType) && !_loadedForeignParts.Contains(part.Name)).GroupBy(part => part.ContentType, StringComparer.OrdinalIgnoreCase)) {
                 saved.Add(new OfficeDiagnostic("visio-package-part-omitted", OfficeDiagnosticSeverity.Warning,
                     $"{dropped.Count()} package part(s) of type '{dropped.Key}' are not part of the document model and were not written.",
                     dropped.First().Name, "Visio", OfficeConversionLossKind.Omission));

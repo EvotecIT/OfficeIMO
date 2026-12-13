@@ -25,7 +25,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             string macroPath = Path.Combine(directory, "with.docm");
             string documentPath = Path.Combine(directory, "without.docx");
             document.SaveCopy(macroPath);
-            document.SaveCopy(documentPath);
+            document.SaveCopy(documentPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.Equal(binary, project.ToBytes());
             using WordDocument withMacros = WordDocument.Load(macroPath);
             Assert.NotNull(digest);
@@ -54,7 +54,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             document.AddParagraph("Type change");
             if (macros) document.AddMacro(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
             document.SaveCopy(sourcePath);
-            document.SaveCopy(target);
+            document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             long written = new FileInfo(target).Length;
             // Macros leave with the type change, so a limit below the macro document's size still fits the saved DOCX.
             if (macros) Assert.True(new FileInfo(sourcePath).Length > written + 128);
@@ -126,7 +126,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(new byte[] { 11 }, document.ExtractMacros());
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-owned-vba-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
-            document.SaveCopy(path);
+            document.SaveCopy(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using var downgraded = ZipFile.OpenRead(path);
             Assert.Null(downgraded.GetEntry("word/" + projectName));
             using Stream opaque = downgraded.GetEntry("word/" + opaqueName)!.Open();

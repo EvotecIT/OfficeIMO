@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Reflection;
 using System.Xml.Linq;
 using OfficeIMO.Visio;
@@ -40,7 +41,9 @@ namespace OfficeIMO.Tests {
             string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Load(template);
-            document.Save(output);
+            OfficeConversionReport report = document.Save(output);
+            Assert.False(report.HasLoss);
+            Assert.Equal(Themes(template), Themes(output));
             VisioDocument reloaded = VisioDocument.Load(output);
 
             VisioShape? groupShape = reloaded.Pages
@@ -49,6 +52,15 @@ namespace OfficeIMO.Tests {
 
             Assert.NotNull(groupShape);
             Assert.NotEmpty(groupShape!.Children);
+        }
+
+        private static string[] Themes(string path) {
+            using ZipArchive archive = ZipFile.OpenRead(path);
+            return archive.Entries.Where(entry => entry.FullName.StartsWith("visio/theme/theme", StringComparison.Ordinal))
+                .OrderBy(entry => entry.FullName, StringComparer.Ordinal).Select(entry => {
+                    using Stream stream = entry.Open();
+                    return entry.FullName + XDocument.Load(stream).Root!.ToString(SaveOptions.DisableFormatting);
+                }).ToArray();
         }
 
         [Fact]
