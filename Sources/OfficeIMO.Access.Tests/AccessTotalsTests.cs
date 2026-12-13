@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessTotalsTests {
@@ -32,7 +34,11 @@ namespace OfficeIMO.Access.Tests {
             }
             Assert.Equal(expected, loaded.Sql);
             loaded.Replace(changed.Sum(source["Amount"], "Gross"));
-            Assert.Throws<NotSupportedException>(() => new AccessDesign("Summary").Bind(loaded));
+            var repeated = new AccessDesign("Summary").Bind(loaded);
+            Assert.Throws<ArgumentException>(() => repeated.TextBox("Ambiguous", source["Amount"], 0, 0, 1000, 360));
+            Assert.Throws<ArgumentException>(() => repeated.TextBox("Unknown", "Amount", 0, 0, 1000, 360));
+            Assert.Throws<ArgumentException>(() => repeated.OrderBy(source["Amount"]));
+            Assert.Throws<ArgumentException>(() => repeated.GroupBy(source["Amount"], 360));
             loaded.Replace(AccessTotals.GroupBy(source["Period"]).Sum(source["Amount"], "Revenue").Count(source["OrderId"], "Entries"));
             using var saved = new MemoryStream();
             db.Save(saved);
@@ -57,6 +63,48 @@ namespace OfficeIMO.Access.Tests {
             var detail = Assert.Single(plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
             Assert.Equal(17.50m, detail.Values["Total"]);
             Assert.Equal(2, detail.Values["Number"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void RepeatedAggregateInputsBindByOutputAcrossSaveAndLayoutEdit(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Orders").Columns;
+            var key = fields.Add("Period", AccessDataType.Int32);
+            var amount = fields.Add("Amount", AccessDataType.Currency);
+            model.Queries.Add("Monthly", AccessTotals.GroupBy(key).Sum(amount, "Revenue").Count(amount, "Priced"));
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+                .TextBox("Total", "revenue", 0, 0, 1500, 360)
+                .TextBox("Number", "Priced", 1600, 0, 1500, 360)
+                .CalculatedTextBox("PlusOne", AccessExpression.Parse("=[Priced]+1"), 3200, 0, 1500, 360);
+            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
+            app.Forms.Add("Overview", design);
+            app.Reports.Add("Summary", design);
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var report = copy.Reports["Summary"];
+            report.EditLayout(d => d.TextBox("MonthNumber", copy.Tables["Orders"].Columns["Period"], 4800, 0, 1500, 360));
+            var plan = report.PrepareReport();
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Revenue"]);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Priced"]);
+            var rows = new[] { new AccessRowValues { ["Revenue"] = 17.50m, ["Priced"] = 2, ["Period"] = 1 } };
+            var detail = Assert.Single(plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
+            Assert.Equal(17.50m, detail.Values["Total"]);
+            Assert.Equal(2, detail.Values["Number"]);
+            Assert.Equal(3, detail.Values["PlusOne"]);
+            Assert.Equal(1, detail.Values["MonthNumber"]);
+            var preview = copy.Forms["Overview"].CreateFormPreview("Monthly",
+                new AccessRowValues { ["Revenue"] = 17.50m, ["Priced"] = 2 }, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
+            var text = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(preview))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            Assert.Equal(new[] { 17.50m.ToString("C", CultureInfo.InvariantCulture), "2", "3" }, text);
+            var controls = copy.Forms["Overview"].Definition!.Children.Single(c => c.Name == "Detail").Children;
+            Assert.Equal("Revenue", controls.Single(c => c.Name == "Total").ControlSource);
+            Assert.Equal("Priced", controls.Single(c => c.Name == "Number").ControlSource);
         }
 
         [Fact]

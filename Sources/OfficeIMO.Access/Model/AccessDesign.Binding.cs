@@ -3,6 +3,8 @@ namespace OfficeIMO.Access {
         /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
         public AccessDesign Bind(AccessTable table) {
             if (table == null) throw new ArgumentNullException(nameof(table));
+            if (Controls.Any(c => c.Output != null))
+                throw new InvalidOperationException("Remove controls bound to repeated query outputs before binding a table.");
             UseTable(table);
             Query = null;
             _projection = null;
@@ -10,12 +12,17 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Uses a saved SELECT, grouped totals query, two-table join or UNION. Its projection must retain the layout’s first source table
-        /// and expose every referenced field. Bind controls by column identity and supply values under their query output names.</summary>
+        /// and expose every referenced field. Bind text boxes by output name when multiple outputs share one column. Supply values under query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            UseTable(projection.Columns[0].Table);
+            foreach (var control in Controls) {
+                if (control.Output == null) continue;
+                if (projection.Resolve(control.Output) != _projection!.Resolve(control.Output))
+                    throw new ArgumentException("Retain the source column and type of each named output.", nameof(query));
+            }
+            UseTable(projection.Outputs[0].Column.Table);
             Query = query;
             _projection = projection;
             return this;
@@ -23,8 +30,7 @@ namespace OfficeIMO.Access {
 
         private void UseField(AccessColumn field) {
             if (_projection == null) UseTable(field.Table);
-            else if (!_projection.Contains(field))
-                throw new ArgumentException("Choose a field projected by the saved query.", nameof(field));
+            else _projection.OutputName(field);
         }
 
         private AccessDesign UseTable(AccessTable table) {
@@ -55,7 +61,7 @@ namespace OfficeIMO.Access {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            return MapSource(projection.Columns[0].Table, query, projection, fieldMap);
+            return MapSource(projection.Outputs[0].Column.Table, query, projection, fieldMap);
         }
 
         private AccessDesign MapSource(AccessTable table, AccessQueryDefinition? query, AccessRecordProjection? projection,
@@ -76,7 +82,7 @@ namespace OfficeIMO.Access {
             foreach (var pair in fieldMap) {
                 var from = pair.Key;
                 var to = pair.Value;
-                if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(OutputName(from)) ||
+                if (from == null || to == null || !(_projection?.Contains(from) ?? Source.Columns.Contains(from)) || !required.ContainsKey(OutputName(from)) ||
                     (projection == null ? to.Table != table : !projection.Contains(to)) ||
                     OutputType(from) != (projection?.OutputType(to) ?? to.DataType) || !targets.Add(to))
                     throw new ArgumentException("Use required source columns and distinct projected targets of matching types.", nameof(fieldMap));
@@ -94,8 +100,10 @@ namespace OfficeIMO.Access {
             var order = OrderField == null ? null : columns[OrderField];
             var controls = Controls.ToArray();
             for (int i = 0; i < controls.Length; i++) {
-                if (controls[i].Field is AccessColumn field) controls[i].Field = columns[field];
-                if (controls[i].Expression is AccessExpression expression) controls[i].Expression = expression.MapFields(names);
+                if (controls[i].Field is AccessColumn field) {
+                    controls[i] = controls[i] with { Field = columns[field], Output = null };
+                }
+                if (controls[i].Expression is AccessExpression expression) controls[i] = controls[i] with { Expression = expression.MapFields(names) };
             }
             Source = table;
             Query = query;

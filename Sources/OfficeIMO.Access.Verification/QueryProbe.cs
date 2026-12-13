@@ -37,7 +37,7 @@ namespace OfficeIMO.Access.Verification {
             if (query.Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];")
                 throw new InvalidDataException("Unexpected DAO grouped projection.");
             var fields = db.Tables["Orders"].Columns;
-            query.Replace(AccessTotals.GroupBy(fields["SalesMonth"]).Sum(fields["Amount"], "Revenue").Count(fields["OrderId"], "OrderCount"));
+            query.Replace(AccessTotals.GroupBy(fields["SalesMonth"]).Sum(fields["Amount"], "Revenue").Count(fields["OrderId"], "OrderCount").Count(fields["Amount"], "PricedCount"));
             db.Save(outputPath);
         }
 

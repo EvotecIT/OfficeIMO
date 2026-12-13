@@ -58,7 +58,7 @@ namespace OfficeIMO.Access {
                     }
                     // Preserve the actual kind so that a combo box can never be
                     // treated as a text box when matching the edited controls.
-                    layout.Controls.Add(((short)control.NativeKind, name, null, field, left, top, w, h, slot, null));
+                    layout.Controls.Add(new AccessDesign.Control((short)control.NativeKind, name, null, field, left, top, w, h, slot, null));
                 }
             }
             layout.Validate(host.Document);

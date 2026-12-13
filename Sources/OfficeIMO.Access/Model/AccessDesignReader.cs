@@ -208,7 +208,8 @@ namespace OfficeIMO.Access {
                         if (source.StartsWith("=", StringComparison.Ordinal)) {
                             var expression = AccessExpression.Parse(source);
                             layout.CalculatedTextBox(name, expression, x, y, w, h, section.Key);
-                        } else layout.TextBox(name, RequireField(source), x, y, w, h, section.Key);
+                        } else if (query != null) layout.TextBox(name, source, x, y, w, h, section.Key);
+                        else layout.TextBox(name, RequireField(source), x, y, w, h, section.Key);
                     } else throw new NotSupportedException($"Unsupported control {name} ({control.NativeKind}).");
                 }
                 if (root.NativeKind == 150 && section.Value.Children.Any(c => c.Properties.Any(p => p.NativeCode == 261)))

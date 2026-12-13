@@ -65,13 +65,9 @@ namespace OfficeIMO.Access {
             string.Join(", ", Measures.Select(m => $"{Expression(m.Field, m.Sum)} AS [{m.Alias}]")) +
             $"\nFROM [{Key.Table.Name}]\nGROUP BY {AccessJoin.Field(Key)};";
 
-        internal AccessRecordProjection Projection() {
-            if (Measures.Any(m => m.Field == Key) || Measures.Select(m => m.Field).Distinct().Count() != Measures.Length)
-                throw new NotSupportedException("Designer binding requires one output per source field.");
-            var outputs = Measures.ToDictionary(m => m.Field);
-            return new AccessRecordProjection(new[] { Key }.Concat(Measures.Select(m => m.Field)),
-                c => c == Key ? null : outputs[c].Alias,
-                c => c == Key ? c.DataType : outputs[c].Sum ? AccessDataType.Currency : AccessDataType.Int32);
-        }
+        internal AccessRecordProjection Projection() => new AccessRecordProjection(
+            new[] { new AccessRecordProjection.Output(Key, Key.Name, Key.DataType) }.Concat(
+                Measures.Select(m => new AccessRecordProjection.Output(m.Field, m.Alias,
+                    m.Sum ? AccessDataType.Currency : AccessDataType.Int32))));
     }
 }

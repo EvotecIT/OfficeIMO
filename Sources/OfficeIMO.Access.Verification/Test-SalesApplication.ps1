@@ -35,9 +35,10 @@ function Test-SalesTotals($Database, $Sql, $ExpectedKeys, $ExpectedAmounts) {
 function Test-MonthlyRevenue($queries) {
     $totals = $queries.Item('MonthlyRevenue')
     $totals.Fields.Refresh()
-    if ($totals.Type -ne 0 -or $totals.Fields.Count -ne 3 -or $totals.Fields.Item('SalesMonth').Type -ne 4 -or
+    if ($totals.Type -ne 0 -or $totals.Fields.Count -ne 4 -or $totals.Fields.Item('SalesMonth').Type -ne 4 -or
         $totals.Fields.Item('Revenue').Type -ne 5 -or $totals.Fields.Item('OrderCount').Type -ne 4 -or
-        $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*GROUP BY*SalesMonth*') {
+        $totals.Fields.Item('PricedCount').Type -ne 4 -or
+        $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*Count(*Amount*) AS PricedCount*GROUP BY*SalesMonth*') {
         throw "Unexpected grouped query definition $($totals.SQL)"
     }
 }
@@ -76,6 +77,12 @@ function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
     }
     $customer = HostBlob 'CompanyText'
     $cover = HostBlob 'TitleText'
+    foreach ($output in 'MonthlyRevenue','Revenue','PricedCount') {
+        $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($output))
+        $header = if ($Compact) { '{0:X2}-' -f ($output.Length * 2) }
+            else { '{0:X2}-00-00-00-' -f ($output.Length * 2) }
+        if (!$cover.Contains($header + $pattern)) { throw "Missing SalesCover binding for $output." }
+    }
     $procedure = '[Event Procedure]'
     $open = EventRecord 227 77 $procedure
     $before = EventRecord 226 85 $procedure

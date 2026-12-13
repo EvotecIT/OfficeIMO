@@ -99,7 +99,7 @@ internal static class SalesApplicationProbe {
         model.Queries.Add("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
             lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
         model.Queries.Add("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
-            .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount"));
+            .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount").Count(orders["Amount"], "PricedCount"));
         model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
         model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
     }
@@ -148,7 +148,10 @@ internal static class SalesApplicationProbe {
         customer.BindProcedure(AccessEventKind.AfterUpdate, "CityText");
         // Keep eventful report hosts separate from the three static previews.
         var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
-            .Label("TitleText", "Sales Management", 100, 0, 3600, 360));
+            .Bind(app.Queries["MonthlyRevenue"])
+            .Label("TitleText", "Sales Management", 100, 0, 3000, 360)
+            .TextBox("GrossAmount", "Revenue", 3200, 0, 1800, 360)
+            .TextBox("PricedOrders", "PricedCount", 5200, 0, 1600, 360));
         cover.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
         cover.BindProcedure(AccessEventKind.Open);
         var project = app.GetVbaProject();

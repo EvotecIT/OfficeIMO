@@ -172,7 +172,7 @@ namespace OfficeIMO.Access {
                         continue;
                     }
                     WriteControl(writer, unicode, Property, control.Kind, control.Name,
-                        control.Field != null ? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
+                        control.Field != null ? control.Output ?? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
                         control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
                         compact, Events, tabs.TryGetValue(control.Name, out int tab) ? tab : 0);
                     Marker(253);
@@ -185,7 +185,7 @@ namespace OfficeIMO.Access {
             types.Write(0xaccdeaf7u);
             types.Write(report ? 407 : 150);
             types.Write(-1);
-            types.Write(sectionCount + layout.Controls.Count + layout.ProjectedFields.Count);
+            types.Write(sectionCount + layout.Controls.Count + layout.OutputNames.Count());
             types.Write(Identity("$types"));
             int ordinal = -1;
             if (formSections) SectionType(153, "FormHeader");
@@ -202,12 +202,12 @@ namespace OfficeIMO.Access {
                 types.Write((byte)0);
                 types.Write((byte)0);
             }
-            foreach (var column in layout.ProjectedFields) {
+            foreach (var output in layout.OutputNames) {
                 types.Write((byte)255);
                 types.Write((byte)30);
                 types.Write((short)0);
                 types.Write(++ordinal);
-                types.Write(Encoding.ASCII.GetBytes(layout.OutputName(column) + "\0\0"));
+                types.Write(Encoding.ASCII.GetBytes(output + "\0\0"));
             }
             if (layout.GroupField != null) SectionType(157, "GroupHeader0");
             if (layout.GroupFooterHeight.HasValue) SectionType(158, "GroupFooter1");

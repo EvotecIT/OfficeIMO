@@ -112,7 +112,7 @@ namespace OfficeIMO.Access {
                     if (control.Section != section) continue;
                     object? value = control.Caption;
                     if (control.Expression != null) value = control.Expression.Evaluate(context!);
-                    else if (control.Field != null) value = context!.Resolve(layout.OutputName(control.Field));
+                    else if (control.Field != null) value = context!.Resolve(control.Output ?? layout.OutputName(control.Field));
                     if (control.Kind == 111 && value is int key && layout.PreviewLookups.TryGetValue(control.Name, out var lookup)) value = lookup.Resolve(key);
                     string? text = value == null || control.Kind == 106 ? null :
                         AccessControlDrawing.DisplayText(value, context?.Culture ?? CultureInfo.InvariantCulture, control.Field != null);
