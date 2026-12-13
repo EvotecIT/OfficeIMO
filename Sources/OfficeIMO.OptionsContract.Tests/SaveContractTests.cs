@@ -4,8 +4,28 @@ namespace OfficeIMO.OptionsContract.Tests;
 
 /// <summary>Checks that every public document type saves the same way, so a new format can't miss a piece.</summary>
 public sealed class SaveContractTests {
-    // Types with a Save method that aren't documents: each writes one payload or continues a document that has the contract.
-    private static readonly HashSet<string> NotDocuments = new(StringComparer.Ordinal);
+    // Types with a Save method that aren't documents. Each writes finished content that was already checked, so there are
+    // no save settings to choose and nothing left to lose.
+    private static readonly HashSet<string> NotDocuments = new(StringComparer.Ordinal) {
+        // Finished results of an export or conversion.
+        "OfficeIMO.Drawing.OfficeImageExportResult",
+        "OfficeIMO.Html.HtmlRenderArchiveResult",
+        "OfficeIMO.Pdf.PdfAConversionResult",
+        "OfficeIMO.Pdf.PdfDocumentConversionResult",
+        // One payload taken out of a document, written as stored.
+        "OfficeIMO.Excel.ExcelMacroProject",
+        "OfficeIMO.Pdf.PdfCiiInvoiceDocument",
+        "OfficeIMO.Visio.Stencils.VisioStencilPreviewImageData",
+        "OfficeIMO.Word.WordEmbeddedDocument",
+        "OfficeIMO.Word.WordImage",
+        "OfficeIMO.Word.WordMacroProject",
+        // A read-only view of a message in a store; saving exports it through EmailDocument.
+        "OfficeIMO.Email.EmailMessage",
+        // Settings, a run log and a stencil index, stored as JSON.
+        "OfficeIMO.OfficeBatchOptions",
+        "OfficeIMO.OfficeBatchReport",
+        "OfficeIMO.Visio.Stencils.VisioStencilCatalog"
+    };
 
     [Fact]
     public void DocumentsShareOneSaveContract() {
@@ -16,6 +36,8 @@ public sealed class SaveContractTests {
 
         string[] failures = documents.SelectMany(type => Violations(type).Select(violation => type.FullName + ": " + violation)).ToArray();
 
+        Type[] saving = OptionsContractTests.ShippedTypes().Where(type => Methods(type, "Save").Length > 0).ToArray();
+        Assert.Empty(NotDocuments.Except(saving.Select(type => type.FullName!)));
         Assert.True(documents.Length > 25, "The document scan found too few types to be trusted.");
         Assert.True(failures.Length == 0, "Documents break the save contract:\n" + string.Join("\n", failures));
     }
