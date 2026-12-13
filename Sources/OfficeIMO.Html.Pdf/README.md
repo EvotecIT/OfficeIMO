@@ -51,7 +51,9 @@ PdfHtmlExportOptions reviewOptions = PdfHtmlExportOptions.CreatePositionedReview
     OfficeVisualThemeKind.Report);
 reviewOptions.ImageExportMode = OfficeImageExportMode.Embedded;
 OfficeIMO.OfficeConversionReport saveReport = sourcePdf.SaveAsHtml("quarterly-review.html", reviewOptions);
-string review = sourcePdf.ToHtml(reviewOptions, out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+reviewOptions.OnReport = r => report = r;
+string review = sourcePdf.ToHtml(reviewOptions);
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }

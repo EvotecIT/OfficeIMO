@@ -98,6 +98,7 @@ Binary `.ppt`, `.pot`, and `.pps` support is reported in four directions: import
 ### C#
 
 ```csharp
+using OfficeIMO.PowerPoint.Legacy;
 
 PptCapability capability = PptCapabilityCatalog.Get(PptFeature.RasterPictures);
 Console.WriteLine(capability);

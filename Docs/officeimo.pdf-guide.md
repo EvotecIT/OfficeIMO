@@ -2164,11 +2164,12 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 
 using var markdown = MarkdownDocument.Parse("# Page images");
-using var converted = markdown.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
-IReadOnlyList<OfficeImageExportResult> pages = converted.ToImages(null, out OfficeIMO.OfficeConversionReport imageReport);
+OfficeIMO.OfficeConversionReport report = null!;
+using var converted = markdown.ToPdf(new() { OnReport = r => report = r });
+IReadOnlyList<OfficeImageExportResult> pages = converted.ToImages();
 ```
 
-Inspect `report.Diagnostics` for source conversion findings; each page result contains rendering findings. Use `PdfReadPage.ToDrawing()` only when an intermediate `OfficeDrawing` is needed. The returned `OfficeDrawingText.Text` keeps decoded, editable text, including multi-letter ligatures. Raster and SVG rendering use the PDF's painted glyphs where the embedded font requires them, preserving the painted order of shaped Arabic text.
+Inspect `report.Diagnostics` for source conversion findings; the `Diagnostics` of each page contain rendering findings. Use `PdfReadPage.ToDrawing()` only when an intermediate `OfficeDrawing` is needed. The returned `OfficeDrawingText.Text` keeps decoded, editable text, including multi-letter ligatures. Raster and SVG rendering use the PDF's painted glyphs where the embedded font requires them, preserving the painted order of shaped Arabic text.
 
 Supply replacement fonts and any shaping provider during projection so glyph visibility uses the final font profile:
 

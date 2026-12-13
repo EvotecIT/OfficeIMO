@@ -60,7 +60,8 @@ Export PNG, JPEG, or SVG from the converted PDF document so images use its pagin
 ```csharp
 using OfficeIMO.Pdf;
 
-using var pdf = document.ToPdf(null, out OfficeIMO.OfficeConversionReport conversionReport);
+OfficeIMO.OfficeConversionReport conversionReport = null!;
+using var pdf = document.ToPdf(new() { OnReport = r => conversionReport = r });
 pdf.SaveAsImages("pages");
 pdf.SaveAsImages("jpeg-pages", new PdfImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Jpeg });
 pdf.SaveAsImages("svg-pages", new PdfImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg });

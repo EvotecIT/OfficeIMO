@@ -25,7 +25,8 @@ using WordDocument document = source.ToWord(new HtmlWordExportOptions());
 string html = document.ToHtml(
     WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeVisualThemeKind.Report));
 
-string exported = document.ToHtml(null, out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+string exported = document.ToHtml(new() { OnReport = r => report = r });
 Console.WriteLine(exported);
 ```
 
@@ -110,12 +111,14 @@ document.Save("service-review.docx");
 
 See the [multi-format report example](../OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) for a complete report input.
 
-Use the out-report overload when conversion evidence matters:
+Set `OnReport` on the options when conversion evidence matters:
 
 ```csharp
 using OfficeIMO.Html;
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-using WordDocument document = source.ToWord(options, out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+using WordDocument document = source.ToWord(options);
 
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.LossKind}");
