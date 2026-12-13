@@ -476,6 +476,8 @@ The parameterless `report.ReadPageSettings()` also reads the saved grid. The ove
 
 ### Save margins and columns
 
+Use `report.SetPaperSize(AccessPaperSize.Letter)` to switch a supported desktop label report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
+
 Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report with both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
 
 ```csharp

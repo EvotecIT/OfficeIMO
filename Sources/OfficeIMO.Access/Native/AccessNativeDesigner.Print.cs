@@ -14,13 +14,13 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        internal static byte[] SetBoundReportOrientation(AccessDesigner host, byte[] blob, OfficePageOrientation orientation,
+        internal static byte[] EditBoundReportModes(AccessDesigner host, byte[] blob, Func<byte[], byte[]?, AccessDesignerNode, byte[]> edit,
             int limit, CancellationToken cancellation) {
             // Validate the local source and retained control identities separately
             // from the print bounds. A bound report may carry class event bindings.
             ReadDesktopLayout(host);
             var report = ReadReport(blob, limit, cancellation);
-            var result = AccessNativeReportSettings.SetOrientation(blob, null, report, orientation);
+            var result = edit(blob, null, report);
             var updated = ReadReport(result, limit, cancellation);
             ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
             return result;

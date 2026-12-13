@@ -65,12 +65,68 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        public void PaperSizeKeepsOrientationAndUpdatesBothFormNames(string file) {
+            using var document = Load(file);
+            var report = Assert.Single(document.Reports);
+            report.SetPaperSize(AccessPaperSize.A4);
+            Assert.False(document.IsModified);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetPaperSize((AccessPaperSize)48));
+            Assert.Throws<OperationCanceledException>(() => report.SetPaperSize(AccessPaperSize.Legal, new CancellationToken(true)));
+            using (document.BeginUpdate()) {
+                report.SetPaperSize(AccessPaperSize.A3);
+                Assert.Equal(23811, report.ReadPageSettings().Height);
+            }
+            Assert.Equal(16840, report.ReadPageSettings().Height);
+            report.SetPageOrientation(OfficePageOrientation.Landscape);
+            report.SetPaperSize(AccessPaperSize.Letter);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = Assert.Single(copy.Reports);
+            var page = saved.ReadPageSettings();
+            Assert.Equal((15840, 12240), (page.Width, page.Height));
+            Assert.Equal(10746, saved.CreateUnboundReportPage(page).Sections.Last().Top);
+            var modes = saved.Definition!.Properties.Where(p => p.NativeCode is 190 or 679).ToArray();
+            Assert.Equal(2, modes.Length);
+            foreach (var mode in modes) {
+                bool wide = mode.NativeCode == 679;
+                var encoding = wide ? System.Text.Encoding.Unicode : System.Text.Encoding.ASCII;
+                var bytes = mode.Payload.GetBytes();
+                Assert.Equal(1, bytes[wide ? 78 : 46]);
+                Assert.Equal("Letter", encoding.GetString(bytes, wide ? 102 : 70, wide ? 64 : 32).Split('\0')[0]);
+            }
+            saved.SetPaperSize(AccessPaperSize.A4);
+            Assert.Equal(11908, saved.ReadPageSettings().Height);
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void UnrecognizedUnicodePrinterFormRejectsTheEntirePaperChange(string file) {
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using var source = AccessDocument.Load(new MemoryStream(bytes));
+            var mode = Assert.Single(source.Reports[0].Definition!.Properties, p => p.NativeCode == 679);
+            var prefix = mode.Payload.GetBytes().AsSpan(0, 108);
+            int start = bytes.AsSpan().IndexOf(prefix);
+            Assert.True(start >= 0);
+            Assert.Equal(start, bytes.AsSpan().LastIndexOf(prefix));
+            bytes[start + 102] = (byte)'X';
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var report = document.Reports[0];
+            Assert.Equal(11908, report.ReadPageSettings().Width);
+            Assert.Throws<NotSupportedException>(() => report.SetPaperSize(AccessPaperSize.Letter));
+            Assert.False(document.IsModified);
+            Assert.Equal(bytes, Save(document));
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
         public void OrientationCannotClipTheSavedLayout(string file) {
             using var document = Load(file);
             var host = Assert.Single(document.Reports);
             host.SetSectionHeight(AccessSection.Detail, 10000);
             var before = Save(document);
             Assert.Throws<ArgumentException>(() => host.SetPageOrientation(OfficePageOrientation.Landscape));
+            Assert.Throws<ArgumentException>(() => host.SetPaperSize(AccessPaperSize.A6));
             Assert.Equal(before, Save(document));
             Assert.Equal(16840, host.ReadPageSettings().Height);
         }
@@ -216,6 +272,8 @@ namespace OfficeIMO.Access.Tests {
             using (document.BeginUpdate()) {
                 report.SetPageOrientation(OfficePageOrientation.Landscape);
                 Assert.Equal(11908, report.ReadPageSettings().Height);
+                report.SetPaperSize(AccessPaperSize.Legal);
+                Assert.Equal(20160, report.ReadPageSettings().Width);
             }
             Assert.Equal(16840, report.ReadPageSettings().Height);
             report.SetPageOrientation(OfficePageOrientation.Landscape);

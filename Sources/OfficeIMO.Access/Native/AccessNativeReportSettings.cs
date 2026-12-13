@@ -89,27 +89,57 @@ namespace OfficeIMO.Access {
             var paper = Read(report);
             if (paper.Width == paper.Height)
                 throw new NotSupportedException("A square sheet has no distinct portrait and landscape geometry.");
+            bool swap = (paper.Width > paper.Height) != (orientation == OfficePageOrientation.Landscape);
+            return EditModes(blob, delta, report, (stream, offset, _) => {
+                if (swap) stream[offset] = (byte)(3 - stream[offset]);
+            });
+        }
+
+        internal static byte[] SetPaperSize(byte[] blob, byte[]? delta, AccessDesignerNode report, AccessPaperSize size) {
+            Read(report);
+            return EditModes(blob, delta, report, (stream, offset, unicode) => {
+                // Offsets relative to dmOrientation in DEVMODEA and DEVMODEW.
+                const uint paperFields = 2 | 4 | 8, formName = 0x10000;
+                uint flags = U32(stream, offset - 4);
+                int previous = I16(stream, offset + 2);
+                if ((flags & paperFields) != 2 || !Enum.IsDefined(typeof(AccessPaperSize), previous))
+                    throw new NotSupportedException("Change a supported standard sheet without explicit printer dimensions.");
+                if ((flags & formName) != 0) {
+                    var encoding = unicode ? System.Text.Encoding.Unicode : System.Text.Encoding.ASCII;
+                    var name = stream.AsSpan(offset + 26, unicode ? 64 : 32);
+                    var expected = encoding.GetBytes(((AccessPaperSize)previous).ToString() + "\0");
+                    if (!name.StartsWith(expected))
+                        throw new NotSupportedException("The saved printer form name does not match the standard paper code.");
+                    if (previous != (int)size) {
+                        // Preserve opaque bytes beyond the two terminated names.
+                        name.Slice(0, expected.Length).Clear();
+                        encoding.GetBytes(size.ToString() + "\0").AsSpan().CopyTo(name);
+                    }
+                }
+                // Both the old and new standard codes fit in the low byte.
+                stream[offset + 2] = checked((byte)size);
+            });
+        }
+
+        private static byte[] EditModes(byte[] blob, byte[]? delta, AccessDesignerNode report, Action<byte[], int, bool> edit) {
             var ansi = Property(report, 235, 190);
             var unicode = Property(report, 419, 679);
             bool compactBound = report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null };
             if (ansi == null || (compactBound ? unicode != null : unicode == null))
                 throw new NotSupportedException("Expected one ANSI mode on a bound compact report or paired modes on an unbound report.");
 
-            // Read validated the public headers and their agreement. The merged
-            // properties retain offsets relative to their original streams.
+            // Merged properties retain offsets relative to their original streams.
             var result = (byte[])blob.Clone();
-            bool swap = (paper.Width > paper.Height) != (orientation == OfficePageOrientation.Landscape);
-            Apply(result, ansi, 44);
-            if (unicode != null) Apply(delta ?? result, unicode, 76);
+            Apply(result, ansi, false);
+            if (unicode != null) Apply(delta ?? result, unicode, true);
             return result;
 
-            void Apply(byte[] stream, AccessDesignerProperty mode, int offset) {
+            void Apply(byte[] stream, AccessDesignerProperty mode, bool wide) {
                 var payload = mode.Payload.GetBytes();
                 if (mode.PayloadOffset < 0 || mode.PayloadOffset > stream.Length - payload.Length ||
                     !stream.AsSpan(mode.PayloadOffset, payload.Length).SequenceEqual(payload))
                     throw new NotSupportedException("The saved printer mode is outside the expected report stream.");
-                // dmOrientation is a little-endian short with a validated value of 1 or 2.
-                if (swap) stream[mode.PayloadOffset + offset] = (byte)(3 - payload[offset]);
+                edit(stream, mode.PayloadOffset + (wide ? 76 : 44), wide);
             }
         }
 

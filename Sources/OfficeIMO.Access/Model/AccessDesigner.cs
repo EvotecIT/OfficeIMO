@@ -111,14 +111,29 @@ namespace OfficeIMO.Access {
         public void SetPageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
             if (orientation is not (OfficePageOrientation.Portrait or OfficePageOrientation.Landscape))
                 throw new ArgumentOutOfRangeException(nameof(orientation));
+            EditReportModes("designer.page-orientation", (blob, delta, report) =>
+                AccessNativeReportSettings.SetOrientation(blob, delta, report, orientation), cancellationToken);
+        }
+
+        /// <summary>Changes the standard paper size of a qualified desktop label report.</summary>
+        /// <remarks>Retains the orientation, margins and column layout. The report must fit the new sheet.
+        /// Explicit paper dimensions and nonstandard printer form names are unsupported.</remarks>
+        public void SetPaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
+            if (!Enum.IsDefined(typeof(AccessPaperSize), size)) throw new ArgumentOutOfRangeException(nameof(size));
+            EditReportModes("designer.paper-size", (blob, delta, report) =>
+                AccessNativeReportSettings.SetPaperSize(blob, delta, report, size), cancellationToken);
+        }
+
+        private void EditReportModes(string operation, Func<byte[], byte[]?, AccessDesignerNode, byte[]> edit,
+            CancellationToken cancellationToken) {
             var report = ReportForPrintSettings();
             if (report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null } && CanEditCompactProperties) {
-                Document.EditGeometry(this, "designer.page-orientation", (blob, _, limit) =>
-                    AccessNativeDesigner.SetBoundReportOrientation(this, blob, orientation, limit, cancellationToken), cancellationToken);
+                Document.EditGeometry(this, operation, (blob, _, limit) =>
+                    AccessNativeDesigner.EditBoundReportModes(this, blob, edit, limit, cancellationToken), cancellationToken);
                 return;
             }
-            Document.EditGeometry(this, "designer.page-orientation", (blob, delta, _) =>
-                AccessNativeReportSettings.SetOrientation(blob, delta, report, orientation), cancellationToken,
+            Document.EditGeometry(this, operation, (blob, delta, _) =>
+                edit(blob, delta, report), cancellationToken,
                 AccessNativeDatabase.CompactEdit.DesktopReportGeometry);
         }
 
