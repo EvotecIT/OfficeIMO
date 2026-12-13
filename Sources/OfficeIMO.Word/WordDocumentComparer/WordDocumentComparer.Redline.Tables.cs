@@ -172,6 +172,11 @@ namespace OfficeIMO.Word {
             Dictionary<string, OfficeXmlNode> appendedDeletedTables,
             DeletedTableParagraphAnchors paragraphAnchors) {
 
+            // The aligned cell is authoritative even when none of its old text survives.
+            // A second similarity search could put a nested deletion in a different cell or the body.
+            if (RedlineStories.Active?.TargetCell(sourceEntry.Table) is { Exists: true } owner) {
+                return PlaceInCell(AncestorW(sourceEntry.Table, "tc"), owner, sourceEntry.Table, deletedTable);
+            }
             if (InsertDeletedNestedTable(sourceTables, targetTables, sourceEntry, deletedTable) is { Exists: true } nested) {
                 return nested;
             }
@@ -460,11 +465,12 @@ namespace OfficeIMO.Word {
                 return default;
             }
 
-            var targetCell = targetCells[targetCellIndex];
-            var sourceCell = sourceCells[placement.CellIndex];
-            int preceding = sourceCell.Children().ToList().TakeWhile(child => child != sourceEntry.Table).Count(child => child.Is(W, "p"));
-            // TrackGroup pairs by position. The last inserted paragraph may
-            // borrow its predecessor's mark, so marks cannot identify the pair.
+            return PlaceInCell(sourceCells[placement.CellIndex], targetCells[targetCellIndex], sourceEntry.Table, deletedTable);
+        }
+
+        private static OfficeXmlNode PlaceInCell(OfficeXmlNode sourceCell, OfficeXmlNode targetCell, OfficeXmlNode table, OfficeXmlNode deletedTable) {
+            var block = TopLevelChild(sourceCell, table);
+            int preceding = sourceCell.Children().ToList().TakeWhile(child => child != block).Count(child => child.Is(W, "p"));
             var before = ChildrenW(targetCell, "p").ElementAtOrDefault(preceding);
             return before.Exists ? InsertRedlineCopy(targetCell, deletedTable, before) : InsertNestedTableIntoCell(targetCell, deletedTable);
         }

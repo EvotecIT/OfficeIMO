@@ -217,9 +217,13 @@ namespace OfficeIMO.Word {
         }
 
         private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
-            var start = control.Parent.InsertBefore(control.CreateElement(W, "customXmlDelRangeStart"), control);
+            TrackMarkup(control, "customXmlDelRange", options);
+        }
+
+        private static void TrackMarkup(OfficeXmlNode control, string range, WordComparisonOptions options) {
+            var start = control.Parent.InsertBefore(control.CreateElement(W, range + "Start"), control);
             SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
-            control.InsertAfterSelf(control.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+            control.InsertAfterSelf(control.CreateElement(W, range + "End")).SetAttribute(W, "id", start.Attribute(W, "id")!);
         }
 
         private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {

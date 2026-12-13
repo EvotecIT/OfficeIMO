@@ -51,12 +51,14 @@ namespace OfficeIMO.Word {
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
                         if (RewriteContentControlWithTrackedText(entry.ContentControl, sourceText, targetText, options)) {
+                            RedlineStories.Active?.RevisedControls.Add(entry.ContentControl);
                             rewrittenControls.Add(targetIndex);
                         }
 
                         break;
                     case WordComparisonChangeKind.Inserted:
                         if (TrackInsertedContentControl(entry.ContentControl, insertedTables, options)) {
+                            RedlineStories.Active?.RevisedControls.Add(entry.ContentControl);
                             rewrittenControls.Add(targetIndex);
                         }
 

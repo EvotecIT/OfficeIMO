@@ -63,7 +63,7 @@ namespace OfficeIMO.Word {
         /// What the redline of one comparison writes outside the stories the comparison paired. It is active while the
         /// tracked-changes document is written, so deleted copies of source text can keep the notes they reference.
         /// </summary>
-        private sealed class RedlineStories : IDisposable {
+        private sealed partial class RedlineStories : IDisposable {
             private static readonly AsyncLocal<RedlineStories?> ActiveStories = new();
 
             private readonly RedlineStories? _previous;
@@ -137,7 +137,6 @@ namespace OfficeIMO.Word {
 
             /// <summary>The redline being written.</summary>
             internal WordPackageView Target => _target;
-            internal List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)> PendingRowControls { get; } = new();
             internal HashSet<OfficeXmlNode> RestoredControls { get; } = new();
             private readonly Dictionary<OfficeXmlNode, (RedlineImageEntry Original, RedlineImageEntry Partner)> _pairedPictures = new();
             private readonly List<(OfficeXmlNode Source, OfficeXmlNode Copy)> _pictureCopies = new();
@@ -200,10 +199,11 @@ namespace OfficeIMO.Word {
             // before suppressing the control pass's separate deleted copy.
             internal void RestoreCellControl(OfficeXmlNode cell, OfficeXmlNode control, OfficeXmlNode before = default) {
                 var content = AppendStoryWrapper(cell, control, deleted: true);
-                AppendDeletedStoryContent(content, control.Child(W, "sdtContent"), keepPictures: _tracksImages);
+                var copy = control.Is(W, "sdt") ? content.Parent : content;
+                AppendDeletedStoryContent(content, control.Is(W, "sdt") ? control.Child(W, "sdtContent") : control, keepPictures: _tracksImages);
                 if (_tracksImages) _copiedSources.Add(control);
-                if (before.Exists) cell.Tree!.MoveWithLeadingMarkup(content.Parent.Node, cell.Node, before.Node);
-                TrackDeletedControlMarkup(content.Parent, _options);
+                if (before.Exists) cell.Tree!.MoveWithLeadingMarkup(copy.Node, cell.Node, before.Node);
+                TrackDeletedControlMarkup(copy, _options);
                 RestoredControls.Add(control);
             }
 
@@ -733,6 +733,7 @@ namespace OfficeIMO.Word {
                         picture.Remove();
                         last.Append(picture);
                     }
+                    if (HasDescendant(content, W, "txbxContent")) TrackDeletedMarkup(content.Parent, _options);
                     if (inBody) continue;
 
                     OfficeXmlNode styles = _target.Main is { } main ? StylesOf(main) : default;
@@ -846,19 +847,25 @@ namespace OfficeIMO.Word {
                 // A removed block control normally reuses pictures placed by the
                 // image pass. Its partner can be in a row that rejection removes.
                 if (!keepPictures && _pairedPictures.Count != 0 && WordPackageView.OwnedPartContaining(context) is { } part) {
+                    // A restored group already carries the pictures in its text boxes.
+                    var restored = new List<OfficeXmlNode>();
                     foreach (var image in sourceParagraph.DescendantElements(excludeUnknownContent: false)
                         .Where(IsRedlineImageElement).Select(GetImageRedlineElement).Distinct()) {
-                        if (!_pairedPictures.TryGetValue(image, out var pair)) continue;
+                        if (!_pairedPictures.TryGetValue(image, out var pair) || restored.Any(parent => image.IsInside(parent))) continue;
                         var deleted = pair.Partner.SourceCopy;
                         if (deleted.IsAttached && HasAncestorW(deleted, "tc") && PictureStory(deleted) == PictureStory(context)) {
                             DetachPictureRun(deleted);
                             paragraph.Append(WrapRunAsDeleted(paragraph, deleted, _options));
+                            restored.Add(image);
                             continue;
                         }
                         if (pair.Partner.KeepsSourcePicture() && PictureStory(context) ==
                             PictureStory(pair.Partner.RejectedPicture)) continue;
                         var run = CloneImageRunForPart(paragraph, pair.Original, part, _target);
-                        if (run.Exists) paragraph.Append(WrapRunAsDeleted(paragraph, run, _options));
+                        if (run.Exists) {
+                            paragraph.Append(WrapRunAsDeleted(paragraph, run, _options));
+                            restored.Add(image);
+                        }
                     }
                 }
                 CopyDeletedParagraphProperties(_target, paragraph, sourceParagraph);
