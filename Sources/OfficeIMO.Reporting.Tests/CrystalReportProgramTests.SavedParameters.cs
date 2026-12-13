@@ -18,12 +18,12 @@ public sealed partial class CrystalReportProgramTests {
             new[] { new CrystalStaticExpression(parameter.Name, scope => scope.Parameter<double>(parameter.Name)) }, 10)).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), text);
         var section = new ReportSection(612, 792, 18, 18, 18, 18, 16, new[] { band }, UseStandardFontMetrics: true);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
             new[] { section }, CultureInfo.InvariantCulture, parameters: parameters);
         ReportPlan plan = definition.Compile(ReportOutputs.Pdf);
 
-        Assert.Equal(new object[] { 4d, 11d }, PrintedValues(plan.Prepare(new ReportRunOptions())));
-        var options = new ReportRunOptions();
+        Assert.Equal(new object[] { 4d, 11d }, PrintedValues(plan.Prepare(new ReportData())));
+        var options = new ReportData();
         options.Parameters.Set("Document", 4);
         options.Parameters.Set("Language", 9);
         PreparedReport prepared = plan.Prepare(options);
@@ -75,12 +75,12 @@ public sealed partial class CrystalReportProgramTests {
         var item = new ReportTextItem(new ReportRectangle(0, 0, 72, 15), new[] { expression }, 10);
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { item });
         var section = new ReportSection(612, 792, 18, 18, 18, 18, 16, new[] { band }, UseStandardFontMetrics: true);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
             new[] { section }, CultureInfo.InvariantCulture, parameters: new[] { saved });
         ReportPlan plan = definition.Compile(ReportOutputs.Pdf);
 
-        Assert.Equal("Account7", Assert.Single(PrintedValues(plan.Prepare(new ReportRunOptions()))));
-        var options = new ReportRunOptions();
+        Assert.Equal("Account7", Assert.Single(PrintedValues(plan.Prepare(new ReportData()))));
+        var options = new ReportData();
         options.Parameters.Set(saved.Name, "account7");
         Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
     }
@@ -142,7 +142,7 @@ public sealed partial class CrystalReportProgramTests {
             SavedParameters(SavedNumber(8, 24, Mirror(24))), [new ReportParameter(name, typeof(double))],
             [new CrystalParameterBinding(8, false)], new OfficeLegacyImportLimits(), default, fixedSelection: selection);
         var parameters = Read("Minimum");
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         Assert.Equal(24d, options.Parameters.Snapshot(parameters, default)["Minimum"]);
         options.Parameters.Set("Minimum", 12d);
         var failure = Assert.Throws<ReportException>(() => options.Parameters.Snapshot(parameters, default));
@@ -164,7 +164,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void StoredDisplayPromptsAreDefaultsAndCanBeOverridden() {
         var parameters = ReadLinkedCapture([], "24", display: true);
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         Assert.Equal("24", options.Parameters.Snapshot(parameters, default)["ObjectId"]);
         options.Parameters.Set("DocKey", 8d);
         options.Parameters.Set("ObjectId", "custom");
@@ -178,12 +178,12 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void SavedChildCopiesBindByLinkAndKeepBothCapturesFixed() {
         var parameters = ReadMirroredChild();
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         var values = options.Parameters.Snapshot(parameters, default);
         Assert.Equal(7d, values["Account"]);
         Assert.Equal(31d, values["Region"]);
         foreach (var parameter in parameters) {
-            var changed = new ReportRunOptions();
+            var changed = new ReportData();
             changed.Parameters.Set(parameter.Name, 12d);
             Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED",
                 Assert.Throws<ReportException>(() => changed.Parameters.Snapshot(parameters, default)).Code);

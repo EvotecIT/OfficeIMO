@@ -11,7 +11,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalSelectPrintsFirstMatchingCaseOrTypedDefault(string suffix, string unmatched) {
         string expression = "Select {Items.Code} Case 17, 19: 'Pair' Case 19 To 24: 'Range' Case 0: 'Zero' " + suffix;
         using var native = BasicCalculatedFieldReport(expression, basicSyntax: false);
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var table = definition.CreateDataTable("Records");
         foreach (short code in new short[] { 19, 20, 24, 0, 25 }) {
             var row = table.NewRow();
@@ -19,10 +19,10 @@ public sealed partial class CrystalReportProgramTests {
             row["Items.Label"] = "Source";
             table.Rows.Add(row);
         }
-        var options = new ReportRunOptions();
-        options.SetData("Records", table);
+        var options = new ReportData();
+        options.Tables["Records"] = table;
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { "Pair!", "Range!", "Range!", "Zero!", unmatched },
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
     }
@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Select {Items.Code} Case 1: 'Text'; 'After'")]
     public void CrystalSelectRejectsMixedTypesAndTrailingStatements(string expression) {
         using var native = BasicCalculatedFieldReport(expression, basicSyntax: false);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], false, 200));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
     }
 

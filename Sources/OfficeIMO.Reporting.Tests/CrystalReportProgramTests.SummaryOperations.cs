@@ -26,8 +26,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", DBNull.Value, DBNull.Value, "Live");
         rows.Rows.Add("B", 1000d, 100, "Skip");
 
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml);
-        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml);
+        var result = plan.Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Equal(new[] { 3, 1 }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>()
             .Select(text => Assert.IsType<int>(text.ScalarValue)));
         var data = ReadDataset(result);
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(13d, (double)CalculatedAverage(groups[1]));
 
         using var empty = rows.Clone();
-        var noRows = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = empty } }).Run();
+        var noRows = plan.Prepare(new ReportData { Tables = { ["Records"] = empty } }).Run();
         var emptyData = ReadDataset(noRows);
         Assert.Empty(emptyData.Descendants("Group"));
         AssertSummaries(emptyData, average: null, minimum: null, maximum: null, deviation: null, count: 0, distinct: 0);
@@ -94,12 +94,12 @@ public sealed partial class CrystalReportProgramTests {
         try {
             string path = Path.Combine(folder, "summaries.rdlc");
             File.WriteAllText(path, "Existing definition");
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, path, OfficeConversionLossPolicy.Block));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, path, OfficeLossPolicy.Fail));
             Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION");
             Assert.Equal("Existing definition", File.ReadAllText(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(folder)));
 
-            var report = RdlReport.Save(definition, path, OfficeConversionLossPolicy.Allow);
+            var report = ReportResultExports.SaveRdl(definition, path, OfficeLossPolicy.Report);
             Assert.Contains(report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION"
                 && item.LossKind == OfficeConversionLossKind.Approximation);
             Assert.Equal(path, Assert.Single(Directory.GetFiles(folder)));
@@ -131,7 +131,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalFourteenRdlExtremumAloneReportsTheFiniteNumberContract() {
         var definition = ReadSummaryOperationsReport(groupSummaryIndex: 2);
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE"
             && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.DoesNotContain(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION");
@@ -149,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("C", 5d, 9, "Live");
         rows.Rows.Add("D", 12d, 1, "Live");
         rows.Rows.Add("E", 12d, DBNull.Value, "Live");
-        var result = report.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = report.Compile(ReportOutputs.Xml).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         using var data = new MemoryStream();
         result.SaveAsDataXml(data);
         data.Position = 0;
@@ -159,7 +159,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new double?[] { 10, eagerField ? null : 10, eagerField ? 5 : 6, 3, null }, averages);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
         string formula = Assert.Single(document.Descendants(ns + "TextRun").Elements(ns + "Value")
@@ -184,7 +184,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(SummaryIdentifier, typeof(int));
         rows.Columns.Add(SummaryStatus, typeof(string));
         for (int i = 0; i < amounts.Length; i++) rows.Rows.Add("A", amounts[i], i, "Live");
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         using var stream = new MemoryStream();
         result.SaveAsDataXml(stream);
         stream.Position = 0;
@@ -204,7 +204,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void CrystalFourteenSummaryFontPreservesTheLogicalNameAndReportsPortableMetrics() {
         var definition = ReadSummaryOperationsReport(useShellDialogFont: true);
-        Assert.Empty(definition.Compile(ReportOutputs.DataXml).Diagnostics);
+        Assert.Empty(definition.Compile(ReportOutputs.Xml).Diagnostics);
         var blocked = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", blocked.Code);
         Assert.Contains("MS Shell Dlg", blocked.Message);
@@ -215,15 +215,15 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(SummaryIdentifier, typeof(int));
         rows.Columns.Add(SummaryStatus, typeof(string));
         rows.Rows.Add("A", 2d, 7, "Live");
-        var result = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var text = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
         Assert.Equal("MS Shell Dlg", text.Appearance.FontFamily);
         Assert.Equal(1, Assert.IsType<int>(text.ScalarValue));
         Assert.Contains(result.Diagnostics, issue => issue.Code == blocked.Code && issue.LossKind == OfficeConversionLossKind.Approximation);
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var rdl = XDocument.Load(output);
         XNamespace ns = rdl.Root!.Name.Namespace;
         var count = Assert.Single(rdl.Descendants(ns + "Textbox"), box => box.Descendants(ns + "Value")
@@ -231,7 +231,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("MS Shell Dlg", Assert.Single(count.Descendants(ns + "FontFamily")).Value);
     }
 
-    private static ReportDefinition ReadSummaryOperationsReport(int countWidth = 4, bool printAllSummaries = false,
+    private static ReportDocument ReadSummaryOperationsReport(int countWidth = 4, bool printAllSummaries = false,
         bool useShellDialogFont = false, bool integerAlias = false, int groupSummaryIndex = 4, byte[]? reportHeaderExtra = null,
         bool? numericSwitch = null) {
         var unset = Reference(string.Empty, 0, 0xffff);

@@ -104,6 +104,8 @@
         <InternalsVisibleTo Include="OfficeIMO.Excel.IWork" />
         <InternalsVisibleTo Include="OfficeIMO.Excel.Benchmarks" />
         <InternalsVisibleTo Include="OfficeIMO.Excel.Csv" />
+        <InternalsVisibleTo Include="OfficeIMO.Markup.Excel" />
+        <InternalsVisibleTo Include="OfficeIMO.Data.Conversions.Excel" />
         <InternalsVisibleTo Include="OfficeIMO.Excel.Html" />
         <InternalsVisibleTo Include="OfficeIMO.Excel.GoogleSheets" />
         <InternalsVisibleTo Include="OfficeIMO.Excel.Pdf" />

@@ -9,8 +9,8 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportFlowHtmlTests {
     [Theory]
-    [InlineData(ReportOutputs.FlowHtml, 0)]
-    [InlineData(ReportOutputs.FlowHtml | ReportOutputs.Pdf, 1)]
+    [InlineData(ReportOutputs.HtmlResponsive, 0)]
+    [InlineData(ReportOutputs.HtmlResponsive | ReportOutputs.Pdf, 1)]
     public void NestedRdlTablesKeepTheEvaluatedEnclosingScope(ReportOutputs outputs, int pageCount) {
         string fixture = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc"));
         fixture = fixture.Replace("</Fields>",
@@ -23,8 +23,8 @@ public sealed class ReportFlowHtmlTests {
         records.Rows.Add("North", 10m, "unplaced");
         records.Rows.Add("South", 7.5m, "unplaced");
         records.Rows.Add("North", 27.5m, "unplaced");
-        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
+        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportData {
+            Tables = { ["Sales"] = records }
         }).Run();
 
         using var stream = new MemoryStream();
@@ -78,9 +78,9 @@ public sealed class ReportFlowHtmlTests {
             RequiresPageScope: true, FooterRequiresPageCount: true);
         var total = Band(new Expression("Total", scope => string.Format(scope.Culture, "Total {0}", scope.RecordSummary("Sales", 2)))).AtDesignTop(30);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 40, new ReportItem[] { group, total }, pageBands);
-        var output = ReportOutputs.FlowHtml | (paginate ? ReportOutputs.Pdf : 0);
-        var result = new ReportDefinition("Groups", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture)
-            .Compile(output).Prepare(new ReportRunOptions { MaxPages = paginate ? 2 : 1, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } }).Run();
+        var output = ReportOutputs.HtmlResponsive | (paginate ? ReportOutputs.Pdf : 0);
+        var result = new ReportDocument("Groups", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture)
+            .Compile(output).Prepare(new ReportData { MaxPages = paginate ? 2 : 1, Tables = { ["Sales"] = rows } }).Run();
 
         using var stream = new MemoryStream();
         var conversion = result.SaveAsFlowHtml(stream);
@@ -111,8 +111,8 @@ public sealed class ReportFlowHtmlTests {
         var group = new ReportPositionedGroupItem("Sales", [], [suppressed, suppressed],
             [suppressed, Band(new Expression("Region", scope => scope.GroupKey))], ReportPageBreak.BeforeBand);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, group.Rectangle.Height, [group]);
-        var output = new ReportDefinition("Groups", [dataset], [section], CultureInfo.InvariantCulture)
-            .Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } }).Run();
+        var output = new ReportDocument("Groups", [dataset], [section], CultureInfo.InvariantCulture)
+            .Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Sales"] = rows } }).Run();
 
         Assert.Collection(output.Pages,
             page => Assert.Equal("North", Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).Value),
@@ -127,8 +127,8 @@ public sealed class ReportFlowHtmlTests {
             new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { text }),
             new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { image })
         };
-        var result = new ReportDefinition("Images", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
-            .Compile(ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run();
+        var result = new ReportDocument("Images", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
+            .Compile(ReportOutputs.HtmlResponsive).Prepare(new ReportData()).Run();
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             string path = Path.Combine(directory, "report.html");
@@ -150,7 +150,7 @@ public sealed class ReportFlowHtmlTests {
         var masked = new ReportTextItem(new ReportRectangle(90, 0, 70, 10), new[] { new Expression("Private", _ => "Masked amount") },
             8, applyAppearance: (_, appearance) => appearance with { TextRgb = 0xffffff, BackgroundRgb = 0xffffff }, flowLabel: "Balance");
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 190, 10), new[] { amount, masked });
-        var result = Definition(band).Compile(ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run();
+        var result = Definition(band).Compile(ReportOutputs.HtmlResponsive).Prepare(new ReportData()).Run();
         using var stream = new MemoryStream();
         var conversion = result.SaveAsFlowHtml(stream);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_FLOW_MASKED_TEXT");
@@ -172,10 +172,10 @@ public sealed class ReportFlowHtmlTests {
         var dataset = new ReportDataset("Pictures", new Dictionary<string, string> { ["Id"] = "Id" });
         var picture = new ReportImageItem(new ReportRectangle(0, 0, 10, 10), png);
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 190, 10), new[] { picture }, "Pictures");
-        var definition = new ReportDefinition("Pictures", new[] { dataset },
+        var definition = new ReportDocument("Pictures", new[] { dataset },
             new[] { new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { band }) }, CultureInfo.InvariantCulture);
-        var plan = definition.Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 150, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Pictures"] = rows } };
+        var plan = definition.Compile(ReportOutputs.HtmlResponsive);
+        var options = new ReportData { MaxWork = 150, Tables = { ["Pictures"] = rows } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;
@@ -196,8 +196,8 @@ public sealed class ReportFlowHtmlTests {
         records.Columns.Add("Region", typeof(string));
         records.Columns.Add("Amount", typeof(decimal));
         records.Rows.Add("North", 10m);
-        var plan = RdlReport.Load(source).Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 12000, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records } };
+        var plan = RdlReport.Load(source).Compile(ReportOutputs.HtmlResponsive);
+        var options = new ReportData { MaxWork = 12000, Tables = { ["Sales"] = records } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;
@@ -219,10 +219,10 @@ public sealed class ReportFlowHtmlTests {
         var detail = new ReportTextItem(new ReportRectangle(0, 0, 130, 10),
             new[] { new Expression("Id", scope => ReportScope.Field(scope.Rows[0], "Id")) }, 8, flowLabel: label);
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 190, 10), new[] { detail }, "Rows");
-        var definition = new ReportDefinition("Details", new[] { dataset },
+        var definition = new ReportDocument("Details", new[] { dataset },
             new[] { new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { band }) }, CultureInfo.InvariantCulture);
-        var plan = definition.Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 12000, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } };
+        var plan = definition.Compile(ReportOutputs.HtmlResponsive);
+        var options = new ReportData { MaxWork = 12000, Tables = { ["Rows"] = records } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;
@@ -237,11 +237,11 @@ public sealed class ReportFlowHtmlTests {
     public void FlowOnlyRejectsAmbiguousOverlappingBodyBands() {
         var definition = Definition(Band(new Expression("First", _ => "First")), Band(new Expression("Second", _ => "Second")));
         var error = Assert.Throws<ReportException>(() =>
-            definition.Compile(ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run());
+            definition.Compile(ReportOutputs.HtmlResponsive).Prepare(new ReportData()).Run());
         Assert.Equal("REPORT_OVERLAPPING_BANDS", error.Code);
     }
 
-    private static ReportDefinition Definition(params ReportItem[] items) =>
+    private static ReportDocument Definition(params ReportItem[] items) =>
         new("Positioned", Array.Empty<ReportDataset>(),
             new[] { new ReportSection(200, 80, 5, 5, 5, 5, 10, items) }, CultureInfo.InvariantCulture);
 

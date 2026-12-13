@@ -17,7 +17,7 @@ public sealed partial class CrystalReportProgramTests {
         var header = new ReportPositionedBandItem(new(0, 0, 0, 82), [scatter, bubble]);
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 15), [], program.Dataset.Name);
         var section = new ReportSection(300, 240, 8, 8, 8, 8, 15, [detail], new ReportPageBands([header], [], []));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
 
         using var rows = new DataTable();
@@ -29,9 +29,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3.50, "Live", DBNull.Value, 20d);
         rows.Rows.Add(5.75, "Live", 10d, -5d);
         rows.Rows.Add(1000d, "Skip", -100d, 90d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
+        var options = new ReportData { Tables = { [program.Dataset.Name] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx, OfficeConversionLossPolicy.Allow);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Report);
         var result = plan.Prepare(options).Run();
         var images = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportImage>().ToArray();
         Assert.Equal(new[] { new ReportRectangle(11, 8, 130, 80), new ReportRectangle(148, 8, 130, 80) }, images.Select(item => item.Rectangle));
@@ -45,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(plan.Prepare(options).Run().Tables.Single().Rows);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE");
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
@@ -109,10 +109,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2.5, "Live", -15.25, 4d);
         rows.Rows.Add(1000d, "Skip", -100d, 90d);
         using var native = BlankSectionReport(DetailGridContents());
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { 12.25, 2.5 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => (double)row["Items.Code"]));
         using var xml = new MemoryStream();
         result.SaveAsDataXml(xml);

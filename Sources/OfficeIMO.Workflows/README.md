@@ -5,30 +5,6 @@
 
 Run document jobs end to end in .NET: convert, print, assemble, protect, sign, redact and publish, with typed requests, limits, cancellation, conflict policies, atomic local output and validation of what was written. Writes through a storage provider can end `Unconfirmed` and can't guarantee atomic replacement or rollback. `OfficeIMO.Workflows` composes OfficeIMO's own engines and adds no document engine of its own, so Studio, the `officeimo` CLI, PSWriteOffice and your own services share the same job contract.
 
-## Inspect a report definition
-
-```csharp
-var report = OfficeIMO.Workflows.OfficeReportInspection.Inspect("RegionalSales.rdlc");
-Console.WriteLine(report.OutputCodes["Pdf"]);
-```
-
-This checks local RPT, RDL and RDLC inputs without running the report. Protected definitions return a finding. Use [OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md) for programmatic data binding.
-
-## Export a local report
-
-Supply a local RDL or RDLC and a UTF-8 JSON file with one row array per dataset. Use exact field names and scalar values. Include every field, using `null` for a missing value. Use plain decimal notation without exponents. Duplicate, unknown and missing fields are rejected.
-
-```json
-{"datasets":{"Sales":[{"Region":"North","Amount":37.5},{"Region":"South","Amount":7.5}]}}
-```
-
-```csharp
-var result = OfficeIMO.Workflows.OfficeReportExport.Export("RegionalSales.rdlc", "sales.json", "sales.pdf");
-Console.WriteLine(result.PageCount);
-```
-
-A new `.xlsx` destination produces a worksheet per page. Existing files are refused. The local workflow caps JSON at 8 MiB, input at 25,000 rows and 250,000 cells, execution at 1,000,000 work units and output at 250 pages. It never runs a query. Use `Prepare` and `SaveAsync` to export a prepared preview without reopening the data file.
-
 ## Install
 
 ```sh
@@ -68,6 +44,36 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 - **Apple iWork** routes through the opt-in [OfficeIMO.Workflows.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows.IWork/README.md).
 
 The [Workflows guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md) shows each of these with examples.
+
+## Export a report
+
+`OfficeReportExport` saves a Crystal `.rpt`, RDL or RDLC file as PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML. The destination's extension selects the format:
+
+```csharp
+using OfficeIMO.Workflows;
+
+var result = await OfficeReportExport.ExportAsync("RegionalSales.rdlc", "Sales.pdf", new OfficeReportExportOptions { DataPath = "sales.json" });
+Console.WriteLine(result.HasLoss);
+```
+
+The JSON file holds one array of rows per dataset, with the report's own field names. `parameters` is optional, and a report with one dataset also accepts a plain array of rows:
+
+```json
+{
+  "datasets": { "Sales": [{ "Region": "North", "Amount": 37.5 }, { "Region": "South", "Amount": 7.5 }] }
+}
+```
+
+Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `Crystal.UseSavedData` uses the rows stored in the file and `Crystal.FormatKey` decrypts it; [the Crystal README](../OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
+
+`OfficeReportInspection.Inspect` checks which outputs a report supports without running it:
+
+```csharp
+var inspection = OfficeReportInspection.Inspect("RegionalSales.rdlc");
+Console.WriteLine(inspection.OutputCodes["Pdf"]); // REPORT_DEFINITION_SUPPORTED
+```
+
+[OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md) has the typed API and says what renders today.
 
 ## Access databases
 

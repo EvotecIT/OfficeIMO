@@ -1,13 +1,19 @@
 namespace OfficeIMO.Reporting;
 
-/// <summary>Caller-supplied parameter values for one report preparation.</summary>
+/// <summary>The parameter values supplied for a report.</summary>
 public sealed class ReportParameterBindings {
     private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
     internal ReportParameterBindings() { }
 
+    internal ReportParameterBindings Clone() {
+        var copy = new ReportParameterBindings();
+        foreach (var pair in _values) copy._values.Add(pair.Key, pair.Value is Array values ? values.Clone() : pair.Value);
+        return copy;
+    }
+
     /// <summary>Sets a scalar value or a one-dimensional array for a parameter that accepts multiple values.</summary>
-    /// <remarks>A null value or an empty array clears an optional parameter. Preparation snapshots the array.</remarks>
+    /// <remarks>A null value or an empty array clears an optional parameter.</remarks>
     public void Set(string name, object? value) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         _values[name] = value;
@@ -31,11 +37,11 @@ public sealed class ReportParameterBindings {
                 matched++;
             } else if (parameter.SavedValue is { } saved) {
                 value = saved.Value;
-            } else if (!parameter.IsOptional) {
+            } else if (!parameter.AllowsNull) {
                 throw Missing(parameter);
             }
 
-            if (parameter.IsOptional && (value is null || parameter.AllowsMultipleValues && value is Array { Rank: 1, Length: 0 })) {
+            if (parameter.AllowsNull && (value is null || parameter.AllowsMultipleValues && value is Array { Rank: 1, Length: 0 })) {
                 continue;
             }
             object normalized;
@@ -79,6 +85,11 @@ public sealed class ReportParameterBindings {
     private static object Normalize(ReportParameter parameter, object? value, bool checkLimits = true) {
         if (parameter.ValueType == typeof(double) && value is int or uint or short or ushort or byte or sbyte or float) {
             value = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (parameter.ValueType == typeof(int) && value is long or short or ushort or byte or sbyte or uint) {
+            long number = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+            if (number is < int.MinValue or > int.MaxValue) throw OutsideLimits(parameter);
+            value = (int)number;
         }
         if (value is null || !parameter.ValueType.IsInstanceOfType(value)) {
             throw new ReportException("REPORT_PARAMETER_TYPE", parameter.Name,

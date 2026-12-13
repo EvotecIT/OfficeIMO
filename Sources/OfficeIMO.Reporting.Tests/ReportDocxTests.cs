@@ -14,8 +14,8 @@ public sealed class ReportDocxTests {
     private static readonly byte[] TestPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
 
     [Theory]
-    [InlineData(ReportOutputs.Docx, 0)]
-    [InlineData(ReportOutputs.Docx | ReportOutputs.Pdf, 1)]
+    [InlineData(ReportOutputs.Word, 0)]
+    [InlineData(ReportOutputs.Word | ReportOutputs.Pdf, 1)]
     public void DocxPreservesNestedRdlTablesAndScopedTotals(ReportOutputs outputs, int pages) {
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc"));
         using var records = new DataTable();
@@ -24,8 +24,8 @@ public sealed class ReportDocxTests {
         records.Rows.Add("North", 10m);
         records.Rows.Add("South", 7.5m);
         records.Rows.Add("North", 27.5m);
-        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
+        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportData {
+            Tables = { ["Sales"] = records }
         }).Run();
 
         using var output = new MemoryStream();
@@ -33,7 +33,7 @@ public sealed class ReportDocxTests {
         Assert.Equal(pages, result.PageCount);
         Assert.Equal(0, output.Position);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_DOCX_LAYOUT"
-            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+            && diagnostic.LossKind == OfficeConversionLossKind.None);
         using var zip = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
         var body = ReadPart(zip, "word/document.xml").Root!.Element(W + "body")!;
         var paper = body.Element(W + "sectPr")!.Element(W + "pgSz")!;
@@ -62,7 +62,7 @@ public sealed class ReportDocxTests {
         var pageBands = new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), new[] { page }, RequiresPageScope: true);
         var first = new ReportSection(200, 80, 5, 6, 8, 10, 52, new ReportItem[] { text, image });
         var second = new ReportSection(200, 300, 12, 14, 16, 18, 30, new[] { Paragraph("Second section") }, pageBands);
-        var result = Definition(first, second).Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions()).Run();
+        var result = Definition(first, second).Compile(ReportOutputs.Word).Prepare(new ReportData()).Run();
         string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             string path = Path.Combine(folder, "report.docx");
@@ -73,7 +73,7 @@ public sealed class ReportDocxTests {
             Assert.Equal("Existing document", File.ReadAllText(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(folder)));
 
-            var report = result.SaveAsDocx(path, OfficeConversionLossPolicy.Allow);
+            var report = result.SaveAsDocx(path, OfficeLossPolicy.Report);
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_DOCX_DECORATION");
             using var zip = ZipFile.OpenRead(path);
             var body = ReadPart(zip, "word/document.xml").Root!.Element(W + "body")!;
@@ -126,10 +126,10 @@ public sealed class ReportDocxTests {
         var inner = Table("Inner", 0, Paragraph(""), Paragraph("Leaf"));
         var nested = Table("Outer", 12, Table("Middle", 0, inner));
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 50, new ReportItem[] { band, rule, nested });
-        var definition = new ReportDefinition("Rows", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } }).Run();
+        var definition = new ReportDocument("Rows", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.Word).Prepare(new ReportData { Tables = { ["Rows"] = records } }).Run();
         using var output = new MemoryStream();
-        result.SaveAsDocx(output, OfficeConversionLossPolicy.Allow);
+        result.SaveAsDocx(output, OfficeLossPolicy.Report);
         using var zip = new ZipArchive(output, ZipArchiveMode.Read);
         var body = ReadPart(zip, "word/document.xml").Root!.Element(W + "body")!;
         Assert.Equal(new[] { "tbl", "p", "tbl", "sectPr" }, body.Elements().Select(node => node.Name.LocalName));
@@ -167,7 +167,7 @@ public sealed class ReportDocxTests {
             var table = new ReportTableItem(new ReportRectangle(0, 0, 640, 10), "Wide", null, contents.Select(_ => 10d).ToArray(),
                 new[] { new ReportTableRow(10, contents) }, new[] { new ReportRowGroup(null, null, Array.Empty<ReportRowGroup>()) });
             var section = new ReportSection(700, 800, 5, 5, 5, 5, 50, new[] { table });
-            return Definition(section).Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions()).Run();
+            return Definition(section).Compile(ReportOutputs.Word).Prepare(new ReportData()).Run();
         }
     }
 
@@ -189,7 +189,7 @@ public sealed class ReportDocxTests {
         ReportResult Run(double size) {
             var section = new ReportSection(wide ? size : 612, wide ? 792 : size, 10, 10, 10, 10, 20,
                 new[] { Paragraph("Large paper") });
-            return Definition(section).Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions()).Run();
+            return Definition(section).Compile(ReportOutputs.Word).Prepare(new ReportData()).Run();
         }
     }
 
@@ -212,22 +212,22 @@ public sealed class ReportDocxTests {
 
         static ReportResult RunReports(ReportItem item) {
             var section = new ReportSection(200, 300, 10, 10, 10, 10, 20, new[] { item });
-            return Definition(section).Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions()).Run();
+            return Definition(section).Compile(ReportOutputs.Word).Prepare(new ReportData()).Run();
         }
     }
 
     [Fact]
     public void DocxRetainsExistingStreamWhenCancelledOrSerializationExceedsTheWorkLimit() {
         var section = new ReportSection(200, 300, 10, 10, 10, 10, 20, new[] { Paragraph("Short text") });
-        var plan = Definition(section).Compile(ReportOutputs.Docx);
-        var ample = plan.Prepare(new ReportRunOptions()).Run();
-        var bounded = plan.Prepare(new ReportRunOptions { MaxWork = 512 }).Run();
+        var plan = Definition(section).Compile(ReportOutputs.Word);
+        var ample = plan.Prepare(new ReportData()).Run();
+        var bounded = plan.Prepare(new ReportData { MaxWork = 512 }).Run();
         using var output = new MemoryStream();
         ample.SaveAsDocx(output);
         byte[] existing = output.ToArray();
         Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => bounded.SaveAsDocx(output)).Code);
         Assert.Equal(existing, output.ToArray());
-        Assert.Throws<OperationCanceledException>(() => ample.SaveAsDocx(output, cancellationToken: new CancellationToken(true)));
+        Assert.Throws<OperationCanceledException>(() => ample.SaveAsDocx(output, token: new CancellationToken(true)));
         Assert.Equal(existing, output.ToArray());
     }
 
@@ -247,7 +247,7 @@ public sealed class ReportDocxTests {
         new(new ReportRectangle(0, top, 80, 10), name, null, items.Select(_ => 80d / items.Length).ToArray(),
             new[] { new ReportTableRow(10, items) }, new[] { new ReportRowGroup(null, null, Array.Empty<ReportRowGroup>()) });
 
-    private static ReportDefinition Definition(params ReportSection[] sections) =>
+    private static ReportDocument Definition(params ReportSection[] sections) =>
         new("Positioned", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture);
 
     private sealed class Literal(string value, bool dependsOnPage = false) : ReportExpression("Literal") {

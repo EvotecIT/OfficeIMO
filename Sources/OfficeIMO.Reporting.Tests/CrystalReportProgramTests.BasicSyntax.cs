@@ -34,21 +34,21 @@ public sealed partial class CrystalReportProgramTests {
               End If
               """;
         using var native = BasicCalculatedFieldReport(formula);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         foreach (short code in new short[] { 0, 4, 9, -1, 5 }) rows.Rows.Add(code, "Source");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { "Small!", "Small!", "Small!", "Below!", "Other!" },
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
         Assert.Equal(new short[] { 0, 4, 9, -1, 5 },
             Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
 
         using var destination = new MemoryStream();
-        RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report);
         destination.Position = 0;
         var rdl = XDocument.Load(destination);
         XNamespace ns = rdl.Root!.Name.Namespace;
@@ -91,18 +91,18 @@ public sealed partial class CrystalReportProgramTests {
         using var native = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: formulas),
             .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
                 displayedDetail: numeric ? ("@Amount", 8, true, null) : ("@Label", 7, false, null), pageHeight: 4500)]);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = definition.CreateDataTable("Records");
         foreach (short code in new short[] { 5, -1, 0, 4 }) rows.Rows.Add(code, "Source");
-        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>();
         if (numeric) Assert.Equal(new[] { 10d, -1d, 0d, 4d }, items.Select(item => Assert.IsType<double>(item.ScalarValue)));
         else Assert.Equal(new[] { "Above", "Below", "Zero", "Above" }, items.Select(text => text.Value));
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var document = XDocument.Load(rdl);
         Assert.Contains(document.Descendants(document.Root!.Name.Namespace + "Value"), value =>
@@ -121,7 +121,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Formula = \"Visible\" : Undeclared = {Items.Code}", true)]
     public void NativeBasicFormulaRequiresTheStoredDialectAndAQualifiedResult(string source, bool basicSyntax) {
         using var native = BasicCalculatedFieldReport(source, basicSyntax);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.StartsWith("Basic caption", failure.Location, StringComparison.Ordinal);
     }
@@ -138,12 +138,12 @@ public sealed partial class CrystalReportProgramTests {
             End Select
             """;
         using var native = BasicCalculatedFieldReport(formula, textSelector: true);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, new string('A', 65_000));
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal("Fallback!", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
@@ -152,18 +152,18 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeBasicBooleanBranchesCanDriveAPrintedFormulaAndEditableRdl() {
         using var native = BasicCalculatedFieldReport("If {Items.Code} >= 0 Then Formula = True Else Formula = False", booleanResult: true);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)0, "zero");
         rows.Rows.Add((short)-1, "negative");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "Accept", "Review" }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
         using var destination = new MemoryStream();
-        RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report);
         destination.Position = 0;
         var rdl = XDocument.Load(destination);
         XNamespace ns = rdl.Root!.Name.Namespace;
@@ -175,12 +175,12 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeBasicBooleanBranchesCanDrivePageHeaderVisibilityInRdl() {
         using var native = BasicCalculatedFieldReport("If {Items.Code} >= 0 Then Formula = True Else Formula = False",
             booleanResult: true, conditionalHeader: true);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)0, "source");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal("Accept", Assert.Single(Assert.Single(plan.Prepare(options).Run().Pages).Items.OfType<PlacedReportText>()).Value);
@@ -189,7 +189,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(plan.Prepare(options).Run().Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
 
         using var destination = new MemoryStream();
-        RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report);
         destination.Position = 0;
         var rdl = XDocument.Load(destination);
         XNamespace ns = rdl.Root!.Name.Namespace;

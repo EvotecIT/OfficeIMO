@@ -25,10 +25,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2d, "B", end, start);
         rows.Rows.Add(3d, "C", start, DBNull.Value);
         rows.Rows.Add(4d, "D", start, start);
-        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(options).Run();
 
         Assert.Equal(4, result.EvaluatedRecords["Records"].Table.Columns.Count);
         Assert.Equal(new[] { "2", "-2", "0" }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>()
@@ -66,7 +66,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void SqlDateDifferenceExportsBothCalendarOperandsToEditableRdl() {
         using var output = new MemoryStream();
-        RdlReport.Save(ReadDateDifference(), output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(ReadDateDifference(), output, OfficeLossPolicy.Report);
         XNamespace rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
         var value = Assert.Single(XDocument.Load(output).Descendants(rdl + "Value"),
             item => item.Value.Contains(".Date.Subtract(", StringComparison.Ordinal)).Value;
@@ -82,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private const string DaySubtraction = "(\"Items\".\"End\" - \"Items\".\"Start\")";
 
-    private static ReportDefinition ReadDateDifference(string source = DaySubtraction, int endIndex = 3,
+    private static ReportDocument ReadDateDifference(string source = DaySubtraction, int endIndex = 3,
         bool timestamp = false, string displayName = "%Days", int slot = 1, int width = 1580, bool reorderedCatalog = false) {
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFields: [
@@ -123,8 +123,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Accounts.Amount", typeof(decimal));
         rows.Rows.Add("North", 70.50m);
         rows.Rows.Add("North", 22.25m);
-        var result = report.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
+        var result = report.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }
         }).Run();
 
         var records = result.EvaluatedRecords["Records"];

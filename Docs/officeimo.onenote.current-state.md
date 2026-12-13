@@ -15,7 +15,7 @@ OfficeIMO owns the offline OneNote format engine. Microsoft Graph and GraphEssen
 
 The two `.one` encodings share one semantic model. Conversion and Reader packages do not parse binary OneNote data themselves.
 
-Loaded `.one` and `.onetoc2` artifacts preserve their desktop or FSSHTTP physical encoding by default. `OneNoteWriterOptions.StorageFormat` can select either encoding explicitly; new native artifacts default to the desktop revision store. `.onepkg` remains a separate Cabinet container created through `OneNotePackageWriter`.
+Loaded `.one` and `.onetoc2` artifacts preserve their desktop or FSSHTTP physical encoding by default. `OneNoteSaveOptions.StorageFormat` can select either encoding explicitly; new native artifacts default to the desktop revision store. `.onepkg` remains a separate Cabinet container created through `OneNotePackageWriter`.
 
 The shared `OfficeIMO.Core` Cabinet reader handles uncompressed, MSZIP, and LZX folders with checksum and expansion-limit validation. `.onepkg` writing uses uncompressed folders by default and MSZIP folders on request. Cabinet sets, split data blocks, and Quantum compression are outside the supported package profile.
 

@@ -1,20 +1,29 @@
 # OfficeIMO.Reporting.Excel
 
-Tabular and paginated workbook export for prepared OfficeIMO reports.
-
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+Save Crystal, RDL and RDLC reports loaded with OfficeIMO.Reporting as Excel workbooks.
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj
+dotnet add package OfficeIMO.Reporting.Excel
+dotnet add package OfficeIMO.Reporting.Rdl
 ```
-
-Use the extension on a ReportResult compiled for this output. Review conversion diagnostics when allowing presentation differences.
 
 ```csharp
+using System.Data;
 using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Rdl;
 
-result.SaveAsTabularXlsx("sales.xlsx");
+var sales = new DataTable("Sales");
+sales.Columns.Add("Region", typeof(string));
+sales.Columns.Add("Amount", typeof(decimal));
+sales.Rows.Add("North", 10m);
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+var data = new ReportData(sales);
+report.SaveAsExcel("Rows.xlsx", data);
+report.SaveAsExcel("Pages.xlsx", data, new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages });
 ```
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+`Data`, the default, writes the rows as typed tables. `Pages` writes one worksheet per report page with the printed layout.
+
+See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for what renders today, parameters and the other formats.

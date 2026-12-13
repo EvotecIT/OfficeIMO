@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Drawing;
@@ -6,44 +5,54 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Pdf;
 
-/// <summary>Writes prepared report pages and page images through the OfficeIMO PDF engine.</summary>
+/// <summary>Saves reports as PDF files and page images.</summary>
 public static partial class ReportPdfExtensions {
     private const double MinimumFixedFieldWidthRatio = .90;
 
-    /// <summary>Writes prepared pages and returns PDF layout diagnostics. Allow permits fitting qualified fixed titles within their authored boxes.</summary>
-    /// <remarks>The returned report also lists the presentation differences accepted when the report was compiled.</remarks>
-    public static OfficeConversionReport SaveAsPdf(this ReportResult report, Stream destination,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) =>
-        WritePdf(report, destination, null, lossPolicy, cancellationToken);
-
-    /// <summary>Writes prepared pages with the specified loss policy and replaces the destination after a successful export.</summary>
-    public static OfficeConversionReport SaveAsPdf(this ReportResult report, string path,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string destination = Path.GetFullPath(path);
-        OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.Pdf,
-            stream => conversion = WritePdf(report, stream, destination, lossPolicy, cancellationToken), cancellationToken);
-        return conversion!;
+    /// <summary>Saves the report as a PDF.</summary>
+    /// <param name="report">The loaded report.</param>
+    /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
+    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
+    /// <param name="options">Output settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>What was written and every difference from the report's layout.</returns>
+    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, string path, ReportData? data = null,
+        ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportPdfExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, path, data, effective, ReportOutputs.Pdf, "PDF",
+            (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
-    private static OfficeConversionReport WritePdf(ReportResult report, Stream destination, string? path,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
-            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
-        }
+    /// <summary>Writes the report as a PDF to a stream and leaves the stream open.</summary>
+    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportPdfExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Pdf, "PDF",
+            (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the report as a PDF.</summary>
+    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, string path, ReportData? data = null,
+        ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportPdfExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, path, data, effective, ReportOutputs.Pdf, "PDF",
+            (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
+    }
+
+    /// <summary>Asynchronously writes the report as a PDF to a stream and leaves the stream open.</summary>
+    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportPdfExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Pdf, "PDF",
+            (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
+    }
+
+    internal static ReportWritten WritePdf(ReportResult report, Stream destination, OfficeLossPolicy lossPolicy, CancellationToken cancellationToken) {
         report.Require(ReportOutputs.Pdf);
-        var timer = Stopwatch.StartNew();
-        var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
+        var titleFitDiagnostics = lossPolicy == OfficeLossPolicy.Report ? new List<OfficeDiagnostic>() : null;
         using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report, cancellationToken), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
-        // Differences accepted when the report was compiled also apply to this output.
-        var diagnostics = report.LossesFor(ReportOutputs.Pdf)
-            .Concat(titleFitDiagnostics ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray();
-        return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, diagnostics);
+        return new ReportWritten(report.PageCount, titleFitDiagnostics);
     }
 
     private static bool UsesStandardFonts(ReportResult report, CancellationToken token) {

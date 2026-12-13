@@ -14,15 +14,15 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeFieldTooltipSurvivesBothHtmlViewsAndEditableRdl() {
         using var native = NativeToolTipReport();
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "First row");
         rows.Rows.Add((short)8, "Second row");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.FixedHtml | ReportOutputs.FlowHtml | ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
+        var result = definition.Compile(ReportOutputs.HtmlPages | ReportOutputs.HtmlResponsive | ReportOutputs.Pdf | ReportOutputs.ExcelData)
             .Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         Assert.Equal(new[] { "First row", "Second row" }, Assert.Single(result.Tables).Rows.Cast<DataRow>()
@@ -52,7 +52,7 @@ public sealed partial class CrystalReportProgramTests {
             pdfDocument.ExtractText().Split(new[] { '\r', '\n', '\f' }, StringSplitOptions.RemoveEmptyEntries));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var document = XDocument.Load(rdl);
         XNamespace ns = document.Root!.Name.Namespace;
@@ -66,9 +66,9 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("conditional-visibility", "Tooltip on a suppressed or conditional object")]
     public void NativeFieldTooltipRequiresItsOwnSlotOnAnUnconditionallyVisibleField(string variant, string reason) {
         using var native = NativeToolTipReport(slot: variant == "wrong-slot" ? 7 : 6, conditional: variant == "conditional-visibility");
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
-        Assert.Empty(definition.Compile(ReportOutputs.TabularXlsx).Diagnostics);
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.FixedHtml));
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
+        Assert.Empty(definition.Compile(ReportOutputs.ExcelData).Diagnostics);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.HtmlPages));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains(reason, error.Message);
     }
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, "Declarative formula value width")]
     public void NativeFieldTooltipRequiresAnExactLiteralAndMatchingValueMetadata(bool dynamic, string reason) {
         using var native = NativeToolTipReport(dynamic: dynamic, wrongWidth: !dynamic);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains(reason, error.Message);
     }
@@ -88,14 +88,14 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void NativeFieldTooltipTreatsBothEmptyStringRecordsAsAClearedProperty(bool deferred) {
         using var native = NativeToolTipReport(empty: true, deferred: deferred);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Visible value");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         using var flow = new MemoryStream();
         result.SaveAsFlowHtml(flow);
         flow.Position = 0;

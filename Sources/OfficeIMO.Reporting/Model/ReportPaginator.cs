@@ -67,7 +67,7 @@ internal static partial class ReportPaginator {
         if (flowSection is not null) flow!.Add(flowSection);
         var header = measureHeaderPerPage ? firstHeader : MeasurePageBands(pageBands?.Header, pageScope, width, height, cancellationToken);
         var footer = footerNeedsPageCount || footerUsesRecord
-            ? ReserveFixedBands(pageBands!.Footer, "Footer", scope, cancellationToken)
+            ? ReserveFixedBands(pageBands!.Footer, "Footer", pageScope, width, height, cancellationToken)
             : MeasurePageBands(pageBands?.Footer, pageScope, width, height, cancellationToken);
         double bodyBottom = height - footer.Height;
         double bodyCapacity = bodyBottom - header.Height;
@@ -136,6 +136,8 @@ internal static partial class ReportPaginator {
             if (pageScopeRequired) pageScope = scope.ForPage(pageNumber, horizontal: horizontal);
             if (!footerNeedsPageCount && !footerUsesRecord && pageScopeRequired) {
                 footer = MeasurePageBands(pageBands?.Footer, pageScope, width, height, cancellationToken);
+            } else if (footerNeedsPageCount && !footerUsesRecord && pageBands!.Footer.All(item => item is ReportPositionedBandItem { ReservesMeasuredHeight: true })) {
+                footer = ReserveFixedBands(pageBands.Footer, "Footer", pageScope, width, height, cancellationToken);
             }
             bodyBottom = height - footer.Height;
             var nextHeader = pageScopeRequired || headerUsesRecord

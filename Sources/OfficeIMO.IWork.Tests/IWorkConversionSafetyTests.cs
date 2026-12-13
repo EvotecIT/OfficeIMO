@@ -71,6 +71,42 @@ public sealed partial class IWorkBoundaryTests {
         }
     }
 
+    [Theory]
+    [InlineData(IWorkDocumentKind.Pages, "nim-iwork/simple.pages", ".dotx", ".pdf")]
+    [InlineData(IWorkDocumentKind.Numbers, "nim-iwork/simple.numbers", ".xltx", ".xlt")]
+    [InlineData(IWorkDocumentKind.Keynote, "nim-iwork/simple.key", ".potx", ".ppa")]
+    public async Task Adapter_path_saves_write_the_type_of_their_extension(IWorkDocumentKind kind, string fixture, string template, string refused) {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-iwork-type-" + Guid.NewGuid().ToString("N"));
+        try {
+            using var source = IWorkSourceDocument.Load(Fixture(fixture), kind);
+            OfficeConversionReport Save(string path) => kind switch {
+                IWorkDocumentKind.Pages => source.SaveAsWord(path),
+                IWorkDocumentKind.Numbers => source.SaveAsExcel(path),
+                _ => source.SaveAsPowerPoint(path)
+            };
+            Task<OfficeConversionReport> SaveAsync(string path) => kind switch {
+                IWorkDocumentKind.Pages => source.SaveAsWordAsync(path),
+                IWorkDocumentKind.Numbers => source.SaveAsExcelAsync(path),
+                _ => source.SaveAsPowerPointAsync(path)
+            };
+            Assert.Throws<NotSupportedException>(() => Save(Path.Combine(directory, "refused" + refused)));
+            await Assert.ThrowsAsync<NotSupportedException>(() => SaveAsync(Path.Combine(directory, "refused" + refused)));
+            Assert.False(Directory.Exists(directory));
+
+            Directory.CreateDirectory(directory);
+            string synchronous = Path.Combine(directory, "sync" + template), asynchronous = Path.Combine(directory, "async" + template);
+            Save(synchronous);
+            await SaveAsync(asynchronous);
+            foreach (string path in new[] { synchronous, asynchronous }) {
+                using ZipArchive package = ZipFile.OpenRead(path);
+                using var types = new StreamReader(package.GetEntry("[Content_Types].xml")!.Open());
+                Assert.Contains("ml.template.main+xml", types.ReadToEnd(), StringComparison.Ordinal);
+            }
+        } finally {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void Adapter_path_save_cannot_add_output_inside_the_source_bundle() {
         string bundle = Path.Combine(Path.GetTempPath(), "officeimo-iwork-source-" + Guid.NewGuid().ToString("N") + ".pages");

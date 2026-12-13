@@ -13,7 +13,7 @@ public sealed class ReportPageOutputTests {
     public void OnePreparedRunWritesPdfAndFixedHtmlAndSeparatePngPages() {
         var first = new Literal("One < Two");
         var second = new Literal("Three & Four");
-        var result = Prepare(ReportOutputs.Pdf | ReportOutputs.FixedHtml | ReportOutputs.Png,
+        var result = Prepare(ReportOutputs.Pdf | ReportOutputs.HtmlPages | ReportOutputs.Images,
             Section(120, 72, first, 24), Section(144, 96, second, 42));
         Assert.Equal(2, result.PageCount);
 
@@ -42,10 +42,7 @@ public sealed class ReportPageOutputTests {
             image => AssertPageImage(image.Bytes, 120, 72, 30, 48),
             image => AssertPageImage(image.Bytes, 144, 96, 48, 30));
 
-        using var selected = new MemoryStream();
-        result.SavePageAsPng(2, selected, dpi: 72d);
-        Assert.True(selected.CanWrite);
-        AssertPageImage(selected.ToArray(), 144, 96, 48, 30);
+        AssertPageImage(Assert.Single(result.ToPagePngs(dpi: 72d, page: 2)).Bytes, 144, 96, 48, 30);
         Assert.Equal(1, first.Evaluations);
         Assert.Equal(1, second.Evaluations);
     }
@@ -66,8 +63,8 @@ public sealed class ReportPageOutputTests {
                 [new ReportTextItem(new ReportRectangle(0, 0, 90, 12), [new Literal("Body")], 9)])).ToArray();
             var section = new ReportSection(120, 72, 6, 6, 6, 6, expectedPages * 30, body,
                 new ReportPageBands([header], [header], []));
-            return new ReportDefinition("PageOutputs", [], [section], CultureInfo.InvariantCulture)
-                .Compile(ReportOutputs.FixedHtml).Prepare(new ReportRunOptions { MaxWork = 3_500 });
+            return new ReportDocument("PageOutputs", [], [section], CultureInfo.InvariantCulture)
+                .Compile(ReportOutputs.HtmlPages).Prepare(new ReportData { MaxWork = 3_500 });
         }
     }
 
@@ -77,12 +74,12 @@ public sealed class ReportPageOutputTests {
         var second = new ReportSection(120, 72, 6, 6, 6, 6, 10, new[] {
             new ReportImageItem(new ReportRectangle(0, 0, 10, 10), new byte[] { 137, 80, 78, 71 })
         });
-        var result = Prepare(ReportOutputs.FixedHtml, first, second);
+        var result = Prepare(ReportOutputs.HtmlPages, first, second);
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
             string path = Path.Combine(directory, "report.html");
-            Prepare(ReportOutputs.FixedHtml, first).SaveAsFixedHtml(path);
+            Prepare(ReportOutputs.HtmlPages, first).SaveAsFixedHtml(path);
             byte[] existing = File.ReadAllBytes(path);
             var failure = Assert.Throws<ReportException>(() => result.SaveAsFixedHtml(path));
             Assert.Equal("REPORT_FIXED_HTML_IMAGE", failure.Code);
@@ -95,8 +92,8 @@ public sealed class ReportPageOutputTests {
     }
 
     private static ReportResult Prepare(ReportOutputs outputs, params ReportSection[] sections) =>
-        new ReportDefinition("PageOutputs", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
-            .Compile(outputs).Prepare(new ReportRunOptions()).Run();
+        new ReportDocument("PageOutputs", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
+            .Compile(outputs).Prepare(new ReportData()).Run();
 
     private static ReportSection Section(double width, double height, Literal value, double ruleTop) =>
         new(width, height, 6, 6, 6, 6, 60, new[] {

@@ -35,7 +35,7 @@ internal sealed class ReportFixedHtmlWriter {
         _token = token;
     }
 
-    internal static void Write(ReportResult report, Stream destination, CancellationToken token) {
+    internal static ReportWritten Write(ReportResult report, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         // Validate every page first, so a caller-owned stream receives nothing when the report cannot be represented.
         var imageTypes = Validate(report.Pages, token);
@@ -46,6 +46,7 @@ internal sealed class ReportFixedHtmlWriter {
             CloseOutput = false
         });
         new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language);
+        return new ReportWritten(report.PageCount);
     }
 
     private static Dictionary<byte[], string> Validate(IReadOnlyList<ReportPage> pages, CancellationToken token) {

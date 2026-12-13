@@ -27,9 +27,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", "Alpha", "B", 21d);
         rows.Rows.Add("East", "Alpha", "A", 11d);
         rows.Rows.Add("East", "Alpha", "A", 12d);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.DataJson | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.Json | ReportOutputs.ExcelData).Prepare(options).Run();
         using var xml = new MemoryStream();
         result.SaveAsDataXml(xml);
         xml.Position = 0;
@@ -62,18 +62,18 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
-    [InlineData(ReportOutputs.DataJson)]
-    [InlineData(ReportOutputs.DataXml)]
+    [InlineData(ReportOutputs.Json)]
+    [InlineData(ReportOutputs.Xml)]
     public void NestedTextGroupsBoundRepeatedMetadataOnlyForStructuredOutput(ReportOutputs output) {
         string team = "Accounts." + new string('A', 1024);
         var definition = NestedGroups(team: team);
         using var rows = definition.CreateDataTable("Records");
         for (int i = 0; i < 10; i++) rows.Rows.Add($"Area {i}", "Team", "Agent", 1d);
-        var options = new ReportRunOptions { MaxWork = 5000 };
-        options.SetData("Records", rows);
+        var options = new ReportData { MaxWork = 5000 };
+        options.Tables["Records"] = rows;
         var error = Assert.Throws<ReportException>(() => definition.Compile(output).Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
-        var workbook = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var workbook = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         using var selected = workbook.CopyData("Records");
         Assert.Equal(10, selected.Rows.Count);
     }
@@ -98,9 +98,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", "One", 0.0001m, 3);
         rows.Rows.Add("A", "Two", 0.0032m, 2);
         rows.Rows.Add("B", "One", -0.0011m, 2);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var plan = definition.Compile(ReportOutputs.DataXml);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var plan = definition.Compile(ReportOutputs.Xml);
         using var xml = new MemoryStream();
         plan.Prepare(options).Run().SaveAsDataXml(xml);
         xml.Position = 0;
@@ -126,9 +126,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2, 15, DBNull.Value);
         rows.Rows.Add(2, 4, 2.0001m);
         rows.Rows.Add(2, 4, 4.0003m);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var run = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var run = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         using var xml = new MemoryStream();
         run.SaveAsDataXml(xml);
         xml.Position = 0;
@@ -141,7 +141,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
         rows.Rows[0][2] = 0.00001m;
         Assert.Equal("REPORT_SUMMARY_TYPE", Assert.Throws<ReportException>(() =>
-            definition.Compile(ReportOutputs.DataXml).Prepare(options).Run()).Code);
+            definition.Compile(ReportOutputs.Xml).Prepare(options).Run()).Code);
     }
 
     [Theory]
@@ -162,7 +162,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Percentage summary", issue.Message);
     }
 
-    private static ReportDefinition XiIntegerReport() {
+    private static ReportDocument XiIntegerReport() {
         byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference("Accounts.Team", 0, 1), [0, 0, 1, .. new byte[16]]);
         byte[] selection = Formula("Record Selection", 1, "{Accounts.Region} > 1",
@@ -179,13 +179,13 @@ public sealed partial class CrystalReportProgramTests {
                 orderName: "@Group #2 Order", compact: true), .. Record(0x00e6)
         ];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
-        return CrystalReportImport.Load(native);
+        return CrystalReport.Load(native);
     }
 
     private static byte[] DeferredLabel(byte level) => Record(0x0079,
         Record(0x0071, Dword(1), Word(11), Word(255), Dword(1), [0], Dword(0x1fffe)), Word(0), [level, 0, 0, 0, 1, 0]);
 
-    private static ReportDefinition NestedCurrencyReport() {
+    private static ReportDocument NestedCurrencyReport() {
         byte[] settings = Record(0x0160, [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5],
             1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[9], 1, 0, 1]);
         byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
@@ -203,7 +203,7 @@ public sealed partial class CrystalReportProgramTests {
                 orderName: "@Group #2 Order", compact: true), .. Record(0x00e6)
         ];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
-        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
     [Fact]
@@ -215,9 +215,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", "Alpha", "B", 21d);
         rows.Rows.Add("East", "Alpha", "A", 11d);
         rows.Rows.Add("East", "Alpha", "A", 12d);
-        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.True(result.PageCount > 1);
         Assert.Equal(new[] { "East", "Alpha", "A", "23.00", "B", "21.00", "44.00", "Beta", "A", "31.00",
             "31.00", "75.00", "West", "Alpha", "C", "41.00", "41.00", "41.00" },
@@ -227,7 +227,7 @@ public sealed partial class CrystalReportProgramTests {
         using var document = PdfDocument.Load(pdf.ToArray());
         Assert.Contains("75.00", document.ExtractText());
         using var rdl = new MemoryStream();
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Empty(rdl.ToArray());
     }
@@ -238,7 +238,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NestedBandScopeMismatchBlocksPrintButPreservesTabularData(bool badIndex, bool badSummary) {
         var definition = NestedGroups(print: true, badIndex: badIndex, badSummary: badSummary);
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
-        definition.Compile(ReportOutputs.TabularXlsx);
+        definition.Compile(ReportOutputs.ExcelData);
     }
 
     [Theory]
@@ -246,7 +246,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(1)]
     public void NestedFontConditionsRequireTheMatchingRootSummaryAndRootBand(int headerIndex) {
         var definition = NestedGroups(print: true, colorHeader: headerIndex);
-        definition.Compile(ReportOutputs.TabularXlsx);
+        definition.Compile(ReportOutputs.ExcelData);
         if (headerIndex != 0) {
             var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
             Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
@@ -256,8 +256,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("East", "Alpha", "C", 41d, 999m);
         rows.Rows.Add("West", "Alpha", "C", 14d, 1000m);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new int?[] { 0xff0000, 0 }, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
             .Where(item => item.Value is "East" or "West").Select(item => item.Appearance.TextRgb));
@@ -272,9 +272,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", new DateTime(2024, 1, 6, 23, 59, 59), 21d);
         rows.Rows.Add("East", new DateTime(2023, 12, 31), 11d);
         rows.Rows.Add("East", DBNull.Value, 12d);
-        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo("en-GB") };
-        options.SetData("Records", rows);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.DataXml);
+        var options = new ReportData { Culture = System.Globalization.CultureInfo.GetCultureInfo("en-GB") };
+        options.Tables["Records"] = rows;
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData | ReportOutputs.Xml);
         var result = plan.Prepare(options).Run();
         using var xml = new MemoryStream();
         result.SaveAsDataXml(xml);
@@ -298,7 +298,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Throws<ReportException>(() => NestedGroups(weeklyInterval: (byte)interval)).Code);
     }
 
-    private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
+    private static ReportDocument NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
         string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false,
         int? colorHeader = null, byte? weeklyInterval = null) {
         string[] fields = weeklyInterval.HasValue ? [GroupField, team] : [GroupField, team, "Accounts.Agent"];

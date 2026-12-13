@@ -44,6 +44,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Saves accepted OCR content as Excel, retaining reconstruction findings.</summary>
     public static OfficeConversionReport SaveAsExcel(this PdfOcrMergeResult source, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
@@ -65,6 +66,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously saves accepted OCR content as Excel.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfOcrMergeResult source, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);

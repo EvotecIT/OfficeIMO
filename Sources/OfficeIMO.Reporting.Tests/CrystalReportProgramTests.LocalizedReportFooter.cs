@@ -11,7 +11,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlLocalizedFooterPreservesCrystalSwitchAndLastRecordText() {
         using var source = LocalizedReportFooter();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Rate", typeof(double));
         rows.Rows.Add(5, "Last selected", 9, "EUR", "Unused", 0d);
         rows.Rows.Add(90, "Input last", 11, "DKK", "Other row", 9999d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (locale, currency, note, rate, expected) in new (int?, string?, string?, double?, string)[] {
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
         var footer = report.Descendants(ns + "Tablix").Last();

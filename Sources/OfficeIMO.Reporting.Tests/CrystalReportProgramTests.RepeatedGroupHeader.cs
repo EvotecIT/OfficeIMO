@@ -15,9 +15,9 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         foreach (string key in new[] { "Beta", "Alpha", "Alpha", "Alpha", "Alpha" }) rows.Rows.Add(key);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
 
-        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         const string alpha = "Totals for Alpha:\t";
         const string beta = "Totals for Beta:\t";
         const string detail = "Regional register";
@@ -30,7 +30,7 @@ public sealed partial class CrystalReportProgramTests {
                 Assert.Equal(repeat == 0 ? new[] { 10d, 35d, 55d } : new[] { 10d, 30d, 55d, 75d },
                     placed.Select(text => text.Rectangle.Top));
             });
-        foreach (var flow in new[] { output, report.Compile(ReportOutputs.FlowHtml).Prepare(options).Run() }) {
+        foreach (var flow in new[] { output, report.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run() }) {
             using var html = new MemoryStream();
             var diagnostics = flow.SaveAsFlowHtml(html).Diagnostics;
             Assert.Equal(repeat == 1, diagnostics.Any(item => item.Code == "REPORT_FLOW_REPEATED_GROUP_HEADERS"));
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Equal(repeat == 1, conversion.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_REPEAT_GROUP_HEADER"));
         var root = XDocument.Load(rdl).Root!;
         var ns = root.Name.Namespace;
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         for (int i = 0; i < 3; i++) rows.Rows.Add("Alpha");
-        var output = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var output = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Collection(output.Pages,
             page => Assert.Equal(4, page.Items.OfType<PlacedReportText>().Count()),
             page => Assert.Equal("Totals for Alpha:\t", Assert.Single(page.Items.OfType<PlacedReportText>()).Value));
@@ -69,7 +69,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("Alpha");
-        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
     }

@@ -4,16 +4,6 @@
 
 OfficeIMO.Tool is the installable command-line interface for OfficeIMO document conversion, extraction, inspection, markup, output, intake, and MCP workflows.
 
-## Report definitions
-
-```sh
-officeimo report inspect RegionalSales.rdlc
-```
-
-Use `officeimo_inspect_report` with a local `path` through MCP. Both interfaces return JSON with the source hash, accessible feature counts and an output code per profile. `REPORT_ESTATE_DEFINITION_COMPILED` indicates that the definition compiled. Bindings, saved records and rendering require separate checks. Encrypted Crystal definitions stay blocked. These commands accept no keys and execute no queries.
-
-Use `officeimo report export RegionalSales.rdlc sales.json sales.pdf` or the MCP tool `officeimo_export_report` with `path`, `dataPath` and `outputPath`. Use a new PDF or XLSX destination. See [local report data](../OfficeIMO.Workflows/README.md#export-a-local-report) for the JSON shape and limits.
-
 ## Install
 
 The tool needs the .NET 10 SDK or later to install and the .NET 10 runtime to run. The .NET 10 SDK includes that runtime; with a later SDK, install the .NET 10 runtime as well. NuGet delivers a ReadyToRun-compiled build for Windows, Linux (glibc and musl) and macOS on x64 and Arm64, so the first command spends much less time in the JIT compiler; a platform with no compatible build gets a portable one. The .NET 8 and 9 SDKs can't install it; version 3.6.2 was the last one they install.
@@ -41,6 +31,22 @@ Update or remove a global installation with the standard .NET tool commands:
 dotnet tool update --global OfficeIMO.Tool
 dotnet tool uninstall --global OfficeIMO.Tool
 ```
+
+## Crystal, RDL and RDLC reports
+
+```sh
+officeimo report inspect RegionalSales.rdlc
+officeimo report export RegionalSales.rdlc sales.pdf --data sales.json
+officeimo report export Orders.rpt orders.pdf --saved-data --format-key-file crystal-format.key
+```
+
+`report inspect` returns JSON with the source hash, feature counts and a code for each output. `REPORT_DEFINITION_SUPPORTED` means the report can be saved in that format once it has rows.
+
+`report export` writes PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML, chosen by the output's extension. Rows come from `--data`, a JSON file with one array per dataset, or from `--saved-data`, the rows stored in a Crystal report. `--parameter Region=North` sets a parameter. An existing file is replaced only with `--force`. Queries never run.
+
+Encrypted Crystal reports need the format's 16-byte key, which the tool doesn't include. `--format-key-file` names a file that holds it as 16 raw bytes or 32 hexadecimal digits. See [the format key](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting.Crystal/README.md#the-format-key) and [what renders today](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md#what-works-today).
+
+The MCP tools `officeimo_inspect_report` and `officeimo_export_report` do the same. Set `OFFICEIMO_CRYSTAL_FORMAT_KEY_FILE` for the MCP server to let them read encrypted Crystal reports; the key never passes through the agent.
 
 ## MCP clients
 
@@ -276,7 +282,7 @@ ordinary batch registration; checkpoints still require supported built-in routes
 
 Use `--source-password-env NAME` and `--pdf-password-env NAME` for runtime secret
 references. Saved jobs never contain password values. PowerShell runs the same
-definition with `Invoke-OfficeConversionJob -Path ./monthly.officeimojob.json`.
+definition with `Convert-OfficeDocument -JobPath ./monthly.officeimojob.json`.
 Studio's local-folder workbench loads source-folder jobs that target PDF using
 automatic route selection and have no password references. Use the CLI or
 PowerShell for explicit-file lists, other targets, fixed conversion routes or

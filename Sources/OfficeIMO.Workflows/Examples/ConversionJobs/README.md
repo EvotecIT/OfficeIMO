@@ -33,8 +33,8 @@ PowerShell 7.4 or newer executes the same definition:
 
 ```powershell
 Import-Module PSWriteOffice
-Invoke-OfficeConversionJob -Path ./folder.officeimojob.json -Plan
-Invoke-OfficeConversionJob -Path ./folder.officeimojob.json -ItemResults -SummaryVariable run
+Convert-OfficeDocument -JobPath ./folder.officeimojob.json -Plan
+Convert-OfficeDocument -JobPath ./folder.officeimojob.json -SummaryVariable run
 $run
 ```
 
@@ -71,7 +71,7 @@ Remove-Item -LiteralPath ./Inputs/repair.docx
 New-OfficeWord -Path ./Inputs/repair.docx {
     WordParagraph 'The failed input has been repaired.'
 }
-Invoke-OfficeConversionJob -Path ./retry.officeimojob.json -RetryFailed -ReportPath ./retry-second-run.json -ItemResults -SummaryVariable run
+Convert-OfficeDocument -JobPath ./retry.officeimojob.json -RetryFailed -ReportPath ./retry-second-run.json -SummaryVariable run
 $run
 ```
 

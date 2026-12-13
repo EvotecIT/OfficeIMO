@@ -8,11 +8,11 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed class CrystalPositionedSubreports {
     private readonly ReportLinkedDataPlan? _links;
     private readonly IReadOnlyList<CrystalSubreportInvocation> _invocations;
-    private readonly Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, (ReportDefinition Definition, string? SumField)> _compileChild;
+    private readonly Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, (ReportDocument Definition, string? SumField)> _compileChild;
     private readonly IReadOnlyDictionary<int, DataTable> _savedData;
 
     internal CrystalPositionedSubreports(ReportLinkedDataPlan? links, IReadOnlyList<CrystalSubreportInvocation> invocations,
-        Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, (ReportDefinition Definition, string? SumField)> compileChild, IReadOnlyDictionary<int, DataTable> savedData) {
+        Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, (ReportDocument Definition, string? SumField)> compileChild, IReadOnlyDictionary<int, DataTable> savedData) {
         _links = links;
         _invocations = invocations;
         InvocationsByOffset = invocations.ToDictionary(invocation => invocation.RecordSpan.Offset);
@@ -40,11 +40,11 @@ internal sealed class CrystalPositionedSubreports {
         }
 
         string? sumField = null;
-        var children = new Dictionary<int, ReportDefinition>();
+        var children = new Dictionary<int, ReportDocument>();
         var knownLinks = _links?.Children.ToDictionary(link => link.Site);
         var independent = new List<ReportLinkedChild>();
         var saved = new Dictionary<ReportSubreportSite, DataTable>();
-        var placements = new List<(ReportSubreportItem, ReportDefinition)>();
+        var placements = new List<(ReportSubreportItem, ReportDocument)>();
         // A child's own print limit or invalid layout keeps its code; other failures make the child unsupported.
         try {
             foreach (var invocation in _invocations) {

@@ -19,7 +19,7 @@ public sealed partial class MainWindowViewModel {
                 ErrorMessage = UiText("Provenance.Status.SelectFile");
                 return;
             }
-            var report = await Task.Run(() => OfficeReportInspection.Inspect(path, cancellationToken), cancellationToken)
+            var report = await Task.Run(() => OfficeReportInspection.Inspect(path, cancellationToken: cancellationToken), cancellationToken)
                 .ConfigureAwait(true);
             if (!_disposed && !cancellationToken.IsCancellationRequested)
                 await show(path, report, _publicationGuard).ConfigureAwait(true);

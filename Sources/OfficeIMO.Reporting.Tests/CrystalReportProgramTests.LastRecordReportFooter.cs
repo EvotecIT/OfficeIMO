@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, true)]
     public void RdlReportFootersUseTheLastSelectedRecordAfterSorting(bool terminal, bool growing) {
         using var source = LastRecordReportFooter(terminal, growing);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5d, "Last selected", "Use", memo);
         rows.Rows.Add(1d, "Excluded", "Skip", "Excluded memo");
         rows.Rows.Add(90d, "First selected", "Use", "Input-last memo");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         var texts = Text(plan.Prepare(options).Run());
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Closing", Assert.Single(Text(plan.Prepare(options).Run())).Value);
 
         using var output = new MemoryStream();
-        var report = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var report = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Equal(terminal, report.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PLACEMENT"));
         var xml = XDocument.Load(output);
         XNamespace ns = xml.Root!.Name.Namespace;
@@ -59,7 +59,7 @@ public sealed partial class CrystalReportProgramTests {
             string destination = Path.GetTempFileName();
             try {
                 File.WriteAllText(destination, "existing");
-                var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+                var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination));
                 Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PLACEMENT" &&
                     item.LossKind == OfficeConversionLossKind.Omission);
                 Assert.Equal("existing", File.ReadAllText(destination));
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlReportFooterBreakUsesTheSameLastSelectedRecordAsSectionSuppression() {
         using var source = LastRecordReportFooter(terminal: false, growing: false, areaBreak: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5d, "Last selected", "Use", "Selected memo");
         rows.Rows.Add(1d, "Excluded", "Skip", "Excluded memo");
         rows.Rows.Add(90d, "First selected", "Use", "Input-last memo");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Collection(plan.Prepare(options).Run().Pages,
@@ -95,7 +95,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Assert.Equal(new[] { "Closing" }, Text(page)));
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var root = XDocument.Load(output).Root!;
         var ns = root.Name.Namespace;
         var regions = root.Descendants(ns + "Body").Elements(ns + "ReportItems").Elements(ns + "Tablix").ToArray();

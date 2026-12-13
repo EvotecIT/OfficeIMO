@@ -55,6 +55,10 @@
     <ProjectReference Include="..\OfficeIMO.Reporting.Rdl\OfficeIMO.Reporting.Rdl.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reporting.Pdf\OfficeIMO.Reporting.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reporting.Excel\OfficeIMO.Reporting.Excel.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Word\OfficeIMO.Reporting.Word.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Html\OfficeIMO.Reporting.Html.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Rtf\OfficeIMO.Reporting.Rtf.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Csv\OfficeIMO.Reporting.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project\OfficeIMO.Project.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project.Pdf\OfficeIMO.Project.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 using OfficeIMO.Toml;
 using OfficeIMO.Yaml;
@@ -123,9 +124,9 @@ public static partial class ExcelDataConversions {
     public static ExcelDocument ToExcel(this JsonNode? node, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options), out report);
 
-    /// <summary>Writes the rows of a JSON value as an XLSX workbook.</summary>
+    /// <summary>Writes the rows of a JSON value to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
     public static OfficeConversionReport SaveAsExcel(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options));
+        SaveWorkbook(path, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options));
 
     /// <summary>Writes the rows of a JSON value as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
@@ -138,9 +139,9 @@ public static partial class ExcelDataConversions {
     public static ExcelDocument ToExcel(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options), out report);
 
-    /// <summary>Writes the rows of a YAML document as an XLSX workbook.</summary>
+    /// <summary>Writes the rows of a YAML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
     public static OfficeConversionReport SaveAsExcel(this YamlDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options));
+        SaveWorkbook(path, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options));
 
     /// <summary>Writes the rows of a YAML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this YamlDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -153,9 +154,9 @@ public static partial class ExcelDataConversions {
     public static ExcelDocument ToExcel(this XDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options), out report);
 
-    /// <summary>Writes the rows of an XML document as an XLSX workbook.</summary>
+    /// <summary>Writes the rows of an XML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
     public static OfficeConversionReport SaveAsExcel(this XDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options));
+        SaveWorkbook(path, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options));
 
     /// <summary>Writes the rows of an XML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this XDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -168,9 +169,9 @@ public static partial class ExcelDataConversions {
     public static ExcelDocument ToExcel(this TomlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         LoadWorkbook(stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options), out report);
 
-    /// <summary>Writes the rows of a TOML document as an XLSX workbook.</summary>
+    /// <summary>Writes the rows of a TOML document to a workbook of the type its extension names, such as .xlsx or .xlsb.</summary>
     public static OfficeConversionReport SaveAsExcel(this TomlDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options));
+        SaveWorkbook(path, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options));
 
     /// <summary>Writes the rows of a TOML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this TomlDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -240,6 +241,18 @@ public static partial class ExcelDataConversions {
     private static string Cut(string value, int length) =>
         value.Length <= length ? value
             : value.Substring(0, char.IsHighSurrogate(value[length - 1]) ? length - 1 : length);
+
+    // Rows stream into an XLSX package. Any other workbook type is encoded from that package.
+    private static OfficeConversionReport SaveWorkbook(string path, Func<Stream, OfficeConversionReport> write) {
+        ExcelDocument.RequireDestination(path);
+        if (Path.GetExtension(path).ToLowerInvariant() is "" or ".xlsx") return DataConversionEngine.SaveToPath(path, write);
+        return DataConversionEngine.SaveToPath(path, stream => {
+            using ExcelDocument workbook = LoadWorkbook(write, out OfficeConversionReport report);
+            byte[] bytes = OfficeConversionOutput.Encode(report, () => workbook.EncodeForPath(path));
+            stream.Write(bytes, 0, bytes.Length);
+            return report;
+        });
+    }
 
     private static ExcelDocument LoadWorkbook(Func<Stream, OfficeConversionReport> write, out OfficeConversionReport report) {
         var buffer = new MemoryStream();

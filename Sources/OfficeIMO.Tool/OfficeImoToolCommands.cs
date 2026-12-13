@@ -433,17 +433,28 @@ internal static class OfficeImoToolCommands {
         },
         new() {
             Id = "report",
-            Title = "Report definitions",
-            Summary = "Check report definitions or export an RDL or RDLC with local JSON data.",
-            Synopsis = "inspect <input> | export <input> <data.json> <output.pdf|output.xlsx>",
+            Title = "Reports",
+            Summary = "Check and export Crystal Reports, RDL and RDLC files without a report server.",
+            Synopsis = "inspect <input> | export <input> <output> [--data <file.json>] [--saved-data] [--parameter <name>=<value>]",
             Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => Commands.ReportCommand.RunAsync(args, writer, error, token)),
             Help = [Commands.ReportCommand.Usage],
             Subcommands = new Dictionary<string, string> {
-                ["inspect"] = "Read the report profile and output codes.",
-                ["export"] = "Render an RDL or RDLC with local data to a new PDF or XLSX."
+                ["inspect"] = "Show what a report contains and which outputs it supports.",
+                ["export"] = "Write a report as PDF, Excel, Word, HTML, RTF, CSV, JSON or XML with your rows or its saved data."
             },
+            KeyOptions = [
+                new("--data", "JSON file with rows by dataset name, and optionally parameter values."),
+                new("--parameter", "A report parameter as name=value. Repeat it for more parameters or values."),
+                new("--saved-data", "Use the rows saved in a Crystal report."),
+                new("--format-key-file", "File with the 16-byte key for encrypted Crystal reports."),
+                new("--dataset", "Dataset written to a CSV file."),
+                new("--excel-layout", "data for tables of rows (default) or pages for one worksheet per page."),
+                new("--html-layout", "pages or responsive."),
+                new("--require-no-loss", "Fail instead of listing differences from the report."),
+                new("--force", "Replace an existing output.")
+            ],
             InputFormats = static () => ["rpt", "rdl", "rdlc"],
-            OutputFormats = static () => ["pdf", "xlsx"],
+            OutputFormats = static () => OfficeIMO.Workflows.OfficeReportExport.OutputFormats,
             ResultFormats = ["json"]
         },
         new() {

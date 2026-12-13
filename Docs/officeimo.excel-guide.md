@@ -856,7 +856,7 @@ ceiling. Malformed package content retains its existing error contract. The
 bounded decrypted-package check uses the canonical `encryption` owner.
 
 URI reads and loads apply native input and package-security ceilings alongside
-`ExcelHttpLoadOptions.MaxBytes`. HTTP and read-input byte failures identify the
+`ExcelLoadOptions.MaxBytes`. HTTP and read-input byte failures identify the
 binding `MaxBytes` or `MaxInputBytes` property and effective maximum under the
 `excel` owner. A binding `PackageSecurity.MaxPackageBytes` policy retains the
 Core `OfficePackageSecurityException` and `PackageSize` rule, including ties with

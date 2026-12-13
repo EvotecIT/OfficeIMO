@@ -37,7 +37,7 @@ internal sealed class ReportScope {
     internal bool CaptureFlow => _state.CaptureFlow;
     internal bool OmitPageFields => _state.OmitPageFields;
     internal DateTime? PrintDate => _state.PrintDate;
-    internal DateTimeOffset? DataRefreshedAt => _state.DataRefreshedAt;
+    internal DateTimeOffset? RefreshedAt => _state.RefreshedAt;
     internal int PageNumber { get; }
     internal int? PageCount { get; }
     internal int HorizontalPageNumber { get; }
@@ -290,7 +290,7 @@ internal sealed class ReportScope {
                 }
             }
             PrintDate = printDate;
-            DataRefreshedAt = dataRefreshedAt;
+            RefreshedAt = dataRefreshedAt;
             Parameters = parameters;
             CaptureFlow = captureFlow;
             OmitPageFields = omitPageFields;
@@ -301,7 +301,7 @@ internal sealed class ReportScope {
         internal CultureInfo Culture { get; }
         internal CultureInfo? GregorianCulture { get; set; }
         internal DateTime? PrintDate { get; }
-        internal DateTimeOffset? DataRefreshedAt { get; }
+        internal DateTimeOffset? RefreshedAt { get; }
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }

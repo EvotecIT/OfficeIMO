@@ -28,7 +28,7 @@ IReadOnlyList<ReaderChunk> chunks = reader
 
 ## Examples
 
-For an encrypted PDF, register `AddPdfHandler(new ReaderPdfOptions { Password = password })` with a password supplied by the caller. The password is used locally to open the PDF and is not included in extracted content or metadata. PDF content-extraction permissions still apply.
+For an encrypted PDF, register `AddPdfHandler(new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = password } })` with a password supplied by the caller. The password is used locally to open the PDF and is not included in extracted content or metadata. PDF content-extraction permissions still apply.
 
 ### Review scanned and incomplete pages during ingestion
 
@@ -103,7 +103,7 @@ The default policy emits candidates for image pages without native text. For a s
 var reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler(new ReaderPdfOptions {
         IncludeMixedPageOcrCandidates = true,
-        MinimumMixedPageImageAreaRatio = 0.25
+        MinMixedPageImageAreaRatio = 0.25
     })
     .Build();
 var document = reader.ReadDocument("mixed-invoice.pdf");
@@ -145,7 +145,7 @@ using OfficeIMO.Reader.Pdf;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler(new ReaderPdfOptions {
         ParagraphContinuationOptions = new PdfLogicalParagraphContinuationOptions {
-            MinimumConfidence = 0.85,
+            MinConfidence = 0.85,
             RejoinSoftHyphens = true
         }
     })
@@ -163,14 +163,14 @@ semantic pipeline limit explicitly when a larger document is expected:
 ```csharp
 OfficeDocumentReader largePdfReader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler(new ReaderPdfOptions {
-        ReadOptions = new PdfLoadOptions {
+        LoadOptions = new PdfLoadOptions {
             Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 2_500 }
         }
     })
     .Build();
 ```
 
-`ReaderPdfOptions.ReadOptions` is the canonical PDF semantic configuration. Use
+`ReaderPdfOptions.LoadOptions` is the canonical PDF semantic configuration. Use
 it for `Profile`, `PageSelection`, `LayoutOptions`, custom stages, and semantic
 work limits; the Reader adapter does not maintain a second set of PDF parsing
 options.
@@ -222,7 +222,7 @@ using PdfDocument conversion = normalized.ToPdf(
         FormPolicy = PdfProjectionFormPolicy.RenderCurrentValues
     }, out OfficeConversionReport report);
 
-conversion.Save("normalized-manual.pdf", new PdfSaveOptions { AllowLoss = true });
+conversion.Save("normalized-manual.pdf", new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 foreach (OfficeDiagnostic warning in report.Diagnostics) {
     Console.WriteLine($"{warning.Code}: {warning.Message}");
 }

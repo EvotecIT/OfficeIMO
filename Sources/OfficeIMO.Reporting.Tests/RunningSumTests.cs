@@ -35,8 +35,8 @@ public sealed class RunningSumTests {
         rows.Rows.Add(10, decimal.Parse(first, CultureInfo.InvariantCulture), true);
         rows.Rows.Add(20, decimal.Parse(second, CultureInfo.InvariantCulture), true);
         rows.Rows.Add(30, -1m, true);
-        var options = new ReportRunOptions();
-        options.SetData("Orders", rows);
+        var options = new ReportData();
+        options.Tables["Orders"] = rows;
         var failure = Assert.Throws<ReportException>(() => CreatePlan().Prepare(options).Run());
         Assert.Equal("REPORT_RUNNING_SUM_RANGE", failure.Code);
         Assert.Equal("#Total", failure.Location);
@@ -49,8 +49,8 @@ public sealed class RunningSumTests {
         rows.Rows.Add(10, 0.00001m, true);
         rows.Rows.Add(20, decimal.MaxValue, false);
         rows.Rows.Add(20, -0.0002m, true);
-        var options = new ReportRunOptions();
-        options.SetData("Orders", rows);
+        var options = new ReportData();
+        options.Tables["Orders"] = rows;
         var result = CreatePlan().Prepare(options).Run();
         Assert.Equal(new[] { 0.0001m, 0.0001m, -0.0001m }, result.Pages.SelectMany(page => page.Items)
             .OfType<PlacedReportText>().Select(item => Assert.IsType<decimal>(item.ScalarValue)));
@@ -69,7 +69,7 @@ public sealed class RunningSumTests {
         var text = new ReportTextItem(new ReportRectangle(0, 0, 70, 14), new[] { value }, 10, numberFormat: "F2");
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 70, 24), new[] { text }, "Orders");
         var section = new ReportSection(200, 64, 5, 5, 5, 5, 24, new[] { detail });
-        return new ReportDefinition("RunningSum", new[] { source }, new[] { section }, CultureInfo.InvariantCulture)
+        return new ReportDocument("RunningSum", new[] { source }, new[] { section }, CultureInfo.InvariantCulture)
             .Compile(ReportOutputs.Pdf);
     }
 
@@ -82,8 +82,8 @@ public sealed class RunningSumTests {
     }
 
     private static (int Pages, string Text) Render(ReportPlan plan, DataTable data) {
-        var options = new ReportRunOptions();
-        options.SetData("Orders", data);
+        var options = new ReportData();
+        options.Tables["Orders"] = data;
         var result = plan.Prepare(options).Run();
         using var output = new MemoryStream();
         result.SaveAsPdf(output);

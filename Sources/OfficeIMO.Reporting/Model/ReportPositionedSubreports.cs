@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 /// <summary>Prepares each visible positioned child in the corresponding evaluated parent record scope.</summary>
 internal sealed class ReportPositionedSubreports {
     private readonly ReportLinkedDataPlan _links;
-    private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDefinition Definition)> _children;
+    private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDocument Definition)> _children;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> _placements;
     private readonly IReadOnlyDictionary<ReportSubreportSite, DataTable>? _savedData;
     private readonly double _parentWidth;
@@ -15,7 +15,7 @@ internal sealed class ReportPositionedSubreports {
     internal string? LinkedSumField { get; init; }
 
     internal ReportPositionedSubreports(ReportLinkedDataPlan links,
-        IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
+        IEnumerable<(ReportSubreportItem Item, ReportDocument Definition)> children,
         IEnumerable<ReportPositionedBandItem> parentBands, IReadOnlyDictionary<ReportSubreportSite, DataTable>? savedData = null,
         double parentWidth = double.PositiveInfinity) {
         _links = links;
@@ -62,14 +62,14 @@ internal sealed class ReportPositionedSubreports {
             _ => false
         };
 
-    internal IEnumerable<(ReportLinkedChild Link, ReportSubreportItem Item, ReportDefinition Definition)> Invocations() {
+    internal IEnumerable<(ReportLinkedChild Link, ReportSubreportItem Item, ReportDocument Definition)> Invocations() {
         foreach (var link in _links.Children) {
             var (item, definition) = _children[link.Site];
             yield return (link, item, definition);
         }
     }
 
-    internal ReportPreparedSubreports Prepare(ReportRunOptions options, ReportScope scope,
+    internal ReportPreparedSubreports Prepare(ReportData options, ReportScope scope,
         (long Rows, long Cells) footprint, CancellationToken token) {
         var rows = _links.Band == ReportBandKind.Detail ? scope.Dataset(_links.ParentDataset!.Name) : Array.Empty<DataRow>();
         var bands = new Dictionary<(ReportSubreportSite, DataRow?), ReportBand>();
@@ -93,7 +93,7 @@ internal sealed class ReportPositionedSubreports {
         }
     }
 
-    private static void ValidateLayout(ReportSubreportItem item, ReportDefinition definition, ReportScope parent) {
+    private static void ValidateLayout(ReportSubreportItem item, ReportDocument definition, ReportScope parent) {
         if (definition.PrintDiagnostic is { } diagnostic) {
             throw new ReportException(diagnostic.Code, item.Site.ObjectName, diagnostic.Message, diagnostic);
         }
@@ -123,11 +123,11 @@ internal sealed class ReportPositionedSubreports {
             }
         }
         if (pageBands?.RequiresPrintDate == true && parent.PrintDate is null) {
-            throw new ReportException("REPORT_PRINT_DATE_MISSING", item.Site.ObjectName, "Supply the print date in the report run options.");
+            throw new ReportException("REPORT_PRINT_DATE_MISSING", item.Site.ObjectName, "The report shows its print date. Set ReportData.PrintDate.");
         }
-        if (pageBands?.RequiresDataRefresh == true && parent.DataRefreshedAt is null) {
+        if (pageBands?.RequiresDataRefresh == true && parent.RefreshedAt is null) {
             throw new ReportException("REPORT_DATA_REFRESH_MISSING", item.Site.ObjectName,
-                "Supply the data retrieval time and local offset in the report run options.");
+                "The report shows when its data was retrieved. Set ReportData.RefreshedAt.");
         }
     }
 
@@ -140,20 +140,20 @@ internal sealed class ReportPositionedSubreports {
         }
     }
 
-    private static ReportBand MeasureChild(ReportSubreportItem item, ReportDefinition definition, ReportDataset dataset,
+    private static ReportBand MeasureChild(ReportSubreportItem item, ReportDocument definition, ReportDataset dataset,
         ReportSubreportData input, double width, ReportScope parent, string? sumField, ref double? total,
         CancellationToken token) {
         var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
         int remainingWork = parent.RemainingWork;
         var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
-            parameters: input.Request.Parameters, dataRefreshedAt: parent.DataRefreshedAt);
+            parameters: input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
         var records = dataset.Execution?.Evaluate(input.Rows, scope, token);
         using var evaluatedTable = records?.Table;
         if (records is not null) {
             tables[dataset.Name] = records.Table;
             var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
             scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
-                input.Request.Parameters, dataRefreshedAt: parent.DataRefreshedAt);
+                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
         }
         if (sumField is not null) {
             var values = new Dictionary<DataRow, double>();

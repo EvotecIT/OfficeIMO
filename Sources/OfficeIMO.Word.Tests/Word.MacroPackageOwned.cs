@@ -41,6 +41,37 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         }
     }
 
+    [Theory]
+    [InlineData("source.docm")]
+    [InlineData("source.dotx")]
+    public void SavingAsAnotherDocumentTypeLimitsTheFileThatIsWritten(string sourceName) {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-type-limit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string sourcePath = Path.Combine(directory, sourceName), target = Path.Combine(directory, "target.docx");
+            bool macros = sourceName.EndsWith(".docm", StringComparison.Ordinal);
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Type change");
+            if (macros) document.AddMacro(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
+            document.SaveCopy(sourcePath);
+            document.SaveCopy(target);
+            long written = new FileInfo(target).Length;
+            // Macros leave with the type change, so a limit below the macro document's size still fits the saved DOCX.
+            if (macros) Assert.True(new FileInfo(sourcePath).Length > written + 128);
+
+            document.AddParagraph("Edited");
+            document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written + 128 });
+            byte[] kept = File.ReadAllBytes(target);
+            Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written / 2 }));
+
+            Assert.Equal(kept, File.ReadAllBytes(target));
+            using WordDocument reopened = WordDocument.Load(target);
+            Assert.False(reopened.HasMacros);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void MacroDowngradeDoesNotTreatDistinctUnicodePartNamesAsShared() {
         const string macroType = "application/vnd.ms-office.vbaProject";

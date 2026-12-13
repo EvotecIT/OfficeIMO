@@ -78,18 +78,20 @@ public static partial class WordHtmlConverterExtensions {
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         using var value = document.ToWord(options, out var report, cancellationToken);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytes(path, value.ToBytes()));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytes(path, value.EncodeForPath(path)));
         return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         options = (options ?? new HtmlWordExportOptions()).Clone();
         var converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
         using var value = converted.Value;
         var report = converted.Report;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytesAsync(path, value.ToBytes(), cancellationToken: cancellationToken)).ConfigureAwait(false);
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytesAsync(path, value.EncodeForPath(path), cancellationToken: cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
     }
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Xml;
 using OfficeIMO.Reporting.Data;
 using OfficeIMO.Reporting.Model;
@@ -34,8 +33,7 @@ internal sealed class ReportFlowHtmlWriter {
         _token = token;
     }
 
-    internal static OfficeConversionReport Write(ReportResult source, Stream destination, string? outputPath, CancellationToken token) {
-        var timer = Stopwatch.StartNew();
+    internal static ReportWritten Write(ReportResult source, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         var projection = new ReportFlowHtmlProjection(source.FlowSections, token);
         string language = source.Culture.Name.Length == 0 ? "en" : source.Culture.Name;
@@ -46,8 +44,7 @@ internal sealed class ReportFlowHtmlWriter {
         })) {
             new ReportFlowHtmlWriter(writer, projection, token).WriteDocument(source.FlowSections, language);
         }
-        return new OfficeConversionReport("Prepared report", "Flow HTML", outputPath,
-            source.FlowSections.Count, timer.Elapsed, projection.Diagnostics);
+        return new ReportWritten(source.FlowSections.Count, projection.Diagnostics);
     }
 
     private void WriteDocument(IReadOnlyList<ReportFlowSection> sections, string language) {

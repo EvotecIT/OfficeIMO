@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         var item = new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [peak], 10);
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [item], "Records");
         var section = new ReportSection(200, 70, 5, 5, 5, 5, 20, [band]);
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
         using var rows = report.CreateDataTable("Records");
         rows.Rows.Add(DBNull.Value, "Yes");
@@ -27,9 +27,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(-10d, "Yes");
         rows.Rows.Add(DBNull.Value, "Yes");
         rows.Rows.Add(3d, "Yes");
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         options.Parameters.Set("LanguageCode", 11d);
-        options.SetData("Records", rows);
+        options.Tables["Records"] = rows;
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         Assert.Equal(new object?[] { null, -2.5d, -2.5d, -2.5d, 3d },
@@ -49,7 +49,7 @@ public sealed partial class CrystalReportProgramTests {
                 new byte[4], Reference("Invoice.Amount", 0, 3), Reference(string.Empty, 0, 0xffff), new byte[4]),
                 Word(1), Reference("Invoice.OrderId", 0, 4), Word(0))];
         using var native = BlankSectionReport(source);
-        using var table = CrystalReportImport.Load(native).CreateDataTable("Records");
+        using var table = CrystalReport.Load(native).CreateDataTable("Records");
         Assert.Equal(typeof(double), table.Columns["Meter.Reading"]!.DataType);
         Assert.Equal(typeof(decimal), table.Columns["Invoice.Amount"]!.DataType);
         Assert.Equal(typeof(int), table.Columns["Invoice.OrderId"]!.DataType);
@@ -73,13 +73,13 @@ public sealed partial class CrystalReportProgramTests {
         using var source = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: TextParameter("Region", 1, false, [], scalarText: true)),
             .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, conditionalDetail: true)]);
-        var definition = CrystalReportImport.Load(source);
+        var definition = CrystalReport.Load(source);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add((short)8, "East");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.TabularXlsx);
+        var plan = definition.Compile(ReportOutputs.ExcelData);
         Assert.Equal("REPORT_PARAMETER_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
         options.Parameters.Set("Region", "North");
         var result = plan.Prepare(options).Run();
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
             new ReportTextItem(new ReportRectangle(80 * index, 0, 70, 14), [expression], 10, numberFormat: "F2")).ToArray();
         var details = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 25), items, "Records");
         var section = new ReportSection(200, 64, 5, 5, 5, 5, 25, [details]);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
         var plan = definition.Compile(ReportOutputs.Pdf);
         using var rows = new DataTable();
@@ -127,9 +127,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("#RTotal0", failure.Location);
 
         PreparedReport Prepare(DataTable input) {
-            var options = new ReportRunOptions();
+            var options = new ReportData();
             options.Parameters.Set("LanguageCode", 11d);
-            options.SetData("Records", input);
+            options.Tables["Records"] = input;
             return plan.Prepare(options);
         }
 

@@ -8,10 +8,10 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeSingleNumericCommandUsesCapturedValueAndRequiresFreshRowsToChangeIt() {
         using var native = SavedNumericCommandReport(6);
-        var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 360);
+        var (definition, data) = CrystalReport.LoadReport(native, new byte[16], useSavedData: true, 360);
         using var saved = Assert.IsType<DataTable>(data);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = saved } };
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataJson);
+        var options = new ReportData { Tables = { ["Records"] = saved } };
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Json);
         var prepared = plan.Prepare(options);
         Assert.Equal(2, Assert.Single(prepared.Run().Tables).Rows.Count);
         Assert.Equal(new object?[] { 6d, 6d }, PrintedValues(prepared));
@@ -23,9 +23,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new object?[] { 6d, 6d }, PrintedValues(prepared));
 
         native.Position = 0;
-        var (pushed, _) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: false, 360);
+        var (pushed, _) = CrystalReport.LoadReport(native, new byte[16], useSavedData: false, 360);
         using var fresh = HeaderChildRows(19);
-        options.SetData("Records", fresh);
+        options.Tables["Records"] = fresh;
         Assert.Equal(7d, Assert.Single(PrintedValues(pushed.Compile(ReportOutputs.Pdf).Prepare(options))));
     }
 
@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeSingleNumericCommandRejectsCapturedValueOutsideAuthoredBounds() {
         using var native = SavedNumericCommandReport(15);
         var refusal = Assert.Throws<ReportException>(() =>
-            CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 360));
+            CrystalReport.LoadReport(native, new byte[16], useSavedData: true, 360));
         Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", refusal.Code);
         Assert.Contains("saved parameter value or its scalar markers", refusal.Message, StringComparison.Ordinal);
     }
@@ -54,11 +54,11 @@ public sealed partial class CrystalReportProgramTests {
             ? [new("ReportParametersStream 0l", [0]), new("ReportParametersStream 1l", [0])] : [];
         using var native = BlankSectionReport(contents, [.. IndependentCachedRows("", IndependentParentBatch), .. captures]);
         if (duplicate) {
-            var refusal = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, new byte[16], true, 360));
+            var refusal = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, new byte[16], true, 360));
             Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", refusal.Code);
             return;
         }
-        var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], true, 360);
+        var (definition, data) = CrystalReport.LoadReport(native, new byte[16], true, 360);
         using var saved = Assert.IsType<DataTable>(data);
         Assert.Equal(2, saved.Rows.Count);
         Assert.All(definition.Parameters, prompt => Assert.Null(prompt.SavedValue));

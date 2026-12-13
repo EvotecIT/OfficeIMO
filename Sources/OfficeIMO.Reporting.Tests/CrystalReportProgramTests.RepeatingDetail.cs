@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void NativeDetailSectionsRepeatTogetherForEachSelectedAndSortedRecord(bool suppressSecondSection) {
         using var source = RepeatingDetailsReport(suppressSecondSection);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -25,9 +25,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(99d, "Excluded", "Skip");
         rows.Rows.Add(5d, "Third", "Use");
         rows.Rows.Add(20d, "Second", "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options);
+        var prepared = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options);
         string[] firstPage = suppressSecondSection ? ["Second", "First", "10.00"] : ["Second", "20.00", "First"];
         string[] secondPage = suppressSecondSection ? ["Third", "5.00"] : ["10.00", "Third", "5.00"];
         foreach (var output in new[] { prepared.Run(), prepared.Run() }) {
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         XNamespace ns = document.Root!.Name.Namespace;
         var rowsHierarchy = Assert.Single(document.Descendants(ns + "TablixRowHierarchy"));
@@ -63,7 +63,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlReportsThePageRecordDifferenceWhenCrystalDetailsAreSuppressed() {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, singlePageRecord: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(70d, "Visible B", "Use");
         rows.Rows.Add(60d, "Visible C", "Use");
         rows.Rows.Add(50d, "Second", "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Collection(native.Pages,
@@ -82,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Assert.Equal(new[] { "Visible C", "Visible C", "Second" }, Text(page)));
 
         using var output = new MemoryStream();
-        var report = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var report = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Single(report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION" &&
             item.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(output);
@@ -107,7 +107,7 @@ public sealed partial class CrystalReportProgramTests {
         bool conditionalFirstSection, bool neverSuppress) {
         using var source = RepeatingDetailsReport(conditionalSecondSection, recordFooter: conditionalFirstSection,
             multiplePageRecords: true, neverSuppress: neverSuppress);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -116,7 +116,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(10d, "First", "Use", "West");
         rows.Rows.Add(5d, "Third", "Use", "North");
         rows.Rows.Add(20d, "Second", "Use", "South");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         bool suppressSecondSection = conditionalSecondSection && !neverSuppress;
@@ -131,7 +131,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Assert.Equal(firstPage, Text(page)), page => Assert.Equal(secondPage, Text(page)));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Equal(suppressWholeRecords, conversion.Diagnostics.Any(item =>
             item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION" && item.LossKind == OfficeConversionLossKind.Omission));
         var xml = XDocument.Load(output);
@@ -166,7 +166,7 @@ public sealed partial class CrystalReportProgramTests {
     public void RdlRetainsFixedPageHeaderSpaceWhenTheFirstRecordHidesASection(bool memoAlias) {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, multiplePageRecords: true,
             conditionalPageHeader: true, memoAlias: memoAlias);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -177,7 +177,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30d, "Third", "Use", DBNull.Value);
         rows.Rows.Add(20d, "Fourth", "Use", "Show");
         rows.Rows.Add(10d, "Fifth", "Use", "Show");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Collection(native.Pages,
@@ -187,7 +187,7 @@ public sealed partial class CrystalReportProgramTests {
 
         const string lossCode = "RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT";
         using var rdl = new MemoryStream();
-        var converted = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var converted = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Single(converted.Diagnostics, item => item.Code == lossCode && item.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
@@ -207,7 +207,7 @@ public sealed partial class CrystalReportProgramTests {
         string destination = Path.GetTempFileName();
         try {
             File.WriteAllText(destination, "existing");
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination));
             Assert.Contains(failure.Report.Diagnostics, item => item.Code == lossCode);
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {
@@ -221,7 +221,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlDetailSectionVisibilityPreservesCrystalShortCircuitAndNullFallback() {
         using var source = RepeatingDetailsReport(suppressSecondSection: true, compoundDetail: CompoundDetailVisibility);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -233,14 +233,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(70d, "Separate", "Use", "Stop");
         rows.Rows.Add(60d, "Separate", "Use", "Pass");
         rows.Rows.Add(50d, "Separate", "Use", DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "90.00", "60.00" }, native.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>())
             .Select(item => item.Value).Where(value => value.EndsWith(".00", StringComparison.Ordinal)));
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         XNamespace ns = xml.Root!.Name.Namespace;
         var hidden = Assert.Single(xml.Descendants(ns + "TablixMember").Elements(ns + "Visibility").Elements(ns + "Hidden")).Value;
@@ -253,11 +253,11 @@ public sealed partial class CrystalReportProgramTests {
         string literal = new('"', 33_000);
         using var source = RepeatingDetailsReport(suppressSecondSection: true,
             compoundDetail: $"{{Items.Label}} = '{literal}' OR {{Items.Tail}} = 'Stop'");
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         string destination = Path.GetTempFileName();
         try {
             File.WriteAllText(destination, "existing");
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report));
             Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_LIMIT");
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {
@@ -268,14 +268,14 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void SuppressedDetailDoesNotSupplyThePreviousPagesLastRecord() {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, recordFooter: true);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Rows.Add(10d, "Second", "Use");
         rows.Rows.Add(20d, "First", "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var output = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -287,11 +287,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void MultipleDetailSectionsDiagnoseUnqualifiedKeepTogether() {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, keepDetailsTogether: true);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Keep Together across repeating detail sections", failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, report.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, report.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static MemoryStream RepeatingDetailsReport(bool suppressSecondSection, bool recordFooter = false,

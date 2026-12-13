@@ -14,16 +14,16 @@ public sealed partial class CrystalReportProgramTests {
             .. InventoryInput("As of", 3, 9),
             .. InventoryInput("Count", 4, 6, command: true)
         ]);
-        var inputs = CrystalReportImport.ReadParameters(report);
+        var inputs = CrystalReport.ReadParameters(report);
 
         Assert.Equal(5, inputs.Count);
         Assert.True(inputs[0].RestrictsToChoices);
         Assert.False(inputs[0].AllowsMultipleValues);
         Assert.Equal(new[] { ("E", "East"), ("W", "West") },
-            inputs[0].GetChoices().Select(item => (Assert.IsType<string>(item.Value), item.Label)));
+            inputs[0].Choices.Select(item => (Assert.IsType<string>(item.Value), item.Label)));
         Assert.True(inputs[1].AllowsMultipleValues && inputs[1].RestrictsToChoices);
         Assert.True(inputs[2].AllowsMultipleValues);
-        Assert.Empty(inputs[2].GetChoices());
+        Assert.Empty(inputs[2].Choices);
         Assert.Equal(typeof(double), inputs[2].ValueType);
         Assert.True(inputs[3].IsDateOnly && !inputs[3].AllowsRange);
         Assert.Equal(typeof(DateTime), inputs[3].ValueType);
@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = BlankSectionReport([.. Record(0x64, Word(14), new byte[3]),
             .. InventoryInput("@Timestamp", 0, 15, command: true),
             .. InventoryInput("@Number", 1, 6, command: true)]);
-        var inputs = CrystalReportImport.ReadParameters(source);
+        var inputs = CrystalReport.ReadParameters(source);
 
         Assert.Equal(new[] { "@Timestamp", "@Number" }, inputs.Select(input => input.Name));
         Assert.Equal(typeof(DateTime), inputs[0].ValueType);
@@ -44,7 +44,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(typeof(double), inputs[1].ValueType);
         Assert.All(inputs, input => Assert.False(input.IsOptional));
         source.Position = 0;
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.Load(source));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.Load(source));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
     }
 
@@ -59,7 +59,7 @@ public sealed partial class CrystalReportProgramTests {
         bool command, int tail) {
         using var input = BlankSectionReport([.. Record(0x64, Word(major), new byte[3]),
             .. InventoryInput(name, 0, (byte)type, command: command, tail: tail)]);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(input));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(input));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
     }
 
@@ -67,10 +67,10 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersPreservesCurrencyAndNumericChoiceTypes() {
         using var source = BlankSectionReport([.. Record(0x64, Word(11), new byte[3]),
             .. InventoryInput("Threshold", 0, 7), .. InventoryInput("Period", 1, 6, descriptions: true)]);
-        var inputs = CrystalReportImport.ReadParameters(source);
+        var inputs = CrystalReport.ReadParameters(source);
         Assert.Equal(typeof(decimal), inputs[0].ValueType);
         Assert.False(inputs[0].IsOptional);
-        var choice = Assert.Single(inputs[1].GetChoices());
+        var choice = Assert.Single(inputs[1].Choices);
         Assert.Equal(12d, Assert.IsType<double>(choice.Value));
         Assert.Equal("Year", choice.Label);
         Assert.True(inputs[1].RestrictsToChoices);
@@ -82,12 +82,12 @@ public sealed partial class CrystalReportProgramTests {
             .. InventoryInput("When", 0, 15, modern: true),
             .. InventoryInput("Amount", 1, 7, modern: true),
             .. InventoryInput("Regions", 2, 6, multiple: true, modern: true)]);
-        var inputs = CrystalReportImport.ReadParameters(source);
+        var inputs = CrystalReport.ReadParameters(source);
 
         Assert.Equal(new[] { typeof(DateTime), typeof(decimal), typeof(double) }, inputs.Select(input => input.ValueType));
         Assert.False(inputs[0].IsDateOnly || inputs[0].IsOptional || inputs[1].IsOptional);
         Assert.True(inputs[2].IsOptional && inputs[2].AllowsMultipleValues);
-        Assert.Empty(inputs[2].GetChoices());
+        Assert.Empty(inputs[2].Choices);
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersRejectsConflictingTimeAndListOptions(int type, bool multiple, int seconds) {
         using var source = BlankSectionReport([.. Record(0x64, Word(14), new byte[3]),
             .. InventoryInput("Value", 0, (byte)type, multiple, modern: true, seconds: seconds)]);
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(source));
     }
 
     [Fact]
@@ -105,10 +105,10 @@ public sealed partial class CrystalReportProgramTests {
         using var source = BlankSectionReport([.. Record(0x64, Word(12), new byte[3]),
             .. InventoryInput("OrderYear", 0, 6, caption: "Order Year", tail: 4),
             .. InventoryInput("MarketCode", 1, 11, caption: "Market Code", tail: 4)]);
-        var inputs = CrystalReportImport.ReadParameters(source);
+        var inputs = CrystalReport.ReadParameters(source);
         Assert.Equal(new[] { "OrderYear", "MarketCode" }, inputs.Select(input => input.Name));
         Assert.Equal(new[] { typeof(double), typeof(string) }, inputs.Select(input => input.ValueType));
-        Assert.All(inputs, input => Assert.Empty(input.GetChoices()));
+        Assert.All(inputs, input => Assert.Empty(input.Choices));
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public sealed partial class CrystalReportProgramTests {
         var second = InventoryInput(other, reverse ? 0 : 1, 6, tail: 4);
         using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
             .. (reverse ? second : scalar), .. (reverse ? scalar : second)]);
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(source));
     }
 
     [Theory]
@@ -133,11 +133,11 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersPreservesNumericSuggestionsWithoutRestrictingInput(int version, int length) {
         using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
             .. InventoryInput("Fiscal period", 0, 6, suggestions: true, tail: length)]);
-        var input = Assert.Single(CrystalReportImport.ReadParameters(source));
+        var input = Assert.Single(CrystalReport.ReadParameters(source));
         Assert.False(input.RestrictsToChoices);
         Assert.False(input.AllowsMultipleValues);
         Assert.False(input.IsOptional);
-        var choice = Assert.Single(input.GetChoices());
+        var choice = Assert.Single(input.Choices);
         Assert.Equal(12d, Assert.IsType<double>(choice.Value));
         Assert.Equal("Year", choice.Label);
     }
@@ -150,7 +150,7 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersRejectsUnqualifiedSuggestionProfiles(int version, bool descriptions, int length) {
         using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
             .. InventoryInput("Period", 0, 6, descriptions: descriptions, tail: length, suggestions: true)]);
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(source));
     }
 
     [Theory]
@@ -159,13 +159,13 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersIdentifiesRequiredXiTextRangeByDeclaration(string caption) {
         using var source = BlankSectionReport([.. Record(0x64, Word(11), new byte[3]),
             .. InventoryInput("Product Code", 0, 11, caption: caption, range: true, prompt: "Choose " + caption)]);
-        var input = Assert.Single(CrystalReportImport.ReadParameters(source));
+        var input = Assert.Single(CrystalReport.ReadParameters(source));
         Assert.Equal("Product Code", input.Name);
         Assert.Equal(typeof(string), input.ValueType);
         Assert.True(input.AllowsRange);
         Assert.False(input.IsOptional);
         Assert.False(input.AllowsMultipleValues);
-        Assert.Empty(input.GetChoices());
+        Assert.Empty(input.Choices);
     }
 
     [Theory]
@@ -177,7 +177,7 @@ public sealed partial class CrystalReportProgramTests {
     public void ReadParametersRejectsInconsistentXiTextRanges(int major, string caption, string prompt, int tail, bool multiple) {
         using var source = BlankSectionReport([.. Record(0x64, Word(major), new byte[3]),
             .. InventoryInput("Product Code", 0, 11, caption: caption, range: true, prompt: prompt, tail: tail, multiple: multiple)]);
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(source));
     }
 
     [Theory]
@@ -188,7 +188,7 @@ public sealed partial class CrystalReportProgramTests {
         var other = InventoryInput("PRODCT CODE", reverse ? 0 : 1, 6);
         using var source = BlankSectionReport([.. Record(0x64, Word(11), new byte[3]),
             .. (reverse ? other : range), .. (reverse ? range : other)]);
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(source));
     }
 
     private static byte[] InventoryInput(string name, int ordinal, byte type, bool multiple = false, bool command = false,

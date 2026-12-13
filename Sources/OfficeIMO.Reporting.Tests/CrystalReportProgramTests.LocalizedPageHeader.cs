@@ -14,21 +14,21 @@ public sealed partial class CrystalReportProgramTests {
         using var source = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: total),
             .. RecordScopedPageLayout(headerIndex: 7, conditionalPageHeader: false, includeReportFooter: false,
                 pageHeight: 2000, displayedDetail: ("@Page", 7, false, null))]);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 5; i++) rows.Rows.Add(i, "Row");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var placed = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var placed = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Equal(3, placed.PageCount);
         for (int i = 0; i < placed.PageCount; i++) {
             var texts = placed.Pages[i].Items.OfType<PlacedReportText>().ToArray();
             Assert.Equal(i == 2 ? new[] { 10d, 30d } : new[] { 10d, 30d, 55d }, texts.Select(text => text.Rectangle.Top));
             Assert.All(texts, text => Assert.Equal($"{i + 1}/3", text.Value));
         }
-        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         foreach (var run in new[] { placed, flowOnly }) {
             var body = Assert.Single(run.FlowSections).Body;
             Assert.DoesNotContain(body.SelectMany(band => band.Items).OfType<PlacedReportText>(), text => text.IsFlowVisible);
@@ -47,7 +47,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(headerIndex: 7, includeReportFooter: false, conditionalPageHeader: false,
                 pageHeight: 2100, growingSecondHeader: ("Items.Caption", 2))];
         using var source = BlankSectionReport(contents);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -57,9 +57,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, "Record C", growFirstCaption ? "Unused caption" : caption);
         rows.Rows.Add((short)4, "Record D", DBNull.Value);
         rows.Rows.Add((short)5, "Record E", DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         string[][] bodyOrder = growFirstCaption ? [["Record A"], ["Record B", "Record C"], ["Record D", "Record E"]]
             : [["Record A", "Record B"], ["Record C"], ["Record D", "Record E"]];
         Assert.Equal(3, result.PageCount);
@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Equal(bodyTop, texts[bodyIndex].Rectangle.Top, precision: 5);
         }
 
-        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         foreach (var run in new[] { result, flowOnly }) {
             Assert.Equal(growFirstCaption ? new[] { caption } : Array.Empty<string>(), Assert.Single(run.FlowSections).Header.Items
                 .OfType<PlacedReportText>().Where(item => item.IsFlowVisible).Select(item => item.ReadingValue));
@@ -119,10 +119,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "C1", 0d, "Yes");
         rows.Rows.Add(6, "C2", 100d, "Yes");
         rows.Rows.Add(7, "C3", 0d, "Yes");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive);
         var placed = plan.Prepare(options).Run();
         Assert.Collection(placed.Pages,
             page => Assert.Equal(new[] { ("1 af 4", 10d), ("A1", 30d), ("A2", 55d) }, Text(page)),
@@ -130,7 +130,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Assert.Equal(new[] { ("C1", 10d), ("C2", 35d), ("C3", 60d) }, Text(page)),
             page => Assert.Equal(new[] { ("C3", 10d) }, Text(page)));
 
-        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         foreach (var result in new[] { placed, flowOnly }) {
             var header = Assert.Single(result.FlowSections).Header;
             Assert.DoesNotContain(header.Items.OfType<PlacedReportText>(), item => item.IsFlowVisible);
@@ -138,7 +138,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var filtered = rows.Clone();
         filtered.ImportRow(rows.Rows[0]);
-        options.SetData("Records", filtered);
+        options.Tables["Records"] = filtered;
         var empty = plan.Prepare(options).Run();
         Assert.Equal(new[] { (string.Empty, 10d), (string.Empty, 30d) }, Text(Assert.Single(empty.Pages)));
 
@@ -148,7 +148,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Page formula outside supported print scope", placement.Message);
 
         using var rdl = new MemoryStream();
-        var loss = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var loss = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(loss.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SECTION_VISIBILITY");
         Assert.Equal(0, rdl.Length);
 

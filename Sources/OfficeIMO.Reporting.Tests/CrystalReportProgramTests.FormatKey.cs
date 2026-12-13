@@ -11,22 +11,22 @@ public sealed partial class CrystalReportProgramTests {
     public void EncryptedCrystalDefinitionWithoutAFormatKeyIsRefusedAndReportedAsBlocked() {
         using var file = new MemoryStream(EncryptedReport(SyntheticFormatKey));
 
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(file, [], false, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(file, [], false, 240));
         Assert.Equal("CRYSTAL_FORMAT_KEY_REQUIRED", failure.Code);
 
         file.Position = 0;
-        Assert.True(CrystalReportImport.InspectContainer(file).IsEncrypted);
+        Assert.True(CrystalReport.InspectContainer(file).IsEncrypted);
         file.Position = 0;
-        var entry = new ReportEstateEntry("protected.rpt", "Crystal Reports", null, CrystalReportImport.EstateFormat.Inspect(file, default));
-        Assert.Equal(ReportEstateStatus.Blocked, entry.Finding?.Status);
-        Assert.Equal("CRYSTAL_ESTATE_PROTECTED_DEFINITION", entry.Finding?.Code);
+        var entry = new ReportInventoryEntry("protected.rpt", "Crystal Reports", null, CrystalReport.Format.Inspect(file, default));
+        Assert.Equal(ReportInventoryStatus.Blocked, entry.Finding?.Status);
+        Assert.Equal("CRYSTAL_INVENTORY_PROTECTED_DEFINITION", entry.Finding?.Code);
     }
 
     [Fact]
     public void PlaintextCrystalReportWithoutSavedRecordsReportsMissingDataRatherThanAKey() {
         using var file = BasicPrintCounterReport();
 
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(file, [], useSavedData: true, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(file, [], useSavedData: true, 240));
 
         Assert.Equal("CRYSTAL_SAVED_DATA_MISSING", failure.Code);
     }
@@ -34,17 +34,17 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void PublicFormatKeyOptionReadsAnEncryptedCrystalDefinition() {
         byte[] supplied = (byte[])SyntheticFormatKey.Clone();
-        var options = new CrystalReportOptions { FormatKey = supplied };
+        var options = new CrystalReportLoadOptions { FormatKey = supplied };
         supplied[0] ^= 0xff;
         Assert.Equal(SyntheticFormatKey, options.FormatKey);
         Assert.Throws<ArgumentException>(() => options.FormatKey = new byte[15]);
 
         using var file = new MemoryStream(EncryptedReport(SyntheticFormatKey));
-        var entry = new ReportEstateEntry("protected.rpt", "Crystal Reports", null,
-            CrystalReportImport.CreateEstateFormat(options).Inspect(file, default));
+        var entry = new ReportInventoryEntry("protected.rpt", "Crystal Reports", null,
+            CrystalReport.CreateFormat(options).Inspect(file, default));
 
         Assert.Null(entry.Finding);
-        Assert.Equal(ReportEstateStatus.DefinitionCompiled, entry.Readiness[ReportOutputs.TabularXlsx].Status);
+        Assert.Equal(ReportInventoryStatus.Supported, entry.Readiness[ReportOutputs.ExcelData].Status);
     }
 
     private static byte[] EncryptedReport(byte[] key) {

@@ -26,7 +26,7 @@ PDF export distinguishes minimum, exact, and multiple line spacing using the [RT
 
 Bar tab stops draw vertical rules at their declared positions without moving the text cursor, including paragraphs with no tab character and supported rich running stories. The shared PDF engine supplies their default appearance; `BarTabAppearanceApproximated` records `Approximation` loss because native RTF pen widths and line extents are not independently qualified. Bar rules in nested tables or caller-selected plain running text are omitted and reported as `BarTabOmitted` with `Omission` loss. `ThrowIfLoss()` rejects both diagnostics.
 
-RTF export defaults to `PdfTextWhitespaceMode.Preserve`: it retains repeated source spaces and moves a whole hyphenated token to the next line when it fits there. An explicit `TextWhitespaceMode` in `RtfPdfExportOptions.PdfCreateOptions` overrides that default. Use `Collapse` for collapsed spaces or `Preformatted` for literal-space overflow behavior. Conversion leaves the caller's options unchanged.
+RTF export defaults to `PdfTextWhitespaceMode.Preserve`: it retains repeated source spaces and moves a whole hyphenated token to the next line when it fits there. An explicit `TextWhitespaceMode` in `RtfPdfExportOptions.PdfOptions` overrides that default. Use `Collapse` for collapsed spaces or `Preformatted` for literal-space overflow behavior. Conversion leaves the caller's options unchanged.
 
 By default, borderless zero-gap RTF tables do not acquire a PDF grid or convenience cell padding. A nonnegative row half-gap supplies left/right cell padding when no explicit cell or row padding applies. Explicit cell padding, including zero, overrides row padding and the half-gap. A caller-selected `PdfCreateOptions.DefaultTableStyle` supplies fallback padding instead of the half-gap; explicit source padding and borders still apply.
 
@@ -64,12 +64,11 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Rtf.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("source.pdf");
-var converted = pdf.ToRtf(new PdfRtfExportOptions {
-    ReadOptions = new PdfLoadOptions {
-        PageSelection = PdfPageSelection.Parse("1-10"),
-        Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
-    }
-}, out OfficeConversionReport report);
+PdfDocumentReadResult pages = pdf.Read(new PdfLoadOptions {
+    PageSelection = PdfPageSelection.Parse("1-10"),
+    Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
+});
+var converted = pages.ToRtf(new PdfRtfExportOptions(), out OfficeConversionReport report);
 
 converted.Save("source.rtf");
 foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {
@@ -77,11 +76,11 @@ foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {
 }
 ```
 
-`ReadOptions` is the same canonical semantic configuration used by `PdfDocument.Read(...)`, including page selection, Fast/Structured profile choice, layout settings, and resource budgets. It is ignored when converting an existing `PdfDocumentReadResult`.
+`PdfDocument.Read(...)` takes the page selection, Fast/Structured profile choice, layout settings, and resource budgets. Converting the `PdfDocument` directly reads it with its own settings.
 
 `ToRtfAsync` returns `OfficeConversionResult<RtfDocument>`. `SaveAsRtf` and `SaveAsRtfAsync` return `OfficeConversionReport` directly. Set `PdfRtfExportOptions.LossPolicy` to `OfficeLossPolicy.Fail` to reject lossy reconstruction before writing; the exception carries the completed report.
 
-The semantic importer preserves detected run color, font size, bold, and italic through shared logical PDF runs. Visible images are embedded as PNG or JPEG pictures in reading position; a rectangular clip that cuts into an image crops it to its visible pixels. Images that cannot be carried over safely, tables, links, and form widgets produce structured loss diagnostics instead of disappearing silently. Set `PdfRtfExportOptions.ImportImages = false` to leave images out.
+The semantic importer preserves detected run color, font size, bold, and italic through shared logical PDF runs. Visible images are embedded as PNG or JPEG pictures in reading position; a rectangular clip that cuts into an image crops it to its visible pixels. Images that cannot be carried over safely, tables, links, and form widgets produce structured loss diagnostics instead of disappearing silently. Set `PdfRtfExportOptions.IncludeImages = false` to leave images out.
 
 ## Export with diagnostics
 
@@ -96,9 +95,9 @@ OfficeIMO.OfficeConversionReport report = rtf.SaveAsPdf("output.pdf", options);
 report.ThrowIfLoss();
 ```
 
-`RtfPdfExportOptions.TextFallbacks` defaults to `PdfTextFallbackFeatures.Default`, including installed multilingual fonts. Fallback faces supply characters missing from authored fonts. Set it to `None` for exact document-font output.
+`RtfPdfExportOptions.PdfOptions.TextFallbacks` defaults to `PdfTextFallbackFeatures.Default`, including installed multilingual fonts. Fallback faces supply characters missing from authored fonts. Set it to `None` for exact document-font output.
 
-All PDF adapters expose the same `PdfResourcePolicy`. RTF conversion uses the balanced default: it may discover and embed installed fonts, but it does not allow arbitrary local-file or remote-resource reads. Use `PdfResourcePolicy.CreatePortableDeterministic()` when conversion must not inspect host fonts. RTF reads document content only from the typed model, so `CreateTrustedHost()` adds no access unless a format-specific resolver is explicitly configured.
+All PDF adapters expose the same `PdfResourcePolicy` through their PDF options. RTF conversion uses the balanced default: it may discover and embed installed fonts, but it does not allow arbitrary local-file or remote-resource reads. Use `PdfResourcePolicy.CreatePortableDeterministic()` when conversion must not inspect host fonts. RTF reads document content only from the typed model, so `CreateTrustedHost()` adds no access unless a format-specific resolver is explicitly configured.
 
 Load or parse raw RTF with `RtfDocument` first, then use `ToPdf()` or destination-only `SaveAsPdf()` on that source document.
 

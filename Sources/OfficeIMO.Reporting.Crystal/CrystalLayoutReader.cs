@@ -96,7 +96,7 @@ internal sealed partial class CrystalLayoutReader {
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
-    internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
+    internal static ReportDocument Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
         CrystalPositionedSubreports? positionedSubreports = null, ReportBandKind? embeddedBand = null,
@@ -107,7 +107,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly bool _sharedNumber;
     private bool _substitutesDeviceFonts;
 
-    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
+    private ReportDocument ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
         (int Width, int Height)? defaultPaperTwips) {
         var reader = new CrystalRecordReader(data);
         var margins = Array.Empty<int>();
@@ -462,7 +462,7 @@ internal sealed partial class CrystalLayoutReader {
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null
         };
-        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
+        return new ReportDocument(ReportDocument.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
             PositionedSubreports = _positionedSubreports?.Compile(section, _dataset, _token),
             PageFontDiagnostic = DescribePageFontSubstitution()

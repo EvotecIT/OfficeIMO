@@ -18,8 +18,8 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeBottomReportFooterSitsAbovePageFooterAndMovesIntactToNextPage(bool bottom,
         int pageHeightTwips, int detailCount, int pageCount, double reportFooterTop) {
         var (definition, options) = BottomReportFooter(bottom, pageHeightTwips, detailCount);
-        using var rows = options.Data["Records"];
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        using var rows = options.Tables["Records"];
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive);
         var output = plan.Prepare(options).Run();
 
         Assert.Equal(pageCount, output.Pages.Count);
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(pageCount == 1 ? detailCount + 3 : 3, finalPage.Length);
         if (pageCount > 1) Assert.Equal(detailCount + 2, texts[0].Length);
 
-        foreach (var result in new[] { output, definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run() }) {
+        foreach (var result in new[] { output, definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run() }) {
             var flow = Assert.Single(result.FlowSections);
             Assert.Equal(Enumerable.Range(1, detailCount).Select(row => $"Row {row}").Append("Report closing"),
                 flow.Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value));
@@ -52,15 +52,15 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeBottomReportFooterConvertsAfterTheDataWithExplicitPlacementLoss(bool afterEarlierFooter, bool withTitle, int designTop) {
         var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2600, detailCount: 1,
             bottomIncludesEarlierFooter: afterEarlierFooter, withTitle: withTitle);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         string destination = Path.GetTempFileName();
         try {
             File.WriteAllBytes(destination, [42]);
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination));
             Assert.Contains(failure.Report.Diagnostics, IsPlacementLoss);
             Assert.Equal(42, Assert.Single(File.ReadAllBytes(destination)));
 
-            var conversion = RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow);
+            var conversion = ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report);
 
             Assert.Single(conversion.Diagnostics, IsPlacementLoss);
             Assert.Equal(withTitle, conversion.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PAGE_HEADER" &&
@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeSuppressedBottomReportFooterDoesNotForceAPage() {
         var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2500, detailCount: 2, suppressed: true);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "Page caption", "Row 1", "Row 2", "Page footer" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
@@ -115,8 +115,8 @@ public sealed partial class CrystalReportProgramTests {
         int detailCount, int pageCount) {
         var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: detailCount,
             bottomIncludesEarlierFooter: true, areaBreak: areaBreak, sectionBreak: sectionBreak);
-        using var rows = options.Data["Records"];
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options);
+        using var rows = options.Tables["Records"];
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options);
         var result = prepared.Run();
         Assert.Equal(pageCount, result.PageCount);
         Assert.Equal(detailCount, Assert.Single(result.Tables).Rows.Count);
@@ -127,7 +127,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(result.FlowSections).Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value));
 
         using var rdl = new MemoryStream();
-        var saved = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var saved = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(saved.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PAGE_BREAK"
             && item.LossKind == OfficeConversionLossKind.Approximation);
         var report = XDocument.Load(rdl);
@@ -149,11 +149,11 @@ public sealed partial class CrystalReportProgramTests {
     public void ReportFooterWithPageBreakMustFitBelowTheRepeatingPageHeader() {
         var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 1,
             withTitle: true, areaBreak: true, reportFooterHeight: 1500);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(options).Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", failure.Code);
         using var existing = new MemoryStream(new byte[] { 42 });
-        var refused = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, existing, OfficeConversionLossPolicy.Allow));
+        var refused = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, existing, OfficeLossPolicy.Report));
         Assert.Contains(refused.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PLACEMENT");
         Assert.Equal(new byte[] { 42 }, existing.ToArray());
     }
@@ -161,7 +161,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void SuppressedReportFooterWithAreaBreakLeavesTheExistingPage() {
         var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 1, suppressed: true, areaBreak: true);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "Page caption", "Row 1", "Page footer" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
@@ -174,7 +174,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 4; i++) rows.Rows.Add(i, $"Row {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         using var pdf = new MemoryStream();
@@ -198,10 +198,10 @@ public sealed partial class CrystalReportProgramTests {
     public void InvalidInBandFooterRuleRefusesPrint(int section, int x, int bottom) {
         var definition = FooterRule(section, x, bottom);
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
-        definition.Compile(ReportOutputs.TabularXlsx);
+        definition.Compile(ReportOutputs.ExcelData);
     }
 
-    private static ReportDefinition FooterRule(int section, int x, int bottom) {
+    private static ReportDocument FooterRule(int section, int x, int bottom) {
         byte[] line = [
             .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(200), new byte[8], Name("Detail edge"),
                 Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
@@ -216,7 +216,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. Record(0x0064, Word(14), new byte[3]), .. DeclarativeDefinition(),
             .. RecordScopedPageLayout(includePageHeader: false, reportFooterObject: line)];
         using var input = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(input, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(input, [], useSavedData: false, 360).Definition;
     }
 
     [Theory]
@@ -225,7 +225,7 @@ public sealed partial class CrystalReportProgramTests {
     public void VersionTwelveVerticalRuleCanStraddleTheLastDetailEdgeWithinHalfAStroke(int end, bool fits) {
         var (definition, options) = BottomReportFooter(false, 3100, 2, withTitle: true,
             pageHeaderDrawing: VerticalDetailEdge(end), includePageFooter: false, versionTwelve: true);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         if (!fits) {
             var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
             Assert.Contains("Vertical line anchored band bounds", failure.Message);
@@ -255,14 +255,14 @@ public sealed partial class CrystalReportProgramTests {
         byte[] line = VerticalDetailEdge(200);
         var (samePage, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 0,
             withTitle: true, pageHeaderDrawing: line, includePageFooter: false);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var output = samePage.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportRule>());
 
         var (breakBefore, breakOptions) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 0,
             withTitle: true, pageHeaderDrawing: line, includePageFooter: false, areaBreak: true);
-        using var breakRows = breakOptions.Data["Records"];
-        _ = breakBefore.Compile(ReportOutputs.TabularXlsx);
+        using var breakRows = breakOptions.Tables["Records"];
+        _ = breakBefore.Compile(ReportOutputs.ExcelData);
         var refusal = Assert.Throws<ReportException>(() => breakBefore.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", refusal.Code);
         Assert.Contains("Report footer page breaks with spanning drawings", refusal.Message);
@@ -271,7 +271,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeBottomReportFooterMayFollowAnOrdinaryReportFooter() {
         var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 3100, detailCount: 1, bottomIncludesEarlierFooter: true);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>();
         Assert.Equal(new[] { ("Page caption", 10d), ("Row 1", 30d), ("Subtotal", 55d), ("Report closing", 105d), ("Page footer", 125d) },
@@ -279,7 +279,7 @@ public sealed partial class CrystalReportProgramTests {
 
         var (unsupported, rejectedOptions) = BottomReportFooter(bottom: true, pageHeight: 3100, detailCount: 1,
             bottomIncludesEarlierFooter: true, bottomFirst: true);
-        using var rejectedRows = rejectedOptions.Data["Records"];
+        using var rejectedRows = rejectedOptions.Tables["Records"];
         var failure = Assert.Throws<ReportException>(() => unsupported.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("before another report footer", failure.Message);
@@ -288,20 +288,20 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeReportFooterAreaAppliesBottomPlacementOnlyToOneSectionAndRetainsSuppression() {
         var (definition, options) = BottomReportFooter(false, 2600, 1, bottomArea: true);
-        using var rows = options.Data["Records"];
+        using var rows = options.Tables["Records"];
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(80d, Assert.Single(page.Items.OfType<PlacedReportText>(), text => text.Value == "Report closing").Rectangle.Top);
         var (hidden, hiddenOptions) = BottomReportFooter(false, 2600, 1, suppressed: true, hiddenArea: true);
-        using var hiddenRows = hiddenOptions.Data["Records"];
+        using var hiddenRows = hiddenOptions.Tables["Records"];
         var output = hidden.Compile(ReportOutputs.Pdf).Prepare(hiddenOptions).Run();
         Assert.Equal(new[] { "Page caption", "Row 1", "Page footer" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
         var (multiple, multipleOptions) = BottomReportFooter(false, 2600, 1, bottomIncludesEarlierFooter: true, bottomArea: true);
-        using var multipleRows = multipleOptions.Data["Records"];
+        using var multipleRows = multipleOptions.Tables["Records"];
         Assert.Contains("multi-section", Assert.Throws<ReportException>(() => multiple.Compile(ReportOutputs.Pdf)).Message);
     }
 
-    private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
+    private static (ReportDocument Definition, ReportData Options) BottomReportFooter(bool bottom, int pageHeight,
         int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false,
         bool withTitle = false, bool areaBreak = false, bool sectionBreak = false, int reportFooterHeight = 400,
         byte[]? pageHeaderDrawing = null, bool includePageFooter = true, bool bottomArea = false, bool hiddenArea = false,
@@ -323,12 +323,12 @@ public sealed partial class CrystalReportProgramTests {
                 reportFooterAreaBreak: areaBreak, reportFooterSectionBreak: sectionBreak, reportFooterHeight: reportFooterHeight,
                 bottomFooterArea: bottomArea, hiddenFooterArea: hiddenArea)];
         using var source = BlankSectionReport(contents);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short row = 1; row <= detailCount; row++) rows.Rows.Add(row, $"Row {row}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         return (definition, options);
 

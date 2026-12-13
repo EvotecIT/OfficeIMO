@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
@@ -7,49 +6,13 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Excel;
 
 public static partial class ReportExcelExtensions {
-    /// <summary>Writes editable worksheets for the prepared pages and returns layout diagnostics.</summary>
-    /// <remarks>The destination is replaced only after a successful conversion.</remarks>
-    public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, string path,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string destination = Path.GetFullPath(path);
-        OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.LayoutXlsx,
-            stream => conversion = WriteLayoutXlsx(report, stream, destination, lossPolicy, cancellationToken), cancellationToken);
-        return conversion!;
-    }
-
-    /// <summary>Writes editable worksheets, one per prepared page, to a caller-owned stream and returns layout diagnostics.</summary>
-    /// <exception cref="ReportException">The prepared output or a representable worksheet layout is unavailable.</exception>
-    /// <remarks>
-    /// Allow permits measured adjustments to textbox dimensions and font sizes to give overlapping values distinct cells.
-    /// The conversion report identifies adjusted boxes and any font substitution.
-    /// Allow can reduce the font size of captions and editable numbers to clear a horizontal rule at the authored lower edge.
-    /// Allow can move a horizontal rule up to three points above a plain numeric cell when the shifted stroke clears neighboring content.
-    /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
-    /// A page size that matches no worksheet paper size stops the export; Allow fits that page to the printer's default
-    /// paper and reports the substitution.
-    /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
-    /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
-    /// </remarks>
-    public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, Stream destination,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) =>
-        WriteLayoutXlsx(report, destination, null, lossPolicy, cancellationToken);
-
-    private static OfficeConversionReport WriteLayoutXlsx(ReportResult report, Stream destination, string? path,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
-            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
-        }
-        report.Require(ReportOutputs.LayoutXlsx);
+    internal static ReportWritten WritePages(ReportResult report, Stream destination, OfficeLossPolicy lossPolicy,
+        CancellationToken cancellationToken) {
+        report.Require(ReportOutputs.ExcelPages);
         cancellationToken.ThrowIfCancellationRequested();
         if (report.Pages.Count == 0) {
             throw new ReportException("REPORT_XLSX_LAYOUT", "Report", "Layout export requires at least one prepared page.");
         }
-        var timer = Stopwatch.StartNew();
         var diagnostics = new List<OfficeDiagnostic>();
         long work = report.WorkLimit;
         using var workbook = ExcelDocument.Create();
@@ -63,7 +26,7 @@ public static partial class ReportExcelExtensions {
             var page = report.Pages[pageIndex];
             ReportBoxApproximations(page, name, lossPolicy, diagnostics, cancellationToken);
             if (page.Items.OfType<PlacedReportText>().Any(text => text.UsesInlineTabs)) {
-                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                if (lossPolicy == OfficeLossPolicy.Fail) {
                     throw LayoutError(name, "A worksheet cell cannot reproduce positioned inline tabs.");
                 }
                 diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_INLINE_TABS", OfficeDiagnosticSeverity.Warning,
@@ -77,7 +40,7 @@ public static partial class ReportExcelExtensions {
             if (paper is null) {
                 // Excel stores a paper code, not custom dimensions, so fitting the page to another paper changes its scale.
                 const string message = "No worksheet paper size matches the report page; printing fits the page to the printer's default paper.";
-                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                if (lossPolicy == OfficeLossPolicy.Fail) {
                     throw new ReportException("REPORT_XLSX_PAPER_SIZE", name, message);
                 }
                 diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_PAPER_SIZE", OfficeDiagnosticSeverity.Warning, message, name,
@@ -88,18 +51,18 @@ public static partial class ReportExcelExtensions {
         using var package = new MemoryStream();
         workbook.Save(package);
         cancellationToken.ThrowIfCancellationRequested();
-        ReportResult.WriteBytes(destination, package.ToArray(), cancellationToken);
-        return new OfficeConversionReport("Prepared report", "XLSX layout", path, report.Pages.Count, timer.Elapsed, diagnostics);
+        package.WriteTo(destination);
+        return new ReportWritten(report.PageCount, diagnostics);
     }
 
-    private static void ReportBoxApproximations(ReportPage page, string pageName, OfficeConversionLossPolicy lossPolicy,
+    private static void ReportBoxApproximations(ReportPage page, string pageName, OfficeLossPolicy lossPolicy,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         for (int index = 0; index < page.Items.Count; index++) {
             token.ThrowIfCancellationRequested();
             if (page.Items[index] is not PlacedReportFilledBox box) continue;
             string location = pageName + " item " + (index + 1).ToString(CultureInfo.InvariantCulture);
             if (box.CornerRadius > 0) {
-                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                if (lossPolicy == OfficeLossPolicy.Fail) {
                     throw LayoutError(location, box.FillRgb.HasValue
                         ? "The worksheet layout cannot represent a positioned box fill with rounded corners."
                         : "The worksheet layout cannot represent a positioned box outline with rounded corners.");
@@ -111,7 +74,7 @@ public static partial class ReportExcelExtensions {
             }
             if (box.Stroke is { } stroke) {
                 bool changesWidth = Math.Abs(stroke.Thickness - 1) > .001;
-                if (changesWidth && lossPolicy == OfficeConversionLossPolicy.Block) {
+                if (changesWidth && lossPolicy == OfficeLossPolicy.Fail) {
                     throw LayoutError(location, "The worksheet layout can only represent a one-point box outline with a thin cell border.");
                 }
                 diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_OUTLINE",

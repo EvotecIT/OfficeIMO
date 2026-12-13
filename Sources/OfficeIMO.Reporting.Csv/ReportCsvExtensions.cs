@@ -1,45 +1,59 @@
-using System.Diagnostics;
-using System.Data;
 using System.Text;
 using OfficeIMO.Csv;
 
 namespace OfficeIMO.Reporting.Csv;
 
-/// <summary>Writes prepared report data through the OfficeIMO CSV engine.</summary>
+/// <summary>Saves report datasets as CSV.</summary>
 public static class ReportCsvExtensions {
-    /// <summary>Writes the named dataset to a caller-owned CSV stream and leaves the stream open.</summary>
+    /// <summary>Saves the report dataset as CSV.</summary>
+    /// <param name="report">The loaded report.</param>
+    /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
+    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
+    /// <param name="options">Output settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>What was written and every difference from the report's layout.</returns>
     /// <remarks>
-    /// Uses strict UTF-8 without a BOM, CRLF records, invariant values, round-trip dates and empty fields for nulls.
-    /// Text that a spreadsheet could run as a formula is prefixed with an apostrophe; numeric values are written unchanged.
+    /// The file is UTF-8 without a byte order mark. Numbers and dates use a neutral format, and nulls are empty fields.
+    /// Text that a spreadsheet could run as a formula gets a leading apostrophe.
     /// </remarks>
-    public static OfficeConversionReport SaveAsCsv(this ReportResult report, string datasetName, Stream destination,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
-        var dataset = GetPreparedDataset(report, datasetName, cancellationToken);
-        var timer = Stopwatch.StartNew();
-        Write(dataset, destination, cancellationToken);
-        return new OfficeConversionReport("Prepared report", "CSV", null, dataset.Rows.Count, timer.Elapsed);
+    public static OfficeConversionReport SaveAsCsv(this ReportDocument report, string path, ReportData? data = null,
+        ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportCsvExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, path, data, effective, ReportOutputs.Csv, "CSV",
+            (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
     }
 
-    /// <summary>Writes the named dataset to a CSV file and replaces an existing destination only after a successful export.</summary>
-    public static OfficeConversionReport SaveAsCsv(this ReportResult report, string datasetName, string path,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var dataset = GetPreparedDataset(report, datasetName, cancellationToken);
-        string destination = Path.GetFullPath(path);
-        var timer = Stopwatch.StartNew();
-        report.WriteFile(destination, ReportOutputs.Csv, stream => Write(dataset, stream, cancellationToken), cancellationToken);
-        return new OfficeConversionReport("Prepared report", "CSV", destination, dataset.Rows.Count, timer.Elapsed);
+    /// <summary>Writes the report dataset as CSV to a stream and leaves the stream open.</summary>
+    /// <remarks>
+    /// The file is UTF-8 without a byte order mark. Numbers and dates use a neutral format, and nulls are empty fields.
+    /// Text that a spreadsheet could run as a formula gets a leading apostrophe.
+    /// </remarks>
+    public static OfficeConversionReport SaveAsCsv(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportCsvExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Csv, "CSV",
+            (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
     }
 
-    private static DataTable GetPreparedDataset(ReportResult report, string datasetName, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(report);
-        report.Require(ReportOutputs.Csv);
+    /// <summary>Asynchronously saves the report dataset as CSV.</summary>
+    public static Task<OfficeConversionReport> SaveAsCsvAsync(this ReportDocument report, string path, ReportData? data = null,
+        ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportCsvExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, path, data, effective, ReportOutputs.Csv, "CSV",
+            (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
+    }
+
+    /// <summary>Asynchronously writes the report dataset as CSV to a stream and leaves the stream open.</summary>
+    public static Task<OfficeConversionReport> SaveAsCsvAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportCsvExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Csv, "CSV",
+            (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
+    }
+
+    internal static ReportWritten Write(ReportResult report, string datasetName, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        return report.GetDataset(datasetName);
-    }
-
-    private static void Write(DataTable dataset, Stream destination, CancellationToken token) {
+        var dataset = report.GetDataset(datasetName);
         using var rows = dataset.CreateDataReader();
         using var writer = CsvRowWriter.CreateStream(destination, new CsvSaveOptions {
             Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
@@ -48,5 +62,6 @@ public static class ReportCsvExtensions {
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
         }, leaveOpen: true);
         writer.WriteDataReader(rows, token);
+        return new ReportWritten(dataset.Rows.Count);
     }
 }

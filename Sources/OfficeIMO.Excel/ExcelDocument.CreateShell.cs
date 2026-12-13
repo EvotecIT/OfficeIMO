@@ -38,6 +38,7 @@ namespace OfficeIMO.Excel {
         /// <returns>Created <see cref="ExcelDocument"/> instance.</returns>
         public static ExcelDocument Create(string filePath, ExcelCreateOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            OfficeDestinationFormat.RequireOwn(filePath, "Excel", WritableFormats);
             ExcelCreateOptions resolved = options ?? new ExcelCreateOptions();
             if (resolved.Template != null || resolved.TemplateStream != null) return CreateFromUnifiedOptions(filePath, null, resolved);
             return CreateOwnedDocument(resolved, CreatedDocumentTypeOf(filePath) ?? resolved.DocumentType, filePath, sourceStream: null);

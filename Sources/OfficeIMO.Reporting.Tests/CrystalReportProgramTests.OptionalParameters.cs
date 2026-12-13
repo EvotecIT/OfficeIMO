@@ -7,15 +7,15 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void ParameterInventoryReadsTypedInputsEvenWhenSelectionCannotRun() {
         using var source = OptionalParameterReport("Unknown({?Transport})");
-        Assert.Throws<ReportException>(() => CrystalReportImport.Load(source));
+        Assert.Throws<ReportException>(() => CrystalReport.Load(source));
         source.Position = 0;
-        var parameters = CrystalReportImport.ReadParameters(source);
+        var parameters = CrystalReport.ReadParameters(source);
         Assert.True(source.CanRead);
         Assert.Equal(new[] { "LanguageCode", "Transport", "Market", "Booked" }, parameters.Select(parameter => parameter.Name));
         Assert.False(parameters[0].IsOptional);
         Assert.Equal(typeof(double), parameters[0].ValueType);
         Assert.True(parameters[0].RestrictsToChoices);
-        var languages = parameters[0].GetChoices();
+        var languages = parameters[0].Choices;
         Assert.Equal(new[] { (11d, "Danish"), (9d, "German"), (3d, "English") },
             languages.Select(item => (Assert.IsType<double>(item.Value), item.Label)));
         if (languages is IList<ReportParameterChoice> list) {
@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         }
         Assert.False(parameters[1].RestrictsToChoices);
         Assert.Equal(65534, parameters[1].MaxLength);
-        Assert.Equal(new[] { "Air", "Sea" }, parameters[1].GetChoices().Select(item => Assert.IsType<string>(item.Value)));
+        Assert.Equal(new[] { "Air", "Sea" }, parameters[1].Choices.Select(item => Assert.IsType<string>(item.Value)));
         Assert.All(parameters.Skip(1).Take(2), choice => {
             Assert.True(choice.IsOptional);
             Assert.True(choice.AllowsMultipleValues);
@@ -37,31 +37,31 @@ public sealed partial class CrystalReportProgramTests {
     public void ParameterInventoryReturnsInclusiveCommandLimitsWithoutSelectingAValue() {
         using var source = BlankSectionReport(DeclarativeDefinition(
             additionalParameter: LanguageParameter("Quantity", 1, command: true, bounds: (-3.5, 42))));
-        var quantity = Assert.Single(CrystalReportImport.ReadParameters(source), item => item.Name == "Quantity");
+        var quantity = Assert.Single(CrystalReport.ReadParameters(source), item => item.Name == "Quantity");
         Assert.Equal(-3.5d, quantity.Minimum);
         Assert.Equal(42d, quantity.Maximum);
         Assert.Null(quantity.MaxLength);
         Assert.False(quantity.RestrictsToChoices);
-        Assert.Empty(quantity.GetChoices());
+        Assert.Empty(quantity.Choices);
     }
 
     [Fact]
     public void ParameterInventoryRejectsConflictsAndChargesEachDeclarationAndChoice() {
         using var duplicate = BlankSectionReport(DeclarativeDefinition(additionalParameter: LanguageParameter("languagecode", 1)));
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(duplicate)).Code);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.ReadParameters(duplicate)).Code);
         using var source = BlankSectionReport(DeclarativeDefinition());
-        var options = new CrystalReportOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 3 } };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => CrystalReportImport.ReadParameters(source, options));
+        var options = new CrystalReportLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 3 } };
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => CrystalReport.ReadParameters(source, options));
         source.Position = 0;
         options.Limits.MaxItems = 4;
-        Assert.Equal("LanguageCode", Assert.Single(CrystalReportImport.ReadParameters(source, options)).Name);
+        Assert.Equal("LanguageCode", Assert.Single(CrystalReport.ReadParameters(source, options)).Name);
     }
 
     [Fact]
     public void CrystalOptionalMembershipFiltersPreserveTypedValuesAndPreparedSelections() {
         using var source = OptionalParameterReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 200);
-        var plan = definition.Compile(ReportOutputs.DataJson);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 200);
+        var plan = definition.Compile(ReportOutputs.Json);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -75,7 +75,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)4, "Sea", "Europe", secondDay);
         rows.Rows.Add((short)5, DBNull.Value, "Europe", DBNull.Value);
         rows.Rows.Add((short)6, "air", "Europe", firstDay);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         Assert.Equal(new short[] { 1, 2, 3, 4, 5, 6 }, Ids(plan.Prepare(options)));
 
@@ -121,7 +121,7 @@ public sealed partial class CrystalReportProgramTests {
             "(Not HasValue({?Transport}) or {Items.Region} in {?Transport}) "
             + "and (Not HasValue({?Market}) or {Items.Region} in {?Market}) "
             + "and (Not HasValue({?Booked}) or {Items.Booked} in {?Booked})");
-        var invalid = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 200));
+        var invalid = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", invalid.Code);
         Assert.StartsWith("Record Selection at character", invalid.Location);
     }

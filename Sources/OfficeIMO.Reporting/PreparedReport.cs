@@ -5,7 +5,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting;
 
 /// <summary>A run prepared with independent application data and an explicit culture.</summary>
-public sealed class PreparedReport {
+internal sealed class PreparedReport {
     private readonly ReportOutputs _outputs;
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly IReadOnlyList<ReportDataset> _datasets;
@@ -23,7 +23,7 @@ public sealed class PreparedReport {
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
-        CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportRunOptions options,
+        CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportData options,
         ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, IReadOnlyList<ReportAcceptedLoss> acceptedLosses,
         CancellationToken token) {
         _outputs = outputs;
@@ -51,13 +51,16 @@ public sealed class PreparedReport {
     }
 
     /// <summary>Evaluates the report and materializes the requested output data without calling a database.</summary>
-    public ReportResult Run(CancellationToken cancellationToken = default) {
+    internal ReportResult Run(CancellationToken cancellationToken = default) => Run(_outputs, cancellationToken);
+
+    /// <summary>Evaluates a subset of the prepared outputs.</summary>
+    internal ReportResult Run(ReportOutputs outputs, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var evaluated = _linkedEvaluation ?? Evaluate(cancellationToken);
         try {
             IReadOnlyList<ReportPage> pages = Array.Empty<ReportPage>();
-            var flow = (_outputs & ReportDefinition.FlowOutputs) != 0 ? new List<ReportFlowSection>() : null;
-            bool paginate = (_outputs & ReportDefinition.PaginatedOutputs) != 0;
+            var flow = (outputs & ReportDocument.FlowOutputs) != 0 ? new List<ReportFlowSection>() : null;
+            bool paginate = (outputs & ReportDocument.PaginatedOutputs) != 0;
             if (paginate || flow is not null) {
                 var scope = CreateScope(evaluated, captureFlow: flow is not null, omitPageFields: !paginate);
                 if (paginate) {
@@ -66,7 +69,7 @@ public sealed class PreparedReport {
                     foreach (var section in _sections) flow!.Add(ReportFlowSection.Measure(section, scope, cancellationToken));
                 }
             }
-            return new ReportResult(_outputs, pages, evaluated.Tables, evaluated.Records) {
+            return new ReportResult(outputs, pages, evaluated.Tables, evaluated.Records) {
                 Culture = _culture,
                 WorkLimit = _maxWork,
                 Diagnostics = Array.AsReadOnly(_acceptedLosses.Select(loss => loss.Diagnostic).ToArray()),
@@ -92,7 +95,7 @@ public sealed class PreparedReport {
                 token.ThrowIfCancellationRequested();
                 scope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters,
                     dataRefreshedAt: _dataRefreshedAt);
-                bool includeGroupMetadata = (_outputs & (ReportOutputs.DataJson | ReportOutputs.DataXml)) != 0;
+                bool includeGroupMetadata = (_outputs & (ReportOutputs.Json | ReportOutputs.Xml)) != 0;
                 evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], scope, token, includeGroupMetadata));
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,

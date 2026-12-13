@@ -29,10 +29,10 @@ public sealed class ReportDataExportTests {
         var ordering = new ReportRecordExecution((row, _, _) => (string)row["Region"] != "West",
             new ReportRecordGroup("Region", StringComparer.Ordinal),
             [new ReportRecordSummary(9, "Amount", true), new ReportRecordSummary(3, "Amount", false)]);
-        var definition = new ReportDefinition("Data Export", [Dataset("Sales", orders, ordering), Dataset("Empty", empty)],
+        var definition = new ReportDocument("Data Export", [Dataset("Sales", orders, ordering), Dataset("Empty", empty)],
             [], CultureInfo.GetCultureInfo("pl-PL"));
-        var prepared = definition.Compile(ReportOutputs.DataJson | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = orders, ["Empty"] = empty }
+        var prepared = definition.Compile(ReportOutputs.Json | ReportOutputs.Xml).Prepare(new ReportData {
+            Tables = { ["Sales"] = orders, ["Empty"] = empty }
         });
         orders.Rows[1]["Amount"] = 1m;
 
@@ -56,8 +56,8 @@ public sealed class ReportDataExportTests {
         using var input = new DataTable();
         input.Columns.Add("Text", typeof(string));
         input.Rows.Add("contains\0nul");
-        var definition = new ReportDefinition("Text", [Dataset("Text", input)], [], CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Text"] = input } }).Run();
+        var definition = new ReportDocument("Text", [Dataset("Text", input)], [], CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(new ReportData { Tables = { ["Text"] = input } }).Run();
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-report-data-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             string path = Path.Combine(directory, "report.xml");

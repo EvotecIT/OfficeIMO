@@ -31,7 +31,7 @@ internal static partial class CrystalSavedIndex {
         return initial - remaining;
     }
 
-    internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[] formatKey,
+    internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[]? formatKey,
         OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null) {
         // The catalog requires at least one batch; keep the reader safe for any other catalog source.
         if (catalog.Batches.Count == 0) throw new InvalidDataException("The Crystal saved index has no record batches.");
@@ -125,7 +125,7 @@ internal static partial class CrystalSavedIndex {
         }
     }
 
-    private static int ReadFormulaCache(Stream stream, CrystalSavedIndexCatalog.FormulaCacheLayout formula, byte[] formatKey,
+    private static int ReadFormulaCache(Stream stream, CrystalSavedIndexCatalog.FormulaCacheLayout formula, byte[]? formatKey,
         int remainingBytes, int maximumBytes, CancellationToken token) {
         var last = formula.Batches[formula.Batches.Count - 1];
         if (stream.Length != (long)last.Offset + last.Length) {
@@ -140,7 +140,7 @@ internal static partial class CrystalSavedIndex {
     }
 
     private static byte[] ReadBatch(Stream stream, CrystalSavedIndexCatalog.Batch batch, int recordWidth, int ordinal,
-        byte[] formatKey, ushort kind, ref int remainingBytes, int maximumBytes, CancellationToken token, int capacity = RowsPerBatch) {
+        byte[]? formatKey, ushort kind, ref int remainingBytes, int maximumBytes, CancellationToken token, int capacity = RowsPerBatch) {
         long length = DecodedBatchLength(batch);
         if (length > remainingBytes) throw ResourceLimit(maximumBytes);
         var iv = new byte[16];
