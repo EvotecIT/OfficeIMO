@@ -15,6 +15,8 @@ blocks) and the showcase example sources for the symbols they use. It writes:
 - data/api_links.json: the API symbols each page uses, so the page can link its code
   to the reference and list the API it relies on.
 
+The pipeline runs it twice: before the API reference is built, for the related content it shows, and again after
+the fresh xref maps are merged, so pages never link to types that were renamed since the committed map.
 The website build generates these files and Git ignores them. A pipeline step that does not read
 its package's manifest fails the run. -Check compares existing output without writing.
 #>
