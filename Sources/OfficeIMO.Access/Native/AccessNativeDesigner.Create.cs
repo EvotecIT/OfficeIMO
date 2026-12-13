@@ -13,9 +13,9 @@ namespace OfficeIMO.Access {
 
         private static void WriteControl(BinaryWriter writer, Encoding unicode,
             Action<int, short, int, int, byte[]> property, short kind, string name, string text,
-            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events, bool desktop = false) {
+            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events, int? desktopTab = null) {
             writer.Write(kind);
-            if (desktop && kind == 109) {
+            if (desktopTab.HasValue && kind == 109) {
                 property(55, 159, 2, 1, new byte[] { 85 }); // OverlapFlags
                 property(70, 379, 2, 1, new byte[] { 3 });  // IMESentenceMode
             }
@@ -23,6 +23,8 @@ namespace OfficeIMO.Access {
             property(97, 141, 3, 4, BitConverter.GetBytes((short)top));
             property(98, 150, 3, 4, BitConverter.GetBytes((short)width));
             property(99, 44, 3, 4, BitConverter.GetBytes((short)height));
+            if (desktopTab is > 0 && kind == 109)
+                property(107, 261, 3, 4, BitConverter.GetBytes(checked((short)desktopTab.Value)));
             property(220, 20, 10, 4, unicode.GetBytes(name));
             if (kind is 106 or 109) property(221, 27, 12, 4, unicode.GetBytes(text));
             else property(221, 17, 12, 4, unicode.GetBytes(text));

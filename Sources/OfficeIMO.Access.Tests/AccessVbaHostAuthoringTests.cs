@@ -290,6 +290,46 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactTextInputsKeepBindingsAndEventsWhenEarlierTabsAreRemoved() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub GroupChoice2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var id = document.Tables["Contacts"].Columns["Id"];
+            form.EditLayout(l => l.TextBox("NumberBox", id, 120, 1920, 3000, 360)
+                .CalculatedTextBox("DoubleBox", AccessExpression.Parse("=[Id]*2"), 120, 2520, 3000, 360));
+            form.CodeBehind("Private Sub GroupChoice2_AfterUpdate()\r\nEnd Sub\r\n" +
+                "Private Sub NumberBox_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "NumberBox");
+            static AccessDesignerNode[] Inputs(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
+                .Children.Where(n => n.NativeKind is 109 or 111).ToArray();
+            static byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            static object? Tab(AccessDesignerNode node) => node.Properties.SingleOrDefault(p => p.NativeCode == 261)?.Value;
+            var inputs = Inputs(form);
+            Assert.Equal(new[] { "DisplayName2", "NumberBox", "DoubleBox", "GroupChoice2" }, inputs.Select(n => n.Name));
+            Assert.Equal(new object?[] { null, (short)1, (short)2, (short)3 }, inputs.Select(Tab));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            Assert.Throws<NotSupportedException>(() => saved.EditLayout(l => l.RemoveControl("NumberBox")));
+            saved.EditLayout(l => l.RemoveControl("DisplayName2"));
+            Assert.Equal(new object?[] { null, (short)1, (short)2 }, Inputs(saved).Select(Tab));
+            Assert.Equal(Identity(inputs[2]), Identity(Inputs(saved)[1]));
+            Assert.Equal("=[Id]*2", Inputs(saved)[1].ControlSource);
+            saved.EditLayout(l => l.RemoveControl("DoubleBox"));
+            var retained = Inputs(saved);
+            Assert.Equal(new object?[] { null, (short)1 }, retained.Select(Tab));
+            Assert.Equal(Identity(inputs[1]), Identity(retained[0]));
+            Assert.Equal("Id", retained[0].ControlSource);
+            Assert.Equal("[Event Procedure]", Assert.Single(retained[0].EventBindings).Expression);
+            Assert.Equal(Identity(inputs[3]), Identity(retained[1]));
+            Assert.Equal("[Event Procedure]", Assert.Single(retained[1].EventBindings).Expression);
+            Assert.Throws<NotSupportedException>(() => saved.EditLayout(l => l.RemoveControl("GroupChoice2")));
+        }
+
+        [Fact]
         public void DesktopTextReplacementRetainsComboPositionAndRejectsUnresolvedReferences() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];
@@ -302,9 +342,12 @@ namespace OfficeIMO.Access.Tests {
             var original = Save(document);
             Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].EditLayout(l =>
                 l.RemoveControl("DisplayName1").TextBox("Identifier", id, 120, 720, 3000, 360)));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("DisplayName2")
-                .TextBox("FirstBox", id, 120, 720, 3000, 360).TextBox("SecondBox", id, 120, 2000, 3000, 360)));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.TextBox("Extra", id, 120, 2000, 3000, 360)));
+            using (document.BeginUpdate()) {
+                form.EditLayout(l => l.RemoveControl("DisplayName2")
+                    .TextBox("FirstBox", id, 120, 720, 3000, 360).TextBox("SecondBox", id, 120, 2000, 3000, 360));
+                Assert.Equal(new[] { "FirstBox", "SecondBox" }, Nodes(form.Definition!)
+                    .Where(n => n.NativeKind == 109 && n.Name != null).Select(n => n.Name));
+            }
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l =>
                 l.RemoveControl("DisplayName2").TextBox("Overlap", id, 120, 1300, 3000, 360)));
             Assert.Equal(original, Save(document));
