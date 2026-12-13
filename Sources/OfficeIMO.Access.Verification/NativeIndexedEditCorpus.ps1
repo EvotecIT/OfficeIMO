@@ -78,7 +78,7 @@ function Add-NativeAttachmentProbe($Database, [string] $AttachmentPath) {
 
 function New-NativeIndexedEditInput($Engine, [string] $Fixture, [string] $Destination, [string] $Profile, [string] $AttachmentPath) {
     Copy-Item -LiteralPath $Fixture -Destination $Destination
-    $database = $Engine.OpenDatabase($Destination, $true, $false)
+    $database = Open-AccessFixture $Engine $Destination -Writable -Exclusive
     try {
         $database.Execute(@'
 CREATE TABLE A06Contacts (

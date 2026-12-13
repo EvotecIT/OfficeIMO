@@ -6,7 +6,9 @@ public sealed class ProjectNativeProgressTests {
     [InlineData(ProjectFileFormat.Mpp12)]
     public void StrictSaveRetainsBaselineAlongsideActualAndRemainingWork(ProjectFileFormat format) {
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
-        using var plan = ProjectDocument.Create().StandardWorkingWeek().StartsOn(start);
+        using var plan = ProjectDocument.Create();
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+        plan.Settings.StartDate = start;
         var task = plan.Tasks.Add("Install");
         task.Duration = ProjectDuration.WorkingDays(2);
         var owner = plan.Resources.AddWork("Owner");
@@ -21,8 +23,8 @@ public sealed class ProjectNativeProgressTests {
         assignment.RemainingWork = task.RemainingWork = ProjectWork.Hours(8);
         task.PercentComplete = task.PercentWorkComplete = assignment.PercentWorkComplete = 50;
         task.ActualDuration = task.RemainingDuration = ProjectDuration.WorkingDays(1);
-        foreach (var part in assignment.TimephasedData.Where(t => t.Type == 1).ToArray()) {
-            if (part.Finish <= task.Stop) part.Type = 2;
+        foreach (var part in assignment.TimephasedData.Where(t => t.Type == ProjectTimephasedType.AssignmentRemainingWork).ToArray()) {
+            if (part.Finish <= task.Stop) part.Type = ProjectTimephasedType.AssignmentActualWork;
             else if (part.Start < task.Resume) assignment.TimephasedData.Remove(part);
         }
         plan.Recalculate(calculate);
@@ -34,8 +36,8 @@ public sealed class ProjectNativeProgressTests {
         Assert.Equal(480m, saved.ActualWork!.Value.Minutes);
         Assert.Equal(480m, saved.RemainingWork!.Value.Minutes);
         Assert.Equal(960m, Assert.Single(saved.Baselines).Work!.Value.Minutes);
-        Assert.Equal("PT16H0M0S", Assert.Single(saved.TimephasedData, t => t.Type == 4).Value);
-        Assert.Equal("160000", Assert.Single(saved.TimephasedData, t => t.Type == 5).Value);
+        Assert.Equal("PT16H0M0S", Assert.Single(saved.TimephasedData, t => t.Type == ProjectTimephasedType.AssignmentBaselineWork).Value);
+        Assert.Equal("160000", Assert.Single(saved.TimephasedData, t => t.Type == ProjectTimephasedType.AssignmentBaselineCost).Value);
     }
 
     [Theory]
@@ -58,8 +60,8 @@ public sealed class ProjectNativeProgressTests {
             Assert.Equal(oracle.Task.Resume, assignment.Task.Resume);
             Assert.Equal(oracle.PercentWorkComplete, assignment.PercentWorkComplete);
             foreach (int kind in new[] { 1, 2 }) {
-                var expected = oracle.TimephasedData.Where(t => t.Type == kind).ToArray();
-                var observed = assignment.TimephasedData.Where(t => t.Type == kind).ToArray();
+                var expected = oracle.TimephasedData.Where(t => t.Type == (ProjectTimephasedType)kind).ToArray();
+                var observed = assignment.TimephasedData.Where(t => t.Type == (ProjectTimephasedType)kind).ToArray();
                 if (expected.Length == 0) { Assert.Empty(observed); continue; }
                 var interval = Assert.Single(observed);
                 Assert.Equal(expected.First().Start, interval.Start);
@@ -94,8 +96,8 @@ public sealed class ProjectNativeProgressTests {
             Assert.Equal(source.Resume, stored.Resume);
             Assert.Equal(source.PercentWorkComplete, stored.PercentWorkComplete);
             foreach (int kind in new[] { 1, 2 }) {
-                var parts = source.TimephasedData.Where(t => t.Type == kind).ToArray();
-                var actual = Assert.Single(stored.TimephasedData, t => t.Type == kind);
+                var parts = source.TimephasedData.Where(t => t.Type == (ProjectTimephasedType)kind).ToArray();
+                var actual = Assert.Single(stored.TimephasedData, t => t.Type == (ProjectTimephasedType)kind);
                 Assert.Equal(parts.First().Start, actual.Start);
                 Assert.Equal(parts.Last().Finish, actual.Finish);
                 Assert.Equal(parts.Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
@@ -128,17 +130,17 @@ public sealed class ProjectNativeProgressTests {
             Assert.Equal(expected.ActualWork, assignment.ActualWork);
             Assert.Equal(expected.RemainingWork, assignment.RemainingWork);
             if (expected.RemainingWork!.Value.Minutes > 0) {
-                var interval = Assert.Single(assignment.TimephasedData, t => t.Type == 1);
+                var interval = Assert.Single(assignment.TimephasedData, t => t.Type == ProjectTimephasedType.AssignmentRemainingWork);
                 Assert.Equal(expected.Resume, interval.Start);
                 Assert.Equal(expected.Finish, interval.Finish);
                 Assert.Equal(expected.RemainingWork.Value.Minutes,
                     (decimal)System.Xml.XmlConvert.ToTimeSpan(interval.Value!).TotalMinutes);
-            } else Assert.DoesNotContain(assignment.TimephasedData, t => t.Type == 1);
+            } else Assert.DoesNotContain(assignment.TimephasedData, t => t.Type == ProjectTimephasedType.AssignmentRemainingWork);
             Assert.Equal(expected.PercentWorkComplete, assignment.PercentWorkComplete);
             Assert.Equal(expected.Stop, assignment.Stop);
             Assert.Equal(expected.Resume, assignment.Resume);
             Assert.Equal(expected.ActualWork!.Value.Minutes,
-                (decimal)System.Xml.XmlConvert.ToTimeSpan(assignment.TimephasedData.Single(t => t.Type == 2).Value!).TotalMinutes);
+                (decimal)System.Xml.XmlConvert.ToTimeSpan(assignment.TimephasedData.Single(t => t.Type == ProjectTimephasedType.AssignmentActualWork).Value!).TotalMinutes);
         }
         var first = export.Assignments.First();
         first.TimephasedData.First().Value = "PT1H0M0S";

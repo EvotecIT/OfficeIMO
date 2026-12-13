@@ -11,7 +11,9 @@ namespace OfficeIMO.Access {
             if (name == null && table.Columns.Count == 1) throw new InvalidOperationException("The table needs at least one field.");
             if (name != null && table.Columns.Any(c => c != field && StringComparer.OrdinalIgnoreCase.Equals(c.Name, name)))
                 throw new ArgumentException("A field with this name already exists.", nameof(name));
-            if (table.Indexes.Any(i => i.Columns.Contains(field)) || Queries.Count != 0 ||
+            if (table.Indexes.Any(i => i.Columns.Contains(field)) ||
+                Queries.Any(q => q.Model == null || (name != null && q.Model.Shadows(table, name)) ||
+                    ((name == null || type != null) && q.Model.References(field))) ||
                 Relationships.Any(r => r.Fields.Any(f => f.Parent == field || f.Child == field)))
                 throw new NotSupportedException("Remove the dependent index, relationship or query before changing this field.");
             if (type != null && !CanChangeType(field.DataType, type.DataType))
@@ -107,14 +109,22 @@ namespace OfficeIMO.Access {
                 if (name != null) change.Row[name] = change.After;
             }
             ApplyColumn(field, name, type);
-            Changed(() => {
+            void Undo() {
                 if (name == null) { field.Table.Columns.Items.Insert(position, field); field.Attached = true; }
                 (field.Name, field.DataType, field.MaxLength) = old;
                 foreach (var change in changes) {
                     if (name != null) change.Row.Remove(name);
                     change.Row[old.Name] = change.Before;
                 }
-            }, field.Id, operation);
+            }
+            try {
+                foreach (var query in Queries)
+                    if (query.Model!.References(field.Table)) query.Model.Validate(this);
+            } catch {
+                Undo();
+                throw;
+            }
+            Changed(Undo, field.Id, operation);
         }
     }
 }

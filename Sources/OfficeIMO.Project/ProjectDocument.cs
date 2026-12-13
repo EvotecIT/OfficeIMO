@@ -43,7 +43,7 @@ public sealed partial class ProjectDocument : IDisposable {
         Assignments = new ProjectAssignmentCollection(this);
         Dependencies = new ProjectDependencyCollection(this);
         CustomFields = new ProjectCollection<ProjectCustomFieldDefinition>(this, () => new ProjectCustomFieldDefinition(this));
-        OutlineCodes = new ProjectCollection<ProjectOutlineCodeDefinition>(this, () => new ProjectOutlineCodeDefinition(this));
+        LookupTables = new ProjectCollection<ProjectLookupTable>(this, () => new ProjectLookupTable(this));
     }
 
     private string? _name, _title, _author, _subject, _company, _manager;
@@ -85,12 +85,12 @@ public sealed partial class ProjectDocument : IDisposable {
     public ProjectDependencyCollection Dependencies { get; }
     /// <summary>Project-wide custom-field definitions.</summary>
     public ProjectCollection<ProjectCustomFieldDefinition> CustomFields { get; }
-    /// <summary>Hierarchical lookup tables and masks referenced by outline-code fields.</summary>
-    public ProjectCollection<ProjectOutlineCodeDefinition> OutlineCodes { get; }
+    /// <summary>Value lists that custom fields and outline codes choose from.</summary>
+    public ProjectCollection<ProjectLookupTable> LookupTables { get; }
     /// <summary>Current mutation revision; no calculation is implied.</summary>
     public long Revision { get; private set; }
     /// <summary>True when edits have not been saved to an associated destination.</summary>
-    public bool IsModified => Revision != _savedRevision || _batchChanged || HasPendingReferences;
+    public bool IsModified => Revision != _savedRevision || _batchChanged;
     /// <summary>True when schedule-affecting changes have been made without an explicit calculation.</summary>
     public bool IsScheduleStale { get; private set; }
     /// <summary>True after edits that can affect stored work/cost totals. Applying task dates does not recalculate those totals.</summary>

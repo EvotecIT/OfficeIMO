@@ -111,7 +111,7 @@ internal sealed partial class ProjectTaskAllocation {
     }
     private ProjectCostInterval[] ReadActualCostCurves(ProjectAssignment assignment) {
         var values = new List<ProjectCostInterval>();
-        foreach (var item in assignment.TimephasedData.Where(v => v.Type == 6)) {
+        foreach (var item in assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentActualCost)) {
             _token.ThrowIfCancellationRequested(); RequireInterval(item);
             AddCost(values, item.Start!.Value, item.Finish!.Value, ProjectXmlValue.ParseMoney(item.Value!), true);
             CheckCount(values.Count);

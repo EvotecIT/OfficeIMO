@@ -10,16 +10,16 @@ public sealed partial class ProjectView {
         : "Blue: scheduled · red: critical · dark: summary · gray: baseline";
 
     private double MeasureTextHeight(string text, double size, double width, bool bold = false) {
-        var layout = OfficeTextLayoutEngine.LayoutTextBlock(text, size, width, Layout.PageHeight, 1.3, size,
+        var layout = OfficeTextLayoutEngine.LayoutTextBlock(text, size, width, Layout.PageHeight.ToPoints(), 1.3, size,
             (value, fontSize) => MeasureWidth(value, fontSize, bold), true);
         if (layout.Clipped) throw new InvalidOperationException("Report text cannot fit on a page. Increase the page width or height.");
         return layout.Height;
     }
 
-    private double TitleHeight => Math.Max(26, MeasureTextHeight(Title, 20, Layout.PageWidth - 2 * Layout.Margin, true));
+    private double TitleHeight => Math.Max(26, MeasureTextHeight(Title, 20, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), true));
     private double TitleAreaHeight => TitleHeight + 32;
-    private double FooterHeight => 18 + (Layout.ShowLegend ? MeasureTextHeight(LegendText, 9, Layout.PageWidth - 2 * Layout.Margin) + 6 : 0);
-    private double BodyHeight => Layout.PageHeight - 2 * Layout.Margin - TitleAreaHeight - FooterHeight - 16;
+    private double FooterHeight => 18 + (Layout.ShowLegend ? MeasureTextHeight(LegendText, 9, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints()) + 6 : 0);
+    private double BodyHeight => Layout.PageHeight.ToPoints() - 2 * Layout.Margin.ToPoints() - TitleAreaHeight - FooterHeight - 16;
 
     private double[] ColumnWidths(double width) {
         var minimums = Columns.Select(c => c == ProjectViewColumn.Uid ? 38d : c == ProjectViewColumn.Name ? 110d : 82d).ToArray();
@@ -38,7 +38,7 @@ public sealed partial class ProjectView {
         var widths = ColumnWidths(width);
         double height = 26;
         for (int c = 0; c < Columns.Count; c++) {
-            var text = OfficeTextLayoutEngine.LayoutTextBlock(ColumnTitle(Columns[c]), 10, Math.Max(1, widths[c] - 12), Layout.PageHeight - 2 * Layout.Margin - 160,
+            var text = OfficeTextLayoutEngine.LayoutTextBlock(ColumnTitle(Columns[c]), 10, Math.Max(1, widths[c] - 12), Layout.PageHeight.ToPoints() - 2 * Layout.Margin.ToPoints() - 160,
                 1.3, 10, (value, size) => MeasureWidth(value, size, true), true);
             if (text.Clipped) throw new InvalidOperationException("Report column headers cannot fit on a page. Increase the page or column width.");
             height = Math.Max(height, text.Height + 10);

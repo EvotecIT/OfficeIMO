@@ -141,10 +141,16 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void CreatedStreamsFlushRewindAndReplaceWithoutClosing(bool associated) {
-            using FlushObservingStream destination = new FlushObservingStream(); destination.Write(new byte[100000], 0, 100000); destination.Position = 7;
-            using AccessDocument document = associated ? AccessDocument.Create(destination) : AccessDocument.Create();
+            var options = new AccessCreateOptions { CreatedAt = new DateTime(2024, 1, 23) };
+            using var baseline = AccessDocument.Create(options);
+            var expected = Save(baseline);
+            using var destination = new FlushObservingStream();
+            destination.Write(new byte[expected.Length], 0, expected.Length);
+            destination.WriteByte(0xff);
+            destination.Position = 7;
+            using AccessDocument document = associated ? AccessDocument.Create(destination, options) : AccessDocument.Create(options);
             if (associated) document.Save(); else document.Save(destination);
-            Assert.Equal(0, destination.Position); Assert.Equal(1, destination.FlushCalls); Assert.True(destination.CanWrite); Assert.True(destination.Length < 100000);
+            Assert.Equal(0, destination.Position); Assert.Equal(1, destination.FlushCalls); Assert.True(destination.CanWrite); Assert.Equal(expected, destination.ToArray());
             using AccessDocument source = AccessDocument.Load(destination); Assert.Empty(source.Tables);
         }
 

@@ -27,7 +27,7 @@ public sealed class ProjectSchedulingTests {
         using var native = ProjectDocument.Load(FileName(".mpp"));
         foreach (var source in new[] { xml, native }) {
             Assert.Equal(multiple, source.Settings.MultipleCriticalPaths);
-            var result = source.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+            var result = source.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
             result.Report.ThrowIfErrors();
             var leaves = result.Tasks.Where(t => t.TaskUid > 0).ToArray();
             Assert.Equal(6, leaves.Length);
@@ -78,7 +78,7 @@ public sealed class ProjectSchedulingTests {
         var file = ProjectNativeTests.Fixture("Limit" + days + ".mpp", "Project2024Interactions");
         using var native = ProjectDocument.Load(file);
         Assert.Equal(days, native.Settings.CriticalSlackLimitDays);
-        var options = new ProjectScheduleOptions { RequireQualifiedNativeInput = true };
+        var options = new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true };
         var calculated = native.CalculateSchedule(options);
         calculated.Report.ThrowIfErrors();
         var tasks = calculated.Tasks.Where(t => t.TaskUid > 0).OrderBy(t => t.TaskUid).ToArray();
@@ -94,7 +94,9 @@ public sealed class ProjectSchedulingTests {
 
     [Fact]
     public void StrictCriticalLimitChangeRetainsTheThresholdAndDerivedSlack() {
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         for (int days = 1; days <= 3; days++)
             project.Tasks.Add("Parallel " + days).Duration = ProjectDuration.WorkingDays(days);
         var schedule = new ProjectScheduleOptions { CalculateAssignments = true };

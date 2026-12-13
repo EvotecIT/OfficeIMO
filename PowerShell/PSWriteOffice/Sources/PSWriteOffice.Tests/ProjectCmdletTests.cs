@@ -69,4 +69,55 @@ public sealed class ProjectCmdletTests {
             Directory.Delete(directory, true);
         }
     }
+
+    [Fact]
+    public void BaselineScenarioComparisonAndLevelingCommandsWorkOnOnePlan() {
+        var state = InitialSessionState.CreateDefault();
+        state.ImportPSModule(new[] { typeof(NewOfficeProjectCommand).Assembly.Location });
+        using var runspace = RunspaceFactory.CreateRunspace(state);
+        runspace.Open();
+        using var shell = PowerShell.Create();
+        shell.Runspace = runspace;
+        shell.AddScript("""
+            $project = New-OfficeProject -Name Delivery -StartDate '2026-10-19 08:00'
+            try {
+                $design = $project | Add-OfficeProjectTask -Name Design -DurationDays 2 -PassThru
+                $build = $project | Add-OfficeProjectTask -Name Build -DurationDays 2 -PassThru
+                $engineer = $project | Add-OfficeProjectResource -Name Engineer -StandardRate 100 -PassThru
+                $project | Add-OfficeProjectAssignment -Task $design.Uid -Resource $engineer.Uid
+                $project | Add-OfficeProjectAssignment -Task $build.Uid -Resource $engineer.Uid
+                $project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
+                $project | Set-OfficeProjectBaseline
+                $longer = $project | Invoke-OfficeProjectSchedule -TaskDuration @{ $build.Uid = 4 }
+                $length = ($longer.Tasks | Where-Object TaskUid -eq $build.Uid).Duration.ToString()
+                $original = $project.Clone()
+
+                $impact = $project | Test-OfficeProjectScenario { param($plan) $plan.Tasks.GetByUid($design.Uid).ConstraintType = 'StartNoEarlierThan'; $plan.Tasks.GetByUid($design.Uid).ConstraintDate = '2026-10-21 08:00' }
+                if ($null -ne $design.ConstraintDate) { throw 'The scenario changed the project' }
+
+                $plan = $project | Invoke-OfficeProjectLeveling
+                if ($build.Start -ne $design.Start) { throw 'Leveling without -Apply moved a task' }
+                $project | Invoke-OfficeProjectLeveling -Apply | Out-Null
+
+                [pscustomobject]@{
+                    Longer = $length
+                    Baselines = $design.Baselines.Count
+                    ScenarioTasks = @($impact.Changes | ForEach-Object TaskUid)
+                    Moves = $plan.Moves.Count
+                    Later = [Math]::Abs(($build.Start - $design.Start).TotalDays) -ge 2
+                    Changed = @(Compare-OfficeProject $original $project | Where-Object { $_.Target -eq 'Task' -and $_.PropertyName -eq 'Start' }).Count
+                }
+                $original.Dispose()
+            } finally { $project | Close-OfficeProject }
+            """);
+        var results = shell.Invoke();
+        Assert.Empty(shell.Streams.Error);
+        var output = Assert.Single(results);
+        Assert.Equal("4 days", output.Properties["Longer"].Value);
+        Assert.Equal(1, output.Properties["Baselines"].Value);
+        Assert.NotEmpty((object[])output.Properties["ScenarioTasks"].Value);
+        Assert.Equal(1, output.Properties["Moves"].Value);
+        Assert.Equal(true, output.Properties["Later"].Value);
+        Assert.Equal(1, output.Properties["Changed"].Value);
+    }
 }

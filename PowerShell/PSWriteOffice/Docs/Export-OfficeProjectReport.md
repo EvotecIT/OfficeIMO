@@ -6,16 +6,16 @@ schema: 2.0.0
 ---
 # Export-OfficeProjectReport
 ## SYNOPSIS
-Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.
+Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report.
 
 ## SYNTAX
 ### View (Default)
 ```powershell
-Export-OfficeProjectReport [-Path] <string> -View <ProjectView> [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeProjectReport [-Path] <string> -View <ProjectView> [-NoClobber] [-FailOnLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.
+The file extension selects the format. PDF and HTML keep the drawn layout; Word, Excel and PowerPoint reports have editable tables.
 
 ## EXAMPLES
 
@@ -28,6 +28,22 @@ $view | Export-OfficeProjectReport -Path ./delivery.docx
 
 
 ## PARAMETERS
+
+### -FailOnLoss
+Fail instead of saving when the report leaves project data out. By default the omissions are listed in -ReportVariable.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: View
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -NoClobber
 Refuse replacement of an existing destination.
@@ -72,6 +88,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ReportVariable
+Variable that receives the conversion report.
+
+```yaml
+Type: String
+Parameter Sets: View
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

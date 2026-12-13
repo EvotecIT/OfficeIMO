@@ -35,7 +35,7 @@ internal static partial class ProjectMpxFields {
             }
             if (Kind != "Duration") return ProjectMpxValues.Text(decimal.Parse(value.Value, NumberStyles.Float, CultureInfo.InvariantCulture));
             long ticks = XmlConvert.ToTimeSpan(value.Value).Ticks;
-            int format = value.DurationFormat ?? 3; int unitCode = format & ~32;
+            int format = (int)(value.DurationFormat ?? ProjectDurationFormat.Minutes); int unitCode = format & ~32;
             if (unitCode < 3 || unitCode > 12) throw new InvalidDataException("Invalid custom duration format.");
             var duration = new ProjectDuration(1, (ProjectDurationUnit)((unitCode - 3) / 2), (unitCode & 1) == 0, (format & 32) != 0);
             return ProjectMpxValues.Text(ProjectDuration.FromTicks(ticks, duration.Unit, duration.IsElapsed, duration.IsEstimated, values.Minutes(duration)));

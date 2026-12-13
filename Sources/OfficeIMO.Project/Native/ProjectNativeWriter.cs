@@ -47,7 +47,7 @@ internal sealed partial class ProjectNativeWriter {
         _structureChanged = _changes.Any(IsStructuralChange);
         // Lookup GUIDs identify choices, never task or resource positions.
         _entityStructureChanged = _structureChanged && _changes.Any(k =>
-            !k.StartsWith("/OutlineCode[", StringComparison.Ordinal) && IsStructuralChange(k));
+            !k.StartsWith("/LookupTable[", StringComparison.Ordinal) && IsStructuralChange(k));
         _projectNameChanged = _changes.Contains("/Project/Name");
         _projectGuidChanged = _changes.Contains("/Project/Guid");
         _taskGuidsChanged = _changes.Any(k => k.StartsWith("/Task[", StringComparison.Ordinal) && k.EndsWith("/Guid", StringComparison.Ordinal));
@@ -80,7 +80,7 @@ internal sealed partial class ProjectNativeWriter {
         var source = document.NativeSource!;
         if (!source.CreatedByOfficeIMO || source.Bytes.Length > 4 * 1024 * 1024 ||
             !source.HasSyntheticSummary ||
-            document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 31 || a.TimephasedData.Count(t => t.Type == 1) is < 1 or > 9 ||
+            document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 31 || a.TimephasedData.Count(t => t.Type == ProjectTimephasedType.AssignmentRemainingWork) is < 1 or > 9 ||
                 a.ActualWork?.Minutes > 0) || document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)) return false;
         try {
             var options = new ProjectSaveOptions { Format = source.Info.Profile.Format(source.Info.IsTemplate), MaxOutputBytes = source.Bytes.Length };

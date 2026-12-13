@@ -74,14 +74,14 @@ public sealed class ProjectConversionTests {
 
             var excel = await ConvertSchedule(native, report);
             Assert.True(excel.Succeeded, excel.Summary);
-            Assert.Contains(excel.Diagnostics, d => d.Code == "PROJECT_TABLE_PROJECTION");
+            Assert.Contains(excel.Diagnostics, d => d.Code == "PROJECT_TABLE_FIELDS");
             using var workbook = ExcelDocument.Load(report);
             Assert.Equal(new[] { "Tasks", "Resources", "Assignments", "Calendars", "Transfer notes" },
                 workbook.Sheets.Select(sheet => sheet.Name));
             Assert.Empty(workbook.ValidateDocument());
             foreach (var (route, extension, code) in new[] {
                 ("project-xml", ".xml", "PROJECT_NATIVE_PRESENTATION_LOSS"),
-                ("project-xlsx", ".xlsx", "PROJECT_TABLE_PROJECTION"),
+                ("project-xlsx", ".xlsx", "PROJECT_TABLE_FIELDS"),
                 ("project-pdf", ".pdf", "PROJECT_STORED_REPORT"),
                 ("project-html", ".html", "PROJECT_STORED_REPORT"),
                 ("project-docx", ".docx", "PROJECT_STORED_REPORT"),

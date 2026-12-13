@@ -1,18 +1,16 @@
 using System.Management.Automation;
-using System.Text;
-using OfficeIMO.Core.Internal;
+using OfficeIMO;
 using OfficeIMO.Project;
-using PSWriteOffice.Services;
-#if !FRAMEWORK
+using OfficeIMO.Project.Pdf;
 using OfficeIMO.Workflows;
-#endif
+using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Project;
 
-/// <summary>Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.</summary>
-/// <para>Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</para>
+/// <summary>Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report.</summary>
+/// <para>The file extension selects the format. PDF and HTML keep the drawn layout; Word, Excel and PowerPoint reports have editable tables.</para>
 /// <example>
-///   <summary>Create an editable report and a vector PDF from the same schedule view.</summary>
+///   <summary>Save the same Gantt view as a PDF and as an editable Word report.</summary>
 ///   <code>$view = $project | Get-OfficeProjectView -Kind Gantt
 /// $view | Export-OfficeProjectReport -Path ./delivery.pdf
 /// $view | Export-OfficeProjectReport -Path ./delivery.docx</code>
@@ -32,34 +30,37 @@ public sealed class ExportOfficeProjectReportCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Fail instead of saving when the report leaves project data out. By default the omissions are listed in -ReportVariable.</summary>
+    [Parameter]
+    public SwitchParameter FailOnLoss { get; set; }
+
+    /// <summary>Variable that receives the conversion report.</summary>
+    [Parameter]
+    public string? ReportVariable { get; set; }
+
     /// <summary>Return the saved report file.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-#if FRAMEWORK
-        throw new PlatformNotSupportedException("Project report export requires PowerShell 7.6 or newer.");
-#else
         string path = OfficeFileCommandUtilities.ResolvePath(this, Path);
         if (!ShouldProcess(path, "Export project report")) return;
-        byte[] bytes;
-        switch (System.IO.Path.GetExtension(path).ToLowerInvariant()) {
-            case ".pdf": bytes = ProjectReportWorkflow.ToPdf(View); break;
-            case ".html": case ".htm": bytes = new UTF8Encoding(false).GetBytes(ProjectReportWorkflow.ToHtml(View)); break;
-            case ".docx":
-                using (var document = ProjectReportWorkflow.CreateWord(View)) bytes = document.ToBytes();
-                break;
-            case ".xlsx":
-                using (var document = ProjectReportWorkflow.CreateExcel(View)) bytes = document.ToBytes();
-                break;
-            case ".pptx":
-                using (var document = ProjectReportWorkflow.CreatePowerPoint(View)) bytes = document.ToBytes();
-                break;
-            default: throw new PSArgumentException("Choose a .pdf, .html, .docx, .xlsx or .pptx report destination.", nameof(Path));
-        }
-        OfficeFileOutput.Write(path, bytes, !NoClobber.IsPresent);
+        OfficeConversionReport report = System.IO.Path.GetExtension(path).ToLowerInvariant() switch {
+            ".pdf" => View.SaveAsPdf(path, Configure(new ProjectPdfExportOptions())),
+            ".html" or ".htm" => View.SaveAsHtml(path, Configure(new ProjectHtmlExportOptions())),
+            ".docx" => View.SaveAsWord(path, Configure(new ProjectOfficeExportOptions())),
+            ".xlsx" => View.SaveAsExcel(path, Configure(new ProjectExcelExportOptions())),
+            ".pptx" => View.SaveAsPowerPoint(path, Configure(new ProjectOfficeExportOptions())),
+            _ => throw new PSArgumentException("Choose a .pdf, .html, .docx, .xlsx or .pptx report destination.", nameof(Path))
+        };
+        if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, report);
         if (PassThru.IsPresent) WriteObject(new FileInfo(path));
-#endif
+    }
+
+    private T Configure<T>(T options) where T : OfficeOutputOptions {
+        options.FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
+        options.LossPolicy = FailOnLoss.IsPresent ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
+        return options;
     }
 }

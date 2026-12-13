@@ -31,14 +31,14 @@ internal static partial class ProjectNativeSchedulingProfile {
             if (stop != assignment.Stop || stop != task.Stop || resume != assignment.Resume || resume != task.Resume ||
                 (remaining.Minutes == 0 ? stop != finish : calendar.Add(resume, remaining.Minutes / units) != finish)) return false;
             var cursor = start;
-            int type = 2;
+            var type = ProjectTimephasedType.AssignmentActualWork;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
-                if (part.Type is not (1 or 2)) continue; // Already validated and written as baseline data.
-                if (type == 2 && cursor == stop) { type = 1; cursor = resume; }
-                if (part.Type != type || part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
+                if (part.Type is not (ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork)) continue; // Already validated and written as baseline data.
+                if (type == ProjectTimephasedType.AssignmentActualWork && cursor == stop) { type = ProjectTimephasedType.AssignmentRemainingWork; cursor = resume; }
+                if (part.Type != type || part.Uid != assignment.Uid || part.Unit is not (null or ProjectTimephasedUnit.Hour) ||
                     part.Start != cursor || part.Finish is not DateTime end || end <= cursor ||
-                    end > (type == 2 ? stop : finish) || part.Value == null ||
+                    end > (type == ProjectTimephasedType.AssignmentActualWork ? stop : finish) || part.Value == null ||
                     ProjectXmlValue.ParseWork(part.Value).Minutes != calendar.Between(cursor, end) * units) return false;
                 cursor = end;
             }

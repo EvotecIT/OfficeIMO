@@ -49,9 +49,10 @@ namespace OfficeIMO.Access {
                 objects.Add(DescribeRelationship(relationship));
             }
 
-            AddApplicationObjects(document.Forms, "form", objects, references, identities, diagnostics, cancellationToken);
-            AddApplicationObjects(document.Reports, "report", objects, references, identities, diagnostics, cancellationToken);
-            AddApplicationObjects(document.Macros, "macro", objects, references, identities, diagnostics, cancellationToken);
+            var handlers = document.ReadAuditHandlers(cancellationToken);
+            AddApplicationObjects(document.Forms, "form", objects, references, identities, diagnostics, handlers, cancellationToken);
+            AddApplicationObjects(document.Reports, "report", objects, references, identities, diagnostics, handlers, cancellationToken);
+            AddApplicationObjects(document.Macros, "macro", objects, references, identities, diagnostics, handlers, cancellationToken);
 
             AddVbaProject(document.VbaProject, objects, references, cancellationToken);
 
@@ -66,15 +67,14 @@ namespace OfficeIMO.Access {
                 references.Add(new AccessAuditReference("vba-module", module.Name, "vba-references", "unresolved", null, null, null));
             }
 
-            foreach (AccessDataMacroInfo macro in document.DataMacros) {
-                cancellationToken.ThrowIfCancellationRequested();
-                objects.Add(new AccessAuditObject("data-macro", macro.CatalogEntry.Name + "." + macro.Event, "decoded",
-                    new[] { new AccessAuditProperty("definitionSha256", DigestText(macro.Xml)) }));
-            }
+            AddDataMacros(document, objects, references, cancellationToken);
+            AddResources(document.Resources, objects, cancellationToken);
 
             AddDiagnostics(diagnostics, document.VbaProject.Diagnostics);
             foreach (AccessDependency dependency in document.Dependencies) {
                 cancellationToken.ThrowIfCancellationRequested();
+                // AddDesigner already records each event at its exact node and property.
+                if (dependency.Kind == "event-macro") continue;
                 if (!identities.TryGetValue(dependency.SourceObjectId, out AuditIdentity? source)) continue;
                 AuditIdentity? target = dependency.TargetObjectId is Guid targetId && identities.TryGetValue(targetId, out AuditIdentity? resolved) ? resolved : null;
                 references.Add(new AccessAuditReference(source.Kind, source.Name, dependency.Kind,
@@ -163,13 +163,17 @@ namespace OfficeIMO.Access {
 
         private static void AddApplicationObjects(IEnumerable<AccessApplicationObject> items, string kind,
             List<AccessAuditObject> objects, List<AccessAuditReference> references, Dictionary<Guid, AuditIdentity> identities,
-            SortedSet<string> diagnostics, CancellationToken cancellationToken) {
+            SortedSet<string> diagnostics, Dictionary<AccessDesigner, Dictionary<string, string>> handlers, CancellationToken cancellationToken) {
             foreach (AccessApplicationObject item in items) {
                 cancellationToken.ThrowIfCancellationRequested();
                 identities.Add(item.Id, new AuditIdentity(kind, item.Name));
                 AddDiagnostics(diagnostics, item.Diagnostics);
                 var properties = new List<AccessAuditProperty>();
-                if (item.Definition != null) AddDesigner(item.Definition, "designer", item, kind, properties, references, cancellationToken);
+                if (item is AccessDesigner { Definition: { } definition } designer) {
+                    handlers.TryGetValue(designer, out var declarations);
+                    AddDesigner(definition, "designer", designer, kind, properties, references, declarations, cancellationToken);
+                }
+                if (item is AccessMacro { Definition: { } macro }) AddActions(properties, "actions", macro);
                 foreach (var payload in item.CatalogEntry.NativePayloads.OrderBy(value => value.Key, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     Add(properties, "catalogPayloads." + payload.Key + ".sha256", DigestOpaque(payload.Value));
@@ -182,7 +186,7 @@ namespace OfficeIMO.Access {
                     Add(properties, Indexed("nativeStreams", ordinal++) + ".sha256", DigestOpaque(stream.Payload));
                 }
 
-                objects.Add(new AccessAuditObject(kind, item.Name, item.Definition != null || item.ActionMacro != null ? "decoded" : "opaque", properties.ToArray()));
+                objects.Add(new AccessAuditObject(kind, item.Name, item.HasDefinition ? "decoded" : "opaque", properties.ToArray()));
             }
         }
 
@@ -209,8 +213,9 @@ namespace OfficeIMO.Access {
             objects.Add(new AccessAuditObject(kind, name, project.CatalogStatus.ToString().ToLowerInvariant(), properties.ToArray()));
         }
 
-        private static void AddDesigner(AccessDesignerNode node, string path, AccessApplicationObject item, string kind,
-            List<AccessAuditProperty> properties, List<AccessAuditReference> references, CancellationToken cancellationToken) {
+        private static void AddDesigner(AccessDesignerNode node, string path, AccessDesigner item, string kind,
+            List<AccessAuditProperty> properties, List<AccessAuditReference> references,
+            Dictionary<string, string>? declarations, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             Add(properties, path + ".nativeKind", node.NativeKind);
             Add(properties, path + ".name", node.Name);
@@ -220,14 +225,46 @@ namespace OfficeIMO.Access {
             Add(properties, path + ".recordSourceSha256", DigestText(node.RecordSource));
             Add(properties, path + ".controlSourceSha256", DigestText(node.ControlSource));
             Add(properties, path + ".rowSourceSha256", DigestText(node.RowSource));
+            bool hasClickPayload = node.Properties.Any(p => p.NativeCode == 491);
+            if (hasClickPayload && !node.EventBindings.Any(e => e.Kind == AccessEventKind.Click))
+                AddEmbeddedBinding(node, null, path + ".events.Click", kind, item.Name, properties, references);
             foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Name, StringComparer.Ordinal)) {
                 string member = path + ".events." + binding.Name;
                 Add(properties, member + ".sha256", DigestText(binding.Expression));
-                references.Add(new AccessAuditReference(kind, item.Name, "event-binding", "unresolved", null, null, null, member));
+                if (binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase) ||
+                    (binding.Kind == AccessEventKind.Click && hasClickPayload)) {
+                    AddEmbeddedBinding(node, binding, member, kind, item.Name, properties, references);
+                    continue;
+                }
+                if (binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
+                    string status = ProcedureStatus(node, binding.Kind, declarations);
+                    Add(properties, member + ".procedureStatus", status);
+                    bool matched = status == "matched";
+                    references.Add(new AccessAuditReference(kind, item.Name, "event-binding", matched ? "resolved" : "unresolved",
+                        "vba-module", matched ? item.VbaClassName : null, null, member));
+                    continue;
+                }
+                var macro = item.Document.Macros.ResolveBinding(binding.Expression);
+                references.Add(macro == null
+                    ? new AccessAuditReference(kind, item.Name, "event-binding", "unresolved", null, null, null, member)
+                    : new AccessAuditReference(kind, item.Name, "event-binding", "resolved", "macro", macro.Name, null, member));
             }
             for (int index = 0; index < node.Children.Count; index++) {
-                AddDesigner(node.Children[index], path + "." + Indexed("children", index), item, kind, properties, references, cancellationToken);
+                AddDesigner(node.Children[index], path + "." + Indexed("children", index), item, kind, properties, references, declarations, cancellationToken);
             }
+        }
+
+        private static string ProcedureStatus(AccessDesignerNode node, AccessEventKind kind, Dictionary<string, string>? declarations) {
+            if (declarations == null) return "unverified";
+            string expected;
+            try {
+                ushort code = AccessNativeDesigner.EventCode(kind, node.NativeKind is 150 or 151 ? null : node.Name);
+                expected = AccessNativeDesigner.LayoutProcedure(node, code);
+            } catch (Exception ex) when (ex is NotSupportedException or ArgumentException) {
+                return "unverified";
+            }
+            if (!declarations.TryGetValue(expected.Substring(0, expected.IndexOf('(')), out var declaration)) return "missing";
+            return expected.Equals(declaration, StringComparison.OrdinalIgnoreCase) ? "matched" : "signature-mismatch";
         }
 
         private static void Add(List<AccessAuditProperty> properties, string name, object? value) {

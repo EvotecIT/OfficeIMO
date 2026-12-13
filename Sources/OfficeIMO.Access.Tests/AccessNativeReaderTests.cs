@@ -131,9 +131,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("SELECT Id+1 AS [NextId], *\nFROM [Legacy];", document.Queries["LegacyStarExpression"].Sql);
             AccessQueryDefinition grouped = document.Queries["LegacyGrouped"]; Assert.False(grouped.HasSql);
             Assert.NotEmpty(grouped.NativeRecords); Assert.Throws<NotSupportedException>(() => grouped.Sql);
-            AccessQueryDefinition sized = document.Queries["LegacySizedParameter"]; Assert.False(sized.HasSql);
+            AccessQueryDefinition sized = document.Queries["LegacySizedParameter"]; Assert.True(sized.HasSql);
             Assert.Contains(sized.NativeRecords, x => x.Attribute == 2 && x.Extra == 8);
-            Assert.Throws<NotSupportedException>(() => sized.Sql);
+            Assert.Equal("PARAMETERS [selectedName] Text(8);\nSELECT Id\nFROM [Legacy]\nWHERE Label=selectedName;", sized.Sql);
             AccessQueryDefinition qualified = document.Queries["LegacyQualifiedSource"]; Assert.False(qualified.HasSql);
             Assert.Contains(qualified.NativeRecords, x => x.Attribute == 4 && x.Name1 != null || x.Attribute == 5 && x.Expression != null);
             AccessTable link = document.Tables["LocalLink"]; Assert.True(link.IsLinked); Assert.Equal("Legacy", link.LinkedTable!.ForeignTableName);

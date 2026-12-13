@@ -72,34 +72,12 @@ namespace OfficeIMO.Access {
 
         /// <summary>Adds a table. In a loaded database, define its columns inside a single BeginUpdate scope.</summary>
         public AccessTable Add(string name) {
+            if (Document.Queries.Any(q => StringComparer.OrdinalIgnoreCase.Equals(q.Name, name)))
+                throw new ArgumentException("Tables and saved queries share a namespace.", nameof(name));
             var table = new AccessTable(Document, name);
             if (Document.Inspection == null) AddItem(table);
             else Document.AddNativeTable(table);
             return table;
         }
-    }
-
-    /// <summary>Inert saved query definitions; no SQL is executed.</summary>
-    public sealed class AccessQueryCollection : AccessObjectCollection<AccessQueryDefinition> {
-        internal AccessQueryCollection(AccessDocument document) : base(document) { }
-        /// <summary>Adds an inert query definition. This slice does not parse, validate or execute Access SQL.</summary>
-        public AccessQueryDefinition Add(string name, string sql) { AccessQueryDefinition query = new AccessQueryDefinition(Document, name, sql); AddItem(query); return query; }
-    }
-
-    /// <summary>An inert query definition whose text is never executed by the document library.</summary>
-    public sealed class AccessQueryDefinition : AccessNamedObject {
-        private readonly string? _sql;
-        internal AccessQueryDefinition(AccessDocument document, string name, string sql) : this(document, name, sql ?? throw new ArgumentNullException(nameof(sql)), Array.Empty<AccessQueryRecord>()) { }
-        internal AccessQueryDefinition(AccessDocument document, string name, string? sql, AccessQueryRecord[] records) : base(document, name) { _sql = sql; NativeRecords = Array.AsReadOnly(records); }
-        /// <summary>Authored SQL or qualified normalized native SQL. Unqualified reconstruction throws; exact records remain available.</summary>
-        public string Sql => _sql ?? throw new NotSupportedException("Native Access SQL reconstruction is unqualified for this query. Inspect NativeRecords and Diagnostics.");
-        /// <summary>Whether Sql is available; native formatting is normalized rather than reproduced byte-for-byte.</summary>
-        public bool HasSql => _sql != null;
-        /// <summary>Inert native query records, including unsupported attributes and exact bytes.</summary>
-        public IReadOnlyList<AccessQueryRecord> NativeRecords { get; }
-        /// <summary>Persisted query object flags.</summary>
-        public int NativeFlags { get; internal set; }
-        /// <summary>Declared native parameters, without execution or supplied values. Unqualified name encodings leave this inventory unavailable with query diagnostics; exact records remain available.</summary>
-        public IReadOnlyList<AccessQueryParameter> Parameters { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessQueryParameter>());
     }
 }

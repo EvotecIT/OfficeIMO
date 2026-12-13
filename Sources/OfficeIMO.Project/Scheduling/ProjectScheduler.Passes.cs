@@ -28,7 +28,7 @@ internal sealed partial class ProjectScheduler {
                 var predecessor = PredecessorBounds(link, true);
                 DateTime bound = Lag(link, FromFinish(link) ? predecessor.Finish : predecessor.Start, false, out decimal lagMinutes);
                 if (link == _explainedDependency)
-                    ExplainedRestriction = new ProjectDependencyLagRestriction(predecessor.Finish, lagMinutes, bound);
+                    ExplainedRestriction = new ProjectDependencyLagRestriction(bound);
                 DateTime candidate = ToFinish(link) ? Add(node, bound, -node.Minutes) : bound;
                 if (!hasDependencyBound || candidate >= start)
                     trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency, candidate, null,
@@ -259,7 +259,7 @@ internal sealed partial class ProjectScheduler {
         bool completed = totals.All(c => c.PercentComplete == 100);
         bool hasActuals = task.ActualStart.HasValue || task.ActualFinish.HasValue || task.ActualDuration?.Value > 0 || totals.Any(c => c.HasActuals);
         decimal? cost = null, actualCost = null;
-        if (!IsWeeklyNativePreview) {
+        if (!UsesStoredNativeWork) {
             decimal fraction = childDuration.Minutes == 0 ? completed ? 1m : 0m : ProjectWorkEquation.Units(actualDuration, childDuration.Minutes).Value;
             decimal fixedCost = task.FixedCost ?? 0m;
             decimal actualFixed = (task.FixedCostAccrual ?? ProjectCostAccrual.Prorated) switch {

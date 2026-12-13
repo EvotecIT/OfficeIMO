@@ -5,7 +5,6 @@ namespace OfficeIMO.Access {
         private AccessOperationReport AssessConversion(AccessFileFormat target, AccessFormatProfile profile, AccessSaveOptions options,
             List<AccessDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
             plan = null;
-            AddConversionBlockers(diagnostics, token);
             if (diagnostics.Count == 0) {
                 try {
                     if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
@@ -51,9 +50,49 @@ namespace OfficeIMO.Access {
 
         // Collect independent blockers even when an earlier feature already rules out the target.
         // Object ids allow callers to resolve the finding without leaking SQL, connection strings or source.
-        private void AddConversionBlockers(List<AccessDiagnostic> diagnostics, CancellationToken token) {
-            void Block(string feature, string message, Guid id) =>
-                diagnostics.Add(new AccessDiagnostic("access.conversion.blocked." + feature, message, id, OfficeConversionLossKind.Unassessed));
+        private void AddConversionBlockers(List<AccessDiagnostic> diagnostics, AccessFormatProfile profile, CancellationToken token) {
+            bool jet = profile is AccessFormatProfile.Jet3 or AccessFormatProfile.Jet4;
+            void Block(string feature, string message, Guid id, bool targetLoss = false) =>
+                diagnostics.Add(new AccessDiagnostic((targetLoss ? "access.conversion.loss." : "access.conversion.blocked.") +
+                    feature, message, id, OfficeConversionLossKind.Unassessed));
+
+            void Designer(AccessDesigner host, string feature, string message) {
+                token.ThrowIfCancellationRequested();
+                Block(feature, message, host.Id);
+                var records = host.UnresolvedFeatures;
+                if (host.Definition != null)
+                    records |= AccessNativeDesigner.InspectFeatures(host.Definition, token);
+                void Record(AccessDesignerFeatures flag, string code, string description) {
+                    if ((records & flag) != 0)
+                        Block(code, $"The designer contains {description}. The target writer cannot reproduce these records.", host.Id);
+                }
+                Record(AccessDesignerFeatures.Attachment, "attachment-control", "an attachment control identifier");
+                Record(AccessDesignerFeatures.EmptyCell, "empty-cell", "a layout empty cell identifier");
+                Record(AccessDesignerFeatures.WebBrowser, "web-browser", "a web browser control identifier");
+                Record(AccessDesignerFeatures.Navigation, "navigation-control", "a navigation control or button identifier");
+                Record(AccessDesignerFeatures.ModernChart, "modern-chart", "a modern chart control identifier");
+                Record(AccessDesignerFeatures.EdgeBrowser, "edge-browser", "an Edge browser control identifier");
+                Record(AccessDesignerFeatures.SplitForm, "split-form", "a split form view setting");
+                Record(AccessDesignerFeatures.Theme, "designer-theme", "theme font or color references");
+                Record(AccessDesignerFeatures.AutoHeight, "section-auto-height", "an automatic section height setting");
+                Record(AccessDesignerFeatures.AlternateColor, "section-alternate-color", "an alternate section background color");
+                if (host.Definition == null || host.HasPendingDelta) {
+                    Block("opaque-designer", "The complete designer layout and its event bindings could not be assessed.", host.Id);
+                    if (host.Definition == null) return;
+                }
+                if (host.Definition.IncludesDelta)
+                    Block("designer-delta", "The target writer cannot reproduce incremental designer properties.", host.Id);
+                foreach (var node in host.Definition.DescendantsAndSelf()) {
+                    token.ThrowIfCancellationRequested();
+                    // The carrier remains material even when an action is unknown to the typed decoder.
+                    if (!node.Properties.Any(p => p.NativeCode == 491) && !node.EventBindings.Any(e =>
+                        e.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase))) continue;
+                    Block("embedded-macro", jet
+                        ? "The Jet target has no qualified mapping for this designer's embedded macro."
+                        : "The target writer cannot reproduce this designer's embedded macro.", host.Id, jet);
+                    break;
+                }
+            }
 
             if (NativeDatabase?.HasProtectionMarker == true)
                 Block("protection", "The source has a password or encryption marker. Conversion cannot preserve protection.", Id);
@@ -64,10 +103,25 @@ namespace OfficeIMO.Access {
             if (ApplicationStreams.Count != 0)
                 Block("application-storage", "The target writer cannot reproduce native application storage.", Id);
             foreach (var query in Queries) Block("query", "The target writer cannot reproduce the saved query.", query.Id);
-            foreach (var form in Forms) Block("form", "The target writer cannot reproduce the form.", form.Id);
-            foreach (var report in Reports) Block("report", "The target writer cannot reproduce the report.", report.Id);
+            foreach (var form in Forms) Designer(form, "form", "The target writer cannot reproduce the form.");
+            foreach (var report in Reports) Designer(report, "report", "The target writer cannot reproduce the report.");
             foreach (var macro in Macros) Block("macro", "The target writer cannot reproduce the macro.", macro.Id);
-            foreach (var macro in DataMacros) Block("data-macro", "The target writer cannot reproduce the table data macro.", macro.CatalogEntry.Id);
+            bool lacksTableEvents = jet || profile == AccessFormatProfile.Ace12;
+            var owners = new HashSet<Guid>();
+            foreach (var macro in DataMacros) {
+                token.ThrowIfCancellationRequested();
+                if (owners.Add(macro.CatalogEntry.Id))
+                    Block("data-macro", lacksTableEvents
+                        ? "The target profile cannot retain table data macros."
+                        : "The target writer cannot reproduce table data macros.", macro.CatalogEntry.Id, lacksTableEvents);
+            }
+            if (Resources.Count != 0) {
+                var storage = Catalog.FirstOrDefault(e => e.NativeType == 1 &&
+                    e.Name.Equals("MSysResources", StringComparison.OrdinalIgnoreCase));
+                Block("resources", jet
+                    ? "The Jet target has no qualified mapping for shared ACE application resources."
+                    : "The target writer cannot reproduce shared application resources.", storage?.Id ?? Id, jet);
+            }
             foreach (var table in Tables) {
                 token.ThrowIfCancellationRequested();
                 if (table.IsLinked) Block("link", "The target writer cannot reproduce an external table link.", table.Id);

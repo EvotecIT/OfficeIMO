@@ -52,7 +52,7 @@ namespace OfficeIMO.Access {
             var ids = new HashSet<int>(document.Catalog.Select(e => e.NativeId));
             int next = int.MinValue;
             while (ids.Contains(next)) next++;
-            AddCatalogEntries(database, new List<(int, string, byte[]?)> { (next, relation.Name, null) }, relationship: true);
+            AddCatalogEntries(database, new List<(int, string, byte[]?)> { (next, relation.Name, null) }, objectType: 8);
         }
     }
 }

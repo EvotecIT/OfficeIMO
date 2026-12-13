@@ -16,11 +16,11 @@ public sealed class ProjectViewBoundaryTests {
         document.Assignments.Add(first, resource); document.Assignments.Add(second, resource);
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
         var options = new ProjectViewOptions { Kind = kind, MaxRows = 1, TaskUids = selectTasks ? new[] { first.Uid, second.Uid } : null };
-        var row = Assert.Single(document.CreateView(schedule, options).Rows);
+        var row = Assert.Single(document.CreateView(options, schedule).Rows);
         Assert.Equal(3m, row.WorkHours); Assert.Equal(300m, row.Cost);
         document.Resources.AddWork("Another");
         schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        Assert.Throws<InvalidOperationException>(() => document.CreateView(schedule, options));
+        Assert.Throws<InvalidOperationException>(() => document.CreateView(options, schedule));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class ProjectViewBoundaryTests {
         var first = document.Resources.AddWork("First"); var second = document.Resources.AddWork("Second");
         document.Assignments.Add(task, first); document.Assignments.Add(task, second);
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var row = Assert.Single(document.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, MaxRows = 1, ResourceUids = new[] { first.Uid, second.Uid } }).Rows);
+        var row = Assert.Single(document.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, MaxRows = 1, ResourceUids = new[] { first.Uid, second.Uid } }, schedule).Rows);
         Assert.Equal(2m, row.WorkHours);
     }
     [Theory]
@@ -39,7 +39,7 @@ public sealed class ProjectViewBoundaryTests {
     public void MonthlyBucketStartUsesTheCalendarMonthUnlessExplicitlyClipped(bool explicitStart) {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = Wednesday;
         document.Tasks.Add("Delivery").Duration = ProjectDuration.WorkingDays(30);
-        var view = document.CreateView(document.CalculateSchedule(), new ProjectViewOptions { Timescale = ProjectViewTimescale.Month, Start = explicitStart ? Wednesday : null });
+        var view = document.CreateView(new ProjectViewOptions { Timescale = ProjectViewTimescale.Month, Start = explicitStart ? Wednesday : null }, document.CalculateSchedule());
         Assert.Equal(explicitStart ? Wednesday : new DateTime(2026, 10, 1), view.Buckets[0].Start);
         Assert.Equal(new DateTime(2026, 11, 1), view.Buckets[0].Finish);
     }
@@ -53,7 +53,7 @@ public sealed class ProjectViewBoundaryTests {
         var other = document.Tasks.Add("Other"); other.Duration = ProjectDuration.WorkingDays(10);
         document.Assignments.Add(first, resource); document.Assignments.Add(other, resource);
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = document.CreateView(schedule, new ProjectViewOptions { Kind = kind, TaskUids = new[] { first.Uid }, Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 });
+        var view = document.CreateView(new ProjectViewOptions { Kind = kind, TaskUids = new[] { first.Uid }, Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 }, schedule);
         var row = Assert.Single(view.Rows); Assert.Equal(1m, row.WorkHours); Assert.Equal(100m, row.Cost);
         Assert.Equal(Wednesday.AddHours(1), row.Finish); Assert.Single(view.Buckets);
     }
@@ -63,7 +63,7 @@ public sealed class ProjectViewBoundaryTests {
     public void WeeklyBucketStartIsInferredAtMondayOrExplicitlyClipped(bool explicitStart) {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = Wednesday;
         document.Tasks.Add("Delivery").Duration = ProjectDuration.WorkingDays(8);
-        var view = document.CreateView(document.CalculateSchedule(), new ProjectViewOptions { Timescale = ProjectViewTimescale.Week, Start = explicitStart ? Wednesday : null });
+        var view = document.CreateView(new ProjectViewOptions { Timescale = ProjectViewTimescale.Week, Start = explicitStart ? Wednesday : null }, document.CalculateSchedule());
         Assert.Equal(explicitStart ? Wednesday : Wednesday.Date.AddDays(-2), view.Buckets[0].Start);
         Assert.Equal(DayOfWeek.Monday, view.Buckets[0].Finish.DayOfWeek);
     }

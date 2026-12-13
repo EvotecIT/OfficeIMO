@@ -4,9 +4,13 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography`. [All 4.0 changes](README.md)
 
-## Access code-behind
+## Access designers, code-behind and macros
 
-`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names.
+Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.
+
+- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.
+- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.
+- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`.
 
 ## Access table edits
 

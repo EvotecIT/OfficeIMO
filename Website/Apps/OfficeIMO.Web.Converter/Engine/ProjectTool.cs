@@ -51,7 +51,7 @@ internal static class ProjectTool {
             title = "Task renamed in a new copy";
             download = new BrowserConversionArtifact(output.ToArray(), "schedule-edited.mpp", "application/vnd.ms-project");
         } else if (format == "gantt") {
-            var view = project.CreateStoredView(new ProjectViewOptions { MaxRows = 1000, MaxBuckets = 260, MaxPages = 30 });
+            var view = project.CreateView(new ProjectViewOptions { MaxRows = 1000, MaxBuckets = 260, MaxPages = 30 });
             foreach (var item in view.Report.Diagnostics)
                 warnings.Add(new ToolItem(item.Code, item.Code, item.Message, ToolState.Warning, "Report"));
             download = ExportGantt(view);

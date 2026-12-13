@@ -1,4 +1,5 @@
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 
 namespace OfficeIMO.Workflows;
 
@@ -48,13 +49,11 @@ public sealed partial class OfficeWorkflowRunner {
         if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")
             return ExportStoredReport(project, request.Route.Id, strict, maximum, token);
         if (request.Route.Id == "project-xlsx") {
-            var tables = project.ExportTables(allowLossyProjection: true, cancellationToken: token);
-            var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(
-                tables.Notices.Select(message => new OfficeDiagnostic("PROJECT_TABLE_PROJECTION", OfficeDiagnosticSeverity.Warning,
-                    message, "/Project", "OfficeIMO.Project", OfficeConversionLossKind.Omission))));
+            var tables = project.ExportTables(cancellationToken: token);
+            var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(tables.Report.Diagnostics));
             return SerializeEditableConversion(report, output => {
                 if (strict) report.ThrowIfLoss();
-                using var workbook = ProjectDataWorkflow.CreateExcel(tables, token);
+                using var workbook = tables.ToExcel(cancellationToken: token);
                 workbook.Save(output);
             }, maximum, token);
         }
@@ -75,10 +74,10 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static (byte[], OfficeWorkflowConversionEvidence) ExportStoredReport(ProjectDocument project, string route,
         bool strict, long maximum, CancellationToken token) {
-        var view = project.CreateStoredView(new ProjectViewOptions {
+        var view = project.CreateView(new ProjectViewOptions {
             Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name, ProjectViewColumn.Start, ProjectViewColumn.Finish },
             MaxPages = 200
-        }, token);
+        }, cancellationToken: token);
         var notice = new OfficeDiagnostic("PROJECT_STORED_REPORT", OfficeDiagnosticSeverity.Warning,
             "This Gantt report uses stored dates without recalculation. It omits assignment detail, native layouts and custom fields. Tasks without both dates have no bar.",
             "/Project", "OfficeIMO.Project", OfficeConversionLossKind.Omission);
@@ -87,20 +86,10 @@ public sealed partial class OfficeWorkflowRunner {
         return SerializeEditableConversion(report, output => {
             if (strict) report.ThrowIfLoss();
             switch (route) {
-                case "project-pdf":
-                    var bytes = ProjectReportWorkflow.ToPdf(view, cancellationToken: token);
-                    output.Write(bytes, 0, bytes.Length);
-                    break;
-                case "project-html":
-                    var markup = System.Text.Encoding.UTF8.GetBytes(ProjectReportWorkflow.ToHtml(view, cancellationToken: token));
-                    output.Write(markup, 0, markup.Length);
-                    break;
-                case "project-docx":
-                    using (var document = ProjectReportWorkflow.CreateWord(view, token)) document.Save(output);
-                    break;
-                case "project-pptx":
-                    using (var slides = ProjectReportWorkflow.CreatePowerPoint(view, token)) slides.Save(output);
-                    break;
+                case "project-pdf": view.SaveAsPdf(output, cancellationToken: token); break;
+                case "project-html": view.SaveAsHtml(output, cancellationToken: token); break;
+                case "project-docx": view.SaveAsWord(output, cancellationToken: token); break;
+                case "project-pptx": view.SaveAsPowerPoint(output, cancellationToken: token); break;
                 default:
                     throw new InvalidOperationException("Unknown Project report format.");
             }

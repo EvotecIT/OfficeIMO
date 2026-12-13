@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting;
@@ -34,6 +35,24 @@ public sealed class ReportResult {
         AcceptedLosses.Where(loss => (loss.Outputs & output) != 0 && loss.Diagnostic.LossKind != OfficeConversionLossKind.None)
             .Select(loss => loss.Diagnostic);
 
+    // The adapter transfers fresh, already paginated drawings. Never expose a mutable
+    // drawing or infer data, flow content or editable layout from its painted marks.
+    internal static ReportResult FromFixedPages(IEnumerable<OfficeDrawing> drawings, OfficeFontFace font,
+        CancellationToken token) {
+        var pages = new List<ReportPage>();
+        foreach (var drawing in drawings) {
+            token.ThrowIfCancellationRequested();
+            pages.Add(new ReportPage(drawing.Width, drawing.Height, Array.Empty<PlacedReportItem>(), false) {
+                FixedDrawing = drawing
+            });
+        }
+        token.ThrowIfCancellationRequested();
+        if (pages.Count == 0) throw new ArgumentException("Supply at least one fixed page.", nameof(drawings));
+        return new ReportResult(ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml, pages.ToArray(),
+            new Dictionary<string, DataTable>(), new Dictionary<string, ReportEvaluatedRecords>()) { FixedFont = font };
+    }
+
+    internal OfficeFontFace? FixedFont { get; init; }
     internal IReadOnlyList<ReportPage> Pages { get; }
     internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;

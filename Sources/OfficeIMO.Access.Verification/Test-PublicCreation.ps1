@@ -1,5 +1,6 @@
 ﻿param([Parameter(Mandatory)][string]$CorpusDirectory)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent creation qualification requires Windows DAO and Microsoft Access.' }
 $root = [IO.Path]::GetFullPath($CorpusDirectory)
 if (-not (Test-Path -LiteralPath (Join-Path $root 'creation.json'))) { throw 'Generate an owned public model corpus with --create first.' }
@@ -8,7 +9,7 @@ $results = @()
 try {
     foreach ($extension in @('mdb','accdb')) {
         foreach ($boundary in @('wide','allocation','lengths','long-columns','keys')) {
-            $db=$engine.OpenDatabase((Join-Path $root ($boundary+'.'+$extension)),$false,$true)
+            $db=Open-AccessFixture $engine (Join-Path $root ($boundary+'.'+$extension))
             try {
                 if ($boundary -eq 'keys') {
                     $rs=$db.OpenRecordset('KeyValues',1)
@@ -41,11 +42,11 @@ try {
                 }
             } finally { $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null }
         }
-        $empty = $engine.OpenDatabase((Join-Path $root ('empty.'+$extension)), $false, $true)
+        $empty = Open-AccessFixture $engine (Join-Path $root ('empty.'+$extension))
         try { if (@($empty.TableDefs | Where-Object {-not $_.Name.StartsWith('MSys')}).Count -ne 0) { throw 'Fresh empty database unexpectedly has user tables.' } }
         finally { $empty.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($empty) | Out-Null }
         $path = Join-Path $root ('created.'+$extension)
-        $db = $engine.OpenDatabase($path,$false,$true)
+        $db = Open-AccessFixture $engine $path
         try {
             if ($db.Properties.Item('AppTitle').Value -ne 'Synthetic native creation') { throw 'Database AppTitle property differs.' }
             $td = $db.TableDefs.Item('Contacts')
@@ -110,13 +111,13 @@ try {
         } finally { $app.Quit(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null }
         # Separate opens force the native engine to reload the allocation state after each growth.
         foreach ($tableName in 'FirstGrowth','SecondGrowth') {
-            $db=$engine.OpenDatabase($copy,$true,$false)
+            $db=Open-AccessFixture $engine $copy -Writable -Exclusive
             try {
                 $db.Execute("CREATE TABLE [$tableName] (Id LONG PRIMARY KEY, Payload MEMO)",128)
                 $db.Execute("INSERT INTO [$tableName] (Id,Payload) VALUES (1,'$tableName')",128)
             } finally { $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null }
         }
-        $db=$engine.OpenDatabase($copy,$false,$true)
+        $db=Open-AccessFixture $engine $copy
         try {
             foreach ($tableName in 'FirstGrowth','SecondGrowth') {
                 $growth=$db.OpenRecordset("SELECT Payload FROM [$tableName] WHERE Id=1",4)
@@ -125,7 +126,7 @@ try {
                 } finally { $growth.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($growth) | Out-Null }
             }
         } finally { $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null }
-        $db=$engine.OpenDatabase($copy,$false,$true)
+        $db=Open-AccessFixture $engine $copy
         try {
             $rs=$db.OpenRecordset("SELECT Count(*) AS N FROM Contacts",4)
             try { if ($rs.Fields.Item('N').Value -ne 5000) { throw 'Access edit/save changed the expected row count.' } }

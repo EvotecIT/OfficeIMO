@@ -5,7 +5,7 @@ namespace OfficeIMO.Access {
         private bool _readingEdits;
 
         private void EnsureNotReadingEdits() {
-            if (_readingEdits) throw new InvalidOperationException("Finish enumerating the Access row edits before changing the document or closing the update.");
+            if (_readingEdits) throw new InvalidOperationException("Finish supplying Access edits before changing the document or closing the update.");
         }
 
         internal void EditRows(AccessTable table, IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken) {

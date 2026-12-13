@@ -134,6 +134,18 @@ public class LifecycleContracts {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(limited, new ProjectLoadOptions { MaxInputBytes = 16 }));
     }
 
+    [Fact]
+    public void ToBytesWritesTheSameFileAsSaveWithoutMarkingTheDocumentSaved() {
+        using var document = ProjectDocument.Create();
+        document.Tasks.Add("Task");
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };
+        byte[] bytes = document.ToBytes(options);
+        Assert.True(document.IsModified);
+        using var saved = new MemoryStream();
+        document.Save(saved, options);
+        Assert.Equal(saved.ToArray(), bytes);
+    }
+
     private sealed class ForwardStream : Stream {
         private readonly MemoryStream _inner;
         internal ForwardStream(byte[]? input = null) { _inner = input == null ? new MemoryStream() : new MemoryStream(input); }

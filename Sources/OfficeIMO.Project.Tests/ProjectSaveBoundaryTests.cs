@@ -55,22 +55,22 @@ public sealed class ProjectSaveBoundaryTests {
                 case "task fixed": task.FixedCost = value; break;
                 case "task baseline cost": taskBaseline.Cost = value; break;
                 case "task baseline fixed": taskBaseline.FixedCost = value; break;
-                case "task baseline bcws": taskBaseline.Bcws = value; break;
-                case "task baseline bcwp": taskBaseline.Bcwp = value; break;
+                case "task baseline bcws": taskBaseline.PlannedValue = value; break;
+                case "task baseline bcwp": taskBaseline.EarnedValue = value; break;
                 case "resource per use": resource.CostPerUse = value; break;
                 case "resource cost": resource.Cost = value; break;
                 case "resource actual": resource.ActualCost = value; break;
                 case "resource remaining": resource.RemainingCost = value; break;
                 case "resource rate per use": rate.CostPerUse = value; break;
                 case "resource baseline cost": resourceBaseline.Cost = value; break;
-                case "resource baseline bcws": resourceBaseline.Bcws = value; break;
-                case "resource baseline bcwp": resourceBaseline.Bcwp = value; break;
+                case "resource baseline bcws": resourceBaseline.PlannedValue = value; break;
+                case "resource baseline bcwp": resourceBaseline.EarnedValue = value; break;
                 case "assignment cost": assignment.Cost = value; break;
                 case "assignment actual": assignment.ActualCost = value; break;
                 case "assignment remaining": assignment.RemainingCost = value; break;
                 case "assignment baseline cost": assignmentBaseline.Cost = value; break;
-                case "assignment baseline bcws": assignmentBaseline.Bcws = value; break;
-                case "assignment baseline bcwp": assignmentBaseline.Bcwp = value; break;
+                case "assignment baseline bcws": assignmentBaseline.PlannedValue = value; break;
+                case "assignment baseline bcwp": assignmentBaseline.EarnedValue = value; break;
             }
         }
         var options = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };

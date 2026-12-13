@@ -511,6 +511,9 @@ Compares native document content or rendered pages and optionally publishes a re
 ### [Compare-OfficeExcelRange](Compare-OfficeExcelRange.md)
 Compares two worksheets or ranges cell by cell.
 
+### [Compare-OfficeProject](Compare-OfficeProject.md)
+Lists what changed between two revisions of a project.
+
 ### [Compress-OfficeArchive](Compress-OfficeArchive.md)
 Creates an archive from files and folders.
 
@@ -602,7 +605,7 @@ Exports native PDF form values as XFDF XML or atomically published XFDF files.
 Exports objects as a designed presentation with editable tables and optional charts.
 
 ### [Export-OfficeProjectReport](Export-OfficeProjectReport.md)
-Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.
+Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report.
 
 ### [Export-OfficeReport](Export-OfficeReport.md)
 Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
@@ -806,13 +809,13 @@ Returns project dependencies.
 Returns project resources.
 
 ### [Get-OfficeProjectTable](Get-OfficeProjectTable.md)
-Returns mapped project tables and explicit projection-loss notices.
+Returns a project's tasks, resources, assignments and calendars as tables.
 
 ### [Get-OfficeProjectTask](Get-OfficeProjectTask.md)
 Returns project tasks as pipeline objects.
 
 ### [Get-OfficeProjectView](Get-OfficeProjectView.md)
-Captures a portable report from a current calculated schedule.
+Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport.
 
 ### [Get-OfficeReportInfo](Get-OfficeReportInfo.md)
 Checks report definitions and returns compilation codes without running queries or reading saved rows.
@@ -909,6 +912,9 @@ Fills {{Marker}} placeholders, repeats template rows or sheets, and keeps or rem
 
 ### [Invoke-OfficeNotebook](Invoke-OfficeNotebook.md)
 Runs selected PowerShell notebook cells in one persistent session and records their outputs.
+
+### [Invoke-OfficeProjectLeveling](Invoke-OfficeProjectLeveling.md)
+Delays tasks until no work resource is booked beyond its available units.
 
 ### [Invoke-OfficeProjectSchedule](Invoke-OfficeProjectSchedule.md)
 Explicitly calculates a schedule and optionally applies its dates.
@@ -1573,6 +1579,9 @@ Sets text in an existing PowerPoint table cell.
 ### [Set-OfficePowerPointTheme](Set-OfficePowerPointTheme.md)
 Restyles a deck or changes the selected masters' colors, fonts and theme name.
 
+### [Set-OfficeProjectBaseline](Set-OfficeProjectBaseline.md)
+Stores the current schedule as a baseline, so later progress can be compared with it.
+
 ### [Set-OfficeProjectTask](Set-OfficeProjectTask.md)
 Updates selected task fields without implicitly recalculating its schedule.
 
@@ -1632,6 +1641,9 @@ Tests whether supplied values bind every template marker.
 
 ### [Test-OfficePrintJob](Test-OfficePrintJob.md)
 Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+
+### [Test-OfficeProjectScenario](Test-OfficeProjectScenario.md)
+Shows how an edit would move the schedule without changing the project.
 
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.
