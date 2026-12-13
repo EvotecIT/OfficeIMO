@@ -23,13 +23,13 @@ internal static class ReferenceScenarios {
                 string[] fields = line.Split(',');
                 sales.Rows.Add(fields[0], fields[1].Length == 0 ? DBNull.Value : decimal.Parse(fields[1], CultureInfo.InvariantCulture));
             }
-            var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US") };
-            options.SetTable("Sales", sales);
-            var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.Word).Prepare(options).Run();
-            result.SaveAsPdf(Path.Combine(output, "Report.pdf"));
-            result.SaveAsLayoutXlsx(Path.Combine(output, "Report.xlsx"));
-            result.SaveAsDocx(Path.Combine(output, "Report.docx"));
-            Console.WriteLine($"{Path.GetFileName(path)} {result.PageCount}");
+            var culture = CultureInfo.GetCultureInfo("en-US");
+            var bound = report.WithData(new ReportData(sales));
+            bound.SaveAsPdf(Path.Combine(output, "Report.pdf"), options: new ReportPdfExportOptions { Culture = culture });
+            bound.SaveAsExcel(Path.Combine(output, "Report.xlsx"),
+                options: new ReportExcelExportOptions { Culture = culture, Layout = ReportExcelLayout.Pages });
+            bound.SaveAsWord(Path.Combine(output, "Report.docx"), options: new ReportWordExportOptions { Culture = culture });
+            Console.WriteLine($"{Path.GetFileName(path)} {bound.CountPages()}");
             count++;
         }
         if (count == 0) throw new InvalidDataException("No reference definitions found.");
