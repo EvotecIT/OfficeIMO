@@ -7,7 +7,11 @@ namespace OfficeIMO.Access {
             internal readonly Dictionary<string, byte[]> Identities = new(StringComparer.OrdinalIgnoreCase);
             internal readonly Dictionary<string, AccessDesignerProperty[]> Events = new(StringComparer.OrdinalIgnoreCase);
 
+            internal readonly HashSet<string> ImplicitImageStyles = new(StringComparer.OrdinalIgnoreCase);
+
             internal void Capture(string key, AccessDesignerNode node) {
+                if (node.NativeKind == 103 && !node.Properties.Any(p => p.NativeId == 54))
+                    ImplicitImageStyles.Add(key);
                 Identities.Add(key, node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes());
                 var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
                 if (events.Length != 0) Events.Add(key, events);
@@ -18,6 +22,7 @@ namespace OfficeIMO.Access {
                 if (Events.ContainsKey(key))
                     throw new NotSupportedException($"Clear the event bindings on '{name}' before removing it.");
                 Identities.Remove(key);
+                ImplicitImageStyles.Remove(key);
             }
         }
 

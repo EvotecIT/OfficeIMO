@@ -8,7 +8,7 @@ internal static class SalesDesignerProbe {
         using var after = AccessDocument.Load(copy);
         var review = Path.GetFileName(source).StartsWith("Edited", StringComparison.Ordinal)
             ? AccessEventKind.DoubleClick : AccessEventKind.Click;
-        Compare(before, after, source, copy, review, captionsChanged, desktopSource ? SalesOrigin.Access : SalesOrigin.NewModel);
+        Compare(before, after, source, copy, review, captionsChanged, desktopSource ? SalesOrigin.Access : SalesOrigin.NewModel, desktopSave: captionsChanged);
     }
 
     // Exercise the caption-only comparison offline. These copies are verifier
@@ -41,21 +41,32 @@ internal static class SalesDesignerProbe {
         Compare(expected, imported, "Sales model", file, review, false, SalesOrigin.Access, independentBuild: true);
 
     private static void Compare(AccessDocument before, AccessDocument after, string source, string copy,
-        AccessEventKind review, bool captionsChanged, SalesOrigin origin, bool independentBuild = false) {
+        AccessEventKind review, bool captionsChanged, SalesOrigin origin, bool independentBuild = false, bool desktopSave = false) {
         SalesApplicationProbe.VerifyDefinitions(before, source, review, origin);
-        SalesApplicationProbe.VerifyDefinitions(after, copy, review, origin);
+        SalesApplicationProbe.VerifyDefinitions(after, copy, review, origin, desktopSave);
         if (before.Profile != after.Profile || before.Tables.Count != after.Tables.Count || after.DataMacros.Count != 0 ||
             after.Tables.Any(t => t.IsLinked) || after.AssessSave(new AccessSaveOptions {
                 RequireResolvedDesignerEvents = true
             }).Status != AccessOperationStatus.Supported)
             throw new InvalidDataException($"Changed Sales profile, table catalog or unresolved event in {copy}.");
-        CompareRelational(before, after);
+        CompareRelational(before, after, desktopSave);
         if (!captionsChanged && !independentBuild) SalesApplicationProbe.VerifyStreams(before, after, copy);
         var project = after.GetVbaProject();
         foreach (var module in before.GetVbaProject().Modules) {
             var saved = project.GetModule(module.Name);
-            if (saved.Kind != module.Kind || saved.Source != module.Source)
+            bool document = module.Kind == OfficeVbaModuleKind.Document;
+            if (saved.Kind != module.Kind || (desktopSave || independentBuild
+                ? Normalize(saved.Source, document) != Normalize(module.Source, document)
+                : saved.Source != module.Source))
                 throw new InvalidDataException($"Changed {module.Name} class or source in {copy}.");
+        }
+        // VerifyDefinitions requires independently resolved class identities
+        // and exact attribute values. Access regenerates VB_Base on design saves.
+        static string Normalize(string source, bool document) {
+            var lines = source.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            var header = lines.TakeWhile(line => line.StartsWith("Attribute VB_", StringComparison.Ordinal)).ToArray();
+            return string.Join("\r\n", header.Where(line => !document || !line.StartsWith("Attribute VB_Base =", StringComparison.Ordinal))
+                .OrderBy(line => line, StringComparer.Ordinal).Concat(lines.Skip(header.Length)));
         }
         foreach (var host in before.Forms) Check(host, after.Forms[host.Name], captionsChanged);
         foreach (var host in before.Reports) Check(host, after.Reports[host.Name], captionsChanged);
@@ -111,15 +122,43 @@ internal static class SalesDesignerProbe {
         }
     }
 
-    internal static void CompareRelational(AccessDocument before, AccessDocument after) {
-        if (before.Tables.Count != after.Tables.Count || before.Queries.Count != after.Queries.Count ||
-            before.Relationships.Count != after.Relationships.Count)
+    private static void VerifyDesktopCatalog(AccessDocument saved) {
+        var navigation = saved.Relationships.Where(r => r.Parent.Table.IsSystem)
+            .Select(r => (r.Parent.Table.Name, r.Parent.Name, r.Child.Table.Name, r.Child.Name, r.NativeFlags)).ToHashSet();
+        if (!navigation.SetEquals(new[] {
+                ("MSysNavPaneGroupCategories", "Id", "MSysNavPaneGroups", "GroupCategoryID", 4352),
+                ("MSysNavPaneGroups", "Id", "MSysNavPaneGroupToObjects", "GroupID", 4352)
+            })) throw new InvalidDataException("Unexpected Access navigation relationships.");
+        void CheckQuery(string name, string table, string? sql = null) {
+            var query = saved.Queries["~sq_" + name];
+            var records = query.NativeRecords;
+            if (query.NativeFlags != 3 || records.Count != (sql == null ? 4 : 5) ||
+                records.Single(r => r.Attribute == 5).Name1 != table ||
+                records.Single(r => r.Attribute == 0).Flag != 0 ||
+                (sql == null ? records.Single(r => r.Attribute == 3).Flag != 9 : query.Sql != sql))
+                throw new InvalidDataException($"Changed hidden Access query {name}.");
+        }
+        CheckQuery("fCustomerEditor", "Customers");
+        CheckQuery("fOrderEditor", "Orders");
+        CheckQuery("fLineEditor", "OrderLines");
+        CheckQuery("rMonthlySales", "Orders");
+        CheckQuery("rCustomerDirectory", "Customers");
+        CheckQuery("cOrderEditor~sq_cCustomerKey", "Customers", "SELECT [CustomerId], [Company]\nFROM [Customers];");
+        CheckQuery("cOrderEditor~sq_cEmployeeKey", "Employees", "SELECT [EmployeeId], [FullName]\nFROM [Employees];");
+        CheckQuery("cLineEditor~sq_cProductKey", "Products", "SELECT [ProductId], [Sku]\nFROM [Products];");
+    }
+
+    internal static void CompareRelational(AccessDocument before, AccessDocument after, bool desktopSave = false) {
+        if (desktopSave) VerifyDesktopCatalog(after);
+        if (before.Tables.Count != after.Tables.Count || before.Queries.Count + (desktopSave ? 8 : 0) != after.Queries.Count ||
+            before.Relationships.Count + (desktopSave ? 2 : 0) != after.Relationships.Count)
             throw new InvalidDataException("Changed table, query or relationship inventory.");
         foreach (var table in before.Tables) {
             var audit = AccessAudit.Compare(before, after, table.Name, maxRows: 10);
             if (audit.RowChanges.Count != 0)
                 throw new InvalidDataException($"Changed {table.Name} data.");
-            if (audit.ObjectChanges.Any(c => c.Kind == "relationship"))
+            if (audit.ObjectChanges.Any(c => c.Kind == "relationship" &&
+                    !(desktopSave && c.Change == "added" && after.Relationships.Any(r => r.Parent.Table.IsSystem && r.Name == c.Name))))
                 throw new InvalidDataException("Changed Sales relationships.");
         }
         foreach (var query in before.Queries)
@@ -127,11 +166,20 @@ internal static class SalesDesignerProbe {
                 throw new InvalidDataException($"Changed {query.Name} query.");
     }
 
+    private static bool SameLookup(string? expected, string? saved) {
+        if (expected == saved) return true;
+        return expected != null && new[] { "Customers", "Employees", "Products" }.Any(table =>
+            expected.EndsWith($" FROM [{table}]; ", StringComparison.Ordinal) &&
+            expected.Replace($" FROM [{table}]; ", $" FROM {table}; ") == saved);
+    }
+
     private static void Check(AccessDesigner source, AccessDesigner copy, bool captionsChanged) {
         var original = source.Definition ?? throw new InvalidDataException($"Missing {source.Name} definition.");
         var saved = copy.Definition ?? throw new InvalidDataException($"Cannot decode {copy.Name}.");
         string? caption = captionsChanged ? "Verified " + source.Name : original.Caption;
-        if (saved.Width != original.Width || !Sections(original).SequenceEqual(Sections(saved)))
+        // Access omits the default five-inch width and quarter-inch button height. The desktop probe checks both.
+        int? width = saved.Width ?? 7200;
+        if (width != original.Width || !Sections(original).SequenceEqual(Sections(saved)))
             throw new InvalidDataException($"Changed designer width or section layout on {copy.Name}.");
         if (original.NativeKind == 150) {
             if (source.DefaultView == null || source.DefaultView != copy.DefaultView ||
@@ -154,9 +202,9 @@ internal static class SalesDesignerProbe {
                 throw new InvalidDataException($"Missing or moved {source.Name}.{control.Name}.");
             var other = item.Control;
             if (control.NativeKind != other.NativeKind || control.ControlSource != other.ControlSource ||
-                control.Caption != other.Caption || control.RowSource != other.RowSource || control.RowSourceType != other.RowSourceType ||
+                control.Caption != other.Caption || !SameLookup(control.RowSource, other.RowSource) || control.RowSourceType != other.RowSourceType ||
                 control.Left != other.Left || control.Top.GetValueOrDefault() != other.Top.GetValueOrDefault() ||
-                control.Width != other.Width || control.Height != other.Height)
+                control.Width != other.Width || control.Height != (other.NativeKind == 104 ? other.Height ?? 360 : other.Height))
                 throw new InvalidDataException($"Changed {source.Name}.{control.Name} definition.");
             if (control.NativeKind == 103 && (!control.TryDecodeEmbeddedImage(out var image) ||
                 !other.TryDecodeEmbeddedImage(out var second) || image!.Width != second!.Width || image.Height != second.Height ||

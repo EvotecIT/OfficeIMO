@@ -287,6 +287,10 @@ internal static class SalesApplicationProbe {
         string edited = Path.Combine(output, "EditedSales" + extension);
         File.Copy(source, copy);
         using var imported = AccessDocument.Load(copy);
+        var unresolved = imported.ValidateDesignerEvents();
+        if (unresolved.Count != 0)
+            throw new NotSupportedException("Cannot edit imported Sales designers. " +
+                string.Join(", ", unresolved.GroupBy(d => d.Code).Select(group => $"{group.Key} ({group.Count()})")));
         SalesDesignerProbe.CompareImported(expected, imported, copy, AccessEventKind.Click);
         VerifyViews(imported, copy, false);
         Edit(imported, edited, SalesOrigin.Access);
@@ -426,6 +430,7 @@ internal static class SalesApplicationProbe {
         var products = app.Tables["Products"].Columns;
         var invoice = new AccessDesign("Invoice", 7200, 500).PageMargins(360, 360, 360, 360).Bind(app.Queries["InvoiceLines"])
             .GroupBy(lines["OrderId"], 900, 600, AccessGroupKeepTogether.WholeGroup)
+            .OrderBy(products["Sku"])
             .Label("InvoiceTitle", "Invoice", 100, 0, 1200, 360, AccessSection.GroupHeader)
             .TextBox("InvoiceNumber", lines["OrderId"], 1500, 0, 1800, 360, AccessSection.GroupHeader)
             .Label("CodeHeading", "SKU", 100, 450, 1200, 360, AccessSection.GroupHeader)
@@ -443,6 +448,7 @@ internal static class SalesApplicationProbe {
         app.Reports.Add("Invoice", invoice);
         app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500).PageMargins(360, 360, 360, 360)
             .GroupBy(orders["SalesMonth"], 420, 420)
+            .OrderBy(orders["OrderId"])
             .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
             .TextBox("Sale", orders["Amount"], 100, 0, 1800, 360)
             .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Format(Sum([Amount]),\"Currency\")"), 100, 0, 1800, 360, AccessSection.GroupFooter));
@@ -494,9 +500,12 @@ internal static class SalesApplicationProbe {
         Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.VbaProject.Modules.Count} modules");
     }
 
-    internal static void VerifyDefinitions(AccessDocument app, string path, AccessEventKind reviewEvent, SalesOrigin origin) {
+    internal static void VerifyDefinitions(AccessDocument app, string path, AccessEventKind reviewEvent, SalesOrigin origin, bool desktopSave = false) {
         if (origin == SalesOrigin.NewModel && app.Format == AccessFileFormat.Accdb) {
-            var logo = app.Resources.Single();
+            if (desktopSave && app.Resources.Count(r => r is { Name: "Office Theme", Type: "thmx", Extension: "thmx", NativeId: 2 }) != 1)
+                throw new InvalidDataException("Unexpected Access theme resource.");
+            if (app.Resources.Count != (desktopSave ? 2 : 1)) throw new InvalidDataException("Unexpected resource inventory.");
+            var logo = app.Resources.Single(r => r.Name == "SalesLogo");
             if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
                 !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
@@ -506,9 +515,9 @@ internal static class SalesApplicationProbe {
             app.Forms["LineEditor"].DefaultView != AccessFormView.Continuous)
             throw new InvalidDataException($"Unexpected Sales form view in {path}.");
         var modules = app.GetVbaProject();
-        if (app.Relationships.Count != (origin == SalesOrigin.Access ? 6 : 4) ||
+        if (app.Relationships.Count != (origin == SalesOrigin.Access || desktopSave ? 6 : 4) ||
             app.Relationships.Count(r => !r.Parent.Table.IsSystem && !r.Child.Table.IsSystem) != 4 ||
-            app.Queries.Count != 5 || app.Forms.Count != 3 ||
+            app.Queries.Count != (desktopSave ? 13 : 5) || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || modules.Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");
         int version = reviewEvent == AccessEventKind.Click ? 1 : 2;
@@ -580,7 +589,7 @@ internal static class SalesApplicationProbe {
             line["Sku"] = products[(int)line["ProductId"]!]["Sku"];
             line.Remove("ProductId");
         }
-        var orders = Read("Orders", "SalesMonth", "Amount");
+        var orders = Read("Orders", "OrderId", "SalesMonth", "Amount");
         var customers = Read("Customers", "Company", "City", "Active");
         if (Read("Employees", "FullName").Single()["FullName"] as string != "Anna Nowak" ||
             products.Count != 2 || lines.Length != 4 || orders.Length != 4 || customers.Length != 2)

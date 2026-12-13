@@ -2,6 +2,7 @@
     [Parameter(Mandatory)][string] $OutputDirectory,
     [Parameter(Mandatory)][string] $ArtifactsDirectory,
     [switch] $BuildReferenceReports,
+    [switch] $BuildReferenceApplications,
     [switch] $ExportNativeReports,
     [switch] $VerifyNativeDesigners
 )
@@ -157,6 +158,10 @@ function Test-SalesImageBounds($hex, $picture, $tag, $size, [bool]$Edited) {
         $top = 30
     }
     $bounds = [byte[]](103,0)
+    if ($picture -eq 'InvoiceLogo') {
+        $bounds += [byte[]](51,0,0,0,73,1,2,0,0,0,1,0,0,0,1,0,0,0,0)
+        $bounds += [byte[]](54,0,0,0,89,0,2,0,0,0,1,0,0,0,1,0,0,0,1)
+    }
     $codes = 54,141,150,44
     $values = $left,$top,($size * 15),($size * 15)
     for ($i = 0; $i -lt 4; $i++) {
@@ -504,7 +509,7 @@ try {
     $inputs | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $referenceFolder 'inputs.json') -Encoding UTF8
     Test-DesktopSalesRoundTrip $engine $directory $copies $probe $fixtures | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $root 'desktop-base.json') -Encoding UTF8
-    New-SalesApplicationInputs $root
+    $appInputs = New-SalesApplicationInputs $root
     $results = Test-SalesFiles $engine $directory $files
     Test-SalesMacroStorage $engine $directory $copies $probe
     $printFiles = Test-SalesPrintCopies $engine $directory $copies $files
@@ -542,12 +547,16 @@ try {
     $results
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
 
-if ($BuildReferenceReports -or $ExportNativeReports -or $VerifyNativeDesigners) {
+if ($BuildReferenceApplications -or $BuildReferenceReports -or $ExportNativeReports -or $VerifyNativeDesigners) {
     if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Use an isolated desktop without another Access instance.' }
     if ($ExportNativeReports -and [Globalization.CultureInfo]::CurrentCulture.Name -ne 'pl-PL') { throw 'Sales PDF comparison requires pl-PL formatting.' }
     $application = New-Object -ComObject Access.Application
     try {
         $application.AutomationSecurity = 3
+        if ([int]$application.AutomationSecurity -ne 3) { throw 'Access macro automation is not disabled.' }
+        if ($BuildReferenceApplications) {
+            New-SalesReferenceApplications $application $root $appInputs
+        }
         if ($BuildReferenceReports) {
             $engine = New-Object -ComObject DAO.DBEngine.120
             try {

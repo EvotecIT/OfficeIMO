@@ -175,6 +175,11 @@ namespace OfficeIMO.Access {
                 foreach (var control in controls) {
                     if (control.Kind == 103) {
                         writer.Write(control.Kind);
+                        if (report && state?.ImplicitImageStyles.Contains("control:" + control.Name) != true) {
+                            // Access clips images at desktop DPI unless the control explicitly fits the bitmap.
+                            Property(51, 329, 2, 1, new byte[] { 0 }); // OldBorderStyle
+                            Property(54, 89, 2, 1, new byte[] { 1 }); // SizeMode = Stretch
+                        }
                         Property(96, 54, 3, 4, BitConverter.GetBytes((short)control.Left));
                         Property(97, 141, 3, 4, BitConverter.GetBytes((short)control.Top));
                         Property(98, 150, 3, 4, BitConverter.GetBytes((short)control.Width));

@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                     }
                     var value = section.Values[control.Name!];
                     if (control.NativeKind == 106) {
-                        AccessControlDrawing.DrawCheckBox(drawing, x, y, width, height, value is true);
+                        DrawPrintedCheckBox(drawing, x, y, width, height, value is true);
                         continue;
                     }
                     if (control.NativeKind == 109) {
@@ -75,6 +75,24 @@ namespace OfficeIMO.Access {
                 }
             }
             return drawing;
+        }
+
+        // Access 16 prints a fixed square at the control origin, independent
+        // of any extra layout space. Coordinates are in points.
+        private static void DrawPrintedCheckBox(OfficeDrawing drawing, double x, double y, double width, double height, bool selected) {
+            double side = Math.Min(8.25, Math.Min(width, height));
+            var frame = OfficeShape.Rectangle(side, side);
+            frame.FillColor = OfficeColor.White;
+            frame.StrokeColor = OfficeColor.FromRgb(0, 0, 0);
+            frame.StrokeHairline = true;
+            frame.StrokeWidth = .75;
+            drawing.AddShape(frame, x, y);
+            if (!selected) return;
+            var mark = OfficeShape.Path(side, side, OfficePathCommand.MoveTo(side * .20, side * .52),
+                OfficePathCommand.LineTo(side * .39, side * .81), OfficePathCommand.LineTo(side * .81, side * .29));
+            mark.StrokeColor = OfficeColor.FromRgb(0, 0, 0);
+            mark.StrokeWidth = side * .195;
+            drawing.AddShape(mark, x, y);
         }
     }
 }

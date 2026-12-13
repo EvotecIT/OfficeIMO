@@ -241,6 +241,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(21, frame.X);
             Assert.Equal(12, frame.Y);
             Assert.Equal(100, frame.ClipPath.Width);
+            // Access prints the glyph at the control origin even in a larger box.
+            var boxes = drawing.Elements.OfType<OfficeDrawingShape>().Where(b => b.X == 145).ToArray();
+            Assert.Equal(3, boxes.Length);
+            Assert.Equal(new[] { 12d, 12d, 42d }, boxes.Select(b => b.Y));
+            Assert.All(boxes, box => {
+                Assert.Equal(8.25, box.Shape.Width);
+                Assert.Equal(8.25, box.Shape.Height);
+            });
+            Assert.Equal(OfficeShapeKind.Path, boxes[1].Shape.Kind);
             XNamespace ns = "http://www.w3.org/2000/svg";
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
             var label = Assert.Single(svg.Descendants(ns + "text"));

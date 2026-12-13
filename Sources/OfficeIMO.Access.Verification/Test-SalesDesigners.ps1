@@ -15,6 +15,11 @@ function Get-SalesModuleBodies([bool]$Edited) {
     return $expected
 }
 
+function Get-SalesClassHeader {
+    @('Attribute VB_GlobalNameSpace = False','Attribute VB_Creatable = False',
+        'Attribute VB_PredeclaredId = False','Attribute VB_Exposed = False','') -join "`r`n"
+}
+
 function Test-SalesSourceExport($Path, $Name, [bool]$Edited) {
     if ((Get-Item -LiteralPath $Path).Length -lt 10) { throw "Missing export for $Name." }
     $text = [IO.File]::ReadAllText($Path) -replace '\r?\n',"`r`n"
@@ -23,6 +28,8 @@ function Test-SalesSourceExport($Path, $Name, [bool]$Edited) {
         $lines = @('Version =196611','ColumnsShown =0','Begin','Action ="MsgBox"',('Argument ="' + $message + '"'),
             'Argument ="-1"','Argument ="0"','End','Begin','Action ="StopMacro"','End')
         $actual = $text.Trim() -split "`r`n" | ForEach-Object { $_.Trim() }
+        # Access adds its publication setting on ACCDB text import.
+        if ($actual[1] -ceq 'PublishOption =1') { $lines = @($lines[0], 'PublishOption =1') + $lines[1..($lines.Length - 1)] }
         if (($actual -join "`n") -cne ($lines -join "`n")) { throw "Changed ReviewOrder actions in $Path." }
         return
     }
@@ -40,6 +47,11 @@ function Test-SalesSourceExport($Path, $Name, [bool]$Edited) {
         if ($parts.Count -ne 1) { throw "Unexpected code-behind in $Path." }
         return
     }
+    if ($Name -eq 'SalesItem') {
+        $header = Get-SalesClassHeader
+        if (!$text.StartsWith($header, [StringComparison]::Ordinal)) { throw "Invalid class header in $Path." }
+        $text = $text.Substring($header.Length)
+    }
     if ($module -cne $Name) {
         if ($parts.Count -ne 2) { throw "Missing or duplicate code-behind in $Path." }
         $text = $parts[1] -creplace '\A(?:Attribute VB_[^\r\n]+\r\n)+',''
@@ -51,6 +63,13 @@ function Test-SalesSourceExport($Path, $Name, [bool]$Edited) {
 
 function Test-SalesDesignState($Designer, $Name, [bool]$Edited) {
     $event = '[Event Procedure]'
+    $expectedWidth = switch ($Name) {
+        'CustomerEditor' { 8640 }
+        'OrderEditor' { 8640 }
+        'SalesCover' { 7800 }
+        default { 7200 }
+    }
+    if ($Designer.Width -ne $expectedWidth) { throw "Changed $Name width." }
     $tabs = @{
         CustomerEditor = 'CompanyText','CityText'
         OrderEditor = 'CustomerKey','EmployeeKey','StatusText','Review'
@@ -71,6 +90,7 @@ function Test-SalesDesignState($Designer, $Name, [bool]$Edited) {
         }
         'OrderEditor' {
             $button = $Designer.Controls.Item('Review')
+            if ($button.Height -ne 360) { throw 'Changed Review button height.' }
             $click = if ($Edited) { '' } else { 'ReviewOrder' }
             $double = if ($Edited) { 'ReviewOrder' } else { '' }
             if ([string]$button.OnClick -cne $click -or [string]$button.OnDblClick -cne $double) {

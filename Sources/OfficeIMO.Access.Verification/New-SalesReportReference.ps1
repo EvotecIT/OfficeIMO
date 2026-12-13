@@ -27,6 +27,10 @@ function Get-SalesReferencePicture([bool]$Edited, [switch]$FormLogo) {
 function Get-SalesReportDefinitions([bool]$Ace, [bool]$Edited) {
     function New-ReferenceControl($Kind, $Name, $Value, $X, $Y, $Width) {
         "                Begin $Kind"
+        if ($Kind -eq 'Image') {
+            '                    OldBorderStyle =0'
+            '                    SizeMode =1'
+        }
         "                    Left =$X"
         if ($Y) { "                    Top =$Y" }
         "                    Width =$Width"
@@ -67,6 +71,10 @@ function Get-SalesReportDefinitions([bool]$Ace, [bool]$Edited) {
         $lines = @(
             if ($Ace) { 'Version =21'; 'VersionRequired =20' } else { 'Version =19'; 'VersionRequired =19' }
             'Begin Report'
+            '    PrtMip = Begin'
+            '        0x6801000068010000680100006801000000000000201c0000e010000001000000 ,'
+            '        0x010000006801000000000000a10700000100000001000000'
+            '    End'
             "    Width =$Width"
             '    RecordSource ="' + $Source + '"'
             '    Caption ="' + $Caption + '"'
@@ -79,6 +87,7 @@ function Get-SalesReportDefinitions([bool]$Ace, [bool]$Edited) {
     }
     $invoice = New-ReferenceReport 'Invoice' 'InvoiceLines' 7200 {
         New-ReferenceLevel OrderId -Header -Footer -Whole
+        New-ReferenceLevel Sku
         New-ReferenceSection BreakHeader GroupHeader0 900 {
             New-ReferenceControl Label InvoiceTitle Invoice 100 0 1200
             New-ReferenceControl TextBox InvoiceNumber OrderId 1500 0 1800
@@ -104,6 +113,7 @@ function Get-SalesReportDefinitions([bool]$Ace, [bool]$Edited) {
     }
     $monthly = New-ReferenceReport 'Monthly sales' Orders 7200 {
         New-ReferenceLevel SalesMonth -Header -Footer
+        New-ReferenceLevel OrderId
         New-ReferenceSection BreakHeader GroupHeader0 420 {
             New-ReferenceControl TextBox Period SalesMonth 100 0 1800
         }

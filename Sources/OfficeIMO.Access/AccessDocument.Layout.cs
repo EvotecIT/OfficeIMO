@@ -131,8 +131,15 @@ namespace OfficeIMO.Access {
             const string prefix = "Private Sub ";
             string? declaration = null;
             bool assigned = false, compareDatabase = false, explicitNames = false;
-            if (!module.Source.StartsWith(expected.Source, StringComparison.Ordinal))
-                throw new NotSupportedException("Unqualified designer class attributes.");
+            if (!module.Source.StartsWith(expected.Source, StringComparison.Ordinal)) {
+                // A design save in Access 16 moves these two attributes to the
+                // end of the header in reverse order. Require the exact values.
+                const string customizable = "Attribute VB_Customizable = True\r\n";
+                const string derived = "Attribute VB_TemplateDerived = False\r\n";
+                string desktop = expected.Source.Replace(customizable + derived, "") + derived + customizable;
+                if (desktop.Length != expected.Source.Length || !module.Source.StartsWith(desktop, StringComparison.Ordinal))
+                    throw new NotSupportedException("Unqualified designer class attributes.");
+            }
             using var reader = new StringReader(module.Source.Substring(expected.Source.Length));
             while (reader.ReadLine() is string line) {
                 cancellation.ThrowIfCancellationRequested();

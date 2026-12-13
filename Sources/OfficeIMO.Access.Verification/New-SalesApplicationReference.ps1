@@ -107,7 +107,7 @@ function New-SalesApplicationInputs($Root) {
         $reports.SalesCover = $reports.SalesCover.Replace('Begin Report', "Begin Report`r`n    OnOpen =`"[Event Procedure]`"") + $header + $modules.Report_SalesCover
         $objects = [ordered]@{
             SalesConstants = $modules.SalesConstants
-            SalesItem = $modules.SalesItem
+            SalesItem = (Get-SalesClassHeader) + $modules.SalesItem
             ReviewOrder = @('Version =196611','ColumnsShown =0','Begin','    Action ="MsgBox"',
                 '    Argument ="Check the order details."','    Argument ="-1"','    Argument ="0"',
                 'End','Begin','    Action ="StopMacro"','End','') -join "`r`n"
@@ -126,4 +126,53 @@ function New-SalesApplicationInputs($Root) {
         [pscustomobject]@{ File = $file; BaseSha256 = $entry[0].SourceSha256; Objects = $entries }
     }
     $records | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $folder 'inputs.json') -Encoding UTF8
+    return $records
+}
+
+# Only consume hashes returned by this run. Import inert definitions on fresh copies.
+function New-SalesReferenceApplications($Application, $Root, $Inputs) {
+    $folder = Join-Path $Root 'application-reference'
+    $output = (New-Item -ItemType Directory -Path (Join-Path $folder 'databases')).FullName
+    $kinds = @{ Module = 5; Class = 5; Macro = 4; Form = 2; Report = 3 }
+    $results = foreach ($file in 'Sales.mdb','Sales.accdb') {
+        $entry = @($Inputs | Where-Object File -CEQ $file)
+        $path = Join-Path $output $file
+        [IO.File]::Copy((Join-Path $folder ('Base' + [IO.Path]::GetExtension($file))), $path)
+        if ($entry.Count -ne 1 -or $entry[0].Objects.Count -ne 10 -or
+            (Get-FileHash -LiteralPath $path).Hash -cne $entry[0].BaseSha256 -or [int]$Application.AutomationSecurity -ne 3) {
+            throw "Cannot verify isolated application base for $file."
+        }
+        $Application.OpenCurrentDatabase($path, $true)
+        try {
+            $exports = foreach ($object in $entry[0].Objects) {
+                $name = $object.Name
+                $kind = $kinds[$object.Kind]
+                $source = Join-Path $folder "$file-$name.txt"
+                $export = Join-Path $output "$file-$name.txt"
+                if ($Application.CurrentProject.FullName -ine $path -or [int]$Application.AutomationSecurity -ne 3 -or
+                    (Get-FileHash -LiteralPath $source).Hash -cne $object.Sha256) {
+                    throw "Unexpected database or changed definition for $name."
+                }
+                $Application.LoadFromText($kind, $name, $source)
+                $Application.SaveAsText($kind, $name, $export)
+                Test-SalesSourceExport $export $name $false
+                if ($kind -in 2,3) {
+                    if ($kind -eq 2) { $Application.DoCmd.OpenForm($name, 1) }
+                    else { $Application.DoCmd.OpenReport($name, 1) }
+                    try {
+                        if ($kind -eq 2) { $designer = $Application.Forms.Item($name) } else { $designer = $Application.Reports.Item($name) }
+                        Test-SalesDesignState $designer $name $false
+                    } finally {
+                        $Application.DoCmd.Close($kind, $name, 2)
+                        if ($null -ne $designer) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($designer) }
+                        $designer = $null
+                    }
+                }
+                [pscustomobject]@{ Name = $name; ExportSha256 = (Get-FileHash -LiteralPath $export).Hash }
+            }
+        } finally { $Application.CloseCurrentDatabase() }
+        [pscustomobject]@{ File = $file; Sha256 = (Get-FileHash -LiteralPath $path).Hash; Objects = $exports }
+    }
+    [pscustomobject]@{ AccessVersion = $Application.Version; Files = $results } |
+        ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'results.json') -Encoding UTF8
 }

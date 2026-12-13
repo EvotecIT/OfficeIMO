@@ -158,7 +158,7 @@ internal static class SalesPdfComparison {
             var native = Raster(reference, target, dpi);
             double scale = dpi / 72d;
             int Pixel(int points) => (int)Math.Round(points * scale);
-            var region = (Pixel(318), Pixel(23), Pixel(336), Pixel(66));
+            var region = (Pixel(316), Pixel(21), Pixel(329), Pixel(59));
             int tolerance = (int)Math.Floor(scale);
             double nativeArea = MeasureBoxes(native, target, dpi);
             double CompareRaster(string path) {
@@ -195,13 +195,13 @@ internal static class SalesPdfComparison {
                     total += (255 - page.GetPixel(x, y).R) / 255d;
             return total / (scale * scale);
         }
-        foreach (int top in new[] { 26, 51 }) {
-            if (Ink(320, top + 2, 2, 8) < 1 || Ink(332, top + 2, 2, 8) < 1 ||
-                Ink(323, top - 1, 8, 2) < 1 || Ink(323, top + 11, 8, 2) < 1)
+        foreach (int top in new[] { 23, 48 }) {
+            if (Ink(317, top + 2, 2, 4) < 1 || Ink(325, top + 2, 2, 4) < 1 ||
+                Ink(320, top - 1, 4, 2) < 1 || Ink(320, top + 7, 4, 2) < 1)
                 throw new InvalidDataException($"Incomplete check box frame at {top} pt and {dpi} dpi in {path}.");
         }
-        double selected = Ink(323, 28, 8, 8);
-        if (selected is < 6 or > 26 || Ink(323, 53, 8, 8) > 0.1)
+        double selected = Ink(319, 24, 6, 6);
+        if (selected is < 6 or > 26 || Ink(319, 49, 6, 6) > 0.1)
             throw new InvalidDataException($"Expected a checked first box and clear second box at {dpi} dpi in {path}.");
         return selected;
     }

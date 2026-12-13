@@ -158,7 +158,7 @@ void RenderSales() {
             if (!byOrder.Contains(id)) throw new InvalidDataException($"Missing invoice {id}.");
             Render("Invoice", byOrder[id].ToArray(), $"-{id}");
         }
-        var orders = Read("Orders", 4, "SalesMonth", "Amount");
+        var orders = Read("Orders", 4, "OrderId", "SalesMonth", "Amount");
         Render("MonthlySales", orders);
         Render("SalesCover", orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
             ["SalesMonth"] = g.Key, ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
@@ -202,12 +202,12 @@ void RenderSales() {
 }
 
 static void VerifyCustomerChecks(string name, XDocument htmlPage, XDocument reference) {
-    // The 12 pt squares are centered at (327,32) and (327,57) after 18 pt sheet margins.
+    // Access prints 8.25 pt squares at (318,23) and (318,48) after 18 pt sheet margins.
     XNamespace ns = "http://www.w3.org/2000/svg";
-    var frames = htmlPage.Descendants(ns + "rect").Where(r => (double?)r.Attribute("x") == 321 &&
-        (double?)r.Attribute("width") == 12 && (double?)r.Attribute("height") == 12);
+    var frames = htmlPage.Descendants(ns + "rect").Where(r => (double?)r.Attribute("x") == 318 &&
+        (double?)r.Attribute("width") == 8.25 && (double?)r.Attribute("height") == 8.25);
     var mark = htmlPage.Descendants(ns + "path").Single();
-    if (!frames.Select(r => (double?)r.Attribute("y")).SequenceEqual(new double?[] { 26, 51 }) ||
+    if (!frames.Select(r => (double?)r.Attribute("y")).SequenceEqual(new double?[] { 23, 48 }) ||
         !XNode.DeepEquals(mark, reference.Descendants(ns + "path").Single()))
         throw new InvalidDataException($"Changed customer check boxes in {name}.html.");
 
@@ -237,15 +237,15 @@ static (double Selected, double Clear) CheckRaster(string path, int dpi) {
                 ink += 1 - raster.GetPixel(i, j).R / 255d;
         return ink / (scale * scale);
     }
-    foreach (int y in new[] { 26, 51 }) {
-        if (Ink(320, y + 2, 2, 8) < 1 || Ink(332, y + 2, 2, 8) < 1 ||
-            Ink(323, y - 1, 8, 2) < 1 || Ink(323, y + 11, 8, 2) < 1)
+    foreach (int y in new[] { 23, 48 }) {
+        if (Ink(317, y + 2, 2, 4) < 1 || Ink(325, y + 2, 2, 4) < 1 ||
+            Ink(320, y - 1, 4, 2) < 1 || Ink(320, y + 7, 4, 2) < 1)
             throw new InvalidDataException($"Missing check box frame at {y} pt in {path}.");
     }
-    double selected = Ink(323, 28, 8, 8);
-    double clear = Ink(323, 53, 8, 8);
+    double selected = Ink(319, 24, 6, 6);
+    double clear = Ink(319, 49, 6, 6);
     if (selected is < 6 or > 26 || clear > 0.1 ||
-        Ink(323, 31, 4, 5) < 1 || Ink(328, 28, 3, 4) < 1 || Ink(323, 28, 3, 2) > 0.1)
+        Ink(320, 27, 2, 3) < 1 || Ink(323, 25, 2, 3) < 1 || Ink(320, 25, 2, 1) > 0.1)
         throw new InvalidDataException($"Unexpected check marks in {path}: {selected:R}, {clear:R}.");
     return (selected, clear);
 }
