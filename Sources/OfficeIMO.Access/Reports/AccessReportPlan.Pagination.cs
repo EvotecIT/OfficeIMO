@@ -17,11 +17,22 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Each report section must fit between the page header and footer.", nameof(settings));
 
             var inputs = new AccessExpressionContext(culture, asOf);
-            var header = PageHeader == null ? null : EvaluateSection(AccessSection.PageHeader, inputs, null, null, cancellationToken);
-            var footer = PageFooter == null ? null : EvaluateSection(AccessSection.PageFooter, inputs, null, null, cancellationToken);
+            var header = PageBand(AccessSection.PageHeader, PageHeader);
+            var footer = PageBand(AccessSection.PageFooter, PageFooter);
             if (settings.Columns is AccessReportColumns columns)
                 return PaginateColumns(sections, settings, columns, capacity, inputs.Culture, header, footer, cancellationToken);
             return Place(MeasureGroups(sections, capacity), settings, inputs.Culture, header, footer, cancellationToken);
+
+            // Reuse static bands, but resolve [Page] only when placing a physical page.
+            // No lookahead or second enumeration of the supplied records is needed.
+            Func<int, AccessReportSection>? PageBand(AccessSection kind, AccessDesignerNode? band) {
+                if (band == null) return null;
+                if (band.Children.Any(c => _expressions.TryGetValue(c.Name!, out var expression) && expression.Fields.Count != 0))
+                    return number => EvaluateSection(kind, new AccessExpressionContext(inputs,
+                        new AccessRowValues { ["Page"] = number }), null, null, cancellationToken);
+                var content = EvaluateSection(kind, inputs, null, null, cancellationToken);
+                return _ => content;
+            }
         }
 
         private IEnumerable<(AccessReportSection Section, int Required)> MeasureGroups(
@@ -88,10 +99,10 @@ namespace OfficeIMO.Access {
         }
 
         private IEnumerable<AccessReportPage> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
-            AccessReportPageSettings settings, CultureInfo culture, AccessReportSection? header, AccessReportSection? footer,
+            AccessReportPageSettings settings, CultureInfo culture, Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer,
             CancellationToken cancellation) {
             int number = 1, top = settings.TopMargin, continued = 0;
-            int bottom = settings.Height - settings.BottomMargin - (footer?.Layout.Height ?? 0);
+            int bottom = settings.Height - settings.BottomMargin - (PageFooter?.Height ?? 0);
             var page = new PageContents();
 
             void Add(AccessReportSection section, int height) {
@@ -103,7 +114,7 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested();
                 if (footer != null) {
                     top = bottom;
-                    Add(footer, footer.Layout.Height!.Value);
+                    Add(footer(number), PageFooter!.Height!.Value);
                 }
                 return new AccessReportPage(number, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
             }
@@ -114,7 +125,7 @@ namespace OfficeIMO.Access {
                 if (page.Placements.Count == 0) {
                     // The report heading precedes the first repeating page heading.
                     if (section.Section == AccessSection.ReportHeader) Add(section, height);
-                    if (header != null) Add(header, header.Layout.Height!.Value);
+                    if (header != null) Add(header(number), PageHeader!.Height!.Value);
                     if (section.Section == AccessSection.ReportHeader) continue;
                 }
 
@@ -134,7 +145,7 @@ namespace OfficeIMO.Access {
                     page = new PageContents();
                     number++;
                     top = settings.TopMargin;
-                    if (header != null) Add(header, header.Layout.Height!.Value);
+                    if (header != null) Add(header(number), PageHeader!.Height!.Value);
                     // A final blank tail never creates a page on its own.
                     if (continued <= bottom - top - required) top += continued;
                     continued = 0;

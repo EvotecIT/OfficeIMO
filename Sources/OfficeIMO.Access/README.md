@@ -254,7 +254,8 @@ var grouped = new AccessDesign("Items by group")
         2800, 20, 2400, 360, AccessSection.ReportFooter)
     .PageSections(headerHeight: 480, footerHeight: 360)
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
-    .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
+    .CalculatedTextBox("PageNote", AccessExpression.Parse("=\"Page \" & [Page]"),
+        100, 20, 1800, 300, AccessSection.PageFooter)
     .KeepDetailTogether()
     .GroupBy(group, headerHeight: 480, footerHeight: 390,
         keepTogether: AccessGroupKeepTogether.WithFirstDetail)
@@ -266,6 +267,8 @@ var grouped = new AccessDesign("Items by group")
     .TextBox("ItemText", item, 200, 20, 2800, 360);
 database.Reports.Add("GroupedItems", grouped);
 ```
+
+In a bound report, `Paginate` supplies `[Page]` to the page header and footer. The number starts at one and advances once per sheet, including when records flow across several columns. Leave `Page` out of the input rows. When a control or source field already uses that name, rename the control or alias the field first. A page expression can use the supplied clock and culture. Record fields, totals and `[Pages]` are unavailable in these sections.
 
 For a form with only calculated controls, use `new AccessDesign("Items").Bind(database.Tables["Batches"]).CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 100, 100, 2400, 360)`. Saving writes the expression as the control source. To calculate a value in your application, supply the inputs explicitly as shown below.
 

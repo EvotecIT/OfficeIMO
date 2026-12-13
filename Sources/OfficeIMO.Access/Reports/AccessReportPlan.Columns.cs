@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
         private IEnumerable<AccessReportPage> PaginateColumns(IEnumerable<AccessReportSection> sections,
             AccessReportPageSettings settings, AccessReportColumns columns, int capacity, CultureInfo culture,
-            AccessReportSection? header, AccessReportSection? footer, CancellationToken cancellation) {
+            Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer, CancellationToken cancellation) {
             var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
             if (columns.Order == AccessReportColumnOrder.DownThenAcross &&
                 _sections.Where(p => p.Key is AccessSection.GroupHeader or AccessSection.GroupFooter)
@@ -17,9 +17,9 @@ namespace OfficeIMO.Access {
         private IEnumerable<AccessReportPage> PlaceColumns(
             IEnumerable<(AccessReportSection Section, int Required)> sections, AccessReportPageSettings settings,
             AccessReportColumns columns, int width, int height, CultureInfo culture,
-            AccessReportSection? header, AccessReportSection? footer, CancellationToken cancellation) {
+            Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer, CancellationToken cancellation) {
             bool across = columns.Order == AccessReportColumnOrder.AcrossThenDown;
-            int bottom = settings.Height - settings.BottomMargin - (footer?.Layout.Height ?? 0);
+            int bottom = settings.Height - settings.BottomMargin - (PageFooter?.Height ?? 0);
             long step = (long)width + columns.ColumnSpacing;
             int number = 1, column = 0, start = 0, top = 0, lowest = 0;
             bool previousDetail = false;
@@ -35,15 +35,16 @@ namespace OfficeIMO.Access {
                     start += title.Layout.Height.Value;
                 }
                 if (header != null) {
-                    page.Add(header, settings.LeftMargin, start, header.Layout.Height!.Value);
-                    start += header.Layout.Height.Value;
+                    var heading = header(number);
+                    page.Add(heading, settings.LeftMargin, start, heading.Layout.Height!.Value);
+                    start += heading.Layout.Height.Value;
                 }
                 lowest = top = start;
             }
 
             AccessReportPage Finish() {
                 cancellation.ThrowIfCancellationRequested();
-                if (footer != null) page.Add(footer, settings.LeftMargin, bottom, footer.Layout.Height!.Value);
+                if (footer != null) page.Add(footer(number), settings.LeftMargin, bottom, PageFooter!.Height!.Value);
                 var result = new AccessReportPage(number++, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
                 page = new PageContents();
                 return result;

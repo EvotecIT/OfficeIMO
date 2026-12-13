@@ -44,6 +44,9 @@ namespace OfficeIMO.Access {
                 string? recordSource = obj.Definition.RecordSource;
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);
                 var columns = recordSource == null ? AccessRecordProjection.Empty : Fields(recordSource);
+                var pageControls = new HashSet<AccessDesignerNode>(obj.Definition.Children
+                    .Where(section => obj.Definition.NativeKind == 151 && section.NativeKind is 155 or 156)
+                    .SelectMany(section => section.Children));
                 foreach (AccessDesignerNode node in obj.Definition.DescendantsAndSelf()) {
                     foreach (var binding in node.EventBindings) {
                         if (AccessMacroCollection.IsBindableName(binding.Expression))
@@ -57,7 +60,9 @@ namespace OfficeIMO.Access {
                             try {
                                 var expression = AccessExpression.Parse(source);
                                 foreach (var field in expression.Fields.Union(expression.AggregateFields, StringComparer.OrdinalIgnoreCase))
-                                    Add(obj.Id, "expression-field", field, columns);
+                                    if (!pageControls.Contains(node) || !field.Equals("Page", StringComparison.OrdinalIgnoreCase) ||
+                                        columns.Find(field) != null || expression.HasAggregate)
+                                        Add(obj.Id, "expression-field", field, columns);
                             } catch (Exception ex) when (ex is FormatException or NotSupportedException) {
                                 // Keep an opaque reference for expressions outside the pure subset.
                                 Add(obj.Id, "control-source", source, columns);

@@ -138,11 +138,13 @@ namespace OfficeIMO.Access {
                 153 when Forms.Contains(host) => AccessSection.FormHeader,
                 154 when Forms.Contains(host) => AccessSection.FormFooter,
                 154 when Reports.Contains(host) => AccessSection.ReportFooter,
+                155 when Reports.Contains(host) => AccessSection.PageHeader,
+                156 when Reports.Contains(host) => AccessSection.PageFooter,
                 158 when Reports.Contains(host) && root.Children.Count(c => c.GroupSource != null) == 1 => AccessSection.GroupFooter,
-                _ => throw new NotSupportedException("Choose Detail, a form header or footer, a single group footer or a report footer.")
+                _ => throw new NotSupportedException("Choose Detail, a form or page header or footer, a single group footer or a report footer.")
             };
             AccessDesign.ValidateCalculation(expression, role);
-            AccessDesign.ValidateCalculationFields(expression, fields, controlName);
+            AccessDesign.ValidateCalculationFields(expression, fields, controlName, role);
             var references = new HashSet<string>(expression.Fields.Concat(expression.AggregateFields), StringComparer.OrdinalIgnoreCase);
             if (root.DescendantsAndSelf().Any(n => n.Name != null && references.Contains(n.Name)))
                 throw new NotSupportedException("A calculated field name conflicts with a section or control name.");
@@ -161,9 +163,9 @@ namespace OfficeIMO.Access {
             AccessDesign.ValidateCaption(text);
             if (field != null) {
                 field.EnsureAttached();
-                if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind == 154 &&
+                if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind is 154 or 155 or 156 &&
                     section.Children.Any(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))) == true)
-                    throw new NotSupportedException("Use an aggregate expression in the report footer.");
+                    throw new NotSupportedException("Use an aggregate expression in the report footer or a page expression in page sections.");
                 var fields = AccessDesign.ResolveFields(this, host.Definition?.RecordSource);
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
                     !fields.Contains(field) ||

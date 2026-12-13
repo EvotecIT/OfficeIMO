@@ -11,12 +11,16 @@ public sealed class AccessReportWorkflowTests {
     private static PdfEmbeddedFontFamily Font() =>
         new("Report Test", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
 
-    private static IEnumerable<AccessReportPage> Pages(AccessFileFormat format, string first = "First") {
+    private static IEnumerable<AccessReportPage> Pages(AccessFileFormat format, string first = "First", bool numbered = false) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
         using var database = model.BuildApplication();
-        var report = database.Reports.Add("Listing", new AccessDesign("Items", 5000, 1000)
-            .TextBox("Item", database.Tables["Items"].Columns["Title"], 0, 0, 4500, 400));
+        var layout = new AccessDesign("Items", 5000, numbered ? 500 : 1000)
+            .TextBox("Item", database.Tables["Items"].Columns["Title"], 0, 0, 4500, 400);
+        if (numbered)
+            layout.PageSections(100, 400).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page]"),
+                0, 0, 2000, 400, AccessSection.PageFooter);
+        var report = database.Reports.Add("Listing", layout);
         var rows = new[] { new AccessRowValues { ["Title"] = first }, new AccessRowValues { ["Title"] = "Second" } };
         var settings = new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400);
         foreach (var page in report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
@@ -27,12 +31,15 @@ public sealed class AccessReportWorkflowTests {
     [InlineData(AccessFileFormat.Mdb)]
     [InlineData(AccessFileFormat.Accdb)]
     public void PdfPreservesAccessPaginationAndSearchableText(AccessFileFormat format) {
-        using var document = AccessReportWorkflow.CreatePdf(Pages(format), Font(), maxPages: 2);
+        using var document = AccessReportWorkflow.CreatePdf(Pages(format, numbered: true), Font(), maxPages: 2);
         using var saved = PdfDocument.Load(document.ToBytes());
         Assert.Equal(2, saved.Inspect().PageCount);
         var text = saved.Read().Text;
         Assert.Contains("First", text);
         Assert.Contains("Second", text);
+        Assert.Contains("Sheet1", text);
+        Assert.Contains("Sheet2", text);
+        Assert.True(text.IndexOf("Sheet1", StringComparison.Ordinal) < text.IndexOf("Second", StringComparison.Ordinal));
         Assert.True(text.IndexOf("First", StringComparison.Ordinal) < text.IndexOf("Second", StringComparison.Ordinal));
     }
 
@@ -41,12 +48,12 @@ public sealed class AccessReportWorkflowTests {
     [InlineData(AccessFileFormat.Accdb)]
     public void FixedHtmlKeepsEachPagesTextAndClipsLocal(AccessFileFormat format) {
         const string title = "A&B</text><script>1</script>";
-        var html = AccessReportWorkflow.ToFixedHtml(Pages(format, title), maxPages: 2);
+        var html = AccessReportWorkflow.ToFixedHtml(Pages(format, title, numbered: true), maxPages: 2);
         Assert.DoesNotContain("<script", html);
         var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal))
             .Replace("</html>", ""));
         var sections = body.Elements("section").ToArray();
-        Assert.Equal(new[] { title, "Second" }, sections.Select(section => section.Value));
+        Assert.Equal(new[] { title + "Sheet1", "SecondSheet2" }, sections.Select(section => section.Value));
         var ids = new HashSet<string>();
         foreach (var section in sections) {
             var svg = section.Elements().Single();

@@ -150,7 +150,7 @@ namespace OfficeIMO.Access {
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
-        /// <summary>Adds a calculated text box in Detail, a form header or footer, or a group or report footer. References resolve against the record source.</summary>
+        /// <summary>Adds a calculated text box in Detail, a form or page header or footer, or a group or report footer. Page sections can reference the one-based [Page] number.</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             ValidateCalculation(expression, section);
@@ -161,11 +161,14 @@ namespace OfficeIMO.Access {
             if (expression == null) throw new ArgumentNullException(nameof(expression));
             bool valid = section switch {
                 AccessSection.Detail => !expression.HasAggregate,
+                AccessSection.PageHeader or AccessSection.PageFooter => !expression.HasAggregate &&
+                    expression.Fields.All(field => field.Equals("Page", StringComparison.OrdinalIgnoreCase)) &&
+                    expression.AcceptsField("Page", AccessDataType.Int32, true),
                 AccessSection.FormHeader or AccessSection.FormFooter => true,
                 AccessSection.GroupFooter or AccessSection.ReportFooter => expression.HasAggregate && expression.Fields.Count == 0,
                 _ => false
             };
-            if (!valid) throw new NotSupportedException("Use row expressions in Detail, row or aggregate expressions in form sections, and totals in group or report footers.");
+            if (!valid) throw new NotSupportedException("Use row expressions in Detail, row or aggregate expressions in form sections, page expressions with only [Page] in page sections, and totals in group or report footers.");
             if (!expression.Source.StartsWith("=", StringComparison.Ordinal) || expression.Source.Any(char.IsControl))
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
         }
@@ -178,7 +181,12 @@ namespace OfficeIMO.Access {
             throw new NotSupportedException("Use a local table, single-table SELECT, two-table join or multi-branch UNION as the record source.");
         }
 
-        internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name) {
+        internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name, AccessSection section) {
+            if (section is AccessSection.PageHeader or AccessSection.PageFooter) {
+                if (expression.Fields.Count != 0 && fields.Find("Page") != null)
+                    throw new ArgumentException("The record source has a field named Page. Alias it before using [Page] in a page section.");
+                return;
+            }
             foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
                 var column = fields.Find(reference);
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
@@ -387,8 +395,8 @@ namespace OfficeIMO.Access {
             if (section == AccessSection.ReportHeader && kind != 100 ||
                 section == AccessSection.ReportFooter && kind != 100 && expression == null)
                 throw new NotSupportedException("Use labels in report sections and aggregate text boxes in the report footer.");
-            if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100)
-                throw new NotSupportedException("Page sections support static labels.");
+            if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100 && expression == null)
+                throw new NotSupportedException("Page sections support labels and page expressions.");
             ValidateName(name);
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
@@ -416,7 +424,7 @@ namespace OfficeIMO.Access {
             if (OrderField != null) fields[OutputName(OrderField)] = OutputType(OrderField);
             foreach (var control in Controls) {
                 if (control.Field != null) fields[OutputName(control.Field)] = OutputType(control.Field);
-                if (control.Expression is not AccessExpression expression) continue;
+                if (control.Expression is not AccessExpression expression || control.Section is AccessSection.PageHeader or AccessSection.PageFooter) continue;
                 foreach (string reference in expression.Fields.Concat(expression.AggregateFields))
                     fields[reference] = FindField(reference) is AccessColumn column ? OutputType(column) :
                         throw new ArgumentException($"Unknown field [{reference}] in {control.Name}.");
@@ -463,8 +471,12 @@ namespace OfficeIMO.Access {
                     throw new ArgumentException("Control names and record source fields must be distinct.");
             }
             foreach (var control in Controls) {
-                if (control.Expression is AccessExpression expression)
-                    ValidateCalculationFields(expression, fields, control.Name);
+                if (control.Expression is AccessExpression expression) {
+                    ValidateCalculationFields(expression, fields, control.Name, control.Section);
+                    if (control.Section is AccessSection.PageHeader or AccessSection.PageFooter && expression.Fields.Count != 0 &&
+                        Controls.Any(c => c.Name.Equals("Page", StringComparison.OrdinalIgnoreCase)))
+                        throw new ArgumentException("Rename the control named Page before using [Page] in a page section.");
+                }
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
                 fields.OutputName(field);

@@ -11,6 +11,56 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void PageExpressionsFollowPhysicalSheetsWithoutReadingTheInputTwice(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Stock").Columns.Add("Units", AccessDataType.Int32);
+            model.Tables.Add("Conflict").Columns.Add("Page", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var field = app.Tables["Stock"].Columns["Units"];
+            var number = AccessExpression.Parse("=[Page]");
+            var design = new AccessDesign("Items", 2400, 480).PageSections(360, 360)
+                .TextBox("Quantity", field, 0, 0, 1800, 360)
+                .CalculatedTextBox("Heading", number, 0, 0, 1800, 360, AccessSection.PageHeader)
+                .CalculatedTextBox("Counter", number, 0, 0, 1800, 360, AccessSection.PageFooter);
+            foreach (string invalid in new[] { "=[Pages]", "=[Units]", "=Sum([Units])", "=Len([Page])" })
+                Assert.Throws<NotSupportedException>(() => design.CalculatedTextBox("Invalid", AccessExpression.Parse(invalid),
+                    0, 0, 1800, 360, AccessSection.PageFooter));
+            Assert.Throws<ArgumentException>(() => app.Reports.Add("Ambiguous", new AccessDesign("Title").Bind(app.Tables["Conflict"])
+                .PageSections(360, 360).CalculatedTextBox("Counter", number, 0, 0, 1800, 360, AccessSection.PageHeader)));
+            var report = app.Reports.Add("Listing", design);
+            Assert.Throws<ArgumentException>(() => report.EditLayout(layout => layout.Label("Page", "Number", 0, 0, 100, 100)));
+            Assert.Throws<NotSupportedException>(() => report.BindTextBox("Heading", field));
+            report.SetTextBoxExpression("Counter", AccessExpression.Parse("=\"Sheet \" & [page]"));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            Assert.DoesNotContain(copy.Dependencies, d => d.Kind == "expression-field");
+            var plan = copy.Reports["Listing"].PrepareReport();
+            Assert.Equal("Units", Assert.Single(plan.RequiredFields.Keys));
+            foreach (var columns in new AccessReportColumns?[] { null,
+                new(2, AccessReportColumnOrder.AcrossThenDown), new(2, AccessReportColumnOrder.DownThenAcross) }) {
+                int reads = 0;
+                IEnumerable<AccessRowValues> Rows() {
+                    Assert.Equal(1, ++reads);
+                    for (int i = 0; i < 9; i++) yield return new AccessRowValues { ["Units"] = i };
+                }
+                var paper = new AccessReportPageSettings(5000, 1680, 0, 0, 0, 0, columns);
+                var pages = plan.Paginate("Stock", Rows(), Culture, Clock, paper).ToArray();
+                Assert.Equal(columns == null ? 5 : 3, pages.Length);
+                for (int i = 0; i < pages.Length; i++) {
+                    var sections = pages[i].Sections;
+                    Assert.Equal(i + 1, sections.First().Content.Values["Heading"]);
+                    Assert.Equal($"Sheet {i + 1}", sections.Last().Content.Values["Counter"]);
+                    var svg = OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(pages[i].CreateDrawing());
+                    Assert.Contains($">Sheet {i + 1}</text>", svg);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DoubleCalculationsKeepFractionalDetailsAndSkipNullsInReportTotals(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");

@@ -211,7 +211,7 @@ namespace OfficeIMO.Access {
                     edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry, delta), cancellationToken, edit);
         }
 
-        /// <summary>Sets a calculation in Detail or a form section, or an aggregate in a report or group footer.</summary>
+        /// <summary>Sets a calculation in Detail, a form or page section, or an aggregate in a report or group footer.</summary>
         public void SetTextBoxExpression(string controlName, AccessExpression expression, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
             if (expression == null) throw new ArgumentNullException(nameof(expression));
