@@ -15,7 +15,7 @@ internal static partial class RtfHtmlComparisonValidation {
     }
 
     internal static RtfHtmlComparisonReport Validate(string scale, string rtf) {
-        string officeHtml = RtfDocument.Parse(rtf).Document.ToHtml();
+        string officeHtml = RtfDocument.Parse(rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
         string rtfPipeHtml = global::RtfPipe.Rtf.ToHtml(rtf);
         RtfHtmlOutputEvidence office = Inspect("OfficeIMO", scale, officeHtml);
         RtfHtmlOutputEvidence rtfPipe = Inspect("RtfPipe", scale, rtfPipeHtml);
