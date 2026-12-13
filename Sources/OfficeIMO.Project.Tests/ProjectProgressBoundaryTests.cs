@@ -17,7 +17,7 @@ public sealed class ProjectProgressBoundaryTests {
         var assignment = document.Assignments.Add(task, resource); assignment.ActualStart = Monday; assignment.Stop = Monday.AddHours(1);
         if (explicitZero) assignment.ActualWork = ProjectWork.Hours(0);
         if (zeroCurve) {
-            var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 2;
+            var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentActualWork;
             curve.Start = Monday; curve.Finish = assignment.Stop; curve.Value = "PT0H0M0S";
             assignment.Resume = Monday.AddHours(2);
         }
@@ -33,7 +33,7 @@ public sealed class ProjectProgressBoundaryTests {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek();
         var task = document.Tasks.Add("Delivery"); var baseline = task.Baselines.Add(); baseline.Number = 0; baseline.Cost = 100m;
         var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer")); assignment.ActualCost = 100m;
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 6; curve.Start = Monday; curve.Finish = Monday.AddHours(1); curve.Value = "5000";
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentActualCost; curve.Start = Monday; curve.Finish = Monday.AddHours(1); curve.Value = "5000";
         var result = document.AnalyzeEarnedValue(statusDate: Monday.AddHours(2));
         Assert.Null(Assert.Single(result.Tasks).ActualCost);
         Assert.Contains(result.Report.Diagnostics, d => d.Message.Contains("Actual cost curves differ"));
@@ -73,7 +73,7 @@ public sealed class ProjectProgressBoundaryTests {
         var assignment = document.Assignments.Add(task, resource);
         assignment.Work = assignment.ActualWork = ProjectWork.Hours(1); assignment.ActualStart = task.ActualStart; assignment.ActualFinish = task.ActualFinish;
         if (!omitScalar) assignment.ActualCost = 100m;
-        var old = assignment.TimephasedData.Add(); old.Uid = assignment.Uid; old.Type = 6; old.Start = Monday; old.Finish = Monday.AddHours(1); old.Value = "10000";
+        var old = assignment.TimephasedData.Add(); old.Uid = assignment.Uid; old.Type = ProjectTimephasedType.AssignmentActualCost; old.Start = Monday; old.Finish = Monday.AddHours(1); old.Value = "10000";
         string before = document.ToXml();
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true, RecalculateActualCosts = recalculate });
         if (!recalculate) {
@@ -86,10 +86,10 @@ public sealed class ProjectProgressBoundaryTests {
         var expected = Monday.AddDays(1);
         Assert.Equal(expected, Assert.Single(result.Assignments.Single().Costs, c => c.IsActual).Start);
         document.ApplySchedule(result);
-        Assert.Equal(expected, Assert.Single(assignment.TimephasedData, c => c.Type == 6).Start);
+        Assert.Equal(expected, Assert.Single(assignment.TimephasedData, c => c.Type == ProjectTimephasedType.AssignmentActualCost).Start);
         Assert.Equal(100m, assignment.ActualCost);
         using var copy = document.Clone();
-        Assert.Equal(expected, Assert.Single(copy.Assignments.Single().TimephasedData, c => c.Type == 6).Start);
+        Assert.Equal(expected, Assert.Single(copy.Assignments.Single().TimephasedData, c => c.Type == ProjectTimephasedType.AssignmentActualCost).Start);
     }
 
     [Fact]

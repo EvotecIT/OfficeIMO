@@ -125,7 +125,7 @@ public sealed class ProjectValidationBoundaryTests {
         document.Settings.StartDate = Monday; document.Settings.MinutesPerDay = int.MaxValue; document.Settings.DaysPerMonth = int.MaxValue;
         var task = document.Tasks.Add("Task"); task.Duration = ProjectDuration.WorkingDays(1);
         var material = document.Resources.AddMaterial("Material"); material.MaterialLabel = "unit";
-        var assignment = document.Assignments.Add(task, material); assignment.HasFixedRateUnits = false; assignment.MaterialRateScale = 5;
+        var assignment = document.Assignments.Add(task, material); assignment.HasFixedRateUnits = false; assignment.MaterialRateScale = ProjectRateUnit.Month;
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_WORKING_TIME");
     }

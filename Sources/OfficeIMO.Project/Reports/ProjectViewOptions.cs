@@ -1,6 +1,6 @@
 namespace OfficeIMO.Project;
 
-/// <summary>Portable report layouts independent of native Project view tables.</summary>
+/// <summary>Kinds of report.</summary>
 public enum ProjectViewKind {
     /// <summary>Task bars against calendar dates.</summary>
     Gantt,
@@ -26,7 +26,7 @@ public enum ProjectViewTimescale {
     /// <summary>Calendar months.</summary>
     Month
 }
-/// <summary>Stable report columns, with invariant units and formatting.</summary>
+/// <summary>Columns a report can show.</summary>
 public enum ProjectViewColumn {
     /// <summary>Stable entity identity.</summary>
     Uid,
@@ -60,7 +60,7 @@ public enum ProjectNetworkLayout {
     Compact
 }
 
-/// <summary>Selection and bounded layout settings captured when a report is created.</summary>
+/// <summary>Report kind, selection and page layout.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectViewOptions {
     /// <summary>Network diagram arrangement. Dependency stages are the default.</summary>
@@ -93,14 +93,14 @@ public sealed class ProjectViewOptions {
     public DateTime? Start { get; set; }
     /// <summary>Exclusive visible boundary; omitted uses the selected schedule.</summary>
     public DateTime? Finish { get; set; }
-    /// <summary>Page width in points.</summary>
-    public double PageWidth { get; set; } = 842;
-    /// <summary>Page height in points.</summary>
-    public double PageHeight { get; set; } = 595;
+    /// <summary>Page width. The default is A4 landscape.</summary>
+    public OfficeLength PageWidth { get; set; } = OfficeLength.Points(842);
+    /// <summary>Page height. The default is A4 landscape.</summary>
+    public OfficeLength PageHeight { get; set; } = OfficeLength.Points(595);
     /// <summary>Trim unused vertical space from portable drawing pages. PageHeight remains the maximum; native Office pages retain their configured dimensions.</summary>
     public bool FitPageHeightToContent { get; set; } = true;
-    /// <summary>Page margin in points.</summary>
-    public double Margin { get; set; } = 28;
+    /// <summary>Margin on every side of the page.</summary>
+    public OfficeLength Margin { get; set; } = OfficeLength.Points(28);
     /// <summary>Include a legend describing color and units.</summary>
     public bool ShowLegend { get; set; } = true;
     /// <summary>Maximum selected rows.</summary>

@@ -34,7 +34,7 @@ public sealed class ProjectCostAssignmentBoundaryTests {
         project.Assignments.Add(task, project.Resources.AddWork("Engineer"), ProjectUnits.Percent(100)).Work = ProjectWork.Hours(8);
         var parts = project.Assignments.Add(task, project.Resources.AddMaterial("Parts"), ProjectUnits.Fraction(3));
         parts.HasFixedRateUnits = !variable;
-        if (variable) parts.MaterialRateScale = 3;
+        if (variable) parts.MaterialRateScale = ProjectRateUnit.Day;
         parts.Work = ProjectWork.Hours(variable ? 6 : 3);
         var result = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_CALCULATION_UNSUPPORTED");
@@ -91,7 +91,7 @@ public sealed class ProjectCostAssignmentBoundaryTests {
         document.Assignments.Add(task, engineer, ProjectUnits.Percent(100)).Work = ProjectWork.Hours(workHours);
         var parts = document.Resources.AddMaterial("Parts"); parts.StandardRate = 10m;
         var material = document.Assignments.Add(task, parts, ProjectUnits.Fraction(3));
-        material.HasFixedRateUnits = !variable; if (variable) material.MaterialRateScale = 3;
+        material.HasFixedRateUnits = !variable; if (variable) material.MaterialRateScale = ProjectRateUnit.Day;
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         result.Report.ThrowIfErrors();
         var plan = result.Assignments.Single(a => a.AssignmentUid == material.Uid);

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Project;
 
-/// <summary>A mutable part of one project; mutations obey the owning document's access and disposal policy.</summary>
+/// <summary>A part of a project. It cannot be changed after the document is disposed or when it was opened read-only.</summary>
 [PowerForge.Fluent.Fluent]
 public abstract class ProjectObject {
     internal ProjectObject(ProjectDocument document) { Document = document; }
@@ -42,7 +42,7 @@ public abstract class ProjectEntity : ProjectObject {
     /// <summary>Stable identity used by relationships; not renumbered during save.</summary>
     public int Uid { get; }
     private Guid? _guid;
-    /// <summary>Optional source GUID; absent GUIDs remain absent.</summary>
+    /// <summary>GUID stored in the file, or null when it has none.</summary>
     public Guid? Guid { get => _guid; set => Set(ref _guid, value); }
 }
 

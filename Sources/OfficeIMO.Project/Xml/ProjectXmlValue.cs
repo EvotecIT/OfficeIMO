@@ -42,6 +42,13 @@ internal static class ProjectXmlValue {
     internal static decimal ParseMoney(string value) => ParseNumber(value) / 100;
     internal static bool ParseBool(string value) => XmlConvert.ToBoolean(value);
     internal static Guid ParseGuid(string value) => System.Guid.Parse(value);
+    /// <summary>Reads an optional identity. Malformed text stays in the source XML and is reported instead of failing the load.</summary>
+    internal static Guid? ReadGuid(string value, ProjectDocument document, XElement element) {
+        if (System.Guid.TryParse(value, out var guid)) return guid;
+        if (!string.IsNullOrWhiteSpace(value)) document.AddReadDiagnostic(ProjectDiagnostics.Create("PROJECT_FIELD_GUID", OfficeDiagnosticSeverity.Warning,
+            "A custom-field or lookup GUID is malformed. It is kept in the source XML but not exposed.", Location(element)));
+        return null;
+    }
     internal static DateTime ParseDate(string value) {
         if (!DateTime.TryParseExact(value, LocalDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
             throw new InvalidDataException("Project dates require a local ISO value without a timezone suffix.");

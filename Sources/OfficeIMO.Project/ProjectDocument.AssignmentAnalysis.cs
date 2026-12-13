@@ -35,7 +35,7 @@ public sealed partial class ProjectDocument {
                 else if (assignment.Units.HasValue && resource.StandardRate.HasValue)
                     cost = ProjectWorkEquation.MaterialCost(assignment.Units.Value.Value, resource.StandardRate.Value, resource.CostPerUse ?? 0m);
             } else Warn("PROJECT_ASSIGNMENT_RESOURCE", "The resource is unspecified or unresolved; no rate estimate was inferred.", location);
-            estimates.Add(new ProjectAssignmentEstimate(assignment, minutes, cost));
+            estimates.Add(new ProjectAssignmentEstimate(assignment, minutes.HasValue ? new ProjectWork(minutes.Value) : null, cost));
         }
         var grouped = Assignments.Where(a => a.Resource != null).GroupBy(a => a.Resource!).ToDictionary(g => g.Key, g => g.ToArray());
         var resources = new List<ProjectResourceTotals>();

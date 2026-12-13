@@ -1,0 +1,50 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+
+namespace OfficeIMO.Project.Pdf;
+
+/// <summary>Controls how a Project report is written to PDF.</summary>
+/// <remarks>
+/// Page size, margins and the page limit come from <see cref="ProjectViewOptions"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+/// limits the written PDF. The report writes invariant values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class ProjectPdfExportOptions : OfficeOutputOptions {
+    private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
+
+    /// <summary>PDF writer settings, such as fonts, compliance and encryption. The report replaces the page size and margins.</summary>
+    public PdfCreateOptions PdfOptions {
+        get => _pdfOptions;
+        set => _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Fonts and text shaping used to measure and draw the report. Null uses the fonts built into OfficeIMO.</summary>
+    public OfficeRenderingProfile? Typography { get; set; }
+
+    /// <summary>Creates an independent copy of these settings.</summary>
+    public ProjectPdfExportOptions Clone() => (ProjectPdfExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new ProjectPdfExportOptions { PdfOptions = PdfOptions.Clone(), Typography = Typography };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Project to PDF");
+        if (Progress != null) throw new ArgumentException("Project to PDF export reports no progress, so Progress must stay null.", nameof(Progress));
+        if (FileConflict == OfficeFileConflictPolicy.Rename)
+            throw new ArgumentException("FileConflict = Rename is not supported; PDF saves write only to the path they are given.", nameof(FileConflict));
+        if (PdfOptions.MaxGeneratedOutputBytes != null)
+            throw new ArgumentException("Set MaxOutputBytes on ProjectPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+    }
+
+    internal static ProjectPdfExportOptions CreateEffective(ProjectPdfExportOptions? options) {
+        ProjectPdfExportOptions effective = (options ?? new ProjectPdfExportOptions()).Clone();
+        effective.Validate();
+        return effective;
+    }
+}

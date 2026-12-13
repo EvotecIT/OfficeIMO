@@ -29,9 +29,9 @@ internal sealed partial class ProjectCustomFieldCalculator {
             if (_definitions.ContainsKey(id)) { Error("Custom-field definitions contain duplicate numeric identities.", "/Definition/" + id); return Result(); }
             _definitions.Add(id, definition);
         }
-        foreach (var definition in _definitions.Values.Where(d => !string.IsNullOrWhiteSpace(d.Formula) || d.SummaryCalculation == 1)) {
+        foreach (var definition in _definitions.Values.Where(d => !string.IsNullOrWhiteSpace(d.Formula) || d.SummaryCalculation == ProjectSummaryCalculation.Rollup)) {
             _token.ThrowIfCancellationRequested();
-            if (definition.SummaryCalculation.HasValue && (definition.SummaryCalculation < 0 || definition.SummaryCalculation > 2)) {
+            if (definition.SummaryCalculation is not (null or ProjectSummaryCalculation.None or ProjectSummaryCalculation.Rollup or ProjectSummaryCalculation.Formula)) {
                 Error("The summary calculation type is outside the supported profile.", "/Definition/" + definition.FieldId); continue;
             }
             var identity = Identity(definition.FieldId!);
@@ -41,7 +41,7 @@ internal sealed partial class ProjectCustomFieldCalculator {
                 _token.ThrowIfCancellationRequested();
                 // Project evaluates a row's formula even when its task is inactive.
                 // Rollups separately filter the contributing descendants.
-                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false && definition.SummaryCalculation == 1)) continue;
+                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false && definition.SummaryCalculation == ProjectSummaryCalculation.Rollup)) continue;
                 if (entity is ProjectTask summary && summary.IsSummary && (definition.SummaryCalculation ?? 0) == 0) continue;
                 if (entity is ProjectTask leaf && !leaf.IsSummary && string.IsNullOrWhiteSpace(definition.Formula)) continue;
                 try { Evaluate(entity, identity, 0); }
@@ -72,9 +72,9 @@ internal sealed partial class ProjectCustomFieldCalculator {
             bool summary = entity is ProjectTask task && task.IsSummary;
             ProjectFormulaValue value;
             bool computed = false;
-            if (summary && definition?.SummaryCalculation == 1) {
+            if (summary && definition?.SummaryCalculation == ProjectSummaryCalculation.Rollup) {
                 value = Rollup((ProjectTask)entity, identity, definition, depth); computed = true;
-            } else if (!string.IsNullOrWhiteSpace(definition?.Formula) && (!summary || definition!.SummaryCalculation == 2)) {
+            } else if (!string.IsNullOrWhiteSpace(definition?.Formula) && (!summary || definition!.SummaryCalculation == ProjectSummaryCalculation.Formula)) {
                 value = new ProjectFormulaExpression(definition!.Formula!, name => Resolve(entity, name, depth + 1), _maxOperations, _nesting, _culture, _token).Evaluate();
                 computed = true;
             } else value = ReadStored(entity, identity, definition);

@@ -24,7 +24,7 @@ public sealed partial class ProjectCalendar : ProjectNamedEntity {
         }
     }
     private bool? _isBaseCalendar;
-    /// <summary>Source base-calendar flag; null preserves absence.</summary>
+    /// <summary>True when other calendars can inherit from this one.</summary>
     [PowerForge.Fluent.Fluent("AsBaseCalendar")]
     public bool? IsBaseCalendar { get => _isBaseCalendar; set => Set(ref _isBaseCalendar, value, true); }
     internal int? SourceBaseCalendarUid;
@@ -33,9 +33,9 @@ public sealed partial class ProjectCalendar : ProjectNamedEntity {
         if (!Document.Loading) throw new InvalidOperationException("Bulk calendar binding is only valid during load.");
         _baseCalendar = calendar;
     }
-    /// <summary>Explicit day-of-week declarations; absent days may be inherited.</summary>
+    /// <summary>Working time per weekday. A weekday that is missing here comes from the base calendar.</summary>
     public ProjectCollection<ProjectWeekDay> WeekDays { get; }
-    /// <summary>Date exceptions, including retained unmodeled recurrence data.</summary>
+    /// <summary>Dates that differ from the normal week, such as holidays.</summary>
     public ProjectCollection<ProjectCalendarException> Exceptions { get; }
     /// <summary>Date-bounded weekday overrides, applied after date exceptions and before the ordinary week.</summary>
     public ProjectCollection<ProjectWorkWeek> WorkWeeks { get; }
@@ -72,13 +72,13 @@ public readonly struct ProjectWorkingTime {
     public static ProjectWorkingTime Hours(int from, int to) => new ProjectWorkingTime(TimeSpan.FromHours(from), TimeSpan.FromHours(to));
 }
 
-/// <summary>A mutable working interval retained in its enclosing day or exception.</summary>
+/// <summary>One stretch of working time in a day.</summary>
 public sealed class ProjectWorkingInterval : ProjectObject {
     internal ProjectWorkingInterval(ProjectDocument document) : base(document) { }
     private TimeSpan? _from, _to;
-    /// <summary>Start on the local clock, or null for an absent source value.</summary>
+    /// <summary>Start time of the interval.</summary>
     public TimeSpan? From { get => _from; set => Set(ref _from, value, true); }
-    /// <summary>End on the local clock, or null for an absent source value.</summary>
+    /// <summary>End time of the interval. Midnight at the end of the day is 00:00 or 24:00, as stored.</summary>
     public TimeSpan? To { get => _to; set => Set(ref _to, value, true); }
 }
 
@@ -90,13 +90,13 @@ public sealed class ProjectWeekDay : ProjectObject {
     private DayOfWeek? _day;
     private bool? _isWorking;
     private DateTime? _fromDate, _toDate;
-    /// <summary>Weekday, or null for a preserved special/source day definition.</summary>
+    /// <summary>The weekday, or null for a date range from older files.</summary>
     public DayOfWeek? Day { get => _day; set => Set(ref _day, value, true); }
-    /// <summary>Explicit working status; null preserves absence.</summary>
+    /// <summary>True for a working day, false for a day off.</summary>
     public bool? IsWorking { get => _isWorking; set => Set(ref _isWorking, value, true); }
-    /// <summary>Start of a legacy date exception when Day is null; absent for ordinary weekdays.</summary>
+    /// <summary>First date of the range when Day is null.</summary>
     public DateTime? FromDate { get => _fromDate; set => Set(ref _fromDate, value, true); }
-    /// <summary>End of a legacy date exception when Day is null; absent for ordinary weekdays.</summary>
+    /// <summary>Last date of the range when Day is null.</summary>
     public DateTime? ToDate { get => _toDate; set => Set(ref _toDate, value, true); }
     /// <summary>Working clock intervals.</summary>
     public ProjectCollection<ProjectWorkingInterval> WorkingTimes { get; }
@@ -110,7 +110,7 @@ public sealed partial class ProjectCalendarException : ProjectObject {
     private string? _name;
     private DateTime? _fromDate, _toDate;
     private bool? _isWorking;
-    /// <summary>Whether retained XML describes a recurrence rather than a qualified continuous date range.</summary>
+    /// <summary>True when the exception repeats, for example every year.</summary>
     internal bool HasUnqualifiedRecurrence {
         get {
             var source = Document.Source?.Element(this);

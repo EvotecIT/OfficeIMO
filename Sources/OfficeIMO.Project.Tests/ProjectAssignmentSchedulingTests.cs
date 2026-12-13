@@ -60,7 +60,7 @@ public sealed class ProjectAssignmentSchedulingTests {
         using var document = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("contours"));
         var expected = document.Assignments.ToDictionary(a => a.Uid, a => a.Finish);
         foreach (var assignment in document.Assignments.Where(a => a.WorkContour != ProjectWorkContour.Turtle))
-            foreach (var value in assignment.TimephasedData.Where(v => v.Type == 1).ToArray()) assignment.TimephasedData.Remove(value);
+            foreach (var value in assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork).ToArray()) assignment.TimephasedData.Remove(value);
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.False(result.Report.HasErrors, string.Join("\n", result.Report.Diagnostics.Select(d => d.Message)));
         foreach (var assignment in result.Assignments) Assert.Equal(expected[assignment.AssignmentUid], assignment.Finish);
@@ -111,10 +111,10 @@ public sealed class ProjectAssignmentSchedulingTests {
             Assert.InRange(Math.Abs((source.ActualWork?.Minutes ?? 0m) - plan.ActualWork.Minutes), 0m, .001m);
             Assert.InRange(Math.Abs((source.Cost ?? 0m) - (plan.Cost ?? decimal.MaxValue)), 0m, .02m);
         }
-        var actuals = document.Assignments.ToDictionary(a => a.Uid, a => a.TimephasedData.Where(v => v.Type == 2 || v.Type == 3).ToArray());
+        var actuals = document.Assignments.ToDictionary(a => a.Uid, a => a.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentActualWork || v.Type == ProjectTimephasedType.AssignmentActualOvertimeWork).ToArray());
         document.ApplySchedule(result);
         foreach (var assignment in document.Assignments)
-            Assert.Equal(actuals[assignment.Uid], assignment.TimephasedData.Where(v => v.Type == 2 || v.Type == 3).ToArray());
+            Assert.Equal(actuals[assignment.Uid], assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentActualWork || v.Type == ProjectTimephasedType.AssignmentActualOvertimeWork).ToArray());
         var again = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.False(again.Report.HasErrors, string.Join("\n", again.Report.Diagnostics.Select(d => d.Message)));
         foreach (var first in result.Assignments) {

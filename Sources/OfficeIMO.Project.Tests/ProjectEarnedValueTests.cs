@@ -41,7 +41,7 @@ public sealed class ProjectEarnedValueTests {
         var task = document.Tasks.Add("Delivery"); task.Type = ProjectTaskType.FixedDuration; task.Duration = ProjectDuration.WorkingDays(2); task.FixedCost = 300;
         var resource = document.Resources.AddWork("Engineer"); resource.StandardRate = 100;
         var assignment = document.Assignments.Add(task, resource, ProjectUnits.Fraction(1)); assignment.Work = ProjectWork.Hours(8); assignment.WorkContour = ProjectWorkContour.Custom;
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 1; curve.Start = monday; curve.Finish = monday.AddHours(9); curve.Value = "PT8H";
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentRemainingWork; curve.Start = monday; curve.Finish = monday.AddHours(9); curve.Value = "PT8H";
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
         document.CaptureBaseline(schedule); task.PercentComplete = 50; task.Stop = monday.AddHours(9);
         var result = document.AnalyzeEarnedValue(statusDate: monday.AddHours(9)).Tasks.Single();
@@ -103,8 +103,8 @@ public sealed class ProjectEarnedValueTests {
         document.CaptureBaseline(schedule, 2);
         Assert.Throws<InvalidOperationException>(() => document.CaptureBaseline(schedule, 3));
         Assert.Equal(825m, task.Baselines.Single().Cost); Assert.Equal(480m, assignment.Baselines.Single().Work!.Value.Minutes);
-        Assert.Contains(task.TimephasedData, v => v.Type == 25); Assert.Contains(assignment.TimephasedData, v => v.Type == 22);
-        Assert.Contains(resource.TimephasedData, v => v.Type == 27);
+        Assert.Contains(task.TimephasedData, v => v.Type == ProjectTimephasedType.TaskBaseline2Cost); Assert.Contains(assignment.TimephasedData, v => v.Type == ProjectTimephasedType.AssignmentBaseline2Work);
+        Assert.Contains(resource.TimephasedData, v => v.Type == ProjectTimephasedType.ResourceBaseline2Cost);
         var analysis = document.AnalyzeEarnedValue(2); Assert.Equal(425m, analysis.Tasks.Single().PlannedValue);
         resource.StandardRate = 200m;
         var revised = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });

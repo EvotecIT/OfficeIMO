@@ -338,7 +338,7 @@ public sealed class ProjectMpxTests {
         Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/DurationFormat", diagnostic.Location);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        Assert.Equal(3, Assert.Single(reopened.Tasks[0].CustomFields).DurationFormat);
+        Assert.Equal(ProjectDurationFormat.Minutes, Assert.Single(reopened.Tasks[0].CustomFields).DurationFormat);
     }
 
     [Fact]

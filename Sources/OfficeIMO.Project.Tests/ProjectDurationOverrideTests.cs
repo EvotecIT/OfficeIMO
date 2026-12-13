@@ -8,7 +8,7 @@ public sealed class ProjectDurationOverrideTests {
     public void ResizingStartedTasksMatchesDesktopWithoutReplacingDatedActuals() {
         using var source = Load("Started");
         using var expected = Load("Resized");
-        var actuals = source.Assignments.Select(a => a.TimephasedData.Single(i => i.Type == 2)).ToArray();
+        var actuals = source.Assignments.Select(a => a.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork)).ToArray();
         var original = source.ToXml();
         var overrides = new Dictionary<int, ProjectDuration>();
         foreach (int uid in new[] { 1, 2, 3, 4 }) overrides[uid] = ProjectDuration.WorkingDays(uid <= 2 ? 1 : 3);
@@ -30,9 +30,9 @@ public sealed class ProjectDurationOverrideTests {
                 assignment.RemainingWork, assignment.Cost, assignment.ActualCost, assignment.PercentWorkComplete));
             var decision = proposal.Tasks.Single(t => t.TaskUid == assignment.Task!.Uid).Decisions.Single(d => d.AssignmentUid == assignment.Uid);
             Assert.Equal((reference.Start, reference.Finish), (decision.Start, decision.Finish));
-            var actual = assignment.TimephasedData.Single(i => i.Type == 2);
+            var actual = assignment.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork);
             Assert.Contains(actual, actuals);
-            var prior = reference.TimephasedData.Single(i => i.Type == 2);
+            var prior = reference.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork);
             Assert.Equal((prior.Start, prior.Finish, prior.Value), (actual.Start, actual.Finish, actual.Value));
         }
         var repeated = source.CalculateSchedule(options);
@@ -60,7 +60,7 @@ public sealed class ProjectDurationOverrideTests {
     public void UnevenConsumptionCannotBeFlattenedByADurationOverride() {
         using var source = Load("Started");
         var parts = source.Assignments.Single(a => a.Uid == 6);
-        var curve = parts.TimephasedData.Where(i => i.Type == 1).ToArray();
+        var curve = parts.TimephasedData.Where(i => i.Type == ProjectTimephasedType.AssignmentRemainingWork).ToArray();
         curve[0].Value = "PT2H";
         curve[1].Value = "PT2H30M";
         var proposal = source.CalculateSchedule(new ProjectScheduleOptions {

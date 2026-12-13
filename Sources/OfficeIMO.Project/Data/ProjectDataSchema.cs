@@ -73,7 +73,7 @@ internal static class ProjectDataSchema {
         internal string? Name() => _indexes.TryGetValue(ProjectDataField.Name, out int index) ? _values[index] : null;
     }
 
-    internal static Row[] Read(ProjectMappedTable table, ProjectDataImportOptions options, List<string> notices) {
+    internal static Row[] Read(ProjectMappedTable table, ProjectDataImportOptions options, List<OfficeDiagnostic> notices) {
         var supported = new HashSet<ProjectDataField>(Fields(table.Kind));
         var indexes = new Dictionary<ProjectDataField, int>();
         foreach (var column in table.Columns) {
@@ -89,7 +89,8 @@ internal static class ProjectDataSchema {
             if (!indexes.ContainsKey(required)) throw new InvalidDataException(table.Kind + " requires a mapping for " + required + ".");
         for (int i = 0; i < table.Table.Headers.Count; i++) if (!indexes.ContainsValue(i)) {
             if (!options.AllowUnmappedColumns) throw new InvalidDataException("Unmapped input column: " + table.Table.Headers[i]);
-            notices.Add(table.Kind + ": ignored column " + table.Table.Headers[i]);
+            notices.Add(ProjectDiagnostics.Create("PROJECT_TABLE_COLUMN_IGNORED", OfficeDiagnosticSeverity.Warning,
+                "The column " + table.Table.Headers[i] + " has no mapping and was ignored.", "/" + table.Kind, OfficeConversionLossKind.Omission));
         }
         return table.Table.Rows.Select((r, i) => new Row(table, indexes, r, i + 1)).ToArray();
     }

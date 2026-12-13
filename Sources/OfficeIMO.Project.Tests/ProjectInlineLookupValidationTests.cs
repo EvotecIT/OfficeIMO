@@ -40,12 +40,12 @@ public sealed class ProjectInlineLookupValidationTests {
         var task = document.Tasks.Add("Task"); var resource = document.Resources.AddWork("Resource");
         var definition = document.CustomFields.Add(); definition.FieldId = owner == "resource" ? "205521008" : "188743767";
         definition.RestrictValues = invalid == "text";
-        var entry = definition.LookupValues.Add(); entry.Id = 1; entry.Value = "10"; entry.Guid = "FE8E76CE-E116-492D-B215-D94A1599B709";
+        var entry = definition.InlineLookup.Values.Add(); entry.Id = 1; entry.Value = "10"; entry.Guid = Guid.Parse("FE8E76CE-E116-492D-B215-D94A1599B709");
         var selection = owner == "task" ? task.CustomFields.Add() : owner == "resource" ? resource.CustomFields.Add() : document.Assignments.Add(task, resource).CustomFields.Add();
         selection.FieldId = definition.FieldId;
         if (invalid == "text") selection.Value = "20";
         if (invalid == "id") selection.ValueId = "2";
-        if (invalid == "guid") selection.ValueGuid = "FE8E76CE-E116-492D-B215-D94A1599B710";
+        if (invalid == "guid") selection.ValueGuid = Guid.Parse("FE8E76CE-E116-492D-B215-D94A1599B710");
         if (invalid == "disagreement") { selection.ValueId = "1"; selection.Value = "20"; }
         long revision = document.Revision;
         Assert.Contains(document.Validate().Diagnostics, d => d.Code == "PROJECT_LOOKUP_VALUE_REFERENCE");

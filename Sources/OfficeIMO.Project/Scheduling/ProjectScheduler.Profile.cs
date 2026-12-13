@@ -12,7 +12,7 @@ internal sealed partial class ProjectScheduler {
             if (assignment.Start.HasValue && assignment.Start != result.Start || assignment.Finish.HasValue && assignment.Finish != result.Finish)
                 Error("PROJECT_ASSIGNMENT_DATE_RECALCULATION_REQUIRED",
                     "The proposed task dates differ from stored assignment dates. Applying them requires assignment/work/curve rescheduling, which the date-only profile cannot perform.", assignment.Task);
-            if (assignment.TimephasedData.Any(v => v.Type == 1 && (!v.Start.HasValue || !v.Finish.HasValue || v.Start < result.Start || v.Finish > result.Finish)))
+            if (assignment.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork && (!v.Start.HasValue || !v.Finish.HasValue || v.Start < result.Start || v.Finish > result.Finish)))
                 Error("PROJECT_ASSIGNMENT_DATE_RECALCULATION_REQUIRED", "Stored remaining-work curves do not fit the proposed task dates. Calculate assignments before applying these dates.", assignment.Task);
         }
     }
@@ -24,15 +24,15 @@ internal sealed partial class ProjectScheduler {
         if (_document.AllTasks.Any(task => task.IsRecurring == true))
             _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_EXPANDED_RECURRENCE", OfficeDiagnosticSeverity.Warning,
                 "Calculation schedules the stored recurring occurrences independently. It does not infer or regenerate a recurrence rule from the series marker.", "/Project"));
-        if (IsWeeklyNativePreview) {
-            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_LAG_PREVIEW_COSTS", OfficeDiagnosticSeverity.Warning,
-                "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
+        if (UsesStoredNativeWork) {
+            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_LAG_COSTS", OfficeDiagnosticSeverity.Warning,
+                "Dates and slack are calculated from the stored assignment work. Work, rates and costs stay as stored.", "/Project"));
         } else if (_document.NativeSource is { CanRecalculate: false } native) {
             if (_options.CalculateAssignments)
                 Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
             if (native.HasOpaqueSubprojects)
                 Error("PROJECT_SUBPROJECT_SCHEDULING", "The source contains unresolved subproject records. Calculate the complete schedule in its producer.");
-            if (_options.RequireQualifiedNativeInput)
+            if (_options.RejectUnsupportedNativeTiming)
                 CheckNativeDateProfile(native);
             else
                 _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_SCHEDULE_PROJECTION", OfficeDiagnosticSeverity.Warning,
@@ -44,7 +44,7 @@ internal sealed partial class ProjectScheduler {
                 Error("PROJECT_TIMEPHASED_TYPE_REQUIRED", "Task timephased records require an explicit type before calculation.", task);
             if (!_options.CalculateAssignments && task.IgnoreResourceCalendar == true) {
                 string location = "/Task[UID=" + task.Uid + "]/IgnoreResourceCalendar";
-                if (!_options.RequireQualifiedNativeInput && _document.NativeSource is { CanRecalculate: false } imported &&
+                if (!_options.RejectUnsupportedNativeTiming && _document.NativeSource is { CanRecalculate: false } imported &&
                     imported.Snapshot.TryGetValue(location, out var stored) && stored is true) {
                     _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE", OfficeDiagnosticSeverity.Warning,
                         "The native date projection uses the task calendar without recalculating individual assignments.", location));
@@ -75,7 +75,7 @@ internal sealed partial class ProjectScheduler {
             if (!_options.CalculateAssignments && (assignment.DelayMinutes > 0 || assignment.WorkContour.HasValue && assignment.WorkContour != ProjectWorkContour.Flat))
                 Error("PROJECT_ASSIGNMENT_SCHEDULING_PROFILE", "Assignment delays and non-flat contours require independent assignment scheduling.", assignment.Task);
             if (!_options.CalculateAssignments && (assignment.ActualStart.HasValue || assignment.ActualFinish.HasValue || assignment.ActualWork?.Minutes > 0 || assignment.PercentWorkComplete > 0
-                || assignment.TimephasedData.Any(v => v.Type == 2 || v.Type == 3)))
+                || assignment.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentActualWork || v.Type == ProjectTimephasedType.AssignmentActualOvertimeWork)))
                 Error("PROJECT_PROGRESS_SCHEDULING", "Assignment progress requires interval-aware rescheduling.", assignment.Task);
             var source = _document.Source?.Element(assignment);
             if (source != null && ((!_options.CalculateAssignments && (Nonzero(source, "Delay") || Nonzero(source, "WorkContour"))) || Nonzero(source, "LevelingDelay")))

@@ -5,7 +5,9 @@ public sealed class ProjectScheduleDecisionTests {
 
     [Fact]
     public void DistantDeadlineDoesNotExtendCalendarSearchBeyondTheSchedule() {
-        using var project = ProjectDocument.Create().StartsOn(Monday).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = Monday;
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         var task = project.Tasks.Add("Short");
         task.Duration = ProjectDuration.WorkingDays(1);
         task.Deadline = Monday.AddDays(60);
@@ -29,7 +31,7 @@ public sealed class ProjectScheduleDecisionTests {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Interactions"));
         using var expected = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Interactions"));
         var revision = native.Revision;
-        var schedule = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var schedule = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
         schedule.Report.ThrowIfErrors();
         Assert.Equal(revision, native.Revision);
         Assert.Equal(count, schedule.Tasks.Count);

@@ -45,7 +45,7 @@ public sealed partial class ProjectDocument {
             if (assignment.DelayMinutes is decimal assignmentDelay && !IsValidTenths(assignmentDelay))
                 add("PROJECT_ASSIGNMENT_DELAY", "Assignment delay must be nonnegative whole tenths of a working minute.", path);
             if (assignment.HasFixedRateUnits == false && assignment.Resource?.Type == ProjectResourceType.Material &&
-                (assignment.MaterialRateScale < 1 || assignment.MaterialRateScale > 5 || !assignment.MaterialRateScale.HasValue))
+                assignment.MaterialRateScale is not (>= ProjectRateUnit.Minute and <= ProjectRateUnit.Month))
                 add("PROJECT_MATERIAL_RATE_SCALE", "Variable material usage requires a minute, hour, day, week or month rate scale (1–5).", path);
         }
     }

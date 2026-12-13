@@ -43,8 +43,8 @@ public sealed class ProjectCalculationBoundaryTests {
             assignment.Work = ProjectWork.Hours(3); assignment.ActualWork = ProjectWork.Hours(3);
             assignment.ActualStart = Monday; assignment.ActualFinish = Monday;
             task.ActualStart = Monday; task.ActualFinish = Monday;
-            var actual = assignment.TimephasedData.Add(); actual.Type = 2; actual.Uid = assignment.Uid;
-            actual.Start = Monday; actual.Finish = Monday; actual.Unit = 1; actual.Value = "PT3H0M0S";
+            var actual = assignment.TimephasedData.Add(); actual.Type = ProjectTimephasedType.AssignmentActualWork; actual.Uid = assignment.Uid;
+            actual.Start = Monday; actual.Finish = Monday; actual.Unit = ProjectTimephasedUnit.Hour; actual.Value = "PT3H0M0S";
         }
 
         var options = new ProjectScheduleOptions { CalculateAssignments = true };

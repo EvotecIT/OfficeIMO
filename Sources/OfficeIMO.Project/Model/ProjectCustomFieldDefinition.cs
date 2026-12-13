@@ -1,53 +1,74 @@
 namespace OfficeIMO.Project;
 
-/// <summary>A Microsoft Project custom-field definition identified by its format field ID.</summary>
+/// <summary>A custom field and its settings, identified by Project's numeric field ID.</summary>
 public sealed class ProjectCustomFieldDefinition : ProjectObject {
     internal ProjectCustomFieldDefinition(ProjectDocument document) : base(document) {
-        LookupValues = new ProjectCollection<ProjectLookupValue>(document, () => new ProjectLookupValue(document), owner: this);
+        InlineLookup = new ProjectLookupTable(document, this);
     }
-    /// <summary>Resolves the shared lookup table, or returns null for a field without a shared table.</summary>
-    public ProjectOutlineCodeDefinition? GetLookupTable() => Document.GetCustomFieldLookupTable(this);
+    // Describes a field that only its lookup table names. It is never part of the document, so it stays read-only.
+    internal ProjectCustomFieldDefinition(ProjectLookupTable table) : this(table.Document) {
+        NamedByTable = table;
+        _fieldId = table.FieldId; _fieldName = table.FieldName; _alias = table.Alias;
+        Attached = false;
+    }
+    internal ProjectLookupTable? NamedByTable { get; }
+    internal ProjectLookupTable InlineLookup { get; }
 
-    /// <summary>Allowed or suggested inline values in legacy documents.</summary>
-    public ProjectCollection<ProjectLookupValue> LookupValues { get; }
+    /// <summary>The values this field offers, or null when it has none. Assign a table from <see cref="ProjectDocument.LookupTables"/>, or null to detach the field.</summary>
+    /// <remarks>Files can refer to a missing table. <see cref="ProjectDocument.Validate"/> reports that and this property returns null.</remarks>
+    public ProjectLookupTable? LookupTable {
+        get => Document.FindLookupTable(this, out _);
+        set {
+            EnsureAttached();
+            if (value == null) {
+                LookupTableGuid = null;
+                foreach (var entry in InlineLookup.Values.ToArray()) InlineLookup.Values.Remove(entry);
+                return;
+            }
+            if (ReferenceEquals(value, InlineLookup)) return;
+            CheckReference(value);
+            if (value.IsInline) throw new ArgumentException("The list belongs to another field. Add a table to LookupTables to share it.", nameof(value));
+            if (!value.Guid.HasValue) value.Guid = System.Guid.NewGuid();
+            LookupTableGuid = value.Guid;
+        }
+    }
 
     private string? _fieldId;
-    /// <summary>Stored field id; null represents an absent source value.</summary>
+    /// <summary>Project's numeric field ID, for example 188743731 for the task field Text1.</summary>
     public string? FieldId { get => _fieldId; set => Set(ref _fieldId, value); }
 
     private string? _fieldName;
-    /// <summary>Stored field name; null represents an absent source value.</summary>
+    /// <summary>Built-in field name, for example Text1.</summary>
     public string? FieldName { get => _fieldName; set => Set(ref _fieldName, value); }
 
     private string? _alias;
-    /// <summary>Stored alias; null represents an absent source value.</summary>
+    /// <summary>Name shown to users instead of the built-in name.</summary>
     public string? Alias { get => _alias; set => Set(ref _alias, value); }
 
-    private int? _fieldType;
-    /// <summary>Stored field type; null represents an absent source value.</summary>
-    public int? FieldType { get => _fieldType; set => Set(ref _fieldType, value); }
+    private ProjectCustomFieldType? _fieldType;
+    /// <summary>Data type of the field.</summary>
+    public ProjectCustomFieldType? FieldType { get => _fieldType; set => Set(ref _fieldType, value); }
 
     private string? _formula;
-    /// <summary>Stored formula; null represents an absent source value.</summary>
+    /// <summary>Project formula that calculates the field.</summary>
     public string? Formula { get => _formula; set => Set(ref _formula, value, true); }
 
-    private int? _summaryCalculation;
-    /// <summary>XML CalculationType for summary rows: 0 retains no calculation, 1 rolls up children, and 2 evaluates the formula.</summary>
-    public int? SummaryCalculation { get => _summaryCalculation; set => Set(ref _summaryCalculation, value, true); }
+    private ProjectSummaryCalculation? _summaryCalculation;
+    /// <summary>How summary tasks get their value.</summary>
+    public ProjectSummaryCalculation? SummaryCalculation { get => _summaryCalculation; set => Set(ref _summaryCalculation, value, true); }
 
-    private int? _rollupType;
-    /// <summary>Stored XML RollupType. Unsupported operators are retained and diagnosed when calculation is requested.</summary>
-    public int? RollupType { get => _rollupType; set => Set(ref _rollupType, value, true); }
+    private ProjectRollupType? _rollupType;
+    /// <summary>How summary tasks combine their children when <see cref="SummaryCalculation"/> is <see cref="ProjectSummaryCalculation.Rollup"/>.</summary>
+    public ProjectRollupType? RollupType { get => _rollupType; set => Set(ref _rollupType, value, true); }
 
-    private string? _guid;
-    /// <summary>Stored guid; null represents an absent source value.</summary>
-    public string? Guid { get => _guid; set => Set(ref _guid, value); }
+    private Guid? _guid;
+    /// <summary>GUID of the field.</summary>
+    public Guid? Guid { get => _guid; set => Set(ref _guid, value); }
 
-    private string? _lookupTableGuid;
-    /// <summary>Ltuid identifying the shared outline-code lookup table.</summary>
-    public string? LookupTableGuid { get => _lookupTableGuid; set => Set(ref _lookupTableGuid, value); }
+    private Guid? _lookupTableGuid;
+    internal Guid? LookupTableGuid { get => _lookupTableGuid; set => Set(ref _lookupTableGuid, value); }
 
     private bool? _restrictValues;
-    /// <summary>Stored restrict values; null represents an absent source value.</summary>
+    /// <summary>Whether the field accepts only the values it offers.</summary>
     public bool? RestrictValues { get => _restrictValues; set => Set(ref _restrictValues, value); }
 }

@@ -43,7 +43,7 @@ public sealed class ProjectRemainingInputTests {
         using var document = Create(); var task = document.Tasks.Add("Delivery"); task.Duration = ProjectDuration.WorkingDays(1);
         var assignment = document.Assignments.Add(task, document.Resources.AddCost("Travel")); assignment.RemainingCost = 400;
         if (total) assignment.Cost = 500; if (actual) assignment.ActualCost = 100;
-        if (curve) { var item = assignment.TimephasedData.Add(); item.Uid = assignment.Uid; item.Type = 6; item.Start = Monday; item.Finish = Monday; item.Value = "10000"; }
+        if (curve) { var item = assignment.TimephasedData.Add(); item.Uid = assignment.Uid; item.Type = ProjectTimephasedType.AssignmentActualCost; item.Start = Monday; item.Finish = Monday; item.Value = "10000"; }
         decimal expectedActual = total || actual || curve ? 100 : 0;
         for (int pass = 0; pass < 2; pass++) {
             var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); result.Report.ThrowIfErrors();
@@ -78,7 +78,7 @@ public sealed class ProjectRemainingInputTests {
         var longer = summary.Children.Add("Critical"); longer.Duration = ProjectDuration.WorkingDays(2); longer.Work = ProjectWork.Hours(4); longer.FixedCost = 100;
         var shorter = summary.Children.Add("Other"); shorter.Duration = ProjectDuration.WorkingDays(1); shorter.Work = ProjectWork.Hours(3); shorter.FixedCost = 50;
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); result.Report.ThrowIfErrors();
-        var view = document.CreateView(result, new ProjectViewOptions { CriticalOnly = true, TaskUids = new[] { summary.Uid } });
+        var view = document.CreateView(new ProjectViewOptions { CriticalOnly = true, TaskUids = new[] { summary.Uid } }, result);
         Assert.Equal(4m, Assert.Single(view.Rows).WorkHours); Assert.Equal(120m, view.Rows.Single().Cost);
     }
 
@@ -94,8 +94,8 @@ public sealed class ProjectRemainingInputTests {
         document.Assignments.Add(longer, resource); document.Assignments.Add(shorter, resource);
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); result.Report.ThrowIfErrors();
         Assert.True(result.Tasks.Single(t => t.TaskUid == longer.Uid).IsCritical); Assert.False(result.Tasks.Single(t => t.TaskUid == shorter.Uid).IsCritical);
-        var row = Assert.Single(document.CreateView(result, new ProjectViewOptions { Kind = kind, CriticalOnly = true,
-            TaskUids = new[] { summary.Uid }, ResourceUids = resourceFilter ? new[] { resource.Uid } : null }).Rows);
+        var row = Assert.Single(document.CreateView(new ProjectViewOptions { Kind = kind, CriticalOnly = true,
+            TaskUids = new[] { summary.Uid }, ResourceUids = resourceFilter ? new[] { resource.Uid } : null }, result).Rows);
         Assert.Equal(16m, row.WorkHours); Assert.Equal(resourceFilter ? 160m : 260m, row.Cost);
         Assert.Equal(16m, row.BucketWorkHours.Sum());
     }

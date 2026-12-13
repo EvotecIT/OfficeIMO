@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
-    /// <summary>Proposes deterministic delays and optional remaining-work interruptions to resolve resource overloads. Preserves recorded actuals.</summary>
+    /// <summary>Proposes delays, and splits when allowed, that remove resource overloads. Work already done stays where it is.</summary>
     public ProjectLevelingResult CalculateLeveling(ProjectLevelingOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed(); options ??= new ProjectLevelingOptions();
         if (options.MaxIterations < 1 || options.MaxIterations > 1_000_000 || options.MaxDelayDays < 0 || options.MaxDelayDays > 366000)
@@ -29,7 +29,7 @@ public sealed partial class ProjectDocument {
         ApplyScheduleCore(result.Schedule, cancellationToken, () => {
             foreach (var update in updates) update.Task.LevelingDelay = update.Delay;
             var splitTasks = new HashSet<int>(result.Splits.Select(s => s.TaskUid));
-            foreach (var assignment in Assignments.Where(a => a.Task != null && splitTasks.Contains(a.Task.Uid) && a.TimephasedData.Any(v => v.Type == 1 || v.Type == 2)))
+            foreach (var assignment in Assignments.Where(a => a.Task != null && splitTasks.Contains(a.Task.Uid) && a.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork || v.Type == ProjectTimephasedType.AssignmentActualWork)))
                 assignment.WorkContour = ProjectWorkContour.Custom;
         });
     }

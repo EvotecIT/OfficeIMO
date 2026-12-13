@@ -11,9 +11,6 @@ public sealed partial class ProjectDocument {
             else truncated = true;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (HasPendingReferences)
-            Add("PROJECT_PENDING_REFERENCES",
-                "Call ResolveReferences() to apply queued dependencies and assignments or DiscardPendingReferences() to cancel them.", "/Project");
         if (Settings.MinutesPerDay <= 0 || Settings.MinutesPerWeek <= 0 || Settings.DaysPerMonth <= 0)
             Add("PROJECT_WORKING_TIME", "Working-time conversion settings must be positive.", "/Project");
         try { _ = ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Month, false, Settings); }
@@ -98,12 +95,12 @@ public sealed partial class ProjectDocument {
             if (string.IsNullOrWhiteSpace(field.FieldId) || !fields.Add(ProjectCustomFieldIdentity.NormalizeId(field.FieldId!)))
                 Add("PROJECT_CUSTOM_FIELD_ID", "Custom-field definitions need unique nonempty field IDs.", "/Project/ExtendedAttributes");
             var lookupIds = new HashSet<int>();
-            foreach (var value in field.LookupValues)
+            foreach (var value in field.InlineLookup.Values)
                 if (!value.Id.HasValue || !lookupIds.Add(value.Id.Value))
                     Add("PROJECT_LOOKUP_ID", "Lookup values need unique IDs.", "/Project/ExtendedAttributes/" + field.FieldId);
         }
         CheckResourceCapacity(Add, cancellationToken);
-        CheckOutlineCodes(Add, cancellationToken);
+        CheckLookupTables(Add, cancellationToken);
         if (IsScheduleStale) Add("PROJECT_SCHEDULE_STALE", "Schedule-affecting edits have been made; stored task dates have not been recalculated.", "/Project", OfficeDiagnosticSeverity.Warning);
         if (AreWorkCostTotalsStale) Add("PROJECT_WORK_COST_STALE", "Edits can affect stored work and cost totals. Applying task dates does not recalculate those totals.", "/Project", OfficeDiagnosticSeverity.Warning);
         if (StructureChanged && Source?.HasOpaqueStructures == true)

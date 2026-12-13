@@ -136,7 +136,7 @@ public sealed class ProjectDataImportOptions {
     public DateTime? Start { get; set; }
     /// <summary>Project calendar UID, if included in the calendar table.</summary>
     public int? CalendarUid { get; set; }
-    /// <summary>Permit unmapped columns and return their names in the loss report. False rejects them.</summary>
+    /// <summary>Permit unmapped columns and list them in the report. False rejects them.</summary>
     public bool AllowUnmappedColumns { get; set; }
     /// <summary>Maximum rows across all input tables.</summary>
     public int MaxRows { get; set; } = 100000;
@@ -144,24 +144,33 @@ public sealed class ProjectDataImportOptions {
     public int MaxDepth { get; set; } = 100;
 }
 
-/// <summary>New imported document and explicit ignored-column notices.</summary>
+/// <summary>Limits for exported tables.</summary>
+[PowerForge.Fluent.Fluent]
+public sealed class ProjectDataExportOptions {
+    /// <summary>Maximum rows across all tables.</summary>
+    public int MaxRows { get; set; } = 100000;
+    /// <summary>Maximum cells across all tables.</summary>
+    public int MaxCells { get; set; } = 2000000;
+}
+
+/// <summary>A project created from tables, with a report of the columns that were ignored.</summary>
 public sealed class ProjectDataImportResult {
-    internal ProjectDataImportResult(ProjectDocument document, string[] notices) { Document = document; Notices = Array.AsReadOnly(notices); }
+    internal ProjectDataImportResult(ProjectDocument document, ProjectReport report) { Document = document; Report = report; }
     /// <summary>Caller-owned document; dispose it when finished.</summary>
     public ProjectDocument Document { get; }
     /// <summary>Ignored input columns. Identity conflicts, malformed values and dangling references always reject the whole import.</summary>
-    public IReadOnlyList<string> Notices { get; }
+    public ProjectReport Report { get; }
 }
 
-/// <summary>Mapped projection with an explicit description of its fidelity boundary.</summary>
+/// <summary>The exported tables and a report of what they leave out.</summary>
 public sealed class ProjectDataExportResult {
-    internal ProjectDataExportResult(ProjectMappedTable[] tables, string[] notices) { Tables = Array.AsReadOnly(tables); Notices = Array.AsReadOnly(notices); }
+    internal ProjectDataExportResult(ProjectMappedTable[] tables, ProjectReport report) { Tables = Array.AsReadOnly(tables); Report = report; }
     /// <summary>Four entity tables with explicit field maps.</summary>
     public IReadOnlyList<ProjectMappedTable> Tables { get; }
-    /// <summary>Projection omissions. A table export is not a full-fidelity replacement for Project XML.</summary>
-    public IReadOnlyList<string> Notices { get; }
+    /// <summary>What the project holds that the tables leave out.</summary>
+    public ProjectReport Report { get; }
 
-    /// <summary>Returns a new projection with selected, reordered or renamed columns for one table. Omitted fields are added to the loss notices; imports still enforce their required mappings.</summary>
+    /// <summary>Returns a copy with selected, reordered or renamed columns for one table. Columns left out are added to the report.</summary>
     public ProjectDataExportResult WithColumns(ProjectDataKind kind, IEnumerable<ProjectDataColumn> columns) {
         ArgumentNullException.ThrowIfNull(columns);
         var selected = columns.Take(65).ToArray();
@@ -175,7 +184,10 @@ public sealed class ProjectDataExportResult {
             Math.Max(1, source.Table.Rows.Count), Math.Max(1, checked(source.Table.Rows.Count * selected.Length)));
         var replacement = new ProjectMappedTable(kind, table, selected);
         var omitted = source.Columns.Where(c => !selected.Any(s => s.Field == c.Field)).Select(c => c.Field.ToString()).ToArray();
-        return new ProjectDataExportResult(Tables.Select(t => t.Kind == kind ? replacement : t).ToArray(), omitted.Length == 0 ? Notices.ToArray()
-            : Notices.Concat(new[] { kind + ": omitted mapped fields " + string.Join(", ", omitted) }).ToArray());
+        var report = omitted.Length == 0 ? Report : new ProjectReport(Report.ModelRevision, Report.Diagnostics.Concat(new[] {
+            ProjectDiagnostics.Create("PROJECT_TABLE_COLUMNS", OfficeDiagnosticSeverity.Information,
+                "The " + kind + " table leaves out " + string.Join(", ", omitted) + ".", "/" + kind, OfficeConversionLossKind.Omission)
+        }));
+        return new ProjectDataExportResult(Tables.Select(t => t.Kind == kind ? replacement : t).ToArray(), report);
     }
 }

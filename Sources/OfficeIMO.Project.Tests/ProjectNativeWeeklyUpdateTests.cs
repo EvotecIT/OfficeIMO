@@ -19,28 +19,19 @@ public sealed class ProjectNativeWeeklyUpdateTests {
             Assert.Equal(At(7, 8), parts[1].Start);
         }
 
-        Assert.Equal(ProjectNativeEditProfile.WeeklyAssignments, document.Inspect().NativeEditProfile);
-        var impact = document.PreviewDependencyLag(link, ProjectDuration.WorkingDays(1));
+        Assert.Equal(ProjectNativeEditSupport.PreserveSource, document.Inspect().NativeEditSupport);
+        var impact = document.PreviewScenario(copy => copy.Dependencies[0].Lag = ProjectDuration.WorkingDays(1), new ProjectScheduleOptions());
         Assert.False(document.IsModified);
-        Assert.Equal(At(beforeDay, 17), impact.AfterRestriction.PredecessorFinish);
-        Assert.Equal(480m, impact.AfterRestriction.WorkingLagMinutes);
-        Assert.Equal(At(afterDay, 17), impact.AfterRestriction.EarliestSuccessorStart);
-        var planned = Assert.Single(impact.After.Assignments);
-        Assert.Equal(1920m, planned.Work.Minutes);
-        Assert.Null(planned.Cost);
-        Assert.Null(planned.ActualCost);
-        Assert.Empty(planned.Costs);
-        Assert.All(impact.After.Tasks, task => {
-            Assert.Null(task.Calculation!.Cost);
-            Assert.Null(task.Calculation.ActualCost);
-        });
-        Assert.DoesNotContain(planned.Intervals, part => part.IsActual || part.Start.Date == At(8, 0));
-        Assert.Equal(0m, Assert.Single(impact.After.Tasks, task => task.TaskUid == link.Successor.Uid).TotalSlackMinutes);
+        var milestone = Assert.Single(impact.Changes, change => change.TaskUid == link.Successor.Uid);
+        Assert.Equal((At(beforeDay, 17), At(afterDay, 17)), (milestone.Before!.Finish, milestone.After!.Finish));
         using var unchanged = new MemoryStream();
         document.Save(unchanged);
         Assert.Equal(source, unchanged.ToArray());
 
-        document.ApplyDependencyLag(impact);
+        link.Lag = ProjectDuration.WorkingDays(2);
+        document.Recalculate().Report.ThrowIfErrors();
+        link.Lag = ProjectDuration.WorkingDays(1);
+        document.Recalculate().Report.ThrowIfErrors();
         Assert.False(document.AssessSave().HasLoss);
         using var edited = new MemoryStream();
         document.Save(edited);
@@ -61,30 +52,31 @@ public sealed class ProjectNativeWeeklyUpdateTests {
     }
 
     [Fact]
-    public void LagPreviewRejectsAnOrdinarySummaryThatWouldNeedNewDates() {
+    public void AnUnsupportedPlanShapeReportsLossInsteadOfSavingALagItCannotSchedule() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("flat-with-summary-before.mpp", "Project2024WeeklyUpdate"));
-        var link = Assert.Single(document.Dependencies);
-        var summary = document.Tasks.GetByUid(1);
-        Assert.Equal(summary, link.Predecessor!.Parent);
-        Assert.Equal(summary, link.Successor.Parent);
-        Assert.Single(Assert.Single(document.Assignments, a => a.Resource != null).TimephasedData);
-
-        Assert.Throws<NotSupportedException>(() => document.PreviewDependencyLag(link, ProjectDuration.WorkingDays(1)));
-        Assert.False(document.IsModified);
-        Assert.Equal(At(9, 17), summary.Finish);
+        Assert.Single(document.Dependencies).Lag = ProjectDuration.WorkingDays(1);
+        var error = Assert.Throws<InvalidDataException>(() => document.Recalculate());
+        Assert.Contains("PROJECT_ASSIGNMENT_DATE_RECALCULATION_REQUIRED", error.Message);
+        AssertStrictSaveFails(document);
     }
 
     [Fact]
-    public void EditingTheModelAfterPreviewCannotAuthorizeAStrictNativeLagSave() {
+    public void ALagEditThatWasNotRecalculatedReportsLoss() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("split-before.mpp", "Project2024WeeklyUpdate"));
         var link = Assert.Single(document.Dependencies);
-        var lag = ProjectDuration.WorkingDays(1);
-        var impact = document.PreviewDependencyLag(link, lag);
-
-        link.Lag = lag;
-
-        Assert.Throws<InvalidOperationException>(() => document.ApplyDependencyLag(impact));
+        link.Lag = ProjectDuration.WorkingDays(1);
         Assert.Equal(At(12, 17), link.Successor.Finish);
+        AssertStrictSaveFails(document);
+    }
+
+    [Fact]
+    public void APartialDayLagExplainsWhyItCannotUseTheStoredWork() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("split-before.mpp", "Project2024WeeklyUpdate"));
+        Assert.Single(document.Dependencies).Lag = new ProjectDuration(0.5m, ProjectDurationUnit.Day);
+        Assert.Contains(document.CalculateSchedule().Report.Diagnostics, d => d.Code == "PROJECT_NATIVE_LAG_CHANGE");
+    }
+
+    private static void AssertStrictSaveFails(ProjectDocument document) {
         Assert.True(document.AssessSave().HasLoss);
         using var output = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(output));

@@ -31,7 +31,7 @@ public sealed class ProjectInputProjectionTests {
         using var document = Create(); var task = document.Tasks.Add("Actual overtime"); task.Duration = ProjectDuration.WorkingDays(1);
         var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer")); assignment.Work = ProjectWork.Hours(8);
         if (!overtimeOnly) { assignment.ActualWork = ProjectWork.Hours(4); assignment.ActualStart = Monday; assignment.Stop = Monday.AddHours(4); }
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 3; curve.Start = Monday; curve.Finish = Monday.AddHours(1); curve.Value = "PT1H";
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentActualOvertimeWork; curve.Start = Monday; curve.Finish = Monday.AddHours(1); curve.Value = "PT1H";
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.True(result.Report.HasErrors); Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result)); Assert.Null(assignment.ActualOvertimeWork);
     }
@@ -53,9 +53,9 @@ public sealed class ProjectInputProjectionTests {
         using var document = Create(); var task = document.Tasks.Add("Overtime point"); task.Duration = ProjectDuration.WorkingDays(1);
         var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer")); assignment.Work = ProjectWork.Hours(1); assignment.OvertimeWork = ProjectWork.Hours(1);
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = document.CreateView(schedule, new ProjectViewOptions { Kind = kind, Timescale = timescale });
+        var view = document.CreateView(new ProjectViewOptions { Kind = kind, Timescale = timescale }, schedule);
         Assert.Equal(1m, Assert.Single(view.Rows).BucketWorkHours.Sum());
-        var clipped = document.CreateView(schedule, new ProjectViewOptions { Kind = kind, Timescale = timescale, Start = Monday.AddDays(-1), Finish = Monday });
+        var clipped = document.CreateView(new ProjectViewOptions { Kind = kind, Timescale = timescale, Start = Monday.AddDays(-1), Finish = Monday }, schedule);
         Assert.Equal(0m, Assert.Single(clipped.Rows).BucketWorkHours.Sum());
     }
     private static ProjectDocument Create() { var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = Monday; return document; }

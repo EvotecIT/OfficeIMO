@@ -75,12 +75,12 @@ public class ProjectTimePrecisionTests {
     public void MpxCustomDurationOutputReopensWithItsExactTimeAndFormat(string text, int format) {
         using var document = ProjectDocument.Create();
         var custom = document.Tasks.Add("Custom duration").CustomFields.Add();
-        custom.FieldId = "188743783"; custom.Value = text; custom.DurationFormat = format;
+        custom.FieldId = "188743783"; custom.Value = text; custom.DurationFormat = (ProjectDurationFormat)format;
         var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report };
         document.AssessSave(options).ThrowIfErrors(); using var output = new MemoryStream(); document.Save(output, options);
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         var value = Assert.Single(reopened.Tasks[0].CustomFields);
-        Assert.Equal(XmlConvert.ToTimeSpan(text), XmlConvert.ToTimeSpan(value.Value!)); Assert.Equal(format, value.DurationFormat);
+        Assert.Equal(XmlConvert.ToTimeSpan(text), XmlConvert.ToTimeSpan(value.Value!)); Assert.Equal((ProjectDurationFormat)format, value.DurationFormat);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class ProjectTimePrecisionTests {
     [Fact]
     public void ExactSecondTimesSurviveMappedDataAndScaledWorkEquations() {
         using var source = ProjectDocument.Parse($"<Project xmlns='{Ns}'><Tasks><Task><UID>1</UID><Name>Second</Name><Duration>PT1S</Duration><DurationFormat>7</DurationFormat><Work>PT1S</Work></Task></Tasks></Project>");
-        using var imported = ProjectDocument.ImportTables(source.ExportTables(allowLossyProjection: true).Tables).Document;
+        using var imported = ProjectDocument.ImportTables(source.ExportTables().Tables).Document;
         var xml = XDocument.Parse(imported.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(TimeSpan.FromSeconds(1), XmlConvert.ToTimeSpan(xml.Descendants(Ns + "Duration").Single().Value));
         Assert.Equal(TimeSpan.FromSeconds(1), XmlConvert.ToTimeSpan(xml.Descendants(Ns + "Work").Single().Value));
@@ -218,14 +218,14 @@ public class ProjectTimePrecisionTests {
         using var second = ProjectDocument.Parse($"<Project xmlns='{Ns}'><Tasks><Task><UID>1</UID><Work>PT1S</Work></Task></Tasks></Project>");
         assignment.OvertimeWork = assignment.ActualOvertimeWork = second.Tasks[0].Work;
         foreach (var spec in new[] { (Type: 2, Seconds: 3, Value: "PT1M"), (Type: 3, Seconds: 1, Value: "PT1S") }) {
-            var curve = assignment.TimephasedData.Add(); curve.Type = spec.Type; curve.Uid = assignment.Uid;
+            var curve = assignment.TimephasedData.Add(); curve.Type = (ProjectTimephasedType)spec.Type; curve.Uid = assignment.Uid;
             curve.Start = start; curve.Finish = start.AddSeconds(spec.Seconds); curve.Value = spec.Value;
         }
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         schedule.Report.ThrowIfErrors();
         Assert.Equal(new[] { 20m / 60m, 40m / 60m }, schedule.Assignments.Single().Intervals.Select(v => v.Work.Minutes).ToArray());
         document.CaptureBaseline(schedule);
-        var baseline = assignment.TimephasedData.Where(v => v.Type == 4).OrderBy(v => v.Start).ToArray();
+        var baseline = assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentBaselineWork).OrderBy(v => v.Start).ToArray();
         Assert.Equal(new[] { TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(40) }, baseline.Select(v => XmlConvert.ToTimeSpan(v.Value!)).ToArray());
         document.AssessSave(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }).ThrowIfErrors();
     }
@@ -258,6 +258,6 @@ public class ProjectTimePrecisionTests {
         var result = document.AnalyzeAssignments();
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "PROJECT_WORK_BALANCE");
         var totals = Assert.Single(result.Resources);
-        Assert.Equal(.1m, totals.WorkMinutes); Assert.Equal(.05m, totals.ActualWorkMinutes); Assert.Equal(.05m, totals.RemainingWorkMinutes);
+        Assert.Equal(.1m, totals.Work!.Value.Minutes); Assert.Equal(.05m, totals.ActualWork!.Value.Minutes); Assert.Equal(.05m, totals.RemainingWork!.Value.Minutes);
     }
 }

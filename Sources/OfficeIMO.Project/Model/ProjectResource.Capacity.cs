@@ -56,7 +56,7 @@ public sealed class ProjectResourceRate : ProjectObject {
     private DateTime? _from, _to;
     private ProjectCostRateTable? _table;
     private decimal? _standardRate, _overtimeRate, _costPerUse;
-    private int? _standardRateFormat, _overtimeRateFormat;
+    private ProjectRateUnit? _standardRateFormat, _overtimeRateFormat;
     /// <summary>Inclusive effective date. Required when writing a dated rate to MSPDI.</summary>
     public DateTime? From { get => _from; set => Set(ref _from, value, true); }
     /// <summary>Exclusive effective end. Adjacent rate periods may share this boundary.</summary>
@@ -70,7 +70,7 @@ public sealed class ProjectResourceRate : ProjectObject {
     /// <summary>Currency charge per assigned work-resource unit, or once per material assignment regardless of quantity.</summary>
     public decimal? CostPerUse { get => _costPerUse; set => Set(ref _costPerUse, value, true); }
     /// <summary>Source display-unit code; it does not rescale StandardRate.</summary>
-    public int? StandardRateFormat { get => _standardRateFormat; set => Set(ref _standardRateFormat, value); }
+    public ProjectRateUnit? StandardRateFormat { get => _standardRateFormat; set => Set(ref _standardRateFormat, value); }
     /// <summary>Source display-unit code; it does not rescale OvertimeRate.</summary>
-    public int? OvertimeRateFormat { get => _overtimeRateFormat; set => Set(ref _overtimeRateFormat, value); }
+    public ProjectRateUnit? OvertimeRateFormat { get => _overtimeRateFormat; set => Set(ref _overtimeRateFormat, value); }
 }

@@ -2,15 +2,16 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Project;
 
-/// <summary>Deterministic bounds for an explicit schedule calculation.</summary>
+/// <summary>What a schedule calculation covers, and its limits.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectScheduleOptions {
     /// <summary>Keep the date bounds selected during scheduling on each task result.</summary>
     public bool ExplainDates { get; set; }
     /// <summary>Calculate independent assignment intervals, work, progress and costs. False retains the date-only profile.</summary>
     public bool CalculateAssignments { get; set; }
-    /// <summary>Rejects native inputs outside the qualified date-only scheduling profile. The default allows native date projections.</summary>
-    public bool RequireQualifiedNativeInput { get; set; }
+    /// <summary>Report an error for MPP timing records that a date calculation cannot interpret, such as contours and splits.
+    /// By default the calculation uses the decoded dates, durations and calendars and reports a warning.</summary>
+    public bool RejectUnsupportedNativeTiming { get; set; }
     /// <summary>Redistribute an effort-driven task's remaining work across its current assignments, preserving completed work.</summary>
     public bool RedistributeEffortDrivenWork { get; set; }
     /// <summary>Move unfinished work that precedes the explicitly stored StatusDate to that boundary.</summary>
@@ -29,13 +30,8 @@ public sealed class ProjectScheduleOptions {
     public int MaxExternalDepth { get; set; } = 16;
     /// <summary>Maximum tasks retained across resolved external schedule proposals.</summary>
     public int MaxExternalTasks { get; set; } = 100000;
-    /// <summary>Overrides the document's critical slack threshold in working minutes, including when set to zero.
-    /// The getter returns zero when no override has been set.</summary>
-    public decimal CriticalSlackMinutes {
-        get => CriticalSlackMinutesOverride ?? 0;
-        set => CriticalSlackMinutesOverride = value;
-    }
-    internal decimal? CriticalSlackMinutesOverride { get; private set; }
+    /// <summary>Largest total slack, in working minutes, that still makes a task critical. Null uses the threshold stored in the project.</summary>
+    public decimal? CriticalSlackMinutes { get; set; }
 
     /// <summary>Propose working durations by local task UID for automatic fixed-units tasks with flat assignments.
     /// Requires CalculateAssignments. Retains actuals and redistributes remaining work and materials only on the selected tasks.</summary>
@@ -63,6 +59,8 @@ public sealed class ProjectTaskSchedule {
         Calculation = calculation;
         BeforeLevelingAnchor = beforeLevelingAnchor; ForwardAnchor = forwardAnchor;
     }
+    internal ProjectTaskSchedule WithoutCalculation() => new ProjectTaskSchedule(TaskUid, Start, Finish, EarlyStart, EarlyFinish, LateStart, LateFinish,
+        TotalSlackMinutes, FreeSlackMinutes, IsCritical, IsSummary, Duration, null, BeforeLevelingAnchor, ForwardAnchor, Decisions);
     // Keep the dependency/constraint bound distinct from actual start and assignment delays.
     internal DateTime BeforeLevelingAnchor { get; }
     internal DateTime ForwardAnchor { get; }
@@ -100,6 +98,8 @@ public sealed class ProjectTaskSchedule {
 public sealed class ProjectScheduleResult {
     internal readonly ProjectDocument Document;
     internal readonly bool RecalculatedActualCosts;
+    // Limits an applied result to the values a lag edit moves in a native plan.
+    internal ProjectNativeLagUpdate? NativeLag { get; set; }
     internal ProjectScheduleResult(ProjectDocument document, long revision, IEnumerable<ProjectTaskSchedule> tasks, IEnumerable<OfficeDiagnostic> diagnostics,
         IEnumerable<ProjectAssignmentSchedule>? assignments = null, bool calculatedAssignments = false, IEnumerable<ProjectExternalScheduleSource>? externalSources = null, bool recalculatedActualCosts = false) {
         Document = document; ModelRevision = revision;
@@ -111,7 +111,7 @@ public sealed class ProjectScheduleResult {
         ExternalSources = new ReadOnlyCollection<ProjectExternalScheduleSource>((externalSources ?? Array.Empty<ProjectExternalScheduleSource>()).ToArray());
     }
     // The applied result shares the immutable calculation, including decisions and external revision guards.
-    internal ProjectScheduleResult(ProjectScheduleResult applied) {
+    internal ProjectScheduleResult(ProjectScheduleResult applied, params OfficeDiagnostic[] additional) {
         Document = applied.Document;
         ModelRevision = Document.Revision;
         RecalculatedActualCosts = applied.RecalculatedActualCosts;
@@ -119,7 +119,7 @@ public sealed class ProjectScheduleResult {
         Assignments = applied.Assignments;
         CalculatedAssignments = applied.CalculatedAssignments;
         ExternalSources = applied.ExternalSources;
-        Report = new ProjectReport(ModelRevision, applied.Report.Diagnostics);
+        Report = new ProjectReport(ModelRevision, applied.Report.Diagnostics.Concat(additional));
     }
 
     /// <summary>External projects contributing predecessor bounds. The result's task and assignment collections remain local; resource-pool analysis is a separate operation.</summary>

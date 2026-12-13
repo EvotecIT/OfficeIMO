@@ -22,7 +22,7 @@ public sealed class ProjectDataTests {
         var task = source.Tasks.Add("Credit"); task.Cost = -12.34m;
         var resource = source.Resources.AddWork("Engineer");
         var assignment = source.Assignments.Add(task, resource); assignment.Cost = -5.67m;
-        var export = source.ExportTables(allowLossyProjection: true);
+        var export = source.ExportTables();
 
         using var reopened = ProjectDocument.ImportTables(export.Tables).Document;
         Assert.Equal(-12.34m, reopened.Tasks.GetByUid(task.Uid).Cost);
@@ -70,7 +70,7 @@ public sealed class ProjectDataTests {
         var date = new DateTime(2026, 10, 5, 8, 0, 0, kind);
         if (assignmentDate) document.Assignments.Add(task, document.Resources.AddWork("Engineer")).Start = date;
         else task.Start = date;
-        Assert.Throws<InvalidDataException>(() => document.ExportTables(allowLossyProjection: true));
+        Assert.Throws<InvalidDataException>(() => document.ExportTables());
     }
 
     [Fact]
@@ -83,15 +83,14 @@ public sealed class ProjectDataTests {
         task.Calendar = original.Calendar; task.Work = ProjectWork.Hours(4);
         var resource = original.Resources.AddWork("Engineer"); resource.MaxUnits = ProjectUnits.Percent(50);
         var assignment = original.Assignments.Add(task, resource, ProjectUnits.Percent(50)); assignment.Work = ProjectWork.Hours(4);
-        Assert.Throws<InvalidOperationException>(() => original.ExportTables());
-        var export = original.ExportTables(allowLossyProjection: true); Assert.Equal(4, export.Tables.Count); Assert.NotEmpty(export.Notices);
+        var export = original.ExportTables(); Assert.Equal(4, export.Tables.Count); Assert.Contains(export.Report.Diagnostics, d => d.Code == "PROJECT_TABLE_FIELDS");
         var renamed = export.WithColumns(ProjectDataKind.Resources, new[] { new ProjectDataColumn(ProjectDataField.Name, "Label"), new ProjectDataColumn(ProjectDataField.Uid, "Identity") });
         var renamedResources = renamed.Tables.Single(t => t.Kind == ProjectDataKind.Resources);
         Assert.Equal(new[] { "Label", "Identity" }, renamedResources.Table.Headers);
-        Assert.Equal(resource.Name, renamedResources.Table.Rows[0][0]); Assert.Contains(renamed.Notices, n => n.Contains("omitted mapped fields"));
+        Assert.Equal(resource.Name, renamedResources.Table.Rows[0][0]); Assert.Contains(renamed.Report.Diagnostics, d => d.Code == "PROJECT_TABLE_COLUMNS");
         var result = ProjectDocument.ImportTables(export.Tables, new ProjectDataImportOptions { Start = original.Settings.StartDate, CalendarUid = original.Calendar.Uid });
         using var imported = result.Document;
-        Assert.Empty(result.Notices);
+        Assert.Empty(result.Report.Diagnostics);
         var copy = imported.Tasks.GetByUid(task.Uid); Assert.Equal(task.Name, copy.Name); Assert.Equal(summary.Uid, copy.Parent!.Uid);
         Assert.Equal(480m, copy.Duration!.Value.Value); Assert.Equal(ProjectDurationUnit.Minute, copy.Duration.Value.Unit);
         Assert.Equal(.5m, imported.Resources.GetByUid(resource.Uid).MaxUnits!.Value.Value);
@@ -112,7 +111,7 @@ public sealed class ProjectDataTests {
         using var source = ProjectDocument.Parse(xml);
         source.Validate().ThrowIfErrors();
         Assert.Equal(resourceUidXml.Length == 0 ? -1 : -65535, Assert.Single(source.Assignments).SourceResourceUid);
-        var exported = source.ExportTables(allowLossyProjection: true);
+        var exported = source.ExportTables();
         var assignmentTable = exported.Tables.Single(t => t.Kind == ProjectDataKind.Assignments);
         int resourceColumn = Array.IndexOf(assignmentTable.Table.Headers.ToArray(), ProjectDataField.ResourceUid.ToString());
         Assert.Equal("-1", Assert.Single(assignmentTable.Table.Rows)[resourceColumn]);
@@ -137,7 +136,7 @@ public sealed class ProjectDataTests {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.ImportTables(new[] { mapped }));
         var result = ProjectDocument.ImportTables(new[] { mapped }, new ProjectDataImportOptions { AllowUnmappedColumns = true });
         using var project = result.Document;
-        Assert.Single(result.Notices); Assert.Equal(42, Assert.Single(project.Tasks).Uid);
+        Assert.Equal("PROJECT_TABLE_COLUMN_IGNORED", Assert.Single(result.Report.Diagnostics).Code); Assert.Equal(42, Assert.Single(project.Tasks).Uid);
         Assert.Equal(900, Assert.Single(project.Tasks[0].Children).Uid);
     }
 
