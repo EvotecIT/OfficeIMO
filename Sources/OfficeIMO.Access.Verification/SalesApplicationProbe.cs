@@ -29,18 +29,50 @@ internal static class SalesApplicationProbe {
     }
 
     private static void Edit(AccessDocument loaded, string edited) {
-        var order = loaded.Forms["OrderEditor"];
-        using (var edit = loaded.BeginUpdate()) {
+        void ApplyChanges() {
+            var order = loaded.Forms["OrderEditor"];
             order.SetEventBinding(AccessEventKind.Click, null, "Review");
             order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
-            edit.Commit();
+            loaded.Forms["CustomerEditor"].SetCaption("Customer details");
+            loaded.Reports["SalesCover"].SetCaption("Sales summary");
+            loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
+            if (loaded.Format == AccessFileFormat.Accdb) {
+                loaded.Resources.Single().ReplacePng(Logo(true));
+                loaded.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+            }
+            loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
+            loaded.Reports["SalesCover"].CodeBehind("Private Sub Report_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
+            var project = loaded.GetVbaProject();
+            project.SetModuleSource("SalesItem", "Option Explicit\r\nPrivate ItemNumber As Long\r\n");
+            project.SetModuleSource("SalesConstants", "Public Const VersionNumber As Long = 2\r\n");
+            loaded.SetVbaProject(project);
         }
-        loaded.Forms["CustomerEditor"].SetCaption("Customer details");
-        loaded.Reports["SalesCover"].SetCaption("Sales summary");
-        loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
-        if (loaded.Format == AccessFileFormat.Accdb) {
-            loaded.Resources.Single().ReplacePng(Logo(true));
-            loaded.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+
+        var original = loaded.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+        using (loaded.BeginUpdate()) {
+            ApplyChanges();
+            // Report_Close is absent. Reject the binding and dispose the entire edit.
+            try {
+                loaded.Reports["SalesCover"].BindProcedure(AccessEventKind.Close);
+                throw new InvalidDataException("A missing SalesCover handler was accepted.");
+            } catch (InvalidOperationException) { }
+        }
+        if (loaded.Macros["ReviewOrder"].Definition?.Actions.First() is not AccessMessageBoxAction prompt ||
+            prompt.Message != "Check the order details." ||
+            loaded.IsModified || original.Count != loaded.ApplicationStreams.Count ||
+            loaded.ApplicationStreams.Any(s => !original[s.Path].SequenceEqual(s.Payload.GetBytes())) ||
+            loaded.Forms["CustomerEditor"].Definition?.Caption != "Customer" ||
+            loaded.Reports["SalesCover"].Definition?.Caption != "Sales overview" ||
+            loaded.Forms["OrderEditor"].Definition!.Children.Single(c => c.Name == "Detail").Children
+                .Single(c => c.Name == "Review").EventBindings.Single().Kind != AccessEventKind.Click ||
+            !loaded.GetVbaProject().GetModule("SalesConstants").Source.Contains("VersionNumber As Long = 1") ||
+            loaded.Format == AccessFileFormat.Accdb && !loaded.Resources.Single().Data!
+                .EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(false)))
+            throw new InvalidDataException("Sales application rollback left a partial change.");
+
+        using (var edit = loaded.BeginUpdate()) {
+            ApplyChanges();
+            edit.Commit();
         }
         loaded.Save(edited);
         using var reopened = AccessDocument.Load(edited);
@@ -255,9 +287,20 @@ internal static class SalesApplicationProbe {
                 !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
         } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected MDB resource.");
+        var modules = app.GetVbaProject();
         if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
-            app.Reports.Count != 4 || app.Macros.Count != 1 || app.GetVbaProject().Modules.Count != 4)
+            app.Reports.Count != 4 || app.Macros.Count != 1 || modules.Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");
+        int version = reviewEvent == AccessEventKind.Click ? 1 : 2;
+        if (!modules.GetModule("SalesConstants").Source.Contains($"VersionNumber As Long = {version}\r\n"))
+            throw new InvalidDataException($"Unexpected SalesConstants version in {path}.");
+        string signature = version == 1 ? "Report_Open(Cancel As Integer)" : "Report_Open(ByRef Cancel As Integer)";
+        string message = version == 1 ? "Check the order details." : "Confirm the order details.";
+        if (!modules.GetModule("Report_SalesCover").Source.Contains(signature) ||
+            modules.GetModule("SalesItem").Source.Contains("Private ItemNumber As Long") != (version == 2) ||
+            app.Macros["ReviewOrder"].Definition?.Actions is not [AccessMessageBoxAction prompt, var stop] ||
+            prompt.Message != message || stop != AccessMacroAction.StopMacro)
+            throw new InvalidDataException($"Unexpected Sales class or macro in {path}.");
         var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();
         if (events.Length != 5 || events.Any(r => r.Status != "resolved") ||
             !events.Select(r => r.TargetName).OrderBy(n => n, StringComparer.Ordinal)

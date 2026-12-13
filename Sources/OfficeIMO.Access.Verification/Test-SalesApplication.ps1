@@ -106,6 +106,11 @@ function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
     if ($customer -cnotmatch "$open.*$company.*$before.*$city.*$after" -or !$cover.Contains($open)) {
         throw 'Missing or misplaced customer or report procedure marker.'
     }
+    $message = if ($Edited) { 'Confirm the order details.' } else { 'Check the order details.' }
+    $scriptBlob = HostBlob $message
+    if (!$scriptBlob.StartsWith('00-00-00-00-FF-FF-FF-FF-FF-FF-FF-FF-00-00-02-00')) {
+        throw 'Unexpected ReviewOrder action storage.'
+    }
     $order = HostBlob 'ReviewOrder'
     $click = StringRecord 223 126 'ReviewOrder'
     $doubleClick = StringRecord 226 224 'ReviewOrder'
@@ -240,6 +245,68 @@ function Test-SalesCatalog($Database) {
     }
 }
 
+# The four synthetic modules have one compressed MS-OVBA chunk at offset zero.
+# Read their literal and copy tokens directly from DAO without loading the VBA project.
+function Expand-SalesModule([byte[]]$Bytes) {
+    $header = [BitConverter]::ToUInt16($Bytes, 1)
+    if ($Bytes[0] -ne 1 -or ($header -band 0xf000) -ne 0xb000 -or
+        ($header -band 0xfff) + 4 -ne $Bytes.Length) { throw 'Expected one compressed Sales source chunk.' }
+    $output = [Collections.Generic.List[byte]]::new()
+    $i = 3
+    while ($i -lt $Bytes.Length) {
+        $flags = $Bytes[$i++]
+        if ($i -eq $Bytes.Length) { throw 'Empty VBA token group.' }
+        for ($bit = 0; $bit -lt 8 -and $i -lt $Bytes.Length; $bit++) {
+            if (($flags -band (1 -shl $bit)) -eq 0) {
+                if ($output.Count -ge 4096) { throw 'Oversized Sales source.' }
+                $output.Add($Bytes[$i++])
+                continue
+            }
+            $token = [BitConverter]::ToUInt16($Bytes, $i)
+            $i += 2
+            $offsetBits = 4
+            while ((1 -shl $offsetBits) -lt $output.Count) { $offsetBits++ }
+            $shift = 16 - $offsetBits
+            $distance = ($token -shr $shift) + 1
+            $length = ($token -band ((1 -shl $shift) - 1)) + 3
+            if ($distance -gt $output.Count -or $output.Count + $length -gt 4096) { throw 'Invalid Sales source copy.' }
+            for ($n = 0; $n -lt $length; $n++) { $output.Add($output[$output.Count - $distance]) }
+        }
+    }
+    return [Text.Encoding]::ASCII.GetString($output.ToArray())
+}
+
+function Test-SalesModules($Database, [bool]$Edited) {
+    $version = if ($Edited) { 2 } else { 1 }
+    $modifier = if ($Edited) { 'ByRef ' } else { '' }
+    $expected = @{
+        SalesConstants = "Public Const VersionNumber As Long = $version`r`n"
+        SalesItem = "Option Explicit`r`n"
+        Report_SalesCover = "Private Sub Report_Open($($modifier)Cancel As Integer)`r`nEnd Sub`r`n"
+        Form_CustomerEditor = "Option Explicit`r`nPrivate Sub Form_Open(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
+            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
+            "Private Sub CityText_AfterUpdate()`r`nEnd Sub`r`n"
+    }
+    if ($Edited) { $expected.SalesItem += "Private ItemNumber As Long`r`n" }
+    $rows = $Database.OpenRecordset("SELECT [Name], [Lv] FROM [MSysAccessStorage] WHERE [Name] IN ('SalesConstants','SalesItem','Report_SalesCover','Form_CustomerEditor')", 4)
+    try {
+        while (!$rows.EOF) {
+            $name = $rows.Fields.Item(0).Value
+            $field = $rows.Fields.Item(1)
+            $size = [int]$field.FieldSize()
+            if (!$expected.ContainsKey($name) -or $size -lt 5 -or $size -gt 4099) { throw "Unexpected source stream $name." }
+            $source = Expand-SalesModule ($field.GetChunk(0, $size))
+            if (!$source.StartsWith("Attribute VB_Name = `"$name`"`r`n", [StringComparison]::Ordinal) -or
+                ($source -creplace '\A(?:Attribute VB_[^\r\n]+\r\n)+','') -cne $expected[$name]) {
+                throw "Unexpected inert VBA source for $name."
+            }
+            $expected.Remove($name)
+            $rows.MoveNext()
+        }
+        if ($expected.Count) { throw 'Missing Sales source streams.' }
+    } finally { $rows.Close() }
+}
+
 function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
     $orderBlobs = @{}
     foreach ($file in $Files) {
@@ -262,6 +329,7 @@ function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
             } finally { $rows.Close() }
             $extension = [IO.Path]::GetExtension($file)
             $edited = $file.StartsWith('Edited') -or $file.StartsWith('After')
+            Test-SalesModules $db $edited
             $order = Test-SalesDesigners $db ($extension -eq '.mdb') $edited
             if (!$edited) { $orderBlobs.Add($extension, $order) }
             elseif ($order -cne $orderBlobs[$extension]) { throw "Unrelated OrderEditor bytes changed in $file." }
