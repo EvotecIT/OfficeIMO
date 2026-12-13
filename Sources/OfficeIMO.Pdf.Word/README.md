@@ -15,7 +15,8 @@ using OfficeIMO.Word;
 using OfficeIMO.Pdf.Word;
 
 PdfDocument pdf = PdfDocument.Load("packet.pdf");
-using WordDocument word = pdf.ToWord(new PdfWordExportOptions(), out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using WordDocument word = pdf.ToWord(new PdfWordExportOptions { OnReport = r => report = r });
 word.Save("packet.docx");
 
 foreach (var warning in report.Diagnostics) {

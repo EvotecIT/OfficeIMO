@@ -189,6 +189,7 @@ public sealed partial class VCardDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = ContentLineSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(SerializeCore(options), options);

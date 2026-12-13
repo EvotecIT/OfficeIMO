@@ -34,7 +34,7 @@ OfficeConversionReport odpReport = pdf.SaveAsOdp("handout.odp", new PdfOdpExport
 });
 ```
 
-Forward conversion takes `OdpPdfExportOptions` (`ConversionOptions` for the OpenDocument import, `PowerPointPdfOptions` for the PDF engine, `LossPolicy`); `ToPdf(options, out report)`, `ToPdfAsync`, `SaveAsPdf` and `SaveAsPdfAsync` return the report of both stages. `LossPolicy = OfficeLossPolicy.Fail` throws when either stage reports loss. Reverse conversion takes `PdfOdpExportOptions` (`PdfPowerPointOptions`, `OpenDocumentOptions`, `LossPolicy`) on a `PdfDocument` or `PdfDocumentReadResult`: `ToOdp(options, out report)`, `ToOdpAsync`, `SaveAsOdp` and `SaveAsOdpAsync`. The report from `ToOdp(options, out report)` and `ToOdpAsync` is a `PdfOdpConversionReport`; cast it to read the separate PDF and OpenDocument stage reports. `SaveAsOdp` and `SaveAsOdpAsync` return a plain `OfficeConversionReport` with the diagnostics of both stages.
+Forward conversion takes `OdpPdfExportOptions` (`ConversionOptions` for the OpenDocument import, `PowerPointPdfOptions` for the PDF engine, `LossPolicy`); `SaveAsPdf`, `SaveAsPdfAsync` and `ToPdfAsync` return the report of both stages, and `ToPdf` passes it to `OnReport`. `LossPolicy = OfficeLossPolicy.Fail` throws when either stage reports loss. Reverse conversion takes `PdfOdpExportOptions` (`PdfPowerPointOptions`, `OpenDocumentOptions`, `LossPolicy`) on a `PdfDocument` or `PdfDocumentReadResult`: `ToOdp(options)`, `ToOdpAsync`, `SaveAsOdp` and `SaveAsOdpAsync`. The report from `ToOdp` and `ToOdpAsync` is a `PdfOdpConversionReport`; cast it to read the separate PDF and OpenDocument stage reports. `SaveAsOdp` and `SaveAsOdpAsync` return a plain `OfficeConversionReport` with the diagnostics of both stages.
 
 ## What it exports
 

@@ -2734,7 +2734,7 @@ chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `ToImage(options, out report)` also supplies fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
 
 ## Content provenance
 

@@ -138,7 +138,7 @@ Get-OfficeMarkdownNode -Path .\README.md -NodeType '*Code*'
 
 ## Check parse diagnostics
 
-Use the `Load` or `Parse` overload with `out OfficeConversionReport` when diagnostics, such as invalid front matter, must travel with the document.
+Set `OnReport` on `MarkdownLoadOptions` when diagnostics, such as invalid front matter, must travel with the document.
 
 ### C#
 
@@ -146,12 +146,13 @@ Use the `Load` or `Parse` overload with `out OfficeConversionReport` when diagno
 using OfficeIMO;
 using OfficeIMO.Markdown;
 
+OfficeConversionReport report = null!;
 MarkdownDocument document = MarkdownDocument.Parse("""
 ---
 title: [unclosed
 ---
 # Notes
-""", null, out OfficeConversionReport report);
+""", new() { OnReport = r => report = r });
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");

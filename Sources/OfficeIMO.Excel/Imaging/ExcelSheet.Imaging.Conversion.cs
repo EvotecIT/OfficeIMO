@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel;
@@ -9,10 +10,11 @@ public partial class ExcelSheet {
     /// <see cref="OfficeImageExportOptions.Format"/>. A page selector is rejected; use <see cref="ToImages"/> for page-break pages.
     /// </summary>
     public OfficeImageExportResult ToImage(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) => ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the worksheet and returns its immutable fidelity report.</summary>
-    public OfficeImageExportResult ToImage(ExcelImageExportOptions? options,
+    internal OfficeImageExportResult ToImage(ExcelImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

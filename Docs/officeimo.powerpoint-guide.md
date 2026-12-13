@@ -1142,7 +1142,7 @@ OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
 
 `OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions.Content` (`PowerPointSlideImageContent` flags) selects backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts, hidden shapes and hidden slides. `PageSelector` selects slides by one-based number. `CreateVisualSnapshot().TextSpans` exposes text geometry.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Use `ToImage(options, out report)` for fidelity diagnostics or `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics or use `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
 
 ## Content provenance
 

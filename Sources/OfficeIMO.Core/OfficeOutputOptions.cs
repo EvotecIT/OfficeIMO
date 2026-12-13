@@ -38,6 +38,14 @@ public abstract class OfficeOutputOptions {
     /// <summary>Optional observer for rendering and saving progress.</summary>
     public IProgress<OfficeProgress>? Progress { get; set; }
 
+    /// <summary>
+    /// Receives the report of a call that returns only its value, such as <c>ToWord</c>, <c>ToImage</c> or <c>ToBytes</c>. It runs
+    /// once for each call, also when nothing was lost, and before a refused conversion throws. Methods that already return the
+    /// report, such as the <c>Save</c> and <c>SaveAs</c> methods, and async methods returning <see cref="OfficeConversionResult{T}"/>
+    /// don't use it.
+    /// </summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum total encoded bytes one call may produce. Defaults to <see cref="DefaultMaxOutputBytes"/>.</summary>
     public long MaxOutputBytes { get; set; } = DefaultMaxOutputBytes;
 
@@ -66,6 +74,7 @@ public abstract class OfficeOutputOptions {
         target.FileConflict = FileConflict;
         target.Culture = Culture;
         target.Progress = Progress;
+        target.OnReport = OnReport;
         target.MaxOutputBytes = MaxOutputBytes;
     }
 

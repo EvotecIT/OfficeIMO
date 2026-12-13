@@ -32,13 +32,15 @@ internal static class DocumentInputs {
                 Limits = new PdfReadLimits { MaxInputBytes = limits.MaxInputBytes }, PermissionPolicy = PdfPermissionPolicy.Enforce
             });
             OfficePageSelector? selection = pages.Count == 0 ? null : OfficePageSelector.Parse(string.Join(",", pages));
+            OfficeIMO.OfficeConversionReport renderReport = null!;
             IReadOnlyList<OfficeImageExportResult> rendered = document.ToImages(
                 new PdfImageExportOptions {
                     Format = OfficeImageExportFormat.Png, PageSelector = selection,
                     Scale = 1.25D, MaxOutputs = limits.MaxPages, MaxRasterPixels = limits.MaxImagePixels,
                     MaxTotalRasterPixels = limits.MaxImagePixels * Math.Min(limits.MaxRequests, limits.MaxPages),
-                    MaxOutputBytes = limits.MaxInputBytes, RenderTimeout = limits.Timeout
-                }, out OfficeIMO.OfficeConversionReport renderReport, cancellationToken);
+                    MaxOutputBytes = limits.MaxInputBytes, RenderTimeout = limits.Timeout,
+                    OnReport = r => renderReport = r
+                }, cancellationToken);
             for (int index = 0; index < rendered.Count; index++) {
                 byte[] page = rendered[index].Bytes;
                 if (!OfficeImageReader.TryValidateContent(page, ".png", out OfficeImageInfo info))

@@ -105,9 +105,11 @@ public sealed class ChmWorkflowTests {
             });
             ChmDocument document = ChmDocument.Load(source);
             int limit = document.ToEpub().Write().Value.Length / 2;
+            OfficeConversionReport imported = null!;
             var publication = document.ToEpub(new ChmEpubExportOptions {
-                MaxOutputBytes = limit
-            }, out OfficeConversionReport imported);
+                MaxOutputBytes = limit,
+                OnReport = r => imported = r
+            });
             Assert.Contains(imported.Diagnostics, item => item.Code == "CHM_ACTIVE_CONTENT_OMITTED");
             Assert.Throws<InvalidDataException>(() => publication.Write(new EpubSaveOptions { MaxOutputBytes = limit }));
 

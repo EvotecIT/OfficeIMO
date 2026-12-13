@@ -68,7 +68,8 @@ PdfDocumentReadResult pages = pdf.Read(new PdfLoadOptions {
     PageSelection = PdfPageSelection.Parse("1-10"),
     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
 });
-var converted = pages.ToRtf(new PdfRtfExportOptions(), out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+var converted = pages.ToRtf(new PdfRtfExportOptions { OnReport = r => report = r });
 
 converted.Save("source.rtf");
 foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {

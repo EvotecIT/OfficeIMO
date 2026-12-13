@@ -29,10 +29,10 @@ public static partial class RtfMarkdownConverterExtensions {
 
     /// <summary>Converts an RTF document into a Markdown document model.</summary>
     public static MarkdownDocument ToMarkdown(this RtfDocument document, RtfMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToMarkdown(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts an RTF document into a Markdown document model and returns the completed conversion report.</summary>
-    public static MarkdownDocument ToMarkdown(this RtfDocument document, RtfMarkdownExportOptions? options, out OfficeConversionReport report,
+    internal static MarkdownDocument ToMarkdown(this RtfDocument document, RtfMarkdownExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -97,10 +97,10 @@ public static partial class RtfMarkdownConverterExtensions {
 
     /// <summary>Converts a Markdown document into an RTF document model.</summary>
     public static RtfDocument ToRtf(this MarkdownDocument markdown, MarkdownRtfExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        markdown.ToRtf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => markdown.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Converts a Markdown document into an RTF document model and returns the completed conversion report.</summary>
-    public static RtfDocument ToRtf(this MarkdownDocument markdown, MarkdownRtfExportOptions? options, out OfficeConversionReport report,
+    internal static RtfDocument ToRtf(this MarkdownDocument markdown, MarkdownRtfExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(markdown);
         cancellationToken.ThrowIfCancellationRequested();

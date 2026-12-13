@@ -403,8 +403,13 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="filePath">Path to the file.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null) {
+        public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => CompleteCancellableLoad(LoadCore(filePath, ForLoad(options, cancellationToken)), cancellationToken),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static ExcelDocument LoadCore(string filePath, ExcelLoadOptions? options) {
             if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(filePath, password, options), filePath, password, options: options);
             if (options?.FileBacked == true) return OpenFileBacked(filePath, options, options.LoadCancellationToken);
             ArgumentNullException.ThrowIfNull(filePath);
@@ -461,8 +466,13 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="stream">Input stream containing the workbook package. Editable writable seekable sources become the associated destination; other sources remain detached.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null) {
+        public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken),
+                (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
+
+        private static ExcelDocument LoadCore(Stream stream, ExcelLoadOptions? options) {
             if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(stream, password, options), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -516,7 +526,11 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
-        public static async Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(filePath, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static async Task<ExcelDocument> LoadCoreAsync(string filePath, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             options = (options ?? new ExcelLoadOptions()).Snapshot();
             options.LoadCancellationToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();
@@ -565,7 +579,11 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Access, persistence, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static async Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+                (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
+
+        private static async Task<ExcelDocument> LoadCoreAsync(Stream stream, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             options = (options ?? new ExcelLoadOptions()).Snapshot();
             options.LoadCancellationToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();

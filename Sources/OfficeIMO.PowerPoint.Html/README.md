@@ -34,15 +34,17 @@ choose its look with `Style`, use your own colors and fonts with `Theme`, or set
 `DocumentOutput.DefaultStyles` to `None`, `Link` or `ExternalFile`. Unsupported CSS border patterns are reported as
 approximations.
 
-`ToPowerPoint(options, out report)` returns the presentation with its `OfficeConversionReport` and throws `HtmlConversionException` when no semantic `section.officeimo-slide` envelope exists; `SaveAsPowerPoint` writes it and returns the report. On export, `ToHtml(options, out report)` and `SaveAsHtml` return the `OfficeConversionReport`; set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. Master/layout projection, SmartArt fallback, inert media, advanced effects, unavailable pictures or charts, and visual-renderer fallbacks are represented in the immutable operation report so `ThrowIfLoss()` cannot accept a simplified review silently.
+`ToPowerPoint(options)` returns the presentation, passes its `OfficeConversionReport` to `OnReport`, and throws `HtmlConversionException` when no semantic `section.officeimo-slide` envelope exists; `SaveAsPowerPoint` writes it and returns the report. On export, `ToHtml` passes the report to `OnReport` and `SaveAsHtml` returns it; set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. Master/layout projection, SmartArt fallback, inert media, advanced effects, unavailable pictures or charts, and visual-renderer fallbacks are represented in the immutable operation report so `ThrowIfLoss()` cannot accept a simplified review silently.
 
 To turn ordinary HTML sections into slides, select the shared generic path:
 
 ```csharp
+OfficeConversionReport report = null!;
 using PowerPointDocument presentation = HtmlConversionDocument.Parse(html)
     .ToPowerPoint(new HtmlPowerPointExportOptions {
-        Mode = HtmlImportMode.Auto
-    }, out OfficeConversionReport report);
+        Mode = HtmlImportMode.Auto,
+        OnReport = r => report = r
+    });
 ```
 
 `Semantic` remains the strict round-trip default. `Auto` uses a supported semantic envelope when present and otherwise groups ordinary headings, text, lists, tables, and embedded images into slides; `Generic` always uses that projection. `HtmlPowerPointExportOptions.Limits` bounds slides, shapes, tables, cells, images, chart data, metadata, and geometry before native allocations.
@@ -73,7 +75,9 @@ var options = new PowerPointHtmlExportOptions {
     IncludeMasterInventory = false,
     IncludeExtractionProof = false
 };
-string html = presentation.ToHtml(options, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+string html = presentation.ToHtml(options);
 ```
 
 Each visual-review slide embeds an SVG snapshot whose text is measured and drawn with installed platform fonts. Set `Fonts` to supply TrueType faces that take precedence. Supply every face required by the slides for snapshots that do not depend on installed fonts; missing faces can still resolve through platform font fallback. It is null by default, which keeps platform font resolution.

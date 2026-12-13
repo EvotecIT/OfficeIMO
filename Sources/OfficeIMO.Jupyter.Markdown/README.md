@@ -13,7 +13,8 @@ using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Markdown;
 
 using var notebook = JupyterDocument.Load("analysis.ipynb");
-using var markdown = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false }, out var report);
+OfficeConversionReport report = null!;
+using var markdown = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false, OnReport = r => report = r });
 string content = markdown.ToMarkdown();
 ```
 

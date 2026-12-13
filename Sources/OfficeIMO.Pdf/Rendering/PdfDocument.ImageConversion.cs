@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -7,10 +8,10 @@ public static partial class PdfImageExportExtensions {
     /// <summary>Renders the selected PDF pages using the encoding and resource limits in the options.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this PdfDocument document,
         PdfImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToImages(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToImages(options, out report, cancellationToken));
 
     /// <summary>Renders the selected pages and returns an immutable aggregate fidelity report.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this PdfDocument document, PdfImageExportOptions? options,
+    internal static IReadOnlyList<OfficeImageExportResult> ToImages(this PdfDocument document, PdfImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

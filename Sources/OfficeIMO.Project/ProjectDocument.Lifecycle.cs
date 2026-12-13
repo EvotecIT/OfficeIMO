@@ -129,6 +129,7 @@ public sealed partial class ProjectDocument {
     /// <summary>Returns the saved file content without changing the document's destination or modified state.</summary>
     /// <remarks>Uses the source format unless <see cref="ProjectSaveOptions.Format"/> selects another; new documents produce XML.</remarks>
     public byte[] ToBytes(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         EnsureNotDisposed();
         return (byte[])Serialize(PrepareSave(options), cancellationToken).Bytes.Clone();
     }

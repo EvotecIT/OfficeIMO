@@ -5,17 +5,11 @@ namespace OfficeIMO.Epub;
 /// </summary>
 public sealed partial class EpubDocument {
     /// <summary>Loads an EPUB document from a file.</summary>
-    public static EpubDocument Load(string path, EpubLoadOptions? options = null) => EpubReader.Read(path, options);
-
-    /// <summary>Loads an EPUB document from a caller-owned stream.</summary>
-    public static EpubDocument Load(Stream stream, EpubLoadOptions? options = null) => EpubReader.Read(stream, options);
-
-    /// <summary>Loads a file with cancellation during package reading and parsing.</summary>
-    public static EpubDocument Load(string path, EpubLoadOptions? options, CancellationToken cancellationToken) =>
+    public static EpubDocument Load(string path, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         EpubReader.Read(path, options, cancellationToken);
 
-    /// <summary>Loads a caller-owned stream with cancellation during reading and parsing.</summary>
-    public static EpubDocument Load(Stream stream, EpubLoadOptions? options, CancellationToken cancellationToken) =>
+    /// <summary>Loads an EPUB document from a caller-owned stream.</summary>
+    public static EpubDocument Load(Stream stream, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         EpubReader.Read(stream, options, cancellationToken);
 
     /// <summary>Asynchronously loads an EPUB document from a file.</summary>

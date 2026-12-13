@@ -78,7 +78,8 @@ public sealed partial class IWorkBoundaryTests {
             ? number + ". " + paragraph.Text : paragraph.Text).ToArray();
         var drawing = reopened.Slides[0].CreateVisualSnapshot().Drawing;
         Assert.Equal(string.Concat(expected), DrawingText(drawing));
-        using var pdf = reopened.ToPdf(null, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        using var pdf = reopened.ToPdf(new() { OnReport = r => report = r });
         string text = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).ExtractText();
         int previous = -1;
         foreach (string item in expected) {

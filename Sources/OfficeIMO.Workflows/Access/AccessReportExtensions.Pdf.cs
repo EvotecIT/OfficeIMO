@@ -1,4 +1,5 @@
 #pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
@@ -9,10 +10,11 @@ namespace OfficeIMO.Workflows;
 public static partial class AccessReportExtensions {
     /// <summary>Converts report pages to a PDF document with the same page sizes. The caller disposes it.</summary>
     public static PdfDocument ToPdf(this IEnumerable<AccessReportPage> pages, AccessPdfExportOptions? options = null,
-        CancellationToken cancellationToken = default) => pages.ToPdf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => pages.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts report pages to a PDF document and returns the conversion report.</summary>
-    public static PdfDocument ToPdf(this IEnumerable<AccessReportPage> pages, AccessPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this IEnumerable<AccessReportPage> pages, AccessPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         var settings = Effective(options);

@@ -9,10 +9,11 @@ namespace OfficeIMO.Jupyter.Html;
 public static class JupyterHtmlConverterExtensions {
     /// <summary>Converts the notebook to offline HTML.</summary>
     public static string ToHtml(this JupyterDocument notebook, JupyterHtmlExportOptions? options = null,
-        CancellationToken cancellationToken = default) => notebook.ToHtml(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts the notebook to offline HTML and returns its fidelity report.</summary>
-    public static string ToHtml(this JupyterDocument notebook, JupyterHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToHtml(this JupyterDocument notebook, JupyterHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();

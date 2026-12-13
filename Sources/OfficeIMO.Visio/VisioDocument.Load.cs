@@ -5,13 +5,12 @@ using OfficeIMO.Core.Internal.IO;
 namespace OfficeIMO.Visio {
     // Load orchestrator for VisioDocument.
     public partial class VisioDocument {
-        /// <summary>
-        /// Loads an existing .vsdx file into a VisioDocument.
-        /// </summary>
-        public static VisioDocument Load(string filePath) => Load(filePath, options: null);
-
-        /// <summary>Loads an existing .vsdx file with explicit input limits.</summary>
-        public static VisioDocument Load(string filePath, VisioLoadOptions? options) {
+        /// <summary>Loads an existing Visio file.</summary>
+        /// <param name="filePath">Path to the file.</param>
+        /// <param name="options">Input limits and package-security options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
+        public static VisioDocument Load(string filePath, VisioLoadOptions? options = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             string fullPath = Path.GetFullPath(filePath);
@@ -20,32 +19,27 @@ namespace OfficeIMO.Visio {
             VisioLoadOptions resolved = options ?? new VisioLoadOptions();
             using var source = OpenLoadFile(fullPath, resolved, useAsync: false, out bool canBorrow);
             if (canBorrow && CanLoadInPlace(source, resolved)) {
-                return LoadDocumentInPlace(source, fullPath, sourceStream: null, resolved);
+                return LoadDocumentInPlace(source, fullPath, sourceStream: null, resolved, cancellationToken);
             }
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(source, ResolveInputLimit(resolved));
-            return LoadDocument(bytes, fullPath, sourceStream: null, options: resolved);
+            byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, ResolveInputLimit(resolved));
+            return LoadDocument(bytes, fullPath, sourceStream: null, options: resolved, cancellationToken: cancellationToken);
         }
 
-        /// <summary>
-        /// Loads an existing .vsdx document from a stream.
-        /// </summary>
-        public static VisioDocument Load(Stream stream) => Load(stream, options: null);
-
-        /// <summary>Loads an existing .vsdx document from a stream with explicit input limits.</summary>
+        /// <summary>Loads an existing Visio document from a stream.</summary>
         /// <param name="stream">Readable source. The caller keeps ownership and disposes it.</param>
         /// <param name="options">Input limits and package-security options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <remarks>
         /// A seekable Open XML stream is inspected and read in place. Keep it unchanged and give the loader
         /// exclusive use until it returns. The caller's position is restored and the diagram is fully loaded by
         /// then. Non-seekable streams are buffered. A writable, seekable stream becomes the destination of
         /// <see cref="Save(VisioSaveOptions?, System.Threading.CancellationToken)"/>.
         /// </remarks>
-        public static VisioDocument Load(Stream stream, VisioLoadOptions? options) =>
-            Load(stream, options, CancellationToken.None);
+        public static VisioDocument Load(Stream stream, VisioLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            Load(stream, options, cancellationToken, allowInPlace: true);
 
-        /// <summary>Loads a diagram synchronously with the owning operation's cancellation token.</summary>
         internal static VisioDocument Load(Stream stream, VisioLoadOptions? options, CancellationToken cancellationToken,
-            bool allowInPlace = true) {
+            bool allowInPlace) {
             ArgumentNullException.ThrowIfNull(stream);
             cancellationToken.ThrowIfCancellationRequested();
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -87,7 +81,7 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Asynchronously loads an existing .vsdx document from a caller-owned stream with optional input limits.</summary>
-        /// <remarks>Stream handling follows <see cref="Load(Stream, VisioLoadOptions?)"/>. The async
+        /// <remarks>Stream handling follows <see cref="Load(Stream, VisioLoadOptions?, CancellationToken)"/>. The async
         /// in-place path applies to standard <see cref="MemoryStream"/> and <see cref="FileStream"/> sources.
         /// Custom streams are buffered.</remarks>
         public static async Task<VisioDocument> LoadAsync(

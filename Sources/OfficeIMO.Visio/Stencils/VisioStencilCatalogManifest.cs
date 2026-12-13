@@ -67,32 +67,18 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>
-        /// Loads a stencil catalog manifest from a file.
-        /// </summary>
-        public static VisioStencilCatalog Load(string path) {
-            return Load(path, null);
-        }
-
-        /// <summary>
         /// Loads a stencil catalog manifest from a file with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options) {
+        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using FileStream stream = File.OpenRead(path);
             return Load(stream, CreateOptionsForPath(path, options));
         }
 
         /// <summary>
-        /// Loads a stencil catalog manifest from a stream.
-        /// </summary>
-        public static VisioStencilCatalog Load(Stream stream) {
-            return Load(stream, null);
-        }
-
-        /// <summary>
         /// Loads a stencil catalog manifest from a stream with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options) {
+        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options = null) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 

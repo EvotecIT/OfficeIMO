@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using PdfExcel = OfficeIMO.Pdf.Excel;
@@ -19,10 +20,10 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Converts the OpenDocument spreadsheet to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdsDocument source, OdsPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OpenDocument spreadsheet and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OdsDocument source, OdsPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OdsDocument source, OdsPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -102,11 +103,11 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs an Ods document from an opened PDF.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOds(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOds(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Ods document from an opened PDF and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdsConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
+    internal static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
         PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(effective, cancellationToken);
@@ -202,11 +203,11 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs an Ods document from a logical PDF model.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOds(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOds(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Ods document from a logical PDF model and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdsConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
+    internal static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
         PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(effective, cancellationToken);

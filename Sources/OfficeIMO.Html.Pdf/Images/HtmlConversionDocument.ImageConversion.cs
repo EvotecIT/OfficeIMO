@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -8,10 +9,11 @@ namespace OfficeIMO.Html.Pdf;
 public static partial class HtmlImageExportExtensions {
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the selected page and returns its immutable fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options,
+    internal static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();

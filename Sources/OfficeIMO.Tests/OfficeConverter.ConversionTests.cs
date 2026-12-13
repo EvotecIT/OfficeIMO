@@ -69,7 +69,9 @@ public sealed class OfficeConverterConversionTests {
         var options = new MarkdownPdfExportOptions();
         if (encrypt) options.PdfOptions = new PdfCreateOptions().Encryption(password);
         options.PdfOptions.ResourcePolicy = new PdfResourcePolicy { AllowRemoteResourceResolution = false };
-        using PdfDocument result = source.ToPdf(options, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        options.OnReport = r => report = r;
+        using PdfDocument result = source.ToPdf(options);
         Assert.True(report.HasLoss);
         Assert.True(report.ItemsWritten > 0);
         // Conversion reports a completed rendering while retaining the target authoring model.

@@ -5,10 +5,10 @@ namespace OfficeIMO.OneNote.Html;
 public static partial class OneNoteVisualHtmlExtensions {
     /// <summary>Converts a section to visual HTML with one SVG canvas per page.</summary>
     public static string ToVisualHtml(this OneNoteSection section, OneNoteVisualHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        section.ToVisualHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => section.ToVisualHtml(options, out report, cancellationToken));
 
     /// <summary>Converts a section to visual HTML with one SVG canvas per page and returns the completed conversion report.</summary>
-    public static string ToVisualHtml(this OneNoteSection section, OneNoteVisualHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToVisualHtml(this OneNoteSection section, OneNoteVisualHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,10 +67,10 @@ public static partial class OneNoteVisualHtmlExtensions {
 
     /// <summary>Converts a notebook to visual HTML with one SVG canvas per page.</summary>
     public static string ToVisualHtml(this OneNoteNotebook notebook, OneNoteVisualHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        notebook.ToVisualHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => notebook.ToVisualHtml(options, out report, cancellationToken));
 
     /// <summary>Converts a notebook to visual HTML with one SVG canvas per page and returns the completed conversion report.</summary>
-    public static string ToVisualHtml(this OneNoteNotebook notebook, OneNoteVisualHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToVisualHtml(this OneNoteNotebook notebook, OneNoteVisualHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();

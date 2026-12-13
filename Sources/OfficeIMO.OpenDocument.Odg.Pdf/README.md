@@ -23,9 +23,9 @@ print-visible layers by default; set `OdgPdfExportOptions.ForPrint = false` for 
 screen-visible view. The converter leaves the source document and its associated
 destination unchanged. It uses no external application at runtime.
 
-`ToPdf(options, out report)`, `ToPdfAsync`, and the path and caller-owned stream
-`SaveAsPdf`/`SaveAsPdfAsync` overloads use the same engine and return the
-`OfficeConversionReport`. Set `LossPolicy = OfficeLossPolicy.Fail` to reject
+`ToPdf`, `ToPdfAsync`, and the path and caller-owned stream
+`SaveAsPdf`/`SaveAsPdfAsync` overloads use the same engine. `ToPdf` passes the
+`OfficeConversionReport` to `OnReport`; the others return it. Set `LossPolicy = OfficeLossPolicy.Fail` to reject
 reported loss before the destination is written.
 Cancellation is checked between pages and shapes and during PDF saving.
 Loading uses `OdfLoadOptions`; `OdgPdfExportOptions.PdfOptions.MaxGeneratedPages` bounds conversion

@@ -7,14 +7,14 @@ public partial class MarkdownDocument {
     /// <summary>Converts Markdown to HTML text using the requested fragment or document options.</summary>
     public string ToHtml(MarkdownHtmlExportOptions? options = null) {
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
-        // Without a report to return, diagnostics are collected only when a loss has to fail the conversion.
-        return effective.LossPolicy == OfficeLossPolicy.Fail
-            ? RenderHtml(effective, out _)
+        // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
+        return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
+            ? OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => RenderHtml(effective, out report))
             : OfficeOutputBytes.Check(HtmlRenderer.Render(this, effective), null, effective);
     }
 
     /// <summary>Converts Markdown to HTML text and returns its fidelity report.</summary>
-    public string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
+    internal string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
         RenderHtml(MarkdownHtmlExportOptions.CreateEffective(options), out report);
 
     /// <summary>Asynchronously converts Markdown to HTML text with its fidelity report.</summary>

@@ -167,6 +167,7 @@ public sealed partial class LatexDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = LatexSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("LaTeX")), options);

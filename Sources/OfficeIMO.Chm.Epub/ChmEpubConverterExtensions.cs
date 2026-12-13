@@ -8,10 +8,11 @@ public static class ChmEpubConverterExtensions {
     /// <summary>Imports a linked topic book and its embedded resources into an editable EPUB publication.</summary>
     /// <remarks>Topics resolve through the asynchronous archive resolver; the synchronous form waits for it on the thread pool.</remarks>
     public static EpubPublication ToEpub(this ChmDocument document, ChmEpubExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToEpub(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToEpub(options, out report, cancellationToken));
 
     /// <summary>Imports a linked topic book into an EPUB publication and returns the source and import findings.</summary>
-    public static EpubPublication ToEpub(this ChmDocument document, ChmEpubExportOptions? options,
+    internal static EpubPublication ToEpub(this ChmDocument document, ChmEpubExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
         EpubManuscriptResult result = Task.Run(() => document.ConvertToEpubWithEvidenceAsync(effective, cancellationToken),

@@ -21,7 +21,8 @@ public sealed class PublisherLineStyleTests {
         Assert.NotNull(Artwork(publication).StrokeEndMarker);
         Assert.Contains(publication.ReadReport.Diagnostics, item => item.Code == "PUB_LINE_MARKER_SHADOW_OMITTED"
             && item.LossKind == OfficeConversionLossKind.Omission && item.Location == "Contents/object/293");
-        publication.ToPdf(null, out OfficeConversionReport pdfReport).Dispose();
+        OfficeConversionReport pdfReport = null!;
+        publication.ToPdf(new() { OnReport = r => pdfReport = r }).Dispose();
         Assert.All(publication.ReadReport.Diagnostics, source => Assert.Contains(pdfReport.Diagnostics, item => item.Code == source.Code));
     }
 
@@ -97,7 +98,8 @@ public sealed class PublisherLineStyleTests {
         Assert.Equal(svg, publication.Pages[0].CreateDrawing().Clone().ToSvg());
         Assert.Contains(publication.ReadReport.Diagnostics, item => item.Code == "PUB_LINE_MARKER_APPROXIMATED"
             && item.LossKind == OfficeConversionLossKind.Approximation && item.Location == "Contents/object/293");
-        var result = publication.ToPdf(null, out OfficeConversionReport resultReport);
+        OfficeConversionReport resultReport = null!;
+        var result = publication.ToPdf(new() { OnReport = r => resultReport = r });
         OfficeShape[] painted = PublisherNativeTests.Elements(PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Pages[0].ToDrawing())
             .OfType<OfficeDrawingShape>().Select(item => item.Shape).ToArray();
         if (kind == OfficeLineMarkerKind.Arrow) {

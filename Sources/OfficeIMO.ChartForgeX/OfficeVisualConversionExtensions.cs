@@ -157,16 +157,6 @@ public static class OfficeVisualConversionExtensions {
             report);
     }
 
-    /// <summary>Renders a visual artifact and returns the Office drawing plus a typed fidelity report.</summary>
-    public static OfficeDrawing ToOfficeDrawing(
-        this VisualArtifact artifact,
-        out OfficeVisualConversionReport report,
-        OfficeVisualConversionOptions? options = null) {
-        OfficeVisualConversionResult result = artifact.ToOfficeVisual(options);
-        report = result.Report;
-        return result.Drawing;
-    }
-
     // The loss policy, the payload limit and progress apply once the conversion knows its result.
     private static void ApplyOutputPolicy(OfficeVisualConversionOptions options, OfficeVisualConversionReport report,
         byte[] svgBytes, byte[] placementBytes) {

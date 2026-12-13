@@ -239,10 +239,11 @@ JsonNode.Parse(apiResponse)!.SaveAsCsv("items.csv", new DataConversionOptions { 
 values.SaveAsExcel("values.xlsx");                       // OfficeIMO.Data.Conversions.Excel
 using var book = ExcelDocument.Load("Sales.xlsx");
 book["Q3"].SaveAsYaml("q3.yaml");
-YamlDocument q3 = book["Q3"].ToYaml(out OfficeConversionReport loss);
+OfficeConversionReport loss = null!;
+YamlDocument q3 = book["Q3"].ToYaml(new() { OnReport = r => loss = r });
 ```
 
-- Every `To{Target}` has the `out OfficeConversionReport` overload. Async forms are not in the first release: the pipeline is synchronous and CPU-bound, and an async wrapper would only move it to another thread.
+- Every `To{Target}` passes its report to `OnReport` on the options. Async forms are not in the first release: the pipeline is synchronous and CPU-bound, and an async wrapper would only move it to another thread.
 - `StructuredDataReader` is public: the rows of JSON, JSON Lines, YAML or XML as a `DbDataReader`, for `SqlBulkCopy`, `OfficeIMO.Data.Arrow`, `DataTable.Load` or `ExcelSheet.InsertDataReader`.
 
 ```csharp

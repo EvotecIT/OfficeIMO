@@ -154,7 +154,10 @@ public sealed partial class EpubPublication {
     /// <summary>Returns the publication as EPUB bytes.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
-    public byte[] ToBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) => Write(options, cancellationToken).Bytes;
+    public byte[] ToBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        return Write(options, cancellationToken).Bytes;
+    }
 
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
     public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {

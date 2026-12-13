@@ -56,15 +56,18 @@ Second overlapping box
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
 
-        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }, out OfficeIMO.OfficeConversionReport conversionReport1);
+        OfficeIMO.OfficeConversionReport conversionReport1 = null!;
+        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false, OnReport = r => conversionReport1 = r });
         var boundedReport = (OfficeMarkupPowerPointConversionReport)conversionReport1;
+        OfficeIMO.OfficeConversionReport conversionReport2 = null!;
         var explicitCollisionScan = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
                 MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = true,
                     IncludeVisualSnapshotDiagnostics = false
-                }
-            }, out OfficeIMO.OfficeConversionReport conversionReport2);
+                },
+                OnReport = r => conversionReport2 = r
+            });
         var explicitCollisionScanReport = (OfficeMarkupPowerPointConversionReport)conversionReport2;
 
         using (bounded)
@@ -97,14 +100,16 @@ profile: presentation
 This shape is outside the slide.
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
+        OfficeIMO.OfficeConversionReport conversionReport3 = null!;
         var result = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
                 MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = false,
                     DetectMissingVisualAssets = false,
                     IncludeVisualSnapshotDiagnostics = false
-                }
-            }, out OfficeIMO.OfficeConversionReport conversionReport3);
+                },
+                OnReport = r => conversionReport3 = r
+            });
         var resultReport = (OfficeMarkupPowerPointConversionReport)conversionReport3;
 
         using (result) {

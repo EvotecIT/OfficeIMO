@@ -18,7 +18,7 @@ public sealed partial class IWorkNativeEditSession {
     public IWorkSourceDocument Source => _source;
 
     /// <summary>Encodes a native ZIP package and returns its actual operation-level preservation evidence.</summary>
-    public byte[] ToBytes(out IWorkNativeSaveReport report, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    internal byte[] ToBytes(out IWorkNativeSaveReport report, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
         var result = IWorkPreservationPackageWriter.Write(_source, _payloads, IWorkNativeSaveOptions.Snapshot(options), cancellationToken);
         report = result.Report;
         return result.Bytes;
@@ -100,11 +100,18 @@ public sealed partial class IWorkNativeEditSession {
         return report;
     }
 
-    /// <summary>Returns the edited package as bytes, keeping every unmodified captured entry.</summary>
+    /// <summary>
+    /// Returns the edited package as bytes, keeping every unmodified captured entry. <see cref="OfficeOutputOptions.OnReport"/>
+    /// receives an <see cref="IWorkNativeSaveReport"/>.
+    /// </summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        ToBytes(out _, options, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            byte[] bytes = ToBytes(out IWorkNativeSaveReport saved, options, cancellationToken);
+            report = saved;
+            return bytes;
+        });
 
     private void RejectDirectoryMember(string path) {
         if (_source.SourceDirectoryPath == null) return;

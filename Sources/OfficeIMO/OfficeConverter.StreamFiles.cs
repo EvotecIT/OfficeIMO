@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream arguments keep the conversion overloads unambiguous.
 using System.Diagnostics;
 using OfficeIMO.Core.Internal;
 

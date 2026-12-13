@@ -19,9 +19,11 @@ internal static partial class VisioPdfConversionEngine {
             operation.VisioOptions,
             cancellationToken);
         // The projection works on this call's PDF writer settings and fails on loss when LossPolicy is Fail.
-        PdfCore.PdfProjectionOptions projection = operation.ProjectionOptions.Snapshot();
+        PdfCore.PdfProjectionOptions projection = operation.ProjectionOptions.Clone();
         projection.PdfOptions = operation.CreatePdfSnapshot();
-        projection.FailOnLoss = operation.LossPolicy == OfficeLossPolicy.Fail;
+        projection.PdfOptions.MaxGeneratedOutputBytes = null;
+        projection.MaxOutputBytes = operation.MaxOutputBytes;
+        projection.LossPolicy = operation.LossPolicy;
         return PdfCore.OfficeDocumentModelPdfExtensions.ToPdfDocumentResult(normalized, projection, cancellationToken);
     }
 }

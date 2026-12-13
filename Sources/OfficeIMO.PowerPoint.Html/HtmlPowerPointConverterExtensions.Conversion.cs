@@ -7,10 +7,10 @@ namespace OfficeIMO.PowerPoint.Html;
 public static partial class HtmlPowerPointConverterExtensions {
     /// <summary>Converts prepared HTML into a native presentation.</summary>
     public static PptCore.PowerPointDocument ToPowerPoint(this HtmlConversionDocument document, HtmlPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToPowerPoint(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Converts prepared HTML into a native presentation and returns the completed conversion report.</summary>
-    public static PptCore.PowerPointDocument ToPowerPoint(this HtmlConversionDocument document, HtmlPowerPointExportOptions? options, out OfficeConversionReport report,
+    internal static PptCore.PowerPointDocument ToPowerPoint(this HtmlConversionDocument document, HtmlPowerPointExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();

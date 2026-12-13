@@ -20,6 +20,7 @@ public sealed partial class PdfDocument {
 
     /// <summary>Serializes PDF bytes and checks any new native-output fidelity findings.</summary>
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         PdfSaveOptions effective = PdfSaveOptions.CreateEffective(options);
         byte[] bytes = ToBytesCore(effective, collect: false, cancellationToken, out _, out _);

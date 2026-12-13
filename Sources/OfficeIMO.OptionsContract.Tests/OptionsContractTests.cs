@@ -102,6 +102,50 @@ public sealed class OptionsContractTests {
             "PendingOptionsTypes.txt names types that no longer exist; remove them:\n" + string.Join("\n", unknownPending));
     }
 
+    [Fact]
+    public void ReportsAreDeliveredThroughOptionsNotOutParameters() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.Name != "Deconstruct" && method.GetParameters().Any(parameter =>
+                parameter.IsOut && typeof(OfficeConversionReport).IsAssignableFrom(parameter.ParameterType.GetElementType())))
+            .Select(Describe).ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Return the value and deliver the report through OnReport on the options:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void LoadHasOneOverloadPerSource() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.IsStatic && method.Name is ("Load" or "LoadAsync") && method.GetParameters().Length > 0)
+            .GroupBy(method => (method.DeclaringType, method.Name, Source: method.GetParameters()[0].ParameterType))
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group.Select(Describe)).ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Take options and the cancellation token as optional parameters of one Load per source:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void ConversionsTakeOutputOptions() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.IsStatic && method.IsDefined(typeof(ExtensionAttribute), false)
+                && (method.Name.StartsWith("SaveAs", StringComparison.Ordinal)
+                    || Regex.IsMatch(method.Name, "^To(Word|Excel|PowerPoint|Pdf|VisualPdf|Markdown|Html|Rtf|Images?|OpenDocument|Epub)(Async)?$")))
+            .SelectMany(method => method.GetParameters().Select(parameter => parameter.ParameterType)
+                .Where(type => type.Name.EndsWith("Options", StringComparison.Ordinal) && type.Namespace?.StartsWith("OfficeIMO", StringComparison.Ordinal) == true
+                    && !typeof(OfficeOutputOptions).IsAssignableFrom(type))
+                .Select(type => Describe(method) + " takes " + type.Name))
+            .ToArray();
+
+        Assert.True(offenders.Length == 0, "Conversion options must derive from OfficeOutputOptions:\n" + string.Join("\n", offenders));
+    }
+
+    private static IEnumerable<MethodInfo> PublicMethods() => ShippedTypes()
+        .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly));
+
+    private static string Describe(MethodInfo method) => method.DeclaringType!.FullName + "." + method.Name + "("
+        + string.Join(", ", method.GetParameters().Select(parameter => (parameter.IsOut ? "out " : "") + parameter.ParameterType.Name)) + ")";
+
     internal static List<string> Violations(Type type) {
         var violations = new List<string>();
         bool derivable = DerivableBases.Contains(type.FullName!);

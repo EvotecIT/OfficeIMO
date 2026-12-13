@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -14,10 +15,10 @@ public static class OdgPdfConversionExtensions {
     /// <summary>Converts the Draw document to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdgDocument document, OdgPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the Draw document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OdgDocument document, OdgPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OdgDocument document, OdgPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OdgPdfExportOptions effective = OdgPdfExportOptions.CreateEffective(options);

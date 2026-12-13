@@ -183,7 +183,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
         copy.ReaderEpub = OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions.Clone(ReaderEpub);
         copy.ReaderVisio = ReaderVisioOptionsCloner.CloneNullable(ReaderVisio);
         copy.ReaderPipeline = ReaderPipeline;
-        copy.ReaderPdf = ReaderPdf?.Snapshot();
+        copy.ReaderPdf = ReaderPdf?.Clone();
         copy.EmailPdf = EmailPdf?.Clone();
         copy.Html = Html?.Clone(); copy.PdfHtml = PdfHtml?.Clone(); copy.PlainText = PlainText?.Clone();
         copy.Markdown = Markdown?.Clone(); copy.PdfLoad = PdfLoad?.Clone();

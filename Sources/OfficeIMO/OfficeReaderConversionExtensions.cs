@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
@@ -8,22 +9,23 @@ namespace OfficeIMO;
 public static partial class OfficeReaderConversionExtensions {
     /// <summary>Projects normalized Reader content into a PDF model.</summary>
     public static PdfDocument ToPdf(this OfficeDocumentReadResult source, PdfProjectionOptions? options = null,
-        CancellationToken cancellationToken = default) => source.ToPdf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Projects normalized content and returns source and PDF fidelity findings.</summary>
-    public static PdfDocument ToPdf(this OfficeDocumentReadResult source, PdfProjectionOptions? options,
+    internal static PdfDocument ToPdf(this OfficeDocumentReadResult source, PdfProjectionOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfProjectionOptions settings = (options ?? new PdfProjectionOptions()).Snapshot();
+        PdfProjectionOptions settings = PdfProjectionOptions.CreateEffective(options);
         PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(settings, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(conversion, source.Kind.ToString(), settings.FailOnLoss,
+        return PdfConversionEvidence.CompleteModel(conversion, source.Kind.ToString(), settings,
             timer, cancellationToken, out report);
     }
 
     /// <summary>Returns the projected model and its completed fidelity report together.</summary>
     public static async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(this OfficeDocumentReadResult source,
         PdfProjectionOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfProjectionOptions settings = (options ?? new PdfProjectionOptions()).Snapshot();
+        PdfProjectionOptions settings = PdfProjectionOptions.CreateEffective(options);
         return await Task.Run(() => {
             PdfDocument value = source.ToPdf(settings, out OfficeConversionReport report, cancellationToken);
             if (cancellationToken.IsCancellationRequested) {

@@ -16,6 +16,12 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Controls access, persistence, and package behavior when loading a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLoadOptions : DocumentLoadOptions {
+        /// <summary>
+        /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and
+        /// before a refused load throws. If it throws, the load fails with that exception and nothing is saved.
+        /// </summary>
+        public Action<OfficeConversionReport>? OnReport { get; set; }
+
         internal PowerPointLoadOptions Snapshot() {
             var copy = (PowerPointLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();

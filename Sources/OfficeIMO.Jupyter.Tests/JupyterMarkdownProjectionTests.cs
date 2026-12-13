@@ -51,7 +51,7 @@ public sealed class JupyterMarkdownProjectionTests {
                "attachments":{"one.png":{"image/png":"PAYLOAD"}}}]}
             """.Replace("PAYLOAD", png.Replace("ggg==", "ggh=="))));
 
-        using MarkdownDocument result = notebook.ToMarkdown(new JupyterMarkdownExportOptions(), out _);
+        using MarkdownDocument result = notebook.ToMarkdown(new JupyterMarkdownExportOptions());
 
         Assert.Contains("data:image/png;base64," + png, result.ToMarkdown(), StringComparison.Ordinal);
     }
@@ -72,7 +72,8 @@ public sealed class JupyterMarkdownProjectionTests {
               ]}]}
             """.Replace("PAYLOAD", tinyPng)));
 
-        using MarkdownDocument result = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false }, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        using MarkdownDocument result = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false, OnReport = r => report = r });
         string markdown = result.ToMarkdown();
         Assert.Contains("data:image/png;base64,", markdown, StringComparison.Ordinal);
         Assert.Contains("Local plot", markdown, StringComparison.Ordinal);
@@ -85,8 +86,8 @@ public sealed class JupyterMarkdownProjectionTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-image-reference" && diagnostic.Location == "cells[0]");
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-attachment-unavailable" && diagnostic.Location == "cells[1]");
 
-        string sourceText = notebook.ToMarkdownText(new JupyterMarkdownExportOptions { PreserveMarkdownSource = true },
-            out OfficeConversionReport sourceReport);
+        OfficeConversionReport sourceReport = null!;
+        string sourceText = notebook.ToMarkdownText(new JupyterMarkdownExportOptions { PreserveMarkdownSource = true, OnReport = r => sourceReport = r });
         Assert.Contains("[plot]: attachment:one.png", sourceText, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/png", sourceText, StringComparison.Ordinal);
         Assert.Contains(sourceReport.Diagnostics, diagnostic =>

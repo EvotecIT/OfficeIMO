@@ -38,7 +38,9 @@ var options = new OneNotePdfExportOptions {
     }
 };
 
-using PdfDocument pdf = section.ToPdf(options, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+using PdfDocument pdf = section.ToPdf(options);
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }

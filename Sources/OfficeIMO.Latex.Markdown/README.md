@@ -13,20 +13,23 @@ using OfficeIMO.Latex;
 using OfficeIMO.Latex.Markdown;
 
 LatexDocument latex = LatexDocument.Parse(source).Document;
-MarkdownDocument converted = latex.ToMarkdown(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+MarkdownDocument converted = latex.ToMarkdown(new() { OnReport = r => report = r });
 string markdown = converted.ToMarkdown();
 ```
 
 The cancellation-token overload cooperatively stops source rebinding, block and inline projection, and source fallback processing:
 
 ```csharp
-MarkdownDocument converted = latex.ToMarkdown(null, out OfficeConversionReport report, cancellationToken);
+OfficeConversionReport report = null!;
+MarkdownDocument converted = latex.ToMarkdown(new() { OnReport = r => report = r }, cancellationToken);
 ```
 
 Reverse conversion creates canonical bounded-profile LaTeX and reparses the generated source through the lossless engine:
 
 ```csharp
-LatexDocument parsed = markdownDocument.ToLatex(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+LatexDocument parsed = markdownDocument.ToLatex(new() { OnReport = r => report = r });
 string source = ((MarkdownToLatexReport)report).GeneratedSource;
 ```
 

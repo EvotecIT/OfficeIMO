@@ -211,6 +211,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
 
 OfficeDocumentReadResult normalized = reader.ReadDocument("manual.pdf");
+OfficeConversionReport report = null!;
 using PdfDocument conversion = normalized.ToPdf(
     new PdfProjectionOptions {
         PagePolicy = PdfProjectionPagePolicy.PreserveSourcePages,
@@ -219,8 +220,9 @@ using PdfDocument conversion = normalized.ToPdf(
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
         },
         LinkPolicy = PdfProjectionLinkPolicy.PreserveUriLinks,
-        FormPolicy = PdfProjectionFormPolicy.RenderCurrentValues
-    }, out OfficeConversionReport report);
+        FormPolicy = PdfProjectionFormPolicy.RenderCurrentValues,
+        OnReport = r => report = r
+    });
 
 conversion.Save("normalized-manual.pdf", new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 foreach (OfficeDiagnostic warning in report.Diagnostics) {

@@ -464,7 +464,7 @@ Install `OfficeIMO.Mhtml.Pdf` when the source is an MHT/MHTML archive. That brid
 Naming is consistent across the direct output APIs:
 
 - `ToPdf()` returns the first-party PDF model; `ToPdf().ToBytes()` returns encoded bytes.
-- `ToPdf(options, out OfficeConversionReport report)` returns the model plus its diagnostics.
+- `ToPdf(options)` returns the model and passes its diagnostics to `OnReport`.
 - `ToImage()` and `ToImages()` return image output, dimensions, and diagnostics.
 - `SaveAsPdf(path)` and `SaveAsPdf(stream)` write to a destination.
 - Async counterparts use the same names with `Async` appended.

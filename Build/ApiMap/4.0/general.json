@@ -293,7 +293,7 @@
       "new": [
         "OfficeInspectOptions.DocumentReader"
       ],
-      "replacement": "These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.\n\n- `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types).\n- `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, `HtmlAccessibilitySemantics`, `HtmlDomElementFacts`, `HtmlCapabilityEvidenceIds`, `HtmlCapabilitySpecificationIds`, `HtmlRenderArchiveManifestJsonWriter`, and the capability gallery, market-scenario and support-matrix writers.\n- `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.\n- Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.\n- `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.\n- `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.\n- `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.\n- `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.\n- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `ToExcel(options, out OfficeConversionReport report)` reports the conversion. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.\n- Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`."
+      "replacement": "These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.\n\n- `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types).\n- `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, `HtmlAccessibilitySemantics`, `HtmlDomElementFacts`, `HtmlCapabilityEvidenceIds`, `HtmlCapabilitySpecificationIds`, `HtmlRenderArchiveManifestJsonWriter`, and the capability gallery, market-scenario and support-matrix writers.\n- `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.\n- Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.\n- `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.\n- `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.\n- `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.\n- `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.\n- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `OnReport` on the options of `ToExcel` receives the conversion report. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.\n- Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`."
     },
     {
       "id": "image-scale-is-96-dpi",
@@ -430,6 +430,56 @@
         "before": "document.Save(\"letter.docx\");",
         "after": "document.Save(\"letter.docx\", new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
       }
+    },
+    {
+      "id": "reports-through-on-report",
+      "title": "`OnReport` replaces the `out` report overloads",
+      "action": "remove",
+      "new": [
+        "OfficeOutputOptions.OnReport"
+      ],
+      "replacement": "The overloads of `To…`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.\n\n- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`.\n- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.\n- Options hold the callback, not the result, so one instance can serve several calls.",
+      "renames": [
+        {
+          "old": "document.ToPdf(options, out report)",
+          "new": "document.ToPdf(options)",
+          "note": "With `options.OnReport = r => report = r`."
+        },
+        {
+          "old": "WordDocument.Load(path, options, out report)",
+          "new": "WordDocument.Load(path, options)",
+          "note": "With `OnReport` on the load options."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using PdfDocument pdf = document.ToPdf(options, out OfficeConversionReport report);",
+        "after": "OfficeConversionReport report = null!;\noptions.OnReport = r => report = r;\nusing PdfDocument pdf = document.ToPdf(options);"
+      }
+    },
+    {
+      "id": "one-load-per-source",
+      "title": "One `Load` for a path and one for a stream",
+      "action": "merge",
+      "old": [
+        "WordDocument.Load",
+        "ExcelDocument.Load",
+        "PowerPointDocument.Load",
+        "MarkdownDocument.Load",
+        "VisioDocument.Load",
+        "EpubDocument.Load",
+        "VisioStencilCatalog.Load"
+      ],
+      "new": [
+        "WordDocument.Load",
+        "ExcelDocument.Load",
+        "PowerPointDocument.Load",
+        "MarkdownDocument.Load",
+        "VisioDocument.Load",
+        "EpubDocument.Load",
+        "VisioStencilCatalog.Load"
+      ],
+      "replacement": "`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed."
     }
   ]
 }

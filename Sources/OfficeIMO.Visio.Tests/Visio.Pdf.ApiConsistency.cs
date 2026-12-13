@@ -14,9 +14,11 @@ public sealed class VisioPdfApiConsistencyTests {
 
         string? destination = diagram.FilePath;
         OfficeDocumentReadResult normalized = diagram.ToOfficeDocumentReadResult();
-        PdfDocument conversion = diagram.ToPdf(null, out OfficeConversionReport conversionReport);
+        OfficeConversionReport conversionReport = null!;
+        PdfDocument conversion = diagram.ToPdf(new() { OnReport = r => conversionReport = r });
         PdfDocument drawn = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes()));
-        PdfDocument semantic = diagram.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport }, out OfficeConversionReport semanticReport);
+        OfficeConversionReport semanticReport = null!;
+        PdfDocument semantic = diagram.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, OnReport = r => semanticReport = r });
 
         Assert.Equal(destination, diagram.FilePath);
         Assert.Equal("document.vsdx", normalized.Source.Path);

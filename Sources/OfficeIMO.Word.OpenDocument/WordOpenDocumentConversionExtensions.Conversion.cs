@@ -7,10 +7,10 @@ namespace OfficeIMO.Word.OpenDocument;
 public static partial class WordOpenDocumentConversionExtensions {
     /// <summary>Converts a Word document to an in-memory ODT text document; the LossPolicy option rejects loss.</summary>
     public static OdtDocument ToOpenDocument(this WordDocument source, WordOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToOpenDocument(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOpenDocument(options, out report, cancellationToken));
 
     /// <summary>Converts a Word document to an in-memory ODT text document; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static OdtDocument ToOpenDocument(this WordDocument source, WordOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static OdtDocument ToOpenDocument(this WordDocument source, WordOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -70,10 +70,10 @@ public static partial class WordOpenDocumentConversionExtensions {
 
     /// <summary>Converts an ODT text document to an in-memory Word document; the LossPolicy option rejects loss.</summary>
     public static WordDocument ToWord(this OdtDocument source, WordOpenDocumentConversionOptions? options = null, CancellationToken cancellationToken = default) =>
-        source.ToWord(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToWord(options, out report, cancellationToken));
 
     /// <summary>Converts an ODT text document to an in-memory Word document; the LossPolicy option rejects loss and returns the completed conversion report.</summary>
-    public static WordDocument ToWord(this OdtDocument source, WordOpenDocumentConversionOptions? options, out OfficeConversionReport report,
+    internal static WordDocument ToWord(this OdtDocument source, WordOpenDocumentConversionOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();

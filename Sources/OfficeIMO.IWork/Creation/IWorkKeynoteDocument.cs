@@ -94,6 +94,7 @@ public sealed partial class IWorkKeynoteDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = IWorkKeynoteSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(IWorkKeynotePackageWriter.Write(this, options, cancellationToken), options);

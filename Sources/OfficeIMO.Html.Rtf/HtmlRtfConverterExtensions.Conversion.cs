@@ -7,10 +7,10 @@ namespace OfficeIMO.Html;
 public static partial class HtmlRtfConverterExtensions {
     /// <summary>Converts an RTF document to semantic HTML text.</summary>
     public static string ToHtml(this RtfDocument document, RtfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToHtml(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToHtml(options, out report, cancellationToken));
 
     /// <summary>Converts an RTF document to semantic HTML text and returns the completed conversion report.</summary>
-    public static string ToHtml(this RtfDocument document, RtfHtmlExportOptions? options, out OfficeConversionReport report,
+    internal static string ToHtml(this RtfDocument document, RtfHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -75,10 +75,10 @@ public static partial class HtmlRtfConverterExtensions {
 
     /// <summary>Converts prepared HTML into an RTF document model.</summary>
     public static RtfDocument ToRtf(this HtmlConversionDocument document, HtmlRtfExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.ToRtf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Converts prepared HTML into an RTF document model and returns the completed conversion report.</summary>
-    public static RtfDocument ToRtf(this HtmlConversionDocument document, HtmlRtfExportOptions? options, out OfficeConversionReport report,
+    internal static RtfDocument ToRtf(this HtmlConversionDocument document, HtmlRtfExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();

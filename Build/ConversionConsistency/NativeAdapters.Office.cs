@@ -45,7 +45,8 @@ internal static partial class NativeAdapters {
                 var document = OdtDocument.Load(source);
                 var imageOptions = Images<WordImageExportOptions>(suite, profile);
                 var pdfOptions = new WordPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { WordPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                OfficeConversionReport report = null!;
+                using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { WordPdfOptions = pdfOptions, OnReport = r => report = r }, token))
                     return Capture(pdf, report,
                         format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
@@ -53,7 +54,8 @@ internal static partial class NativeAdapters {
                 var document = OdsDocument.Load(source);
                 var imageOptions = Images<ExcelImageExportOptions>(suite, profile);
                 var pdfOptions = new ExcelPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { ExcelPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                OfficeConversionReport report = null!;
+                using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { ExcelPdfOptions = pdfOptions, OnReport = r => report = r }, token))
                     return Capture(pdf, report,
                         format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
@@ -61,7 +63,8 @@ internal static partial class NativeAdapters {
                 var document = OdpPresentation.Load(source);
                 var imageOptions = Images<PowerPointImageExportOptions>(suite, profile);
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PowerPointPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                OfficeConversionReport report = null!;
+                using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PowerPointPdfOptions = pdfOptions, OnReport = r => report = r }, token))
                     return Capture(pdf, report,
                     format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
@@ -74,7 +77,9 @@ internal static partial class NativeAdapters {
                 var details = new List<string>();
                 NativeExport exported = Capture(bytes, format => {
                     imageOptions.Format = format;
-                    IReadOnlyList<OfficeImageExportResult> pages = document.ToImages(imageOptions, out var report, token);
+                    OfficeConversionReport report = null!;
+                    imageOptions.OnReport = r => report = r;
+                    IReadOnlyList<OfficeImageExportResult> pages = document.ToImages(imageOptions, token);
                     diagnostics.AddRange(report.Diagnostics.Select(item => item.Code));
                     details.AddRange(report.Diagnostics.Select(item => item.Code + ": " + item.Message + " [" + item.Location + "]"));
                     return pages.Select((page, index) => {

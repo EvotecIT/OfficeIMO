@@ -362,6 +362,7 @@ namespace OfficeIMO.Excel {
         internal byte[] ToBytes(ExcelFileFormat format, ExcelSaveOptions? options = null) {
             ExcelSaveOptions settings = options?.Clone() ?? new ExcelSaveOptions();
             settings.Format = format;
+            settings.OnReport = null;
             return ToBytes(settings);
         }
 

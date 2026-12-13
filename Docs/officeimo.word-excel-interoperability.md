@@ -141,12 +141,14 @@ using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;
 
-using ExcelDocument xls = ExcelDocument.Load("book.xls", null, out OfficeConversionReport xlsReport);
+OfficeConversionReport xlsReport = null!;
+using ExcelDocument xls = ExcelDocument.Load("book.xls", new() { OnReport = r => xlsReport = r });
 xlsReport.ThrowIfLoss();
 File.WriteAllLines("book.import-report.txt", xlsReport.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
 xls.Save("book.xlsx");
 
-using WordDocument doc = WordDocument.Load("letter.doc", null, out OfficeConversionReport docReport);
+OfficeConversionReport docReport = null!;
+using WordDocument doc = WordDocument.Load("letter.doc", new() { OnReport = r => docReport = r });
 docReport.ThrowIfLoss();
 File.WriteAllLines("letter.import-report.txt", docReport.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}"));
 doc.Save("letter.docx");
