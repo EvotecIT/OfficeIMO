@@ -56,7 +56,6 @@
     <ProjectReference Include="..\OfficeIMO.Reporting.Pdf\OfficeIMO.Reporting.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reporting.Excel\OfficeIMO.Reporting.Excel.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project\OfficeIMO.Project.csproj" />
-    <Compile Include="..\OfficeIMO.SharedSource\Project\ProjectOutputVerification.cs" Link="Internal\ProjectOutputVerification.cs" />
     <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel.Csv\OfficeIMO.Excel.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Epub\OfficeIMO.Epub.csproj" />
@@ -101,6 +100,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Web.Converter" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" />
   </ItemGroup>

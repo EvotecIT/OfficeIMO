@@ -3569,7 +3569,7 @@
       "description": "Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj",
-      "sourceFileCount": 293,
+      "sourceFileCount": 294,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/workflows/",

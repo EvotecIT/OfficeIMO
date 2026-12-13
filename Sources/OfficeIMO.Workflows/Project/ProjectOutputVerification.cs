@@ -1,7 +1,7 @@
 using System;
 using OfficeIMO.Project;
 
-namespace OfficeIMO.Internal;
+namespace OfficeIMO.Workflows;
 
 internal static class ProjectOutputVerification {
     // Only use for bytes just written by OfficeIMO. External inputs keep all untrusted limits.

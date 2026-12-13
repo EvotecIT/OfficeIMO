@@ -84,7 +84,7 @@ internal static class ProjectTool {
             using var output = new MemoryStream();
             project.Save(output, save);
             output.Position = 0;
-            var verification = OfficeIMO.Internal.ProjectOutputVerification.CreateLoadOptions(save.Format, limits.MaxInputBytes);
+            var verification = OfficeIMO.Workflows.ProjectOutputVerification.CreateLoadOptions(save.Format, limits.MaxInputBytes);
             using var check = ProjectDocument.Load(output, verification);
             var result = check.Inspect();
             check.Validate().ThrowIfErrors();

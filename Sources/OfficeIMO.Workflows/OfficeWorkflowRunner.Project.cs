@@ -15,7 +15,7 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         stream.Position = 0;
         var expected = ProjectTarget(route, options);
-        var limits = OfficeIMO.Internal.ProjectOutputVerification.CreateLoadOptions(expected, maximum);
+        var limits = ProjectOutputVerification.CreateLoadOptions(expected, maximum);
         using var project = await ProjectDocument.LoadAsync(stream, limits, token).ConfigureAwait(false);
         if (project.Inspect(token).DefaultSaveFormat != expected)
             throw new InvalidDataException("Staged Project output has the wrong format.");
