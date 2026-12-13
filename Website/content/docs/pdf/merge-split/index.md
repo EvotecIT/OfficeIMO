@@ -44,7 +44,7 @@ PdfDocument[] parts = Directory.GetFiles("weekly", "*.pdf")
     .Select(path => PdfDocument.Load(path))
     .ToArray();
 
-using PdfDocument merged = parts[0].Append(parts.Skip(1));
+using PdfDocument merged = parts[0].Append(parts.Skip(1)).RequireValue();
 merged.Save("monthly.pdf");
 ```
 

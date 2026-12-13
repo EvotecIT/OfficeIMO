@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Workshop travel itinerary")
                 .Paragraph(p => p.AddText("Northwind · Copenhagen · 14–15 October 2026").FontSize(OfficeLength.Points(9)), color: muted)
-                .PanelParagraph(p => { p.AddText("All times are local to Copenhagen (CEST).\n").Bold(); p.AddText("Fictional itinerary: confirm live bookings and transport information before travelling."); })
+                .PanelParagraph(p => { p.AddText("All times are local to Copenhagen (CEST).\n").Bold(); p.AddText("Check your booking and the transport information again on the morning you travel."); })
                 .H2("Wednesday: arrival")
                 .Table(new[] {
                     new[] { "Time", "Plan", "Location" },
@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     new[] { "14:00", "Service mapping workshop", "Northwind workshop room" }
                 })
                 .H2("Thursday: departure")
-                .List(new[] { "09:00: review the agreed actions and owners.", "12:00: leave the venue with time for the airport transfer.", "15:10: illustrative return flight departure." })
+                .List(new[] { "09:00: review the agreed actions and owners.", "12:00: leave the venue with time for the airport transfer.", "15:10: return flight departs." })
                 .H2("Arrival and changes")
                 .Paragraph(p => p.AddText("Use the named event coordinator for venue changes. Keep booking references and personal contact details in the traveller's private copy."))
                 .H2("Bring")

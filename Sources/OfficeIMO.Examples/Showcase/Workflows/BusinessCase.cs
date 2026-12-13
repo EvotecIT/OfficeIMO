@@ -1,62 +1,61 @@
 using OfficeIMO.Word;
 
-namespace OfficeIMO.Examples.Showcase.Workflows {
-    /// <summary>Creates an editable business case: service intake with a decision, supporting table and named next actions.</summary>
-    internal static class BusinessCase {
-        internal static void Create(string folder) {
-            using var document = WordDocument.Create(Path.Combine(folder, "example.docx"));
-            document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            document.Properties.Title = "Business case: service intake";
-            document.AddParagraph("Business case: service intake").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("NORTHWIND / INVESTMENT REVIEW / ILLUSTRATIVE ESTIMATE");
-            document.AddParagraph("Decide whether a shared intake form is worth a six-week pilot. The baseline is 240 requests per month; every amount below is an estimate.");
-            document.AddParagraph("Compare the options").Style = WordParagraphStyles.Heading2;
-            string[][] rows = {
-                new[] { "Option", "One-off cost", "Monthly saving", "Trade-off" },
-                new[] { "Keep current queues", "EUR 0", "EUR 0", "Manual triage continues" },
-                new[] { "Improve the existing form", "EUR 4,800", "EUR 700", "Limited reporting" },
-                new[] { "Build a shared intake", "EUR 9,600", "EUR 1,200", "Needs an owning team" }
-            };
-            var table = document.AddTable(rows.Length, 4, WordTableStyle.TableGrid);
+namespace OfficeIMO.Examples.Showcase.Workflows;
+
+/// <summary>Creates an editable business case with an option table, a native chart and named next actions.</summary>
+internal static class BusinessCase {
+    internal static void Create(string folder) {
+        string[][] options = [
+            ["Option", "One-off cost", "Monthly saving", "Trade-off"],
+            ["Keep current queues", "EUR 0", "EUR 0", "Manual triage continues"],
+            ["Improve the existing form", "EUR 4,800", "EUR 700", "Limited reporting"],
+            ["Build a shared intake", "EUR 9,600", "EUR 1,200", "Needs an owning team"]
+        ];
+
+        using WordDocument document = WordDocument.Create(
+            Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
+        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.Properties.Title = "Business case: service intake";
+        AddFooter("Business case: service intake");
+
+        document.AddParagraph("Business case: service intake").Style = WordParagraphStyles.Title;
+        document.AddParagraph("Northwind investment review, September 2026").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("Decide whether a shared intake form is worth a six-week pilot. The baseline is 240 requests per month, and 70 of them need manual reassignment.");
+
+        document.AddParagraph("Compare the options").Style = WordParagraphStyles.Heading1;
+        AddTable(options);
+        document.AddChart(OfficeChartType.ColumnClustered,
+            new OfficeChartData(["Month 3", "Month 6", "Month 9", "Month 12"], [
+                new OfficeSeries("Improve the form", [2100, 4200, 6300, 8400]),
+                new OfficeSeries("Shared intake", [3600, 7200, 10800, 14400])
+            ]), new OfficeChartOptions { Title = "Cumulative saving (EUR)", Height = OfficeLength.Centimeters(6) });
+
+        document.AddParagraph("Recommendation").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Pilot the existing-form improvement first. At the estimated saving it pays back in about seven months; at half the saving, in about fourteen.");
+
+        document.AddParagraph("Next actions").Style = WordParagraphStyles.Heading1;
+        WordList list = document.AddList(WordListStyle.Bulleted);
+        list.AddItem("Finance: replace estimates with a full cost model.");
+        list.AddItem("Operations: measure triage time before and during the pilot.");
+        list.AddItem("Sponsor: review results before committing to a wider rollout.");
+        document.Save();
+
+        void AddTable(string[][] rows) {
+            WordTable table = document.AddTable(rows, new WordTableOptions { Style = WordTableStyle.ListTable6ColorfulAccent1 });
             table.WidthPercentage(100);
-            table.ColumnWidthsPercentage(25, 20, 30, 25);
-            for (int row = 0; row < rows.Length; row++) {
-                for (int column = 0; column < 4; column++) {
-                    var cell = table.Rows[row].Cells[column];
-                    cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.14D);
-                    cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.14D);
-                    cell.MarginLeft = global::OfficeIMO.OfficeLength.Centimeters(0.16D);
-                    cell.MarginRight = global::OfficeIMO.OfficeLength.Centimeters(0.16D);
-                    cell.ShadingFillColor = OfficeColor.Parse(row == 0 ? "17365D" : row % 2 == 0 ? "F1F5F9" : "FFFFFF");
-                    var paragraph = cell.Paragraphs[0];
-                    paragraph.Text = rows[row][column];
-                    paragraph.Bold = row == 0;
-                    paragraph.Color = OfficeColor.Parse(row == 0 ? "FFFFFF" : "243247");
-                    paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-                    paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(2D);
-                }
+            foreach (WordParagraph paragraph in table.Paragraphs) {
+                paragraph.LineSpacingBefore = OfficeLength.Points(4);
+                paragraph.LineSpacingAfter = OfficeLength.Points(4);
             }
-            document.AddParagraph("Recommendation and sensitivity").Style = WordParagraphStyles.Heading2;
-            document.AddParagraph("Pilot the existing-form improvement first. At the estimated saving, simple payback is about seven months; at half the saving it is about fourteen. This excludes tax, financing and ongoing support cost.");
-            document.AddParagraph("Next actions").Style = WordParagraphStyles.Heading2;
-            var actions = document.AddList(WordListStyle.Bulleted);
-            actions.AddItem("Finance: replace estimates with a full cost model.");
-            actions.AddItem("Operations: measure triage time before and during the pilot.");
-            actions.AddItem("Sponsor: review results before committing to a wider rollout.");
-            foreach (var paragraph in document.Paragraphs) {
-                bool title = paragraph.Style == WordParagraphStyles.Heading1;
-                bool heading = paragraph.Style == WordParagraphStyles.Heading2;
-                paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(title ? 26 : heading ? 15 : 11);
-                paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(heading ? 14 : 0);
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(title ? 14 : heading ? 8 : 7);
-                if (title || heading) {
-                    paragraph.Color = OfficeColor.Parse("17365D");
-                    paragraph.Bold = true;
-                    paragraph.KeepWithNext = true;
-                }
-            }
-            WorkflowFooter.Add(document, "Business case: service intake");
-            document.Save();
+        }
+
+        void AddFooter(string text) {
+            WordParagraph footer = document.PageSetup.Footer.AddParagraph();
+            footer.AddTabStop(OfficeLength.Centimeters(16), WordTabAlignment.Right);
+            footer.AddText(text + "\tPage ");
+            footer.AddField(WordFieldType.Page);
+            footer.AddText(" of ");
+            footer.AddField(WordFieldType.NumPages);
         }
     }
 }

@@ -20,16 +20,22 @@ The `OfficeIMO.Excel` package provides a higher-level API for creating, reading,
 ## Creating a Workbook
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel;
 
 // Create with a file path
-using var workbook = ExcelDocument.Create("report.xlsx");
+using var workbook = ExcelDocument.Create("report.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 var sheet = workbook.AddSheet("Sales");
 
-sheet.Cell("A1").Value("Product");
-sheet.Cell("B1").Value("Revenue");
-sheet.Cell("A2").Value("Widget A");
-sheet.Cell("B2").Value(15000);
+sheet.Range("A1:B4").Values(new object?[,] {
+    { "Product", "Revenue" },
+    { "Docking station", 15_000 },
+    { "Headset", 22_000 },
+    { "Monitor arm", 8_700 }
+});
+sheet.Range("B2:B4").NumberFormat("#,##0");
+sheet.AddTable("A1:B4", name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+sheet.AutoFitColumns();
 
 workbook.Save();
 ```

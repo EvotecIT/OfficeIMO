@@ -1,0 +1,142 @@
+{
+  "excel-charts": {
+    "code": "36d4a4e11f39295ed88e721ddf7e7a7f93f2dd13ee11f3718bd0fa78f9865016",
+    "width": 864,
+    "height": 630
+  },
+  "excel-column-formats": {
+    "code": "d91883039375b8dcfcd7cb2fd6b57ff8041981333610199872082b23f488caad",
+    "width": 441,
+    "height": 150
+  },
+  "excel-formulas": {
+    "code": "670acdbd23500ac82643d0a56120b7547f52a5a88c3f60c8797a7f8f32da81b7",
+    "width": 552,
+    "height": 180
+  },
+  "excel-quick-start": {
+    "code": "b8ee6a205a2c38aafa508cb2dc485fe6c742c5f70110d4a7c2d517234dd2b12d",
+    "width": 864,
+    "height": 600
+  },
+  "excel-tables": {
+    "code": "7278e27370de31d28fb29e7dc91e73d26fb748b0f248d33ba4a1fff15706baeb",
+    "width": 552,
+    "height": 120
+  },
+  "html-image": {
+    "code": "694bf7e9f0f363d8364d2a4030a8996dcf4744784cb881167da2d09439109423",
+    "width": 871,
+    "height": 178
+  },
+  "html-to-pdf": {
+    "code": "c006ddee26e7ae7801f05085c904ffe29de0952adba503e37e9e92410a02a487",
+    "width": 1095,
+    "height": 465
+  },
+  "opendocument-text": {
+    "code": "39d7a20ee557b32031914597ca7abb3c5d03ca733fa41220cb28325eb0224827",
+    "width": 1009,
+    "height": 637
+  },
+  "pdf-authoring": {
+    "code": "709caeb9fbea990d85090c4c136c08b2297641771af90452901149be35473a2b",
+    "width": 656,
+    "height": 1107
+  },
+  "pdf-forms": {
+    "code": "ada47ce1aa9536bed0b56e91a15717e9ea143217f4d1c8f7d9e0bd8ad8e00920",
+    "width": 432,
+    "height": 305
+  },
+  "pdf-quick-start": {
+    "code": "db00d0285916fc71b1037e172a653c0d8efcc5fc1f4318804d9cc2cfdb85b32c",
+    "width": 1040,
+    "height": 398
+  },
+  "pdf-watermark": {
+    "code": "1d4f2ada30511d8a046906922b878c0b3216e9ae0a9d481d94b1b55e58115b9e",
+    "width": 601,
+    "height": 632
+  },
+  "powerpoint-bullets": {
+    "code": "ef87ecf075d64a7f3e80e649c146a9e73e72d412de5e36376a030f4c5eba8af2",
+    "width": 1280,
+    "height": 720
+  },
+  "powerpoint-chart": {
+    "code": "f07fe84025edf01ca17c39bb75d27ae51d539e68be484664addd13cdd7b57f8d",
+    "width": 1280,
+    "height": 720
+  },
+  "powerpoint-create": {
+    "code": "1715c25512e1aac456a0fcbab2fe301df371a4cf2dcdd9d72b70a91f41be07d5",
+    "width": 1280,
+    "height": 720
+  },
+  "powerpoint-table": {
+    "code": "ac68af30f35b42bec5644c0724daa1f6ce82c703106a40039bdb49e83ff033d3",
+    "width": 1280,
+    "height": 720
+  },
+  "rtf-create": {
+    "code": "d82fc9b7da47ad82e70066c8d190e9c2f303ed9fbce051365ef3f1dc0fec9126",
+    "width": 587,
+    "height": 135
+  },
+  "visio-architecture": {
+    "code": "2651854625d74973ee51ea28d088df97261cea8328752ea8547da3bf403188bf",
+    "width": 946,
+    "height": 512
+  },
+  "visio-create": {
+    "code": "db55ffa0a5ef4585f13f314946a72cc090ce93504ea9f5ffa8892a4f7fa425f6",
+    "width": 516,
+    "height": 152
+  },
+  "visio-flowchart": {
+    "code": "14e74aa04a6612eb09504cb634f655f729964b9db1ffbf95523b93710e4149dc",
+    "width": 349,
+    "height": 800
+  },
+  "visio-stencils": {
+    "code": "82b5964ef11de9cd8f9ca9b82834b67b0e94cc1de88919376e2730f545b8d36e",
+    "width": 598,
+    "height": 156
+  },
+  "visio-topology": {
+    "code": "5129cc5129df4f7a6ea99a810fe3504feaeb3ff8b615f94fddf8b764e78f4f73",
+    "width": 1269,
+    "height": 577
+  },
+  "word-create": {
+    "code": "f0473c8e0c24d8b5139b0cdaf2e3a4f4e841832ff0736bf79451171269391734",
+    "width": 801,
+    "height": 422
+  },
+  "word-formatting": {
+    "code": "8302a4086af37de21a41de33e212f6dd00fb35dd59783fb6dc96523bc23b6288",
+    "width": 459,
+    "height": 192
+  },
+  "word-headers-footers": {
+    "code": "13d8109c990f562d7fee7813845fbd57cc0706c84c97a630be056e6cbcbc95d7",
+    "width": 623,
+    "height": 1090
+  },
+  "word-images": {
+    "code": "e78e170fc95cce2bf39e9a7d192697d3690527cb250e1c5d1de0560a4e38e91f",
+    "width": 1000,
+    "height": 409
+  },
+  "word-lists": {
+    "code": "de029dacca0066c3d80967f25885e85ce46f9e1f132f18c08a61efdc4b87bd4a",
+    "width": 445,
+    "height": 360
+  },
+  "word-tables": {
+    "code": "e73960c33b1c5923d8a6d5a7c03994b555d0eaac262a1bbb37e029652e0862c7",
+    "width": 1008,
+    "height": 425
+  }
+}

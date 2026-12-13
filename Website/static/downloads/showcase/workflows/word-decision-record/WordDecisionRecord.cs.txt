@@ -2,65 +2,58 @@ using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
 
-/// <summary>Captures a decision, the alternatives considered, and the conditions for revisiting it.</summary>
+/// <summary>Records a decision with the options, the outcome and its consequences.</summary>
 internal static class WordDecisionRecord {
     internal static void Create(string folder) {
-        using WordDocument document = WordDocument.Create(Path.Combine(folder, "example.docx"));
-        document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-        document.AddParagraph("Decision record / DR-014").Style = WordParagraphStyles.Heading1;
-        document.AddParagraph("Standardize the weekly service report");
-        document.AddParagraph("Status: Accepted | Decision owner: Operations | Date: 14 September 2026");
-        document.AddParagraph("Context").Style = WordParagraphStyles.Heading2;
-        document.AddParagraph("Teams currently prepare separate reports. Reviewers need consistent measures and a clear place to find the supporting data.");
+        string[][] options = [
+            ["Option", "Strength", "Trade-off"],
+            ["Free-form documents", "Flexible for each team", "Hard to compare"],
+            ["Shared document template", "Consistent review structure", "Requires an owner"],
+            ["Dashboard only", "Always available", "Harder to annotate offline"]
+        ];
 
-        document.AddParagraph("Options considered").Style = WordParagraphStyles.Heading2;
-        string[,] options = {
-            { "Option", "Strength", "Trade-off" },
-            { "Free-form documents", "Flexible for each team", "Hard to compare" },
-            { "Shared document template", "Consistent review structure", "Requires an owner" },
-            { "Dashboard only", "Always available", "Harder to annotate offline" }
-        };
-        WordTable table = document.AddTable(4, 3, WordTableStyle.TableGrid);
-        for (int row = 0; row < 4; row++) {
-            for (int column = 0; column < 3; column++) {
-                table.Rows[row].Cells[column].Paragraphs[0].Text = options[row, column];
-                table.Rows[row].Cells[column].Paragraphs[0].Bold = row == 0;
-                if (row == 0) table.Rows[row].Cells[column].ShadingFillColor = OfficeColor.Parse("E8EEF8");
-            }
-        }
-        document.AddParagraph("Decision").Style = WordParagraphStyles.Heading2;
-        document.AddParagraph("Use a shared document template, with links to the source dashboard for detailed investigation.");
-        document.AddParagraph("Revisit when").Style = WordParagraphStyles.Heading2;
-        document.AddParagraph("The review audience changes, the reporting measures change, or the preparation cost exceeds one hour per team.");
-        foreach (WordParagraph paragraph in document.Paragraphs) {
-            paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(7D);
-            if (paragraph.Style == WordParagraphStyles.Heading1) {
-                paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(26);
-                paragraph.Bold = true;
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
-            } else if (paragraph.Style == WordParagraphStyles.Heading2) {
-                paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-                paragraph.Bold = true;
-                paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-            }
-        }
-        foreach (WordTable styledTable in document.Tables) {
-            styledTable.WidthPercentage(100);
-            styledTable.ColumnWidthsPercentage(30, 30, 40);
-            foreach (var row in styledTable.Rows) {
-                foreach (var cell in row.Cells) {
-                    cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
-                    cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
-                    foreach (var paragraph in cell.Paragraphs) {
-                        paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-                        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
-                    }
-                }
-            }
-        }
-        WorkflowFooter.Add(document, "Decision record / DR-014");
+        using WordDocument document = WordDocument.Create(
+            Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
+        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.Properties.Title = "Standardize the weekly service report";
+        AddFooter("Standardize the weekly service report");
+
+        document.AddParagraph("Standardize the weekly service report").Style = WordParagraphStyles.Title;
+        document.AddParagraph("Decision record DR-014, accepted 14 September 2026").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("Teams prepare separate reports today. Reviewers need consistent measures and a clear place to find the supporting data.");
+
+        document.AddParagraph("Options considered").Style = WordParagraphStyles.Heading1;
+        AddTable(options);
+
+        document.AddParagraph("Decision").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Use a shared document template, with links to the source dashboard for detailed investigation. Operations owns the template.");
+
+        document.AddParagraph("Consequences").Style = WordParagraphStyles.Heading1;
+        WordList list = document.AddList(WordListStyle.Bulleted);
+        list.AddItem("Every team reports the same five measures from October.");
+        list.AddItem("Operations reviews the template once a quarter.");
+        list.AddItem("Local commentary stays with the team that wrote it.");
+
+        document.AddParagraph("Revisit when").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("The review audience changes, the reporting measures change, or preparation takes more than one hour per team.");
         document.Save();
+
+        void AddTable(string[][] rows) {
+            WordTable table = document.AddTable(rows, new WordTableOptions { Style = WordTableStyle.ListTable6ColorfulAccent1 });
+            table.WidthPercentage(100);
+            foreach (WordParagraph paragraph in table.Paragraphs) {
+                paragraph.LineSpacingBefore = OfficeLength.Points(4);
+                paragraph.LineSpacingAfter = OfficeLength.Points(4);
+            }
+        }
+
+        void AddFooter(string text) {
+            WordParagraph footer = document.PageSetup.Footer.AddParagraph();
+            footer.AddTabStop(OfficeLength.Centimeters(16), WordTabAlignment.Right);
+            footer.AddText(text + "\tPage ");
+            footer.AddField(WordFieldType.Page);
+            footer.AddText(" of ");
+            footer.AddField(WordFieldType.NumPages);
+        }
     }
 }

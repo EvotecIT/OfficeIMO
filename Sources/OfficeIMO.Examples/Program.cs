@@ -200,6 +200,11 @@ namespace OfficeIMO.Examples {
                 return;
             }
 
+            if (HasArgument(args, "--showcase-powershell")) {
+                Showcase.Workflows.PowerShellWorkflowShowcase.Run(folderPath);
+                return;
+            }
+
             if (HasArgument(args, "--modern-powerpoint")) {
                 PowerPoint.ModernPowerPointDeck.Example_ModernPowerPointDeck(folderPath, false);
                 return;

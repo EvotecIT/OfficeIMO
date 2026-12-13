@@ -37,28 +37,43 @@ search_terms:
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/opendocument-text.webp" data-pf-media><img src="/images/docs/opendocument-text.webp" alt="An ODT service report with headings, a status table, an action list and a footnote" width="1009" height="637" loading="lazy" decoding="async" /></a><figcaption>The ODT file, shown through the PDF conversion.</figcaption></figure>
+
+<!-- docs-picture: opendocument-text report.odt -->
 ```csharp
 using OfficeIMO.OpenDocument;
 
 using OdtDocument document = OdtDocument.Create();
-document.AddHeading("Service report", 1);
-document.AddParagraph("All services are available.");
+document.PageLayout.Width = OdfLength.Centimeters(21);
+document.PageLayout.Height = OdfLength.Centimeters(14.8);
 
-OdtParagraph emphasis = document.AddParagraph();
-emphasis.AddRun("Read ").Bold = true;
-emphasis.AddHyperlink("the runbook", "https://example.com/runbook");
+OdtParagraph title = document.AddHeading("Service report, October 2026", 1);
+title.Color = OdfColor.Parse("#3E63DD");
+document.AddParagraph("All services met their availability target. Two incidents were resolved within the agreed time.")
+    .AddFootnote("Measured every minute from three locations.");
 
-OdtTable table = document.AddTable(3, 2, "Results");
-table.Cell(0, 0).Text = "Service";
-table.Cell(0, 1).Text = "Status";
-table.Cell(1, 0).Text = "Web";
-table.Cell(1, 1).Text = "Healthy";
-table.Cell(2, 0).Text = "Database";
-table.Cell(2, 1).Text = "Healthy";
+string[][] rows = [
+    ["Service", "Availability", "Incidents", "Contact"],
+    ["Customer portal", "99.98%", "1", "Maya Ellis"],
+    ["Payments", "99.95%", "1", "Leon Brooks"],
+    ["Reporting", "100%", "0", "Sofia Chen"]
+];
+OdtTable table = document.AddTable(rows.Length, rows[0].Length, "Availability");
+for (int row = 0; row < rows.Length; row++) {
+    for (int column = 0; column < rows[row].Length; column++) {
+        OdtTableCell cell = table.Cell(row, column);
+        cell.Text = rows[row][column];
+        cell.Paragraphs[0].Bold = row == 0;
+    }
+}
 
-OdtParagraph footer = document.AddParagraph("Page ");
-footer.AddField(OdtFieldKind.PageNumber, "1");
-footer.AddFootnote("Collected by the nightly check.");
+document.AddHeading("Actions for November", 2);
+OdtList actions = document.AddList(ordered: true);
+actions.AddItem("Move the payments health check to the new region");
+actions.AddItem("Rehearse the portal restore");
+
+OdtParagraph link = document.AddParagraph("Recovery steps are in ");
+link.AddHyperlink("the runbook", "https://example.com/runbook");
 
 document.Save("report.odt");
 ```

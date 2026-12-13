@@ -22,6 +22,7 @@ Saved DSL constructors are quiet by default. Add `-PassThru` only when the next 
 
 | When you need to | Use | Start here |
 | --- | --- | --- |
+| Start from a finished document | DSL | [Walkthroughs](Walkthroughs), one script per document, each shown with its result in the [showcase](https://officeimo.com/showcase/?language=powershell) |
 | Save a conversion job and repeat it through Studio, CLI or PowerShell | Shared saved job | [Plan, run and resume](Workflows/Recipe-SavedConversionJob.ps1) |
 | Remove comments, authors and other hidden data before sharing | Pipeline | [Clean before sharing](Workflows/Recipe-CleanBeforeSharing.ps1) |
 | Export rows or query results | Pipeline | [Excel quick export](Excel/Recipe-Excel-QuickExport.ps1) |

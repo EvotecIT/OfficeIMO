@@ -21,19 +21,23 @@ A `WordList` is a native Word list backed by a numbering definition, so Word ren
 
 ## Add a bulleted or numbered list
 
+<figure class="imo-docs-result"><a href="/images/docs/word-lists.webp" data-pf-media><img src="/images/docs/word-lists.webp" alt="A bulleted list of highlights above a numbered list of next steps" width="445" height="360" loading="lazy" decoding="async" /></a><figcaption>Word keeps renumbering the list when somebody adds a step.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-lists lists.docx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Create("lists.docx");
+using WordDocument document = WordDocument.Create("lists.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
-document.AddParagraph("Highlights");
+document.AddParagraph("Highlights").Style = WordParagraphStyles.Heading1;
 WordList bullets = document.AddListBulleted();
 bullets.AddItem("Release completed on schedule");
 bullets.AddItem("Customer guide updated");
 
-document.AddParagraph("Next steps");
+document.AddParagraph("Next steps").Style = WordParagraphStyles.Heading1;
 WordList steps = document.AddListNumbered();
 steps.AddItem("Review adoption metrics");
 steps.AddItem("Plan the next milestone");
@@ -44,10 +48,10 @@ document.Save();
 ### PowerShell
 
 ```powershell
-New-OfficeWord -Path .\lists.docx {
-    Add-OfficeWordParagraph -Text 'Highlights'
+New-OfficeWord -Path .\lists.docx -Theme Modern {
+    Add-OfficeWordHeading 'Highlights'
     Add-OfficeWordList -Items 'Release completed on schedule', 'Customer guide updated'
-    Add-OfficeWordParagraph -Text 'Next steps'
+    Add-OfficeWordHeading 'Next steps'
     Add-OfficeWordList -Numbered {
         Add-OfficeWordListItem -Text 'Review adoption metrics'
         Add-OfficeWordListItem -Text 'Plan the next milestone'

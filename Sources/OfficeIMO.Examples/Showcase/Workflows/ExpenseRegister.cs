@@ -3,46 +3,45 @@ using OfficeIMO.Excel;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
 
-/// <summary>Builds an expense register with real date cells, currency formats, and list validation.</summary>
+/// <summary>Builds an expense register with real dates, list validation and a total that follows the table.</summary>
 internal static class ExpenseRegister {
     internal static void Create(string folder) {
-        using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
-        ExcelSheet sheet = document.AddSheet("Expenses");
-        sheet.Range("A1:E1").Merge();
-        sheet.Cell(1, 1).Value("September expense register");
-        sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20));
-        sheet.Cell(1, 1).Bold(true);
-        sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
-        string[] headers = { "Date", "Description", "Category", "Amount (EUR)", "Status" };
-        for (int column = 0; column < headers.Length; column++) {
-            sheet.Cell(4, column + 1).Value(headers[column]);
-            sheet.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 1 ? 32 : 21));
-        }
         var expenses = new[] {
-            (Day: 2, Description: "Client workshop travel", Category: "Travel", Amount: 184.50),
-            (Day: 4, Description: "Training materials", Category: "Training", Amount: 62.00),
-            (Day: 7, Description: "Project meeting", Category: "Meals", Amount: 48.75),
-            (Day: 9, Description: "Replacement headset", Category: "Equipment", Amount: 89.90)
+            new { Date = new DateTime(2026, 9, 2),  Description = "Client workshop travel", Category = "Travel",    Amount = 184.5m, Status = "Approved" },
+            new { Date = new DateTime(2026, 9, 4),  Description = "Training materials",     Category = "Training",  Amount = 62.0m,  Status = "Approved" },
+            new { Date = new DateTime(2026, 9, 7),  Description = "Project meeting",        Category = "Meals",     Amount = 48.75m, Status = "Submitted" },
+            new { Date = new DateTime(2026, 9, 9),  Description = "Replacement headset",    Category = "Equipment", Amount = 89.9m,  Status = "Submitted" },
+            new { Date = new DateTime(2026, 9, 14), Description = "Hotel, Hamburg visit",   Category = "Travel",    Amount = 236.0m, Status = "Submitted" }
         };
-        for (int index = 0; index < expenses.Length; index++) {
-            int row = index + 5;
-            var expense = expenses[index];
-            sheet.Cell(row, 1).Value(new DateTime(2026, 9, expense.Day)).NumberFormat("dd mmm yyyy");
-            sheet.Cell(row, 2).Value(expense.Description);
-            sheet.Cell(row, 3).Value(expense.Category);
-            sheet.Cell(row, 4).Value(expense.Amount).NumberFormat("#,##0.00");
-            sheet.Cell(row, 5).Value(index < 2 ? "Approved" : "Submitted");
-        }
-        sheet.AddTable("A4:E8", true, "Expenses", ExcelTableStyle.TableStyleMedium2);
-        sheet.Range("C5:C8").Validation().List(new[] { "Travel", "Training", "Meals", "Equipment" });
-        sheet.Range("E5:E8").Validation().List(new[] { "Submitted", "Approved", "Returned" });
-        sheet.Cell(10, 3).Value("Total");
-        sheet.Cell(10, 4).Formula("SUM(D5:D8)");
-        sheet.Cell(10, 4).NumberFormat("#,##0.00");
-        sheet.Cell(10, 4).Bold(true);
-        sheet.View.Freeze(topRows: 4);
+
+        using ExcelDocument document = ExcelDocument.Create(
+            Path.Combine(folder, "example.xlsx"), new ExcelCreateOptions { Theme = OfficeTheme.Modern });
+        ExcelSheet sheet = document.AddSheet("Expenses");
+        sheet.View.ShowGridlines = false;
+        sheet.Cell("A1").Value("September expense register").FontSize(OfficeLength.Points(20)).Bold();
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.Cell("A2").Value("Pick a category and status from the list in each cell. The total follows the table.");
+
+        ExcelTable table = sheet.AddTable(expenses, [
+            ("Date", row => row.Date),
+            ("Description", row => row.Description),
+            ("Category", row => row.Category),
+            ("Amount", row => row.Amount),
+            ("Status", row => row.Status)
+        ], new ExcelTableOptions { Name = "Expenses", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = true }, row: 4);
+        sheet.Range("A5:A9").NumberFormat("d mmm yyyy");
+        sheet.Range("D5:D9").NumberFormat("#,##0.00");
+        int[] widths = [14, 30, 16, 14, 16];
+        for (int column = 0; column < widths.Length; column++) sheet.ColumnWidth(column + 1, ExcelColumnWidth.Characters(widths[column]));
+        sheet.Range("D4:D9").HorizontalAlignment(ExcelHorizontalAlignment.Right);
+
+        sheet.Range("C5:C9").Validation().List(["Travel", "Training", "Meals", "Equipment"]);
+        sheet.Range("E5:E9").Validation().List(["Submitted", "Approved", "Returned"]);
+        sheet.Cell("C11").Value("Total (EUR)").Bold();
+        sheet.Cell("D11").Formula("SUM(Expenses[Amount])").NumberFormat("#,##0.00").Bold();
         document.Calculate();
-        sheet.Range("A1:E12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
+
+        sheet.Range("A1:E12").ToImage(new ExcelImageExportOptions { Gridlines = null })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }

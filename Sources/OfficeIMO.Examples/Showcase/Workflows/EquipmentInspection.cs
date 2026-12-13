@@ -8,8 +8,8 @@ internal static class EquipmentInspection {
         OfficeColor muted = OfficeTheme.Default.Palette.TextMuted;
         PdfDocument template = PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Equipment inspection")
-                .Paragraph(p => p.AddText("Northwind · Workplace operations · Fillable checklist").FontSize(OfficeLength.Points(9)), color: muted)
-                .Paragraph(p => p.AddText("Record the inspection before returning equipment to the shared pool. This sample is not a safety certification."))
+                .Paragraph(p => p.AddText("Northwind · Workplace operations · Form WO-12").FontSize(OfficeLength.Points(9)), color: muted)
+                .Paragraph(p => p.AddText("Record the inspection before returning equipment to the shared pool. Complete every field before you save."))
                 .H2("Asset and inspector");
             Field(content, "Asset identifier", c => c.TextField("asset-id", width: OfficeLength.Points(280), value: "NW-LT-042", style: Named("Asset identifier")));
             Field(content, "Inspector", c => c.TextField("inspector", width: OfficeLength.Points(280), style: Named("Inspector")));

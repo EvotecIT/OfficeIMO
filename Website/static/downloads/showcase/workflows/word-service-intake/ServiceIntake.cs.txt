@@ -6,33 +6,28 @@ namespace OfficeIMO.Examples.Showcase.Workflows;
 internal static class ServiceIntake {
     internal static void Create(string folder) {
         string templatePath = Path.Combine(folder, "template.docx");
-        using (WordDocument template = WordDocument.Create(templatePath)) {
-            template.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            template.AddParagraph("Service request").Style = WordParagraphStyles.Heading1;
-            template.AddParagraph("NORTHWIND / INTAKE / EDITABLE TEMPLATE");
+        using (WordDocument template = WordDocument.Create(templatePath, new WordCreateOptions { Theme = OfficeTheme.Modern })) {
+            template.PageSetup.Size.PageSize = WordPageSize.A4;
+            template.AddParagraph("Service request").Style = WordParagraphStyles.Title;
+            template.AddParagraph("Northwind intake form, reply within one working day").Style = WordParagraphStyles.Subtitle;
             AddField("Request identifier", "request-id");
             AddField("Requested by", "requester");
             AddField("Service", "service");
             AddField("Business need", "need");
             AddField("Required outcome", "outcome");
-            template.AddParagraph("Triage guidance").Style = WordParagraphStyles.Heading2;
+            template.AddParagraph("Triage guidance").Style = WordParagraphStyles.Heading1;
             template.AddParagraph("Confirm the owner, clarify acceptance criteria and agree the next update before scheduling work.");
-            foreach (var paragraph in template.Paragraphs) {
-                paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(paragraph.Style == WordParagraphStyles.Heading1 ? 26 : paragraph.Style == WordParagraphStyles.Heading2 ? 15 : 11);
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
-            }
-            WorkflowFooter.Add(template, "Service request");
             template.Save();
 
             void AddField(string label, string tag) {
-                template.AddParagraph(label).Bold = true;
+                template.AddParagraph(label).Style = WordParagraphStyles.Heading2;
                 template.AddStructuredDocumentTag("Enter " + label.ToLowerInvariant(), alias: label, tag: tag);
             }
         }
         using WordDocument request = WordDocument.Load(templatePath);
         var values = new Dictionary<string, string> {
             ["request-id"] = "SR-2048",
-            ["requester"] = "Maya Ellis / Customer Operations",
+            ["requester"] = "Maya Ellis, Customer Operations",
             ["service"] = "Request portal",
             ["need"] = "The support team needs a weekly view of requests waiting for customer input.",
             ["outcome"] = "A report shows the owner, age and next action for each waiting request."

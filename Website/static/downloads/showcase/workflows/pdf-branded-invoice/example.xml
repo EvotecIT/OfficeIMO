@@ -140,7 +140,7 @@
         </ram:DefinedTradeContact>
         <ram:PostalTradeAddress>
           <ram:PostcodeCode>00-001</ram:PostcodeCode>
-          <ram:LineOne>Demonstration address</ram:LineOne>
+          <ram:LineOne>ul. Przykładowa 1</ram:LineOne>
           <ram:CityName>Warsaw</ram:CityName>
           <ram:CountryID>PL</ram:CountryID>
         </ram:PostalTradeAddress>
