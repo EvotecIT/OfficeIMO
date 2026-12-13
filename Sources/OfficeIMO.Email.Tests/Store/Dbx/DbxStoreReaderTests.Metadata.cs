@@ -255,6 +255,8 @@ public sealed partial class DbxStoreReaderTests {
                 new EmailStoreExportOptions { Output = { WriteManifest = false } });
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
+            // The default policy leaves out a message whose received time would be lost.
+            Assert.Equal(hasMimeReceived, withoutManifest.Entries.Last().Succeeded);
 
             // mbox carries the exact native time in its own header.
             EmailStoreMboxExportReport mbox = session.ExportToMbox(Path.Combine(root, "Inbox.mbox"));
@@ -292,6 +294,7 @@ public sealed partial class DbxStoreReaderTests {
         try {
             EmailStoreExportReport export = session.ExportToNativeDirectory(root,
                 new EmailStoreNativeDirectoryExportOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
                     Format = EmailStoreNativeDirectoryFormat.Emlx,
                     IncludeEmlxMetadata = includeMetadata,
                     Output = { WriteManifest = writeManifest }

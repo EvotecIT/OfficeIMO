@@ -30,6 +30,29 @@ public sealed class EmailStoreOutputLimitTests {
     }
 
     [Fact]
+    public void MessageThatCannotBeWrittenDoesNotUseTheOutputLimit() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-export-limit-" + Guid.NewGuid().ToString("N"));
+        string? blocked = null;
+        try {
+            using var source = new MemoryStream(CreateMailbox());
+            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            EmailStoreExportReport all = session.ExportToDirectory(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            blocked = all.Entries[0].DestinationPath!;
+            File.SetAttributes(blocked, FileAttributes.ReadOnly);
+
+            EmailStoreExportReport limited = session.ExportToDirectory(root, new EmailStoreExportOptions {
+                LossPolicy = OfficeLossPolicy.Report,
+                MaxOutputBytes = all.Entries.Sum(entry => entry.BytesWritten) - 1
+            });
+
+            Assert.Equal(new[] { false, true }, limited.Entries.Select(entry => entry.Succeeded));
+        } finally {
+            if (blocked != null) File.SetAttributes(blocked, FileAttributes.Normal);
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void PstOverTheOutputLimitLeavesTheDestinationUntouched() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pst-limit-" + Guid.NewGuid().ToString("N") + ".pst");
         try {

@@ -130,6 +130,7 @@ public static partial class ArchiveRecovery {
         ArchiveExtractionOptions? options = null, ArchiveWriterOptions? writerOptions = null, CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
+        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(writerOptions);
         var requested = options ?? new ArchiveExtractionOptions();
         var limits = new ArchiveLimits(requested);
         using CompressedInput input = CompressedInput.Open(source, limits, "archive", cancellationToken);
@@ -149,24 +150,23 @@ public static partial class ArchiveRecovery {
             // Detection reports the wrapper; recovery refuses the content below unless it decodes to a TAR.
             sourceFormat = new ArchiveFormat(ArchiveContainer.Tar, sourceFormat.Compression);
         }
-        if (sourceFormat.Container == ArchiveContainer.Zip) return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions,
+        if (sourceFormat.Container == ArchiveContainer.Zip) return Write(sourceFormat, ArchiveFormat.Zip, destination, settings,
             limits, work, sink => RecoverZip(data, limits, sink, cancellationToken), cancellationToken);
         if (sourceFormat.Container == ArchiveContainer.Tar) {
             StreamCodec codec = Codec(sourceFormat.Compression);
             ArchiveFormat output = new(ArchiveContainer.Tar,
                 sourceFormat.Compression == ArchiveCompression.UnixCompress ? ArchiveCompression.Stored : sourceFormat.Compression);
             bool named = format?.Container == ArchiveContainer.Tar;
-            return Write(sourceFormat, output, destination, writerOptions, limits, work,
+            return Write(sourceFormat, output, destination, settings, limits, work,
                 sink => RecoverTar(data, codec, named, limits, sink, cancellationToken), cancellationToken);
         }
-        return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions, limits, work,
+        return Write(sourceFormat, ArchiveFormat.Zip, destination, settings, limits, work,
             sink => RecoverListed(data, kind, requested, limits, sink, cancellationToken), cancellationToken);
     }
 
     private static ArchiveRecoveryReport Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
-        ArchiveWriterOptions? writerOptions, ArchiveLimits limits, ArchiveBlockBudget work, Func<Sink, (string? Error, long? Offset)> scan,
+        ArchiveWriterOptions settings, ArchiveLimits limits, ArchiveBlockBudget work, Func<Sink, (string? Error, long? Offset)> scan,
         CancellationToken token) {
-        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(writerOptions);
         (string? Error, long? Offset) decoding;
         Sink sink;
         using (ArchiveWriter writer = ArchiveWriter.Create(destination, outputFormat, settings, leaveOpen: true)) {

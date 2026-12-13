@@ -150,7 +150,7 @@ public sealed partial class EmailStoreSession {
             }
             attempted++;
             EmailStoreExportEntry entry = ExportItem(reference, effective.Format, effective.Output.WriteManifest,
-                OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict)), writer, budget, paths, cancellationToken);
+                OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict)), effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
             if (budget.Exceeded) {
@@ -162,7 +162,7 @@ public sealed partial class EmailStoreSession {
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
-            string candidate = Path.Combine(root, "officeimo-email-store-export.tsv");
+            string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             if (File.Exists(candidate) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
                 exportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
@@ -207,7 +207,7 @@ public sealed partial class EmailStoreSession {
     }
 
     private EmailStoreExportEntry ExportItem(EmailStoreItemReference reference,
-        EmailFileFormat format, bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, EmailDocumentWriter writer,
+        EmailFileFormat format, bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, OfficeLossPolicy lossPolicy, EmailDocumentWriter writer,
         EmailStoreExportBudget budget, EmailStoreExportPathBuilder paths, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailStoreDiagnostic>();
         string? destinationPath = null;
@@ -239,12 +239,13 @@ public sealed partial class EmailStoreSession {
             foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
-            if (!result.HasErrors) {
-                budget.Reserve(result.BytesWritten);
+            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
+                budget.EnsureFits(result.BytesWritten);
                 OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict);
                 temporaryPath = null;
                 destinationPath = path;
                 bytesWritten = result.BytesWritten;
+                budget.Add(bytesWritten);
             }
         } catch (Exception exception) when (
             exception is EmailStoreLimitExceededException ||
@@ -289,8 +290,9 @@ public sealed partial class EmailStoreSession {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors) {
-                budget.Reserve(result.BytesWritten);
+                budget.EnsureFits(result.BytesWritten);
                 bytesWritten = result.BytesWritten;
+                budget.Add(bytesWritten);
             } else {
                 RollBackMboxEntry(output, initialLength);
             }
@@ -460,6 +462,15 @@ public sealed partial class EmailStoreSession {
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
                 "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
         }
+    }
+
+    /// <summary>Whether a message stays out of the export because it would lose something the message writer does not see.</summary>
+    private static bool RefusesLoss(OfficeLossPolicy lossPolicy, string itemId, List<EmailStoreDiagnostic> diagnostics) {
+        if (lossPolicy != OfficeLossPolicy.Fail || !diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) return false;
+        diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_LOSS_REFUSED",
+            "The message was not written because it would lose content and LossPolicy is Fail. Set LossPolicy to Report to write it and keep the loss in the report.",
+            EmailStoreDiagnosticSeverity.Error, "item/" + itemId));
+        return true;
     }
 
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
