@@ -1150,7 +1150,7 @@
     },
     {
       "From": "/api/html/officeimo-html-htmlrtfconversionlimitexception/",
-      "To": "/api/html-rtf/officeimo-html-htmlrtfconversionlimitexception/",
+      "To": "/api/core/officeimo-officelimitexceededexception/",
       "Status": 301,
       "MatchType": "Exact",
       "PreserveQuery": true

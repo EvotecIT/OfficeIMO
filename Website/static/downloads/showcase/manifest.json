@@ -1437,8 +1437,8 @@
     {
       "id": "excel-budget-scenarios-source",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
-      "bytes": 2922,
-      "sha256": "8c8150a244991ece0eb53506663c2fe71d60926a63f05630a9de4625677af3f2",
+      "bytes": 2956,
+      "sha256": "07a4eb2916d98a25c892513d0243474c0b09347f1ae050614e5bbf8a394fd09e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2885,8 +2885,8 @@
     {
       "id": "excel-cash-flow-forecast-source",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
-      "bytes": 3392,
-      "sha256": "093f442774cfe80e48a5b4ac9d659f037f811c95edd119e6ed324a62b4a430bc",
+      "bytes": 3426,
+      "sha256": "ba9cac2b054e28abfcc7b68b87725bd7893400edf1b8a0e2964af7a35985b3b8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
