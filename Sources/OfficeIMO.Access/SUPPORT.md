@@ -103,6 +103,12 @@ VBA inspection shares one expansion allowance across the directory and module so
 
 `GoToPage` stores a page from 1 to 32767 and optional right and down offsets from 0 to 32767 twips. A down offset requires an explicit right offset. Omitted offsets remain distinct from zero. `Hourglass` accepts explicit Yes or No. Other layouts, including calculated page arguments, stay opaque. These are storage limits. The caller must choose a page that exists in the target form.
 
+### Embedded control bitmaps
+
+`AccessDesignerNode.TryDecodeEmbeddedImage` reads an expanded image control (kind 103) with one binary PictureData property (ID 223, code 188). It accepts a 40-byte BITMAPINFOHEADER with positive dimensions, one plane, uncompressed 24-bit BGR rows, four-byte row alignment, an explicit image size and an optional final pair of zero bytes counted in that size. The limits are four million pixels and 16 MiB per payload. Indexed bitmaps, metafiles, ambiguous property lists and other representations remain opaque. Decoding the stored pixels does not resolve external pictures, apply layout or bind shared resources.
+
+On Windows with PowerShell 7.4 or newer and the Office 16 wizard files installed, run `Sources/OfficeIMO.Access.Verification/Test-EmbeddedImage.ps1 -ArtifactsDirectory <build-directory>`. The probe reads the installed containers as streams without launching Access and compares dimensions and all RGBA channels with GDI+ in memory. All 59 qualifying controls matched across 1,941,837 pixels. No wizard files or images are distributed with the package.
+
 ### Shared image storage
 
 For shared image storage, run `Sources/OfficeIMO.Access.Verification/Test-SharedImage.ps1` on Windows with DAO and fresh `-OutputDirectory` and separate `-ArtifactsDirectory` paths. OfficeIMO creates `native.accdb` directly from a new ACE 12 model, including `MSysResources`, the attachment type, the backing table and a binding in `MSysComplexColumns`. DAO read back the 14,196-byte PNG at ID 1, appended a 269-byte PNG at ID 2 and verified both attachment hashes before and after compaction.

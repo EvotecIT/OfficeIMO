@@ -27,7 +27,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>A qualified form/report node. Numeric identifiers preserve native property identity without inventing unknown semantics.</summary>
-    public sealed class AccessDesignerNode {
+    public sealed partial class AccessDesignerNode {
         internal bool ExtendedCompact { get; }
         internal bool IncludesDelta { get; }
         internal AccessDesignerNode(ushort kind, AccessDesignerProperty[] properties, AccessDesignerNode[] children,

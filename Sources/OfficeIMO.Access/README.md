@@ -697,6 +697,23 @@ var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 
 Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
+## Read an embedded control image
+
+An image control can store a bitmap directly in the form or report. Call `TryDecodeEmbeddedImage` on a designer node to obtain an independent `OfficeRasterImage`. It reads only the stored pixels and never opens a picture path. The image retains its original resolution, independent of the control bounds.
+
+```csharp
+using var database = AccessDocument.Load("catalog.accdb");
+var form = database.Forms["Products"];
+var photo = form.Definition!.Children
+    .SelectMany(section => section.Children)
+    .Single(control => control.Name == "ProductPhoto");
+if (photo.TryDecodeEmbeddedImage(out var image)) {
+    File.WriteAllBytes("photo.png", OfficeIMO.Drawing.OfficePngWriter.Encode(image!));
+}
+```
+
+Unsupported or malformed pictures return `false` and retain their original property bytes. See [embedded bitmap coverage](SUPPORT.md#embedded-control-bitmaps).
+
 ## Add or replace a shared PNG
 
 For a new ACCDB application, request a shared resource catalog when you build the application. This adds the native tables and attachment indexes needed to store images. The default `BuildApplication()` omits that storage. MDB does not support this option.
