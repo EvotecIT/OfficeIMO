@@ -10,7 +10,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Pages_fully_overridden_fractional_table_defaults_do_not_require_partial_DOCX(bool allowPartial) {
         using var package = EffectivePagesDimensions();
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = allowPartial
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = allowPartial
             });
 
         Assert.False(result.IsVisualFallback);
@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly })).Message);
 
         using var partial = source.ToWord(new IWorkConversionOptions {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_PAGES_DOCX_PRECISION");

@@ -165,12 +165,12 @@ public sealed class ProjectNativeTests {
             baseline.Cost += 0.25m;
         }
         var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        var first = task.TimephasedData.Single(t => t.Type == 10);
+        var first = task.TimephasedData.Single(t => t.Type == ProjectTimephasedType.TaskBaselineCost);
         first.Value = "112326";
         Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
         for (int i = 0; i <= 10; i++) {
             int type = i == 0 ? 10 : 19 + (i - 1) * 6;
-            task.TimephasedData.Single(t => t.Type == type).Value = (112325 + 100 * i).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            task.TimephasedData.Single(t => t.Type == (ProjectTimephasedType)type).Value = (112325 + 100 * i).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         var slot = task.Baselines.Single(b => b.Number == 0);
         var originalFinish = slot.Finish;
@@ -325,7 +325,7 @@ public sealed class ProjectNativeTests {
         Assert.Equal(ProjectNativeContent.Embedded | ProjectNativeContent.Macro, inventory.Streams.Single(s => s.Path == embedded).Content);
         Assert.Equal(ProjectNativeContent.Signature, inventory.Streams.Single(s => s.Path == signed).Content);
         using var document = ProjectDocument.Load(source);
-        Assert.Equal(ProjectNativeEditProfile.Signed, document.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditSupport.Signed, document.Inspect().NativeEditSupport);
         using var copy = new MemoryStream();
         document.Save(copy);
         Assert.Equal(bytes, copy.ToArray());

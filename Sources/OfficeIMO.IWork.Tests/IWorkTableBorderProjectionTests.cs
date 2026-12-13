@@ -60,7 +60,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Inherited_borders_and_later_sparse_shared_edge_edits_survive_each_saved_destination(IWorkDocumentKind kind) {
         using var package = BorderPackage(kind);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
         if (kind == IWorkDocumentKind.Pages) {
@@ -152,7 +152,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, 1584.25f)]
     public void Destination_border_width_bounds_reject_before_constructing_invalid_office_output(IWorkDocumentKind kind, float width) {
         using var package = BorderPackage(kind, width: width, sparse: false); var source = IWorkSourceDocument.Load(package);
-        var policy = IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        var policy = IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true });
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy); Assert.True(result.IsVisualFallback);
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("border widths", StringComparison.Ordinal));
@@ -240,7 +240,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Destination_border_precision_requires_partial_policy_and_records_rounding(IWorkDocumentKind kind) {
         using var package = BorderPackage(kind, width: 0.3f, sparse: false); var source = IWorkSourceDocument.Load(package);
         var strict = IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions());
-        var partial = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var partial = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var rejected = source.ToWord(strict); Assert.True(rejected.IsVisualFallback);
             using var converted = source.ToWord(partial); Assert.False(converted.IsVisualFallback);
@@ -261,7 +261,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(0.6f, "hair")]
     public void Numbers_quantized_border_widths_report_approximation_and_preserve_saved_color(float width, string expected) {
         using var package = BorderPackage(IWorkDocumentKind.Numbers, width: width, sparse: false);
-        using var result = IWorkSourceDocument.Load(package).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);

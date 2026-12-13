@@ -102,7 +102,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(42d, cell.Value);
         Assert.False(cell.FormulaIsComplete);
         Assert.True(cell.CachedValueIsComplete);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkConversionReport report;
         if (kind == IWorkDocumentKind.Pages) {

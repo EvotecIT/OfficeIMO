@@ -78,7 +78,7 @@ public sealed partial class ProjectDocument {
                     decimal sum = 0m, fullAssignmentActual = 0m; bool complete = true;
                     foreach (var assignment in assignments) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        var actualCurves = assignment.TimephasedData.Where(v => v.Type == 6).ToArray();
+                        var actualCurves = assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentActualCost).ToArray();
                         fullAssignmentActual += assignment.ActualCost ?? actualCurves.Sum(c => ProjectXmlValue.ParseMoney(c.Value!));
                         if (actualCurves.Length > 0) {
                             if (assignment.ActualCost.HasValue && Math.Abs(actualCurves.Sum(c => ProjectXmlValue.ParseMoney(c.Value!)) - assignment.ActualCost.Value) > .02m)
@@ -113,7 +113,7 @@ public sealed partial class ProjectDocument {
         return Settings.StatusDate <= status || stop <= status && !(Settings.StatusDate > status);
     }
     private decimal? CompletionAtStatus(ProjectTask task, ProjectAssignment[] assignments, DateTime status, Action<string> warn) {
-        var actualCurves = assignments.SelectMany(a => a.TimephasedData).Where(v => v.Type == 2).ToArray();
+        var actualCurves = assignments.SelectMany(a => a.TimephasedData).Where(v => v.Type == ProjectTimephasedType.AssignmentActualWork).ToArray();
         var starts = assignments.Select(a => a.ActualStart).Concat(actualCurves.Select(v => v.Start)).Append(task.ActualStart)
             .Where(d => d.HasValue).Select(d => d!.Value).ToArray();
         if (starts.Length > 0 && status < starts.Min()) return 0m;

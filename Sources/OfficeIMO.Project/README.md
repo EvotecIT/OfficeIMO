@@ -102,6 +102,20 @@ Check `preview.Before.Report` and `preview.After.Report` for calculation warning
 A preview leaves the source unchanged. To keep an edit, make it on the source
 and recalculate.
 
+## Save a report
+
+`CreateView` captures a Gantt chart or another layout. Add the `OfficeIMO.Project.Pdf` package to save it as a PDF.
+
+```csharp
+using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
+
+using var project = ProjectDocument.Load("Delivery.mpp");
+project.CreateView().SaveAsPdf("Delivery.pdf");
+```
+
+Word, Excel, PowerPoint, HTML and image reports work the same way through `OfficeIMO.Workflows`: `SaveAsWord`, `SaveAsExcel`, `SaveAsPowerPoint`, `SaveAsHtml` and `SaveAsImages`.
+
 ## Add a lookup choice
 
 For a project with an existing flat text lookup on Text2, append a choice
@@ -110,29 +124,29 @@ and assign it to task UID 1. The table assigns the new ID and GUID.
 ```csharp
 using var project = ProjectDocument.Load("Plan.mpp");
 var field = project.CustomFields.Single(f => f.FieldName == "Text2");
-var table = field.GetLookupTable()
+var table = field.LookupTable
     ?? throw new InvalidOperationException("Text2 needs a lookup table.");
 var choice = table.AddTextValue("Review", "Pending approval");
-project.SetCustomFieldLookupValue(project.Tasks.GetByUid(1), field, choice);
+project.SetCustomFieldValue(project.Tasks.GetByUid(1), field, choice);
 project.ApplyCustomFields(project.CalculateCustomFields());
 project.Save("Review.mpp");
 ```
 
 When defining a new field, use `var field = project.AddTaskTextLookup(2, "State");`
-and add choices with `field.GetLookupTable()!.AddTextValue("Review")`.
+and add choices with `field.LookupTable!.AddTextValue("Review")`.
 New MPP14 files support separate restricted lists on Text1 through Text30.
 See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
 
 ## What it does
 
-- **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.
+- **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with properties or chained calls.
 - **Inspect a native file** with `ProjectNativeInfo.Read(stream)` for generation, template status and storage inventory. Use `project.Inspect()` on a loaded document for task and assignment counts.
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
 - **Inspect inserted projects** with `task.Subproject?.Name` and `task.Subproject?.IsReadOnly`. The stored name can contain an untrusted path. Loading the parent never opens a linked schedule.
 - **Edit task, resource and assignment notes** with `task.Notes` for text or `task.ReadRichNotes()` and `task.SetRichNotes(notes)` for formatted MPP12 and MPP14 paragraphs. Dispose the detached RTF document after use.
 - **Create native files** without a seed file, for the qualified MPP generations.
 - **Calculate** task dates, float, work, cost and resource capacity, and inspect assignment totals.
-- **Preview a milestone lag edit** on a supported MPP14 schedule, see which dependency sets the new date, and save a new MPP with the split work and baseline intact.
+- **Change a lag in a Project-authored MPP14 file** on a supported plan, recalculate, and save a new MPP with the split work and baseline intact.
 - **Views and tables** for exchange, and conversion reports for anything a target can't carry.
 - **Bounded input**: limits on bytes, XML size and depth, outlines and timephased data; DTDs and external entities are refused.
 
@@ -146,7 +160,7 @@ MPP14 supports selected flat, interrupted and named contours. MPP12 supports uns
 
 - [OfficeIMO.Project on officeimo.com](https://officeimo.com/products/project/) and the [Project docs](https://officeimo.com/docs/project/).
 - [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.project-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeProjectReport`).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Open-OfficeProject`, `Invoke-OfficeProjectSchedule`, `Export-OfficeProjectReport`).
 
 ## Save policy
 

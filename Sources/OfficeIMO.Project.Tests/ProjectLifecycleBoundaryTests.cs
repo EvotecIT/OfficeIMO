@@ -31,7 +31,7 @@ public sealed class ProjectLifecycleBoundaryTests {
         Assert.Equal(Monday.AddHours(2), Assert.Single(plan.Costs, c => c.IsActual).Start);
         document.ApplySchedule(result); Assert.Equal(100m, assignment.ActualCost);
         using var copy = document.Clone();
-        Assert.Equal("10000", Assert.Single(copy.Assignments.Single().TimephasedData, c => c.Type == 6).Value);
+        Assert.Equal("10000", Assert.Single(copy.Assignments.Single().TimephasedData, c => c.Type == ProjectTimephasedType.AssignmentActualCost).Value);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class ProjectLifecycleBoundaryTests {
         using var document = Create(); document.Settings.StartDate = Monday.AddDays(7);
         var task = document.Tasks.Add("Delivery"); task.Duration = ProjectDuration.WorkingDays(1);
         var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer")); assignment.Work = ProjectWork.Hours(8);
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = curveType; curve.Start = Monday; curve.Finish = Monday.AddHours(9); curve.Value = "PT8H";
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = (ProjectTimephasedType)curveType; curve.Start = Monday; curve.Finish = Monday.AddHours(9); curve.Value = "PT8H";
         var result = document.CalculateSchedule(); Assert.True(result.Report.HasErrors);
         Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result)); Assert.Null(assignment.Start); Assert.Equal(Monday, curve.Start);
     }
@@ -67,7 +67,7 @@ public sealed class ProjectLifecycleBoundaryTests {
         var resource = document.Resources.AddWork("Engineer"); resource.StandardRate = 100m;
         document.Assignments.Add(document.Tasks.GetByUid(1), resource);
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = document.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, TaskUids = new[] { 0 }, ResourceUids = resourceFilter ? new[] { resource.Uid } : null });
+        var view = document.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, TaskUids = new[] { 0 }, ResourceUids = resourceFilter ? new[] { resource.Uid } : null }, schedule);
         var summary = Assert.Single(view.Rows); Assert.Equal(8m, summary.WorkHours); Assert.Equal(8m, summary.BucketWorkHours.Sum());
         document.CaptureBaseline(schedule);
         Assert.Equal(400m, document.AnalyzeEarnedValue(statusDate: Monday.AddHours(4)).Tasks.Single(t => t.TaskUid == 0).PlannedValue);
@@ -83,7 +83,7 @@ public sealed class ProjectLifecycleBoundaryTests {
 
     private static ProjectDocument Create() { var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = Monday; return document; }
     private static void AddActualCost(ProjectAssignment assignment, decimal amount, DateTime start, DateTime finish) {
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 6; curve.Start = start; curve.Finish = finish;
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentActualCost; curve.Start = start; curve.Finish = finish;
         curve.Value = (amount * 100m).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 }

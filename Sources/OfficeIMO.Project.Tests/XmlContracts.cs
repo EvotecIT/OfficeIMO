@@ -166,4 +166,16 @@ public class XmlContracts {
         using var percentCopy = ProjectDocument.Parse(document.ToXml());
         Assert.Equal(50m, percentCopy.Dependencies[0].LagPercent);
     }
+
+    [Fact]
+    public void StoredCodesWithoutANamedValueSurviveARoundTrip() {
+        const string xml = "<Project xmlns=\"http://schemas.microsoft.com/project\"><Tasks><Task><UID>1</UID><Name>Task</Name>"
+            + "<TimephasedData><Type>11</Type><UID>1</UID><Unit>77</Unit><Value>25</Value></TimephasedData></Task></Tasks></Project>";
+        using var document = ProjectDocument.Parse(xml);
+        var stored = Assert.Single(document.Tasks[0].TimephasedData);
+        Assert.Equal(ProjectTimephasedType.TaskPercentComplete, stored.Type);
+        Assert.Equal((ProjectTimephasedUnit)77, stored.Unit);
+        document.Tasks[0].Name = "Renamed";
+        Assert.Contains("<Unit>77</Unit>", document.ToXml());
+    }
 }

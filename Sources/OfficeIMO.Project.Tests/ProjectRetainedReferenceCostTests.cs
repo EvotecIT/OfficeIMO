@@ -102,7 +102,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         if (boundary == "missing-rate") resource.StandardRate = null;
         if (boundary == "finish") { assignment.ActualStart = Monday; assignment.ActualFinish = Monday.AddHours(1); assignment.Work = assignment.ActualWork = ProjectWork.Hours(1); }
         if (boundary == "stop") { assignment.ActualStart = Monday; assignment.Stop = Monday.AddHours(1); }
-        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = 6; value.Value = "2500";
+        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = ProjectTimephasedType.AssignmentActualCost; value.Value = "2500";
         value.Start = boundary is "span" or "missing-rate" ? Monday.AddDays(1) : Monday.AddHours(2); value.Finish = value.Start;
         string before = document.ToXml();
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
@@ -120,7 +120,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         var task = document.Tasks.Add("Work"); task.Duration = ProjectDuration.WorkingDays(1); task.RemainingDuration = task.Duration;
         var resource = material ? document.Resources.AddMaterial("Parts") : document.Resources.AddWork("Engineer");
         var assignment = document.Assignments.Add(task, resource); assignment.ActualCost = 25;
-        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = 6;
+        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = ProjectTimephasedType.AssignmentActualCost;
         value.Start = inconsistentAmount ? Monday : Monday.AddDays(1); value.Finish = value.Start; value.Value = inconsistentAmount ? "5000" : "2500";
         string before = document.ToXml();
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true, RecalculateActualCosts = true });
@@ -135,9 +135,9 @@ public sealed class ProjectRetainedReferenceCostTests {
         var task = document.Tasks.Add("Work"); task.Duration = ProjectDuration.WorkingDays(1);
         var resource = material ? document.Resources.AddMaterial("Parts") : document.Resources.AddWork("Engineer"); resource.StandardRate = 100;
         var assignment = document.Assignments.Add(task, resource); assignment.ActualStart = Monday; assignment.ActualCost = 25;
-        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = 6; value.Start = Monday; value.Finish = Monday.AddHours(1); value.Value = "2500";
+        var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = ProjectTimephasedType.AssignmentActualCost; value.Start = Monday; value.Finish = Monday.AddHours(1); value.Value = "2500";
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors(); document.ApplySchedule(schedule);
-        Assert.Same(value, assignment.TimephasedData.Single(v => v.Type == 6)); Assert.Equal(Monday, value.Start); Assert.Equal(Monday.AddHours(1), value.Finish);
+        Assert.Same(value, assignment.TimephasedData.Single(v => v.Type == ProjectTimephasedType.AssignmentActualCost)); Assert.Equal(Monday, value.Start); Assert.Equal(Monday.AddHours(1), value.Finish);
         using var copy = document.Clone(); Assert.Equal(25m, copy.Assignments.Single().ActualCost);
     }
 
@@ -151,7 +151,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         var resource = material ? source.Resources.AddMaterial("Parts") : source.Resources.AddWork("Engineer"); resource.StandardRate = 100;
         var assignment = source.Assignments.Add(task, resource); assignment.ActualStart = Monday; assignment.ActualCost = 0;
         for (int index = 0; index < records; index++) {
-            var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = 6;
+            var value = assignment.TimephasedData.Add(); value.Uid = assignment.Uid; value.Type = ProjectTimephasedType.AssignmentActualCost;
             value.Start = Monday; value.Finish = Monday; value.Value = "0";
         }
         using var document = ProjectDocument.Parse(source.ToXml());
@@ -168,7 +168,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         Assert.Throws<InvalidDataException>(() => document.ApplySchedule(limited)); Assert.Equal(revision, document.Revision);
         document.ApplySchedule(schedule);
         using var copy = document.Clone();
-        Assert.Equal(records, copy.Assignments.Single().TimephasedData.Count(v => v.Type == 6));
+        Assert.Equal(records, copy.Assignments.Single().TimephasedData.Count(v => v.Type == ProjectTimephasedType.AssignmentActualCost));
         Assert.Equal(0m, copy.Assignments.Single().ActualCost);
     }
 

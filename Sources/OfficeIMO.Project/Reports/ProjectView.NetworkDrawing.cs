@@ -11,7 +11,7 @@ public sealed partial class ProjectView {
     }
 
     private IReadOnlyList<ProjectViewPage> RenderDependencyNetwork(CancellationToken token) {
-        double width = PageWidth - 2 * PageMargin;
+        double width = PageWidth.ToPoints() - 2 * PageMargin.ToPoints();
         const double gap = 42, padding = 14;
         bool compact = BodyHeight < 190;
         double titleTop = compact ? 27 : 35, referenceOffset = compact ? 28 : 39;
@@ -74,12 +74,12 @@ public sealed partial class ProjectView {
         for (int p = 0; p < plans.Count; p++) {
             token.ThrowIfCancellationRequested();
             var plan = plans[p]; var drawing = NewPage(p + 1, plans.Count, plan.Height);
-            double originY = PageMargin + TitleAreaHeight;
+            double originY = PageMargin.ToPoints() + TitleAreaHeight;
             foreach (var link in Links) {
                 token.ThrowIfCancellationRequested();
                 if (!plan.Nodes.TryGetValue(locations[link.PredecessorUid], out var from) || !plan.Nodes.TryGetValue(locations[link.SuccessorUid], out var to)) continue;
-                double sx = PageMargin + from.X + nodeWidth, sy = originY + from.Y + from.Height / 2;
-                double tx = PageMargin + to.X, ty = originY + to.Y + to.Height / 2;
+                double sx = PageMargin.ToPoints() + from.X + nodeWidth, sy = originY + from.Y + from.Height / 2;
+                double tx = PageMargin.ToPoints() + to.X, ty = originY + to.Y + to.Height / 2;
                 double gutter = sx + gap / 2;
                 var color = Rows[locations[link.PredecessorUid]].IsCritical && Rows[locations[link.SuccessorUid]].IsCritical ? Critical : Muted;
                 NetworkLine(drawing, sx, sy, gutter, sy, color);
@@ -97,7 +97,7 @@ public sealed partial class ProjectView {
             foreach (int index in plan.Indices) {
                 token.ThrowIfCancellationRequested();
                 var row = Rows[index]; var node = plan.Nodes[index];
-                double x = PageMargin + node.X, y = originY + node.Y;
+                double x = PageMargin.ToPoints() + node.X, y = originY + node.Y;
                 var color = row.IsCritical ? Critical : row.IsSummary ? Ink : Accent;
                 var card = OfficeShape.RoundedRectangle(nodeWidth, node.Height, 6);
                 card.FillColor = OfficeColor.White; card.StrokeColor = Grid; card.StrokeWidth = 1;
@@ -116,7 +116,7 @@ public sealed partial class ProjectView {
                 }
                 Text(drawing, References(index, false), x + padding, dateY + referenceOffset, nodeWidth - 2 * padding, referenceHeights[index], 9, Muted, wrap: true);
             }
-            if (plan.Indices.Length == 0) Text(drawing, "No rows match this selection.", PageMargin, originY + 8, width, 24, 12, Muted);
+            if (plan.Indices.Length == 0) Text(drawing, "No rows match this selection.", PageMargin.ToPoints(), originY + 8, width, 24, 12, Muted);
             result.Add(new ProjectViewPage(drawing, plan.Indices.Length == 0 ? 0 : plan.Indices.Min(), plan.Indices.Length, 0, 0, plan.Indices));
         }
         return result.AsReadOnly();

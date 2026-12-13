@@ -8,7 +8,7 @@ public sealed partial class ProjectView {
     }
 
     private IReadOnlyList<ProjectViewPage> RenderCompactNetwork(CancellationToken token) {
-        double width = Layout.PageWidth - 2 * Layout.Margin;
+        double width = Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints();
         int columns = Math.Max(1, (int)(width / 240));
         double cell = width / columns;
         var pages = new List<ProjectViewPage>();
@@ -38,15 +38,15 @@ public sealed partial class ProjectView {
             var drawing = NewPage(p + 1, pageCount, Math.Max(36, rowPages[p].Height));
             int rowOffset = rowPages[p].RowOffset;
             int offset = rowOffset * columns, count = Math.Min(rowPages[p].RowCount * columns, Rows.Count - offset);
-            var tops = new double[rowPages[p].RowCount]; double top = Layout.Margin + TitleAreaHeight;
+            var tops = new double[rowPages[p].RowCount]; double top = Layout.Margin.ToPoints() + TitleAreaHeight;
             for (int r = 0; r < tops.Length; r++) { tops[r] = top; top += rowHeights[rowOffset + r]; }
             // Route local links through the gutters before painting nodes. Cross-page links retain explicit page references below.
             foreach (var link in Links) {
                 int source = locations[link.PredecessorUid] - offset, target = locations[link.SuccessorUid] - offset;
                 if (source < 0 || source >= count || target < 0 || target >= count) continue;
                 token.ThrowIfCancellationRequested();
-                double sx = Layout.Margin + source % columns * cell + cell - 16, sy = tops[source / columns] + (rowHeights[rowOffset + source / columns] - 20) / 2;
-                double tx = Layout.Margin + target % columns * cell, ty = tops[target / columns] + (rowHeights[rowOffset + target / columns] - 20) / 2;
+                double sx = Layout.Margin.ToPoints() + source % columns * cell + cell - 16, sy = tops[source / columns] + (rowHeights[rowOffset + source / columns] - 20) / 2;
+                double tx = Layout.Margin.ToPoints() + target % columns * cell, ty = tops[target / columns] + (rowHeights[rowOffset + target / columns] - 20) / 2;
                 if (source / columns == target / columns && target % columns == source % columns + 1) Line(drawing, sx, sy, tx, ty, true);
                 else {
                     double gutter = sx + 8, destinationGutter = tx - 8;
@@ -60,7 +60,7 @@ public sealed partial class ProjectView {
             }
             for (int i = 0; i < count; i++) {
                 var row = Rows[offset + i];
-                double x = Layout.Margin + i % columns * cell, y = tops[i / columns], height = rowHeights[rowOffset + i / columns] - 20;
+                double x = Layout.Margin.ToPoints() + i % columns * cell, y = tops[i / columns], height = rowHeights[rowOffset + i / columns] - 20;
                 Rect(drawing, x, y, cell - 16, height, OfficeColor.Parse("#EFF4F8"));
                 Rect(drawing, x, y, 4, height, row.IsSummary ? Ink : row.IsCritical ? Critical : Accent);
                 Text(drawing, row.Uid + "  " + row.Name, x + 10, y + 10, cell - 36, titleHeights[offset + i], 11, Ink, true, true);
@@ -69,7 +69,7 @@ public sealed partial class ProjectView {
                 double linksY = dateY + dateHeights[offset + i] + 6;
                 Text(drawing, Predecessors(offset + i, false), x + 10, linksY, cell - 36, y + height - linksY - 10, 9, Ink, wrap: true);
             }
-            if (count == 0) Text(drawing, "No rows match this selection.", Layout.Margin, Layout.Margin + TitleAreaHeight + 10, width, 25, 12, Muted);
+            if (count == 0) Text(drawing, "No rows match this selection.", Layout.Margin.ToPoints(), Layout.Margin.ToPoints() + TitleAreaHeight + 10, width, 25, 12, Muted);
             pages.Add(new ProjectViewPage(drawing, offset, count, 0, 0));
         }
         return pages.AsReadOnly();

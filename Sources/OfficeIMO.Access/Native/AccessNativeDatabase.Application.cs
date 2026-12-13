@@ -4,20 +4,19 @@ using static OfficeIMO.Access.AccessNativeBinary;
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         private void LoadApplicationObjects(CancellationToken cancellation) {
+            // Retain Jet 3 catalog identities without assuming the Jet 4 storage grammar.
+            var streams = Layout.IsJet3 ? new Dictionary<string, AccessStorageStream>() : ReadApplicationStorage(cancellation);
+            // Designer diagnostics resolve named event targets against the macro catalog.
+            LoadApplicationCollection(_document.Macros, -32766, "Scripts", streams, cancellation,
+                (entry, path) => new AccessMacro(_document, entry, path));
+            LoadApplicationCollection(_document.Forms, -32768, "Forms", streams, cancellation,
+                (entry, path) => new AccessDesigner(_document, entry, path));
+            LoadApplicationCollection(_document.Reports, -32764, "Reports", streams, cancellation,
+                (entry, path) => new AccessDesigner(_document, entry, path));
             if (Layout.IsJet3) {
-                // Jet3 application storage has no qualified designer/VBA decoder. Catalog identities
-                // and raw payloads remain available without assuming the Jet4 storage grammar.
-                var retained = new Dictionary<string, AccessStorageStream>();
-                LoadApplicationCollection(_document.Forms, -32768, "Forms", retained, cancellation);
-                LoadApplicationCollection(_document.Reports, -32764, "Reports", retained, cancellation);
-                LoadApplicationCollection(_document.Macros, -32766, "Scripts", retained, cancellation);
                 _document.VbaProject = new AccessVbaProjectInfo(AccessCatalogStatus.NotDecoded);
                 return;
             }
-            Dictionary<string, AccessStorageStream> streams = ReadApplicationStorage(cancellation);
-            LoadApplicationCollection(_document.Forms, -32768, "Forms", streams, cancellation);
-            LoadApplicationCollection(_document.Reports, -32764, "Reports", streams, cancellation);
-            LoadApplicationCollection(_document.Macros, -32766, "Scripts", streams, cancellation);
             LoadDataMacros(cancellation);
             LoadResources(cancellation);
             LoadDependencies();
@@ -41,8 +40,9 @@ namespace OfficeIMO.Access {
                     : Array.AsReadOnly(new[] { new AccessDiagnostic("access.vba.directory-opaque", inspection.Limitation) })
             };
         }
-        private void LoadApplicationCollection(AccessObjectCollection<AccessApplicationObject> collection, int catalogType, string group,
-            Dictionary<string, AccessStorageStream> streams, CancellationToken cancellation) {
+        private void LoadApplicationCollection<T>(AccessObjectCollection<T> collection, int catalogType, string group,
+            Dictionary<string, AccessStorageStream> streams, CancellationToken cancellation,
+            Func<AccessCatalogEntry, string?, T> create) where T : AccessApplicationObject {
             Dictionary<string, int>? slots = null;
             if (streams.TryGetValue(group + "/\u0003DirData", out AccessStorageStream? directory)) {
                 AccountMetadata(directory.Payload.Length);
@@ -51,20 +51,53 @@ namespace OfficeIMO.Access {
             foreach (AccessCatalogEntry? catalog in _document.Catalog.Where(x => x.NativeType == catalogType)) {
                 cancellation.ThrowIfCancellationRequested();
                 string? path = slots != null && slots.TryGetValue(catalog.Name, out int slot) ? group + "/" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" : null;
-                AccessApplicationObject model = new AccessApplicationObject(_document, catalog.Name, catalog, path) {
-                    Streams = path == null ? Array.AsReadOnly(Array.Empty<AccessStorageStream>())
-                        : Array.AsReadOnly(streams.Where(x => x.Key.StartsWith(path, StringComparison.OrdinalIgnoreCase)).Select(x => x.Value).ToArray())
-                };
+                T model = create(catalog, path);
+                model.Streams = path == null ? Array.AsReadOnly(Array.Empty<AccessStorageStream>())
+                        : Array.AsReadOnly(streams.Where(x => x.Key.StartsWith(path, StringComparison.OrdinalIgnoreCase)).Select(x => x.Value).ToArray());
                 if (path != null && streams.TryGetValue(path + "Blob", out AccessStorageStream? blob)) {
                     AccountMetadata(blob.Payload.Length);
                     byte[] payload = blob.Payload.GetBytes();
-                    if (catalogType == -32766) model.ActionMacro = AccessNativeActionMacro.Read(payload);
-                    else model.Definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
+                    if (model is AccessMacro macro) macro.Definition = AccessNativeActionMacro.Read(payload);
+                    else if (model is AccessDesigner designer) {
+                        var definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
+                        if (definition is { ExtendedCompact: true } && designer.HasPendingDelta) {
+                            var changes = designer.Streams.Where(AccessDesigner.IsDesignerDelta).ToArray();
+                            if (changes.Length == 1 && changes[0].Path == path + "BlobDelta") {
+                                AccountMetadata(changes[0].Payload.Length);
+                                designer.Definition = AccessNativeDesigner.ReadAdditiveDelta(definition,
+                                    changes[0].Payload.GetBytes(), MaxCatalogObjects, cancellation, out var unresolved);
+                                designer.UnresolvedFeatures = unresolved;
+                            }
+                            if (designer.Definition == null)
+                                designer.UnresolvedFeatures |= AccessNativeDesigner.InspectFeatures(definition, cancellation);
+                        } else {
+                            designer.Definition = definition;
+                        }
+                    }
                 }
-                model.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic(model.ActionMacro != null ? "access.application.action-macro-inert" : model.Definition == null ? "access.application.preserve-only" : "access.application.partial-designer",
-                    model.ActionMacro != null ? "The qualified single StopMacro action is read without execution; other action layouts remain preserve-only."
-                        : model.Definition == null ? "This application's native payload remains preserve-only; typed designer semantics are unqualified."
-                        : "The expanded designer tree is read inertly. Unknown/default properties and incremental deltas remain preserve-only; no events, expressions or controls are instantiated.", model.Id) });
+                var diagnostic = model switch {
+                    AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
+                        "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
+                    AccessDesigner { CanEditAdditiveBaseProperties: true } => new AccessDiagnostic(
+                        "access.application.compact-captions",
+                        "Explicit host and label captions and qualified report print settings can change. Static report dimensions must fit the saved page. Label moves update the corresponding cached edges in the additive designer.", model.Id),
+                    AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
+                        "access.application.compact-properties",
+                        "This compact layout supports inert events. Caption and dimension edits validate any attached class and its event procedures first.", model.Id),
+                    AccessDesigner { CanEditCompactEvents: true } => new AccessDiagnostic(
+                        "access.application.compact-events",
+                        "Compact layouts with a class module or existing event bindings allow event edits after host validation.", model.Id),
+                    AccessDesigner { Definition: { ExtendedCompact: true } layout } => new AccessDiagnostic(
+                        "access.application.compact-inspection",
+                        layout.IncludesDelta
+                            ? "The compact layout includes matching additional properties. Only inspection and preservation are supported."
+                            : "The compact layout supports inspection and preservation only.", model.Id),
+                    AccessDesigner { HasDefinition: true } => new AccessDiagnostic("access.application.partial-designer",
+                        "The designer tree is read inertly. Unknown/default properties and incremental deltas remain preserve-only; no events, expressions or controls are instantiated.", model.Id),
+                    _ => new AccessDiagnostic("access.application.preserve-only",
+                        "This application's native payload remains preserve-only; typed designer semantics are unqualified.", model.Id)
+                };
+                model.Diagnostics = Array.AsReadOnly(new[] { diagnostic });
                 collection.AddNativeItem(model);
             }
             collection.CatalogStatus = AccessCatalogStatus.Decoded;

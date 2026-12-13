@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkSourceDeclarationIssueKind.UnsupportedField, issue.Kind);
         package.Position = 0;
         using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.False(partial.IsVisualFallback);
         Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_BUILDS_UNSUPPORTED"
             && d.LossKind == OfficeConversionLossKind.Omission);

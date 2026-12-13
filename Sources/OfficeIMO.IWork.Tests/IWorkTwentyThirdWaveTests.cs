@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithNumberedSequence(0);
 
         using var result = IWorkSourceDocument.Load(package).ToPowerPoint(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         PowerPointParagraph[] paragraphs = Assert.Single(
             Assert.Single(result.Value.Slides).TextBoxes).Paragraphs.ToArray();
 

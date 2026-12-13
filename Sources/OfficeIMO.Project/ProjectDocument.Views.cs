@@ -1,21 +1,14 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
-    /// <summary>Captures a portable report from a current schedule without changing stored dates or native presentation data.</summary>
-    public ProjectView CreateView(ProjectScheduleResult schedule, ProjectViewOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Captures rows, columns and layout for a report. The document and its stored dates stay unchanged.</summary>
+    /// <param name="options">Report kind, selection and page layout. The default is a Gantt chart.</param>
+    /// <param name="schedule">A schedule calculated for the current revision. Without one the report shows the stored dates and totals.
+    /// Usage reports and resource selections need a schedule with assignments.</param>
+    /// <param name="cancellationToken">Cancels the capture.</param>
+    public ProjectView CreateView(ProjectViewOptions? options = null, ProjectScheduleResult? schedule = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
-        ArgumentNullException.ThrowIfNull(schedule);
-        CheckViewSchedule(schedule);
-        return CaptureView(schedule, options, cancellationToken);
-    }
-
-    /// <summary>Capture stored task dates and totals without scheduling. Usage and resource filters need a calculated schedule.</summary>
-    public ProjectView CreateStoredView(ProjectViewOptions? options = null, CancellationToken cancellationToken = default) {
-        EnsureNotDisposed();
-        return CaptureView(null, options, cancellationToken);
-    }
-
-    private ProjectView CaptureView(ProjectScheduleResult? schedule, ProjectViewOptions? options, CancellationToken cancellationToken) {
+        if (schedule != null) CheckViewSchedule(schedule);
         cancellationToken.ThrowIfCancellationRequested();
         long revision = Revision;
         var input = options ?? new ProjectViewOptions();
@@ -31,7 +24,7 @@ public sealed partial class ProjectDocument {
             throw new ArgumentException("Select between one and sixteen distinct valid columns.", nameof(options));
         // Caller-owned collections can execute code while enumerated.
         EnsureNotDisposed();
-        if (revision != Revision || HasActiveUpdate || HasPendingReferences)
+        if (revision != Revision || HasActiveUpdate)
             throw new InvalidOperationException("Complete all project edits before capturing a report.");
         if (schedule == null) return StoredTaskView(layout, taskIds, resourceIds, columns, cancellationToken);
         CheckViewSchedule(schedule);

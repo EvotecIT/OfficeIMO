@@ -20,7 +20,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal("4/2/8", Assert.Single(result.Report.SourceDeclarationIssues).FieldPath);
             package.Position = 0;
             using var partial = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                    AllowPartialEditableReconstruction = true });
+                    KeepPartialEditableContent = true });
             Assert.False(partial.IsVisualFallback);
             Assert.Contains(partial.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_TRANSITION_UNSUPPORTED"
                 && d.LossKind == OfficeConversionLossKind.Omission);

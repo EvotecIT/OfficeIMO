@@ -85,7 +85,7 @@ function Get-NativeIndexRows($Database, [object[]] $Expected, [string[]] $Expect
 }
 
 function Get-NativeIndexedObservation($Engine, [string] $Path, [string] $Profile, [object[]] $Expected, [string[]] $ExpectedCompositeOrder) {
-    $database = $Engine.OpenDatabase($Path, $false, $true)
+    $database = Open-AccessFixture $Engine $Path
     try {
         $rows = @(Get-NativeIndexRows -Database $database -Expected $Expected -ExpectedCompositeOrder $ExpectedCompositeOrder)
         $generationProbe = switch ($Profile) {

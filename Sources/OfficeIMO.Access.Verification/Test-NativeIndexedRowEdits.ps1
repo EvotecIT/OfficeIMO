@@ -6,6 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') {
     throw 'Independent indexed row-edit qualification requires Windows DAO and Microsoft Access.'
 }
@@ -20,6 +21,7 @@ function Get-NativeHeader([string] $Path) {
 }
 
 $root = [IO.Path]::GetFullPath($OutputDirectory)
+if ($root -notmatch '^[A-Za-z]:[\\/]') { throw 'Use a local drive for the indexed DAO fixtures.' }
 if (Test-Path -LiteralPath $root) {
     throw 'Use a fresh output directory. This script only opens owned copies of synthetic fixtures.'
 }

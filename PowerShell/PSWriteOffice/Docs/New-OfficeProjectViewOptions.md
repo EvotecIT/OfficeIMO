@@ -11,7 +11,7 @@ Creates selection, timescale and page settings for Get-OfficeProjectView -Option
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeProjectViewOptions [-Kind <ProjectViewKind>] [-Timescale <ProjectViewTimescale>] [-Task <int[]>] [-Resource <int[]>] [-Column <ProjectViewColumn[]>] [-NameContains <string>] [-CriticalOnly] [-NoSummaries] [-Grouping <ProjectViewGrouping>] [-NetworkLayout <ProjectNetworkLayout>] [-StatusDate <DateTime>] [-Baseline <Int32>] [-Start <DateTime>] [-Finish <DateTime>] [-NoProgress] [-NoLegend] [-PageWidth <OfficeLength>] [-PageHeight <OfficeLength>] [-Margin <OfficeLength>] [-NoFitToContent] [-MaximumRows <Int32>] [-MaximumBuckets <Int32>] [-MaximumCells <Int32>] [-MaximumIntervalVisits <Int32>] [-MaximumPages <Int32>] [<CommonParameters>]
+New-OfficeProjectViewOptions [-Kind <ProjectViewKind>] [-Timescale <ProjectViewTimescale>] [-Task <int[]>] [-Resource <int[]>] [-Column <ProjectViewColumn[]>] [-NameContains <string>] [-CriticalOnly] [-NoSummaries] [-Grouping <ProjectViewGrouping>] [-NetworkLayout <ProjectNetworkLayout>] [-StatusDate <DateTime>] [-Baseline <Int32>] [-Start <DateTime>] [-Finish <DateTime>] [-NoProgress] [-NoLegend] [-PageWidth <OfficeLength>] [-PageHeight <OfficeLength>] [-Margin <OfficeLength>] [-NoFitToContent] [-MaxRows <Int32>] [-MaxBuckets <Int32>] [-MaxCells <Int32>] [-MaxIntervalVisits <Int32>] [-MaxPages <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -CriticalOnly
-CriticalOnly for this operation.
+Show only critical tasks.
 
 ```yaml
 Type: SwitchParameter
@@ -140,7 +140,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumBuckets
+### -MaxBuckets
 Time buckets before pagination; default 1000.
 
 ```yaml
@@ -156,7 +156,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumCells
+### -MaxCells
 Default 1000000.
 
 ```yaml
@@ -172,7 +172,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumIntervalVisits
+### -MaxIntervalVisits
 Default 2000000.
 
 ```yaml
@@ -188,7 +188,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPages
+### -MaxPages
 Default 1000.
 
 ```yaml
@@ -204,7 +204,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRows
+### -MaxRows
 Default 10000.
 
 ```yaml
@@ -269,7 +269,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoLegend
-NoLegend for this operation.
+Leave the legend out.
 
 ```yaml
 Type: SwitchParameter

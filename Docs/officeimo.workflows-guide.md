@@ -1988,26 +1988,30 @@ default retained output limit is 64 MiB. Cancellation before publication returns
 ## Project reports and table exchange
 
 
-`ProjectReportWorkflow` exports a calculated Project view through the existing document owners:
+A calculated Project view saves to each report format with one call:
 
 ```csharp
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 using OfficeIMO.Workflows;
 
 using var project = ProjectDocument.Load("delivery.xml");
 var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
 schedule.Report.ThrowIfErrors();
-var view = project.CreateView(schedule, new ProjectViewOptions {
+var view = project.CreateView(new ProjectViewOptions {
     Kind = ProjectViewKind.TaskUsage,
     Timescale = ProjectViewTimescale.Week
-});
-File.WriteAllBytes("delivery.pdf", ProjectReportWorkflow.ToPdf(view));
-File.WriteAllText("delivery.html", ProjectReportWorkflow.ToHtml(view));
-using var workbook = ProjectReportWorkflow.CreateExcel(view);
-workbook.Save("delivery.xlsx");
+}, schedule);
+view.SaveAsPdf("delivery.pdf");
+view.SaveAsHtml("delivery.html");
+view.SaveAsWord("delivery.docx");
+view.SaveAsPowerPoint("delivery.pptx");
+view.SaveAsExcel("delivery.xlsx");
 ```
 
-`view.ToImages(options)` returns one result per page in the format set by `ProjectImageExportOptions.Format`. Supply an `OfficeRenderingProfile` with the required fonts for explicit Unicode coverage. `CreateWord` and `CreatePowerPoint` include chart images followed by editable data tables. `CreateExcel` separates report values, usage, status/groups, baseline dates, and dependencies into editable worksheets. These exports do not reconstruct Microsoft Project's saved views or native styles.
+Each call returns an `OfficeConversionReport` and has stream and async forms. `ToWord`, `ToPowerPoint`, `ToExcel`, `ToPdf` and `ToHtml` return the document instead of saving it.
+
+`view.ToImages(options)` returns one result per page in the format set by `ProjectImageExportOptions.Format`. Supply an `OfficeRenderingProfile` with the required fonts for explicit Unicode coverage. Word and PowerPoint reports include chart images followed by editable data tables. Excel reports separate report values, usage, status/groups, baseline dates, and dependencies into editable worksheets. These exports do not reconstruct Microsoft Project's saved views or native styles.
 
 Project image exports default to 96 DPI (`Scale = 1`), rendered from the drawing at the requested density. Choose a shared quality preset for denser images:
 
@@ -2025,23 +2029,34 @@ OfficeConversionReport saved = view.SaveAsImages("project-pages", imageOptions);
 
 The presets are `Preview` (96 DPI), `Screen` (192 DPI), and `Print` (300 DPI). `ToImages` returns encoded bytes, pixel dimensions, density, and diagnostics; its consumer overload streams results under shared batch limits. Supply `ProjectImageExportOptions` to select fonts, explicit density, pixel limits, or a rendering deadline. Oversized Project images are reduced in scale with a diagnostic by default; choose `RasterOverflowBehavior.Throw` to reject them instead. Use SVG for zoomable vector text and geometry. Enlarging an existing PNG beyond its pixel dimensions still magnifies its pixels.
 
-For consistent typography, register both regular and bold TrueType faces in the rendering profile used for measurement and output. A regular face alone requires synthesized bold text; font substitution can change line wrapping. `ProjectOfficeReportOptions` selects chart images, data tables, and chart image quality for Word and PowerPoint. Set `IncludeCharts = false` for editable-table reports. A Table view always retains its primary editable content, including when only charts are selected.
+For consistent typography, register both regular and bold TrueType faces in the rendering profile used for measurement and output. A regular face alone requires synthesized bold text; font substitution can change line wrapping. `ProjectOfficeExportOptions` selects chart images, data tables, and chart image quality for Word and PowerPoint. Set `IncludeCharts = false` for editable-table reports. A Table view always retains its primary editable content, including when only charts are selected.
 
 Word tables repeat their headers and flow across pages. PowerPoint uses measured row heights to keep complete rows on each slide. Excel retains numeric and date cells, freezes the header row, and prints narrow reports in portrait and wider usage tables in landscape, with a report title and page numbers. Tables wider than eight columns print at full scale across pages; usage sheets repeat UID and name columns on horizontal continuations. Native Office exports retain fixed page dimensions; portable drawing exports can trim unused page height through `ProjectViewOptions.FitPageHeightToContent`.
 
-`ProjectDataWorkflow` transports the Project owner's mapped tables:
+`ExportTables` returns the plan's tasks, resources, assignments and calendars as tables that move to Excel or CSV and back:
 
 ```csharp
-var projection = project.ExportTables(allowLossyProjection: true);
-foreach (string notice in projection.Notices)
-    Console.WriteLine(notice);
-using var transfer = ProjectDataWorkflow.CreateExcel(projection);
-transfer.Save("project-data.xlsx");
-foreach (var table in projection.Tables)
-    ProjectDataWorkflow.CreateCsv(table.Table).Save(table.Kind + ".csv");
+var export = project.ExportTables();
+foreach (var finding in export.Report.Diagnostics)
+    Console.WriteLine(finding.Message);
+export.SaveAsExcel("project-data.xlsx");
+foreach (var table in export.Tables)
+    table.Table.ToCsv().Save(table.Kind + ".csv");
 ```
 
-Loss permission is explicit because tables omit dependencies, native presentation, and other semantics outside the selected exchange fields. `ReadExcel` requires a bounded worksheet rectangle; formula/error cells and numbers that cannot be represented exactly are rejected. `ReadCsv` uses the CSV owner's parsing and quoting rules. Wrap the resulting `ProjectDataTable` in a `ProjectMappedTable` with explicit field mappings before calling `ProjectDocument.ImportTables`. Table import creates a new project and validates identity, references, units, and conflict policy. See [Project support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#portable-reports-and-mapped-data-exchange) for the full boundary.
+The report lists what the tables leave out, such as dependencies and baselines. To import rows, read them with `sheet.ToProjectTable()` or `csv.ToProjectTable()`, name the columns in a `ProjectMappedTable` and call `ProjectDocument.ImportTables`:
+
+```csharp
+using var workbook = ExcelDocument.Load("tasks.xlsx");
+var tasks = new ProjectMappedTable(ProjectDataKind.Tasks, workbook.Sheets[0].ToProjectTable("A1:C20"), new[] {
+    new ProjectDataColumn(ProjectDataField.Uid, "ID"),
+    new ProjectDataColumn(ProjectDataField.Name, "Task"),
+    new ProjectDataColumn(ProjectDataField.DurationMinutes, "Minutes")
+});
+using var imported = ProjectDocument.ImportTables(new[] { tasks }).Document;
+```
+
+Formula and error cells, and numbers that cannot be represented exactly, are rejected. Table import creates a new project and validates identity, references, units, and conflict policy. See [Project support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#portable-reports-and-mapped-data-exchange) for the full boundary.
 
 ## Review OCR before publication
 

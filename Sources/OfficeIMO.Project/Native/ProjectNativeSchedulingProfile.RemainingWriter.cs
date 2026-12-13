@@ -6,7 +6,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
-        bool scalar = !assignment.TimephasedData.Any(t => t.Type is 1 or 2);
+        bool scalar = !assignment.TimephasedData.Any(t => t.Type is ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork);
         if (scalar && assignment.WorkContour is not (null or ProjectWorkContour.Flat)) return false;
         if (scalar && !IsAlignedAssignment(assignment)) return false;
         if (profile == ProjectNativeProfile.Mpp12 && assignment.Units?.Value is not (.5m or 1m)) return false;
@@ -48,8 +48,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             DateTime cursor = scalar ? finish : start;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
-                if (part.Type != 1) continue; // Caller has already validated and encoded all baseline intervals.
-                if (part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
+                if (part.Type != ProjectTimephasedType.AssignmentRemainingWork) continue; // Caller has already validated and encoded all baseline intervals.
+                if (part.Uid != assignment.Uid || part.Unit is not (null or ProjectTimephasedUnit.Hour) ||
                     part.Start is not DateTime from || from < cursor || part.Finish is not DateTime end || end <= from || end > finish ||
                     part.Value == null) return false;
                 if (from != cursor) {

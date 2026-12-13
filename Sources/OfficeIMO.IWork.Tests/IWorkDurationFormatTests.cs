@@ -78,7 +78,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package, kind);
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }); Assert.False(result.IsVisualFallback);
+            using var result = source.ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true }); Assert.False(result.IsVisualFallback);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             Assert.Equal("-2h 24m", reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);

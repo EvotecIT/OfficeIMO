@@ -215,10 +215,10 @@ internal sealed partial class ProjectNativeWriter {
             bool invalidDelay = false;
             bool curvesReady = _new && (_profile.HasExtendedRecords
                 ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
-                : assignment.TimephasedData.All(t => t.Type is 1 or 2));
+                : assignment.TimephasedData.All(t => t.Type is ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork));
             if (curvesReady && _profile.HasExtendedRecords) {
                 for (int i = 0; i < assignment.TimephasedData.Count; i++)
-                    if (assignment.TimephasedData[i].Type is not (1 or 2)) {
+                    if (assignment.TimephasedData[i].Type is not (ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork)) {
                         string row = path + "/Timephased[" + i + "]/";
                         Handle(row + "Type"); Handle(row + "Uid"); Handle(row + "Unit");
                         Handle(row + "Start"); Handle(row + "Finish"); Handle(row + "Value");
@@ -227,7 +227,7 @@ internal sealed partial class ProjectNativeWriter {
             if (_new && (_profile.HasExtendedRecords || _profile == ProjectNativeProfile.Mpp9 &&
                 assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
-                curvesReady && assignment.TimephasedData.All(t => t.Type != 2) &&
+                curvesReady && assignment.TimephasedData.All(t => t.Type != ProjectTimephasedType.AssignmentActualWork) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _profile, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 if (!assignment.RemainingWork.HasValue)

@@ -27,7 +27,7 @@ namespace OfficeIMO.Access {
                 replacements.Add(cursor.CurrentPointer, PatchFieldRule(original, field.Name, rule, value));
             }
             if (replacements.Count != 1) throw new InvalidDataException("A table must have exactly one native catalog entry.");
-            ReplaceBinaryValues(catalog, catalog.Columns[propertyOrdinal], replacements, initialize: true);
+            ReplaceBinaryValues(catalog, catalog.Columns[propertyOrdinal], replacements, BinaryEdit.Set);
         }
 
         // Rename only the selected map header or remove that map. Preserve other

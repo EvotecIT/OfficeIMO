@@ -32,7 +32,7 @@ public sealed class NewOfficeProjectViewOptionsCommand : OfficeCmdlet {
     /// <summary>Case-insensitive task name filter.</summary>
     [Parameter(ParameterSetName = "Options")]
     public string? NameContains { get; set; }
-    /// <summary>CriticalOnly for this operation.</summary>
+    /// <summary>Show only critical tasks.</summary>
     [Parameter(ParameterSetName = "Options")]
     public SwitchParameter CriticalOnly { get; set; }
     /// <summary>Omit summary task rows (shown by default).</summary>
@@ -59,7 +59,7 @@ public sealed class NewOfficeProjectViewOptionsCommand : OfficeCmdlet {
     /// <summary>Do not fill task bars with completion (shown by default).</summary>
     [Parameter(ParameterSetName = "Options")]
     public SwitchParameter NoProgress { get; set; }
-    /// <summary>NoLegend for this operation.</summary>
+    /// <summary>Leave the legend out.</summary>
     [Parameter(ParameterSetName = "Options")]
     public SwitchParameter NoLegend { get; set; }
     /// <summary>Default A4 landscape (842pt).</summary>
@@ -79,19 +79,19 @@ public sealed class NewOfficeProjectViewOptionsCommand : OfficeCmdlet {
     public SwitchParameter NoFitToContent { get; set; }
     /// <summary>Default 10000.</summary>
     [Parameter(ParameterSetName = "Options")]
-    public int? MaximumRows { get; set; }
+    public int? MaxRows { get; set; }
     /// <summary>Time buckets before pagination; default 1000.</summary>
     [Parameter(ParameterSetName = "Options")]
-    public int? MaximumBuckets { get; set; }
+    public int? MaxBuckets { get; set; }
     /// <summary>Default 1000000.</summary>
     [Parameter(ParameterSetName = "Options")]
-    public int? MaximumCells { get; set; }
+    public int? MaxCells { get; set; }
     /// <summary>Default 2000000.</summary>
     [Parameter(ParameterSetName = "Options")]
-    public int? MaximumIntervalVisits { get; set; }
+    public int? MaxIntervalVisits { get; set; }
     /// <summary>Default 1000.</summary>
     [Parameter(ParameterSetName = "Options")]
-    public int? MaximumPages { get; set; }
+    public int? MaxPages { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -112,15 +112,15 @@ public sealed class NewOfficeProjectViewOptionsCommand : OfficeCmdlet {
         if (Finish.HasValue) options.Finish = Finish.Value;
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(NoProgress)) is bool disabledNoProgress) options.ShowProgress = !disabledNoProgress;
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(NoLegend)) is bool disabledNoLegend) options.ShowLegend = !disabledNoLegend;
-        if (PageWidth.HasValue) options.PageWidth = PageWidth.Value.ToPoints();
-        if (PageHeight.HasValue) options.PageHeight = PageHeight.Value.ToPoints();
-        if (Margin.HasValue) options.Margin = Margin.Value.ToPoints();
+        if (PageWidth.HasValue) options.PageWidth = PageWidth.Value;
+        if (PageHeight.HasValue) options.PageHeight = PageHeight.Value;
+        if (Margin.HasValue) options.Margin = Margin.Value;
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(NoFitToContent)) is bool disabledNoFitToContent) options.FitPageHeightToContent = !disabledNoFitToContent;
-        if (MaximumRows.HasValue) options.MaxRows = MaximumRows.Value;
-        if (MaximumBuckets.HasValue) options.MaxBuckets = MaximumBuckets.Value;
-        if (MaximumCells.HasValue) options.MaxCells = MaximumCells.Value;
-        if (MaximumIntervalVisits.HasValue) options.MaxIntervalVisits = MaximumIntervalVisits.Value;
-        if (MaximumPages.HasValue) options.MaxPages = MaximumPages.Value;
+        if (MaxRows.HasValue) options.MaxRows = MaxRows.Value;
+        if (MaxBuckets.HasValue) options.MaxBuckets = MaxBuckets.Value;
+        if (MaxCells.HasValue) options.MaxCells = MaxCells.Value;
+        if (MaxIntervalVisits.HasValue) options.MaxIntervalVisits = MaxIntervalVisits.Value;
+        if (MaxPages.HasValue) options.MaxPages = MaxPages.Value;
         WriteObject(options);
     }
 }

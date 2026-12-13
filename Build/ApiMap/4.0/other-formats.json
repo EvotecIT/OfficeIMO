@@ -19,9 +19,15 @@
   "entries": [
     {
       "id": "access-code-behind",
-      "title": "Access code-behind",
-      "action": "change",
-      "replacement": "`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names."
+      "title": "Access designers, code-behind and macros",
+      "action": "remove",
+      "old": [
+        "AccessApplicationObject.Definition",
+        "AccessApplicationObject.ActionMacro",
+        "AccessApplicationObject.SetEventBinding(...)",
+        "AccessApplicationObject.SetCodeBehind(...)"
+      ],
+      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`."
     },
     {
       "id": "access-row-edits",
@@ -159,7 +165,7 @@
       "new": [
         "ToWord"
       ],
-      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`.",
+      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.",
       "renames": [
         {
           "old": "ToWordResult(options)",
@@ -180,7 +186,7 @@
         },
         {
           "old": "FailOnLoss = true",
-          "new": "result.ThrowIfLoss()"
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
     },
@@ -776,6 +782,40 @@
           "new": "DjVuRenderOptions.BackgroundColor"
         }
       ]
+    },
+    {
+      "id": "iwork-conversion-options-base",
+      "title": "iWork conversions use one options type",
+      "action": "change",
+      "old": [
+        "PagesWordExportOptions",
+        "NumbersExcelExportOptions",
+        "KeynotePowerPointExportOptions",
+        "IWorkConversionOptions.AllowPartialEditableReconstruction"
+      ],
+      "new": [
+        "IWorkConversionOptions",
+        "IWorkConversionOptions.KeepPartialEditableContent",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`IWorkConversionOptions` derives from `OfficeOutputOptions` and replaces the three options types that wrapped it. `LossPolicy` applies to conversions and saves, `FileConflict` to saves with a path, and `MaxOutputBytes` (1 GiB by default) to every save. MCP calls and the `officeimo` command line keep their option names.",
+      "renames": [
+        {
+          "old": "new PagesWordExportOptions { ConversionOptions = options, FailOnLoss = true }",
+          "new": "options.LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "AllowPartialEditableReconstruction",
+          "new": "KeepPartialEditableContent"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "source.SaveAsWord(\"report.docx\", new PagesWordExportOptions {\n    ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }\n});",
+        "after": "source.SaveAsWord(\"report.docx\", new IWorkConversionOptions {\n    KeepPartialEditableContent = true,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
+      }
     }
   ]
 }

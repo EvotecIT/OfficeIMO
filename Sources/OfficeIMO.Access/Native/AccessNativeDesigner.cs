@@ -5,6 +5,7 @@ namespace OfficeIMO.Access {
     /// <summary>Bounded expanded Access designer layout. Unsupported versions remain inert opaque payloads.</summary>
     internal static partial class AccessNativeDesigner {
         internal static AccessDesignerNode? Read(byte[] bytes, int maximumNodes, CancellationToken cancellation) {
+            if (IsCompact(bytes)) return ReadCompact(bytes, maximumNodes, cancellation);
             if (bytes.Length < 10 || U16(bytes, 0) != 21 || U16(bytes, 2) != 20 || U32(bytes, 4) != 0) return null;
             int offset = 8, count = 0;
             try { AccessDesignerNode node = ReadNode(new OfficeByteView(bytes), ref offset, ref count, maximumNodes, 0, cancellation); return offset == bytes.Length ? node : null; }
@@ -15,6 +16,7 @@ namespace OfficeIMO.Access {
             ushort kind = U16(bytes, offset); offset += 2; List<AccessDesignerProperty> properties = new List<AccessDesignerProperty>(); List<AccessDesignerNode> children = new List<AccessDesignerNode>();
             while (offset < bytes.Length) {
                 cancellation.ThrowIfCancellationRequested(); if (offset > bytes.Length - 4) throw new InvalidDataException("Truncated designer record.");
+                int start = offset;
                 uint id = U32(bytes, offset); offset += 4;
                 if (id == 253) return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray());
                 if (id == 254) { children.Add(ReadNode(bytes, ref offset, ref count, maximumNodes, depth + 1, cancellation)); return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray()); }
@@ -30,7 +32,7 @@ namespace OfficeIMO.Access {
                 if (size > int.MaxValue || size > bytes.Length - offset) throw new InvalidDataException("Designer property crosses the payload boundary.");
                 byte[] payload = Slice(bytes, offset, (int)size).ToArray(); offset += (int)size;
                 object value = Decode(type, payload);
-                properties.Add(new AccessDesignerProperty(id, code, type, width, payload, value));
+                properties.Add(new AccessDesignerProperty(id, code, type, width, payload, value, start, offset - payload.Length));
             }
             if (depth != 0) throw new InvalidDataException("Designer child terminator is missing.");
             return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray());

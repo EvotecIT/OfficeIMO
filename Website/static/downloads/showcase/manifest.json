@@ -2621,8 +2621,8 @@
     {
       "id": "project-delivery-gantt-source",
       "path": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "bytes": 3701,
-      "sha256": "a13ae3dade70eaa92dce7885fc2cc37aeb7580e33d2134462b2d7e42c2a9f81a",
+      "bytes": 3661,
+      "sha256": "a35878c7cda49d9cf14f1e0c778c5a915100ae947992330576b8e2d1ac1acbc4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2669,8 +2669,8 @@
     {
       "id": "project-dependency-network-source",
       "path": "/downloads/showcase/workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
-      "bytes": 3126,
-      "sha256": "2be20d3899d230ecb139d54ab2496fab1671a9358a51c19e66a494a05eca3e7c",
+      "bytes": 3145,
+      "sha256": "80da03d36c50fe3458814b135b9b9517286dd48af67f342d02d5256170558513",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2733,8 +2733,8 @@
     {
       "id": "project-milestone-timeline-source",
       "path": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "bytes": 2951,
-      "sha256": "e135f25e0dda21ac23e67308ae2f99bca8a0ada1f0deaf55c791fb43abdc5365",
+      "bytes": 2840,
+      "sha256": "0b400532b295f617d1c2c3be07f3604b633d0f7e89b27ca9daccdf8fd313b776",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

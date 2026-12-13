@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
         package.Position = 0;
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
         IWorkTableCell cell = Assert.Single(Assert.Single(Assert.Single(
             result.Projection.Sheets).Tables).Cells);
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
             includeUnusedRichEntry: true);
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
 
         Assert.False(result.IsVisualFallback);
@@ -143,7 +143,7 @@ public sealed partial class IWorkBoundaryTests {
             includeUnusedRichEntry: true, invalidUnusedWrapper: true);
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
 
         Assert.False(result.IsVisualFallback);

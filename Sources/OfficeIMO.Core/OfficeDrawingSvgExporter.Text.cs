@@ -194,7 +194,8 @@ public static partial class OfficeDrawingSvgExporter {
             underlineStyle: text.UnderlineStyle,
             strikethroughStyle: text.StrikethroughStyle,
             baseline: OfficeTextBaseline.Normal,
-            decorationColor: text.DecorationColor);
+            decorationColor: text.DecorationColor,
+            featureSettings: text.FeatureSettings);
     }
 
     private static void AppendRichText(StringBuilder sb, OfficeDrawingRichText text, OfficeRasterCanvas textMetrics,

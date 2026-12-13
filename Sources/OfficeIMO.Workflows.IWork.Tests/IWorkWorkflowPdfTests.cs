@@ -30,6 +30,22 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Equal("iwork-editable,pdf", result.ConversionEvidence!.Facts["conversionStages"]);
     }
 
+    [Fact]
+    public async Task Numbers_pdf_follows_the_editable_conversions_loss_policy() {
+        using var files = new Files("numbers", "pdf");
+        UseCompletePdfFixture(files, "numbers");
+        var settings = new IWorkWorkflowOptions();
+        settings.ConversionOptions.LossPolicy = OfficeLossPolicy.Fail;
+        OfficeWorkflowRequest request = files.Request("numbers-pdf");
+        request.RouteOptions = settings;
+
+        OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.ConversionEvidence!.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.False(File.Exists(files.Output));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -270,7 +286,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("pages-pdf");
         request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = new IWorkWorkflowOptions {
-            ConversionOptions = new() { Mode = mode, AllowPartialEditableReconstruction = partial, RequireCompleteVisualCoverage = false }
+            ConversionOptions = new() { Mode = mode, KeepPartialEditableContent = partial, RequireCompleteVisualCoverage = false }
         };
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);

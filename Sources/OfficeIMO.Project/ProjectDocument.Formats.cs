@@ -75,7 +75,6 @@ public sealed partial class ProjectDocument {
     private ProjectReport AssessFormat(ProjectSaveOptions options, CancellationToken token, bool includeWriterPlan = true) {
         var format = options.Format;
         token.ThrowIfCancellationRequested();
-        if (HasPendingReferences) return Validate(token);
         if (CanRetainNative(options, format)) {
             var retained = NativeSource!.UnrepresentedValues.ToList();
             AddRetainedOutputLimit(retained, NativeSource.Bytes, options);
@@ -198,7 +197,7 @@ public sealed partial class ProjectDocument {
                 token.ThrowIfCancellationRequested();
                 var baseline = baselines[index]; string path = location + "/Baseline[" + index + "]";
                 Check(baseline.Cost, path + "/Cost"); Check(baseline.FixedCost, path + "/FixedCost");
-                Check(baseline.Bcws, path + "/BCWS"); Check(baseline.Bcwp, path + "/BCWP");
+                Check(baseline.PlannedValue, path + "/BCWS"); Check(baseline.EarnedValue, path + "/BCWP");
                 CheckDuration(baseline.Duration, path + "/Duration"); CheckWork(baseline.Work, path + "/Work");
             }
         }

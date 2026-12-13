@@ -57,7 +57,7 @@ public sealed partial class IWorkBoundaryTests {
         });
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(
-            new() { AllowPartialEditableReconstruction = cachedFormula });
+            new() { KeepPartialEditableContent = cachedFormula });
         ExcelSheet sheet = Assert.Single(result.Value.Sheets);
         IWorkTableCell sourceCell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);

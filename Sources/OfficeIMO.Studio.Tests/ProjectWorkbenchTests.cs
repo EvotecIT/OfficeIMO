@@ -16,7 +16,9 @@ public sealed class ProjectWorkbenchTests {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var services = ((App)Application.Current!).Services;
-            using var plan = ProjectDocument.Create().StandardWorkingWeek().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0));
+            using var plan = ProjectDocument.Create();
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
             var task = plan.Tasks.Add("Prepare");
             task.Duration = ProjectDuration.WorkingDays(1);
             plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });

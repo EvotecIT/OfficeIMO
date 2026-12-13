@@ -11,7 +11,9 @@ public sealed class ProjectNativeContourTests {
     [InlineData(ProjectFileFormat.Mpp14)]
     [InlineData(ProjectFileFormat.Mpt14)]
     public void ScalarProgressWithoutDatedWorkWarnsBeforeProjectCanDiscardIt(ProjectFileFormat format) {
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         var task = project.Tasks.Add("Design");
         task.Start = project.Settings.StartDate;
         task.Finish = task.Start!.Value.AddHours(9);
@@ -49,7 +51,7 @@ public sealed class ProjectNativeContourTests {
         output.Position = 0;
         using var copy = ProjectDocument.Load(output);
         var interval = Assert.Single(copy.Assignments.Single().TimephasedData);
-        Assert.Equal(1, interval.Type);
+        Assert.Equal(ProjectTimephasedType.AssignmentRemainingWork, interval.Type);
         Assert.Equal(assignment.Start, interval.Start);
         Assert.Equal(assignment.Finish, interval.Finish);
         Assert.Equal("PT8H0M0S", interval.Value);
@@ -68,7 +70,9 @@ public sealed class ProjectNativeContourTests {
         using var source = ProjectDocument.Load(path);
         using var xml = ProjectDocument.Load(Fixture("xml", "Flat12"));
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 1 }));
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         var engineer = project.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         foreach (int percent in new[] { 50, 100 }) {
@@ -82,8 +86,8 @@ public sealed class ProjectNativeContourTests {
         project.Save(output, options);
         output.Position = 0;
         using var copy = format == ProjectFileFormat.Mpt12 ? ProjectDocument.CreateFromTemplate(output) : ProjectDocument.Load(output);
-        Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
-        Assert.Equal(ProjectNativeEditProfile.PreserveSource, source.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditSupport.Rebuild, copy.Inspect().NativeEditSupport);
+        Assert.Equal(ProjectNativeEditSupport.PreserveSource, source.Inspect().NativeEditSupport);
         Assert.False(copy.Settings.ExternallyEdited);
         Assert.Equal(2, copy.Assignments.Count);
         foreach (var assignment in copy.Assignments) {
@@ -99,7 +103,7 @@ public sealed class ProjectNativeContourTests {
             Assert.Equal((stored.Start, stored.Finish, stored.Value), (interval.Start, interval.Finish, interval.Value));
             Assert.Equal(expected.Start, interval.Start);
             Assert.Equal(expected.Finish, interval.Finish);
-            Assert.Equal(expected.TimephasedData.Where(t => t.Type == 1).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
+            Assert.Equal(expected.TimephasedData.Where(t => t.Type == ProjectTimephasedType.AssignmentRemainingWork).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
                 System.Xml.XmlConvert.ToTimeSpan(interval.Value!).Ticks);
         }
         var review = copy.Tasks.Add("Review");
@@ -120,7 +124,7 @@ public sealed class ProjectNativeContourTests {
         var bytes = output.ToArray();
         bytes[8] = 1;
         using var altered = ProjectDocument.Load(new MemoryStream(bytes));
-        Assert.Equal(ProjectNativeEditProfile.PreserveSource, altered.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditSupport.PreserveSource, altered.Inspect().NativeEditSupport);
         altered.Tasks.Add("Foreign");
         Assert.Contains(altered.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
 
@@ -144,7 +148,7 @@ public sealed class ProjectNativeContourTests {
             Assert.Equal(expected.Start, intervals.First().Start);
             Assert.Equal(expected.Finish, intervals.Last().Finish);
             // XML also emits a zero-work Saturday to Monday row for the regular weekend.
-            var gaps = expected.TimephasedData.Where(t => t.Type == 1 && t.Start!.Value.DayOfWeek != DayOfWeek.Saturday &&
+            var gaps = expected.TimephasedData.Where(t => t.Type == ProjectTimephasedType.AssignmentRemainingWork && t.Start!.Value.DayOfWeek != DayOfWeek.Saturday &&
                 System.Xml.XmlConvert.ToTimeSpan(t.Value!) == TimeSpan.Zero).ToArray();
             Assert.Equal(gaps.Length + 1, intervals.Length);
             for (int i = 0; i < gaps.Length; i++)
@@ -162,7 +166,9 @@ public sealed class ProjectNativeContourTests {
     [InlineData("Split12", ProjectFileFormat.Mpp12)]
     public void CalculatedSplitsRoundTripAtFullAndHalfAllocation(string name, ProjectFileFormat format) {
         using var source = ProjectDocument.Load(Fixture("mpp", name));
-        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var plan = ProjectDocument.Create();
+        plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         foreach (var original in source.Assignments) {
@@ -174,7 +180,7 @@ public sealed class ProjectNativeContourTests {
             foreach (var part in original.TimephasedData) {
                 var interval = assignment.TimephasedData.Add();
                 interval.Uid = assignment.Uid;
-                interval.Type = 1;
+                interval.Type = ProjectTimephasedType.AssignmentRemainingWork;
                 interval.Start = part.Start;
                 interval.Finish = part.Finish;
                 interval.Value = part.Value;
@@ -217,8 +223,8 @@ public sealed class ProjectNativeContourTests {
             Assert.InRange(intervals.Length, 1, 9);
             Assert.Equal(expected.Start, intervals.First().Start);
             Assert.Equal(expected.Finish, intervals.Last().Finish);
-            Assert.All(intervals, interval => Assert.Equal(1, interval.Type));
-            Assert.Equal(expected.TimephasedData.Where(t => t.Type == 1).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
+            Assert.All(intervals, interval => Assert.Equal(ProjectTimephasedType.AssignmentRemainingWork, interval.Type));
+            Assert.Equal(expected.TimephasedData.Where(t => t.Type == ProjectTimephasedType.AssignmentRemainingWork).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
                 intervals.Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks));
         }
         var back = native.Assignments.GetByUid(4).TimephasedData;
@@ -236,7 +242,9 @@ public sealed class ProjectNativeContourTests {
     [InlineData("Contour12", 100, ProjectFileFormat.Mpp12)]
     [InlineData("Half12", 50, ProjectFileFormat.Mpp12)]
     public void CalculatedContoursWriteTheProducerAllocationAndExactCost(string name, int percent, ProjectFileFormat format) {
-        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
         var engineer = project.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         for (int id = 1; id <= 6; id++) {
@@ -259,7 +267,7 @@ public sealed class ProjectNativeContourTests {
             Assert.Equal(expected.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)),
                 stored.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)));
         }
-        Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditSupport.Rebuild, copy.Inspect().NativeEditSupport);
         copy.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
         using var edited = new MemoryStream();
         copy.Save(edited);

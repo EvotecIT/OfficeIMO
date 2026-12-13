@@ -102,7 +102,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = SelectedCatalogPackage(kind, 6,
             Message(VarintField(1, 1), BytesField(3, CatalogTestEntry(6))), includeCatalogKind: false);
         var source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkConversionReport report;
         if (kind == IWorkDocumentKind.Pages) {

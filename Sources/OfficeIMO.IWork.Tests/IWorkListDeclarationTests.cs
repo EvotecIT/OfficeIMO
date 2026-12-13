@@ -94,7 +94,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Parent_list_level_and_literal_label_survive_saved_partial_editable_output(IWorkDocumentKind kind) {
         using MemoryStream package = InvalidListLabelPackage(kind);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy);
@@ -196,7 +196,7 @@ public sealed partial class IWorkBoundaryTests {
             inherited: false, indent: 0);
         using var result = IWorkSourceDocument.Load(package).ToPowerPoint(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;

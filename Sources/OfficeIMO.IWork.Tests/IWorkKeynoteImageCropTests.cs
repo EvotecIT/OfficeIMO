@@ -69,7 +69,7 @@ public sealed class IWorkKeynoteImageCropTests {
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
         using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ToPowerPoint(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(Assert.Single(result.Value.Slides).Images);
         IWorkSourceUnit omitted = Assert.Single(result.Report.SourceUnits, unit => unit.Kind == IWorkSourceUnitKind.Image);

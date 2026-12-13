@@ -92,7 +92,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
         using var result = IWorkSourceDocument.Load(modified, IWorkDocumentKind.Keynote).ToPowerPoint(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(result.Value.Slides[0].Shapes);
         Assert.IsType<PowerPointImage>(Assert.Single(result.Value.Slides[1].Shapes));

@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
         package.Position = 0;
         using var conversion = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = missingPredecessor
+                KeepPartialEditableContent = missingPredecessor
             });
         AssertInternalLinks(conversion.Value);
         using var saved = new MemoryStream();
@@ -57,7 +57,7 @@ public sealed partial class IWorkBoundaryTests {
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions {
                     Mode = IWorkConversionMode.EditableOnly,
-                    AllowPartialEditableReconstruction = true
+                    KeepPartialEditableContent = true
                 }));
         Assert.Contains("hyperlink", exception.Message, StringComparison.Ordinal);
     }

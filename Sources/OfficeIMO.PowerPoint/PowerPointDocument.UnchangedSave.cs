@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
         /// removal applies to the saved copy, while the open document retains its source subtype and project.
         /// </summary>
         private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
-            bool requireTransitionalTypes = false) {
+            bool requireTransitionalTypes = false, long maxOutputBytes = long.MaxValue) {
             bytes = Array.Empty<byte>();
             if (_packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint {
                             keepsSubtype ? null : destinationContentType, unreferenced, retypeMainAfterClone: inferSubtype);
                     }
                     if (_strictSource) parts = CreateStrictSaveProjection(editable, parts, opaqueCopiedPartNames: _opaqueCopiedPartNames);
-                    editable.Save(saved, parts);
+                    using (var limited = new OfficeLimitedWriteStream(saved, maxOutputBytes, leaveOpen: true, seekable: true)) editable.Save(limited, parts);
                     bytes = saved.ToArray();
                 }
                 // The document now holds what it saved: it keeps the package it

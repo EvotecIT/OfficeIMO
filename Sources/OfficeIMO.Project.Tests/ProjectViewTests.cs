@@ -8,10 +8,10 @@ public sealed class ProjectViewTests {
         using var project = Create();
         project.Tasks.Add("Design, implement, verify and document the complete shared service integration and operational handover").Duration = ProjectDuration.WorkingHours(1);
         var schedule = project.CalculateSchedule();
-        var compact = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.Timeline, PageWidth = 356, Columns = new[] { ProjectViewColumn.Name } });
-        var fixedSize = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.Timeline, PageWidth = 356, Columns = new[] { ProjectViewColumn.Name }, FitPageHeightToContent = false });
-        Assert.True(Assert.Single(compact.Render()).Drawing.Height < compact.PageHeight);
-        Assert.Equal(fixedSize.PageHeight, Assert.Single(fixedSize.Render()).Drawing.Height);
+        var compact = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Timeline, PageWidth = OfficeLength.Points(356), Columns = new[] { ProjectViewColumn.Name } }, schedule);
+        var fixedSize = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Timeline, PageWidth = OfficeLength.Points(356), Columns = new[] { ProjectViewColumn.Name }, FitPageHeightToContent = false }, schedule);
+        Assert.True(Assert.Single(compact.Render()).Drawing.Height < compact.PageHeight.ToPoints());
+        Assert.Equal(fixedSize.PageHeight.ToPoints(), Assert.Single(fixedSize.Render()).Drawing.Height);
         string svg = OfficeDrawingSvgExporter.ToSvg(Assert.Single(compact.Render()).Drawing);
         Assert.Contains("handover", svg);
         Assert.Throws<OperationCanceledException>(() => compact.Render(cancellationToken: new CancellationToken(true)));
@@ -28,7 +28,7 @@ public sealed class ProjectViewTests {
             if (previous != null) project.Dependencies.Add(previous, task);
             previous = task;
         }
-        var view = project.CreateView(project.CalculateSchedule(), new ProjectViewOptions { Kind = ProjectViewKind.Network, PageWidth = 420, PageHeight = 420 });
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Network, PageWidth = OfficeLength.Points(420), PageHeight = OfficeLength.Points(420) }, project.CalculateSchedule());
         var pages = view.Render();
         Assert.True(pages.Count > 1); Assert.Equal(8, pages.Sum(page => page.RowCount));
         foreach (var page in pages) Assert.Contains("handover", OfficeDrawingSvgExporter.ToSvg(page.Drawing));
@@ -42,11 +42,11 @@ public sealed class ProjectViewTests {
         using var project = Create();
         var task = project.Tasks.Add("Launch"); task.Duration = ProjectDuration.WorkingMinutes(0);
         var schedule = project.CalculateSchedule(); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind });
+        var view = project.CreateView(new ProjectViewOptions { Kind = kind }, schedule);
         Assert.True(view.Buckets.Last().Finish > view.Rows.Single().Finish);
-        var explicitView = project.CreateView(schedule, new ProjectViewOptions {
+        var explicitView = project.CreateView(new ProjectViewOptions {
             Kind = kind, Start = project.Settings.StartDate!.Value.Date, Finish = view.Rows.Single().Finish
-        });
+        }, schedule);
         Assert.Equal(view.Rows.Single().Finish, explicitView.Buckets.Last().Finish);
     }
 
@@ -60,7 +60,7 @@ public sealed class ProjectViewTests {
         var longTask = project.Tasks.Add("Long"); longTask.Duration = ProjectDuration.WorkingDays(20);
         project.Assignments.Add(shortTask, selected); project.Assignments.Add(longTask, other);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, NameContains = "selected", Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 });
+        var view = project.CreateView(new ProjectViewOptions { Kind = kind, NameContains = "selected", Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 }, schedule);
         Assert.Equal(selected.Uid, Assert.Single(view.Rows).Uid);
         Assert.Equal(new DateTime(2026, 10, 5, 17, 0, 0), Assert.Single(view.Buckets).Finish);
     }
@@ -73,7 +73,7 @@ public sealed class ProjectViewTests {
         var longTask = project.Tasks.Add("Long"); longTask.Duration = ProjectDuration.WorkingDays(20);
         project.Assignments.Add(shortTask, selected); project.Assignments.Add(longTask, other);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage, ResourceUids = new[] { selected.Uid }, Timescale = ProjectViewTimescale.Day });
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage, ResourceUids = new[] { selected.Uid }, Timescale = ProjectViewTimescale.Day }, schedule);
         Assert.Equal(8m, Assert.Single(view.Rows).WorkHours);
         Assert.Equal(new DateTime(2026, 10, 5, 17, 0, 0), Assert.Single(view.Buckets).Finish);
     }
@@ -83,7 +83,7 @@ public sealed class ProjectViewTests {
     [InlineData(DateTimeKind.Local)]
     public void VisibleDatesCannotSilentlyChangeTimezoneKind(DateTimeKind kind) {
         using var project = Create(); var task = project.Tasks.Add("Task"); task.Duration = ProjectDuration.WorkingHours(1);
-        Assert.Throws<ArgumentException>(() => project.CreateView(project.CalculateSchedule(), new ProjectViewOptions { Start = new DateTime(2026, 10, 5, 8, 0, 0, kind) }));
+        Assert.Throws<ArgumentException>(() => project.CreateView(new ProjectViewOptions { Start = new DateTime(2026, 10, 5, 8, 0, 0, kind) }, project.CalculateSchedule()));
     }
 
     [Fact]
@@ -93,14 +93,14 @@ public sealed class ProjectViewTests {
         var resource = project.Resources.AddWork("Engineer"); project.Assignments.Add(task, resource);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
         var options = new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, Timescale = ProjectViewTimescale.Day };
-        var view = project.CreateView(schedule, options);
+        var view = project.CreateView(options, schedule);
         var row = Assert.Single(view.Rows);
         Assert.Equal(16m, row.WorkHours); Assert.Equal(new[] { 8m, 8m }, row.BucketWorkHours);
-        Assert.Equal(16m, project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage }).Rows.Single().BucketWorkHours.Sum());
-        options.PageWidth = 1; task.Name = "Later edit";
+        Assert.Equal(16m, project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage }, schedule).Rows.Single().BucketWorkHours.Sum());
+        options.PageWidth = OfficeLength.Points(1); task.Name = "Later edit";
         Assert.Equal("Zażółć — engineering", row.Name);
         Assert.Contains("Zażółć", OfficeDrawingSvgExporter.ToSvg(Assert.Single(view.Render()).Drawing));
-        Assert.Throws<InvalidOperationException>(() => project.CreateView(schedule));
+        Assert.Throws<InvalidOperationException>(() => project.CreateView(schedule: schedule));
     }
 
     [Fact]
@@ -109,16 +109,16 @@ public sealed class ProjectViewTests {
         var task = project.Tasks.Add("Work"); task.Duration = ProjectDuration.WorkingMinutes(960);
         var resource = project.Resources.AddWork("Engineer"); project.Assignments.Add(task, resource);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage,
-            Start = new DateTime(2026, 10, 5, 10, 0, 0), Finish = new DateTime(2026, 10, 5, 12, 0, 0) });
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage,
+            Start = new DateTime(2026, 10, 5, 10, 0, 0), Finish = new DateTime(2026, 10, 5, 12, 0, 0) }, schedule);
         Assert.Equal(2m, view.Rows.Single().BucketWorkHours.Single());
         Assert.Equal(16m, view.Rows.Single().WorkHours);
-        Assert.Empty(project.CreateView(schedule, new ProjectViewOptions { TaskUids = Array.Empty<int>() }).Rows);
-        Assert.Throws<ArgumentException>(() => project.CreateView(schedule, new ProjectViewOptions { TaskUids = new[] { 999 } }));
-        Assert.Throws<InvalidOperationException>(() => project.CreateView(schedule, new ProjectViewOptions { Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => project.CreateView(schedule, new ProjectViewOptions { PageWidth = double.NaN }));
+        Assert.Empty(project.CreateView(new ProjectViewOptions { TaskUids = Array.Empty<int>() }, schedule).Rows);
+        Assert.Throws<ArgumentException>(() => project.CreateView(new ProjectViewOptions { TaskUids = new[] { 999 } }, schedule));
+        Assert.Throws<InvalidOperationException>(() => project.CreateView(new ProjectViewOptions { Timescale = ProjectViewTimescale.Day, MaxBuckets = 1 }, schedule));
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.CreateView(new ProjectViewOptions { PageWidth = OfficeLength.Points(double.NaN) }, schedule));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
-        Assert.Throws<OperationCanceledException>(() => project.CreateView(schedule, cancellationToken: cancel.Token));
+        Assert.Throws<OperationCanceledException>(() => project.CreateView(schedule: schedule, cancellationToken: cancel.Token));
     }
 
     [Theory]
@@ -136,11 +136,11 @@ public sealed class ProjectViewTests {
             project.Assignments.Add(task, project.Resources.AddWork("Resource " + i));
         }
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, PageHeight = 300 });
+        var view = project.CreateView(new ProjectViewOptions { Kind = kind, PageHeight = OfficeLength.Points(300) }, schedule);
         var pages = view.Render();
         Assert.True(pages.Count > 1); Assert.Equal(20, pages.Sum(p => p.RowCount));
         Assert.All(pages, p => Assert.Contains("<svg", OfficeDrawingSvgExporter.ToSvg(p.Drawing)));
-        var limited = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, PageHeight = 300, MaxPages = 1 });
+        var limited = project.CreateView(new ProjectViewOptions { Kind = kind, PageHeight = OfficeLength.Points(300), MaxPages = 1 }, schedule);
         Assert.Throws<InvalidOperationException>(() => limited.Render());
     }
 

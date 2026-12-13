@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory)][string] $OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'This independent oracle requires Windows and an installed DAO engine.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh output directory; this oracle never replaces existing databases.' }
@@ -27,7 +28,7 @@ try {
             $query = $db.CreateQueryDef('ContactsByGroup', 'PARAMETERS selectedGroup Long; SELECT Id, DisplayName FROM Contacts WHERE GroupId = selectedGroup ORDER BY Id;')
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($query) | Out-Null
             $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null
-            $db = $engine.OpenDatabase($path, $false, $true)
+            $db = Open-AccessFixture $engine $path
             # Observe persisted definitions after an independent read-only reopen, not authored expectations.
             $tables = @()
             foreach ($table in $db.TableDefs) {
@@ -63,7 +64,7 @@ try {
             $export | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $exportPath -Encoding utf8
         } finally { if ($db) { $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null } }
         # Reopen through DAO read-only to prove that fixture creation completed and released locks.
-        $reopened = $engine.OpenDatabase($path, $false, $true)
+        $reopened = Open-AccessFixture $engine $path
         try { $count = $reopened.OpenRecordset('SELECT Count(*) AS N FROM Contacts', 4); $rowCount = [int]$count.Fields.Item('N').Value; $count.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($count) | Out-Null }
         finally { $reopened.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($reopened) | Out-Null }
         $bytes = [IO.File]::ReadAllBytes($path)

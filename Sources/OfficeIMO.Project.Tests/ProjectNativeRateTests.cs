@@ -66,7 +66,7 @@ public sealed class ProjectNativeRateTests {
         Assert.Equal(60m, rates[4].CostPerUse);
         Assert.Equal(ProjectCostRateTable.C, edited.Assignments[4].CostRateTable);
         Assert.Equal(8600m, edited.Assignments[4].Cost);
-        rates[4].StandardRateFormat = 3;
+        rates[4].StandardRateFormat = ProjectRateUnit.Day;
         Assert.Contains(edited.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED" &&
             d.Location == "/Resource[UID=1]/Rate[4]/StandardRateFormat");
     }
@@ -86,7 +86,7 @@ public sealed class ProjectNativeRateTests {
         next.StandardRate = 555;
         next.OvertimeRate = 688;
         next.CostPerUse = 88;
-        next.StandardRateFormat = next.OvertimeRateFormat = 2;
+        next.StandardRateFormat = next.OvertimeRateFormat = ProjectRateUnit.Hour;
         var boundary = rates[10].To;
         rates.Remove(rates[10]);
         Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
@@ -112,7 +112,7 @@ public sealed class ProjectNativeRateTests {
                 rate.StandardRate = 125 + 50 * i;
                 rate.OvertimeRate = 150;
                 rate.CostPerUse = 0;
-                rate.StandardRateFormat = rate.OvertimeRateFormat = 2;
+                rate.StandardRateFormat = rate.OvertimeRateFormat = ProjectRateUnit.Hour;
                 rate.From = i == 0 ? new DateTime(1984, 1, 1) : boundary;
                 rate.To = i == 0 ? boundary : new DateTime(2149, 12, 31, 23, 59, 6);
             }

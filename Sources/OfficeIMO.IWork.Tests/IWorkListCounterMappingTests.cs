@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Saved_DOCX_child_starts_apply_once_before_parent_reset(string boundary) {
         using var package = ChildResetMappingPackage(IWorkDocumentKind.Pages, boundary);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         var source = Assert.Single(result.Projection.Tables).Cells[0].RichText!;
         Assert.True(source.IsFormattingComplete);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -54,7 +54,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Saved_Keynote_PPTX_table_counters_reach_drawing_and_PDF(string boundary) {
         using var package = ChildResetMappingPackage(IWorkDocumentKind.Keynote, boundary);
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         var source = Assert.Single(Assert.Single(result.Projection.Slides).Tables).Cells[0].RichText!;
         Assert.True(source.IsFormattingComplete);
         // Give this counter-only parser fixture room to render every paragraph.

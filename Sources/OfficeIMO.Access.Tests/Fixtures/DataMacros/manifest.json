@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "producer": "Microsoft DAO",
+  "engineVersion": "16.0",
+  "license": "MIT (synthetic OfficeIMO fixtures)",
+  "source": "Generations/calculated-ace14.accdb",
+  "sourceSha256": "27d981720ad7be8590d2376c5e3815fd064887d8d88da6ea2dd81501bd124cea",
+  "files": [
+    {
+      "path": "flags.accdb",
+      "sha256": "c1f72672ff556c06430b10b3b764e19a16a86566ecdcc92227c4c317d033263a",
+      "length": 196608,
+      "daoObservation": "Empty Groups table with Long Id, Yes/No Active and Approved, Short Text DisplayName and ExpectedName, Date/Time StartAt and EndAt, Currency Cost and Budget, Single Reading and TargetReading, Double Distance and MaxDistance, Byte LevelCode and Integer Quantity. No data macros authored or executed."
+    }
+  ]
+}
