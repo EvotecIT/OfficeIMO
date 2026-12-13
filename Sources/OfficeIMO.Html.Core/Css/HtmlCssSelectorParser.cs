@@ -42,7 +42,7 @@ public static class HtmlCssSelectorParser {
                 MaxInputCharacters = effective.MaxInputCharacters,
                 MaxTokens = effective.MaxTokens
             }, cancellationToken), effective);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens) {
             throw HtmlCssSelectorLimit.Exceeded(exception.LimitName, exception.Actual, exception.Limit);
         }
     }

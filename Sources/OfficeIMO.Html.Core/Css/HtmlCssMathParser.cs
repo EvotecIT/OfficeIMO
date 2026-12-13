@@ -25,7 +25,7 @@ public static class HtmlCssMathParser {
             tokenized = HtmlCssTokenizer.Tokenize(authored,
                 new HtmlCssTokenizationOptions { MaxInputCharacters = effective.MaxInputCharacters, MaxTokens = effective.MaxTokens },
                 cancellationToken);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens && exception.LimitName == nameof(HtmlCssTokenizationOptions.MaxTokens)) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens && exception.LimitName == nameof(HtmlCssTokenizationOptions.MaxTokens)) {
             throw HtmlCssMathLimit.Exceeded(nameof(effective.MaxTokens), exception.Actual, exception.Limit);
         }
         var tokens = tokenized.Where(token => token.Kind != HtmlCssTokenKind.Whitespace

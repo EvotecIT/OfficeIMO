@@ -145,7 +145,7 @@ public static class HtmlCssPropertyParser {
         HtmlCssMathParseResult parsed;
         try {
             parsed = HtmlCssMathParser.ParseLengthPercentage(text, tokens, cancellationToken);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssMath) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) {
             return null;
         }
         if (!parsed.IsParsed) return null;

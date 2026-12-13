@@ -128,7 +128,7 @@ internal sealed class HtmlCssProcessingBudget {
         }
     }
 
-    internal OfficeLimitExceededException TranslateSyntaxLimit(OfficeLimitExceededException exception) {
+    internal OfficeLimitExceededException TranslateSyntaxLimit(HtmlLimitExceededException exception) {
         string code;
         string source;
         switch (exception.LimitName) {

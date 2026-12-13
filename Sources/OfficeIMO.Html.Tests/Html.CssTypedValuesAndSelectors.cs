@@ -222,9 +222,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
 
     [Fact]
     public void SelectorListsAndLogicalNestingHonorCancellationAndResourceBounds() {
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSelectors), Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSelectors), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSelectorParser.ParseList("a,b", new HtmlCssSelectorOptions { MaxSelectors = 1 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxNestingDepth), Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxNestingDepth), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse(":is(:not(:where(a)))", new HtmlCssSelectorOptions { MaxNestingDepth = 2 })).LimitName);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -294,9 +294,9 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => HtmlCssSelectorParser.Parse("article.card", cancellationToken: cancellation.Token));
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxCompounds), Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxCompounds), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse("a b", new HtmlCssSelectorOptions { MaxCompounds = 1 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Equal(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSelectorParser.Parse("a.x", new HtmlCssSelectorOptions { MaxSimpleSelectors = 1 })).LimitName);
     }
 

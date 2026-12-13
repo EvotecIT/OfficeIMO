@@ -546,9 +546,10 @@
       ],
       "new": [
         "OfficeLimitExceededException",
-        "OfficeLimitOwners"
+        "OfficeLimitOwners",
+        "HtmlLimitExceededException"
       ],
-      "replacement": "Every package throws `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.\nThe type derives from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.",
+      "replacement": "Packages throw `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. The exception is `OfficeIMO.Html.Core`, which has no dependencies: its HTML and CSS parsers throw `OfficeIMO.Html.HtmlLimitExceededException`, with the same `Owner`, `LimitName`, `Limit` and `Actual`. OfficeIMO.Html and the packages built on it convert that to the shared type. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.\nBoth types derive from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.",
       "renames": [
         {
           "old": "OfficeInspectionResourceLimitException",
@@ -592,28 +593,28 @@
         },
         {
           "old": "HtmlCssMathLimitException",
-          "new": "OfficeLimitExceededException",
-          "note": "Owner `CssMath`; `Maximum` is `Limit`."
+          "new": "HtmlLimitExceededException",
+          "note": "`OfficeLimitExceededException` with owner `CssMath` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`."
         },
         {
           "old": "HtmlCssSelectorLimitException",
-          "new": "OfficeLimitExceededException",
-          "note": "Owner `CssSelector`; `Maximum` is `Limit`."
+          "new": "HtmlLimitExceededException",
+          "note": "`OfficeLimitExceededException` with owner `CssSelector` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`."
         },
         {
           "old": "HtmlCssSyntaxLimitException",
-          "new": "OfficeLimitExceededException",
-          "note": "Owner `CssSyntax`; `Maximum` is `Limit`."
+          "new": "HtmlLimitExceededException",
+          "note": "`OfficeLimitExceededException` with owner `CssSyntax` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`."
         },
         {
           "old": "HtmlCssTokenizationLimitException",
-          "new": "OfficeLimitExceededException",
-          "note": "Owner `CssTokens`; `Maximum` is `Limit`."
+          "new": "HtmlLimitExceededException",
+          "note": "`OfficeLimitExceededException` with owner `CssTokens` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`."
         },
         {
           "old": "HtmlParseLimitException",
-          "new": "OfficeLimitExceededException",
-          "note": "Owner `HtmlParser`; `Maximum` is `Limit`."
+          "new": "HtmlLimitExceededException",
+          "note": "`OfficeLimitExceededException` with owner `HtmlParser` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`."
         },
         {
           "old": "HtmlDomLimitException",

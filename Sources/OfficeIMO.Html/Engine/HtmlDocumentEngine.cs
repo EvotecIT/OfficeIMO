@@ -27,8 +27,12 @@ internal sealed class HtmlDocumentEngine {
         ArgumentNullException.ThrowIfNull(source);
         HtmlParseOptions resolved = options?.Clone() ?? new HtmlParseOptions();
         resolved.Validate();
-        return ParserProvider.ParseDocument(source, resolved, cancellationToken)
-            ?? throw new InvalidOperationException("The HTML parser provider returned no document.");
+        try {
+            return ParserProvider.ParseDocument(source, resolved, cancellationToken)
+                ?? throw new InvalidOperationException("The HTML parser provider returned no document.");
+        } catch (HtmlLimitExceededException exception) {
+            throw HtmlLimitConversion.ToShared(exception);
+        }
     }
 
     /// <summary>
@@ -45,7 +49,11 @@ internal sealed class HtmlDocumentEngine {
         ArgumentNullException.ThrowIfNull(contextElement);
         HtmlParseOptions resolved = options?.Clone() ?? new HtmlParseOptions();
         resolved.Validate();
-        return ParserProvider.ParseFragment(source, contextElement, resolved, cancellationToken)
-            ?? throw new InvalidOperationException("The HTML parser provider returned no fragment.");
+        try {
+            return ParserProvider.ParseFragment(source, contextElement, resolved, cancellationToken)
+                ?? throw new InvalidOperationException("The HTML parser provider returned no fragment.");
+        } catch (HtmlLimitExceededException exception) {
+            throw HtmlLimitConversion.ToShared(exception);
+        }
     }
 }

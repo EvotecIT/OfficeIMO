@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Html;
 using OfficeIMO.Html.Css;
 
 namespace OfficeIMO.Mobi;
@@ -17,7 +18,7 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
             var result = new StringBuilder(css.Length);
             Write(syntax.Contents, result);
             return result.ToString();
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
             omitted();
             return string.Empty;
         }

@@ -277,8 +277,8 @@ using PdfDocument pdf = document.ToPdf(options);
 
 ## One exception for resource limits
 
-Every package throws `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.
-The type derives from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.
+Packages throw `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. The exception is `OfficeIMO.Html.Core`, which has no dependencies: its HTML and CSS parsers throw `OfficeIMO.Html.HtmlLimitExceededException`, with the same `Owner`, `LimitName`, `Limit` and `Actual`. OfficeIMO.Html and the packages built on it convert that to the shared type. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.
+Both types derive from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -290,11 +290,11 @@ The type derives from `IOException`. The image, scan, HTML, CSS and RTF limits d
 | `EmailLimitExceededException` | `OfficeLimitExceededException` | Owner `Email`; `ActualValue` and `MaximumValue` are `Actual` and `Limit`, and `EmailDiagnostic.FromLimit` returns the diagnostic. |
 | `EmailStoreLimitExceededException` | `OfficeLimitExceededException` | Owner `EmailStore`; `Maximum` is `Limit`. |
 | `OfflineAddressBookLimitExceededException` | `OfficeLimitExceededException` | Owner `OfflineAddressBook`; `ActualValue`, `LimitValue` and `Location` are `Actual`, `Limit` and `Detail`. |
-| `HtmlCssMathLimitException` | `OfficeLimitExceededException` | Owner `CssMath`; `Maximum` is `Limit`. |
-| `HtmlCssSelectorLimitException` | `OfficeLimitExceededException` | Owner `CssSelector`; `Maximum` is `Limit`. |
-| `HtmlCssSyntaxLimitException` | `OfficeLimitExceededException` | Owner `CssSyntax`; `Maximum` is `Limit`. |
-| `HtmlCssTokenizationLimitException` | `OfficeLimitExceededException` | Owner `CssTokens`; `Maximum` is `Limit`. |
-| `HtmlParseLimitException` | `OfficeLimitExceededException` | Owner `HtmlParser`; `Maximum` is `Limit`. |
+| `HtmlCssMathLimitException` | `HtmlLimitExceededException` | `OfficeLimitExceededException` with owner `CssMath` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`. |
+| `HtmlCssSelectorLimitException` | `HtmlLimitExceededException` | `OfficeLimitExceededException` with owner `CssSelector` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`. |
+| `HtmlCssSyntaxLimitException` | `HtmlLimitExceededException` | `OfficeLimitExceededException` with owner `CssSyntax` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`. |
+| `HtmlCssTokenizationLimitException` | `HtmlLimitExceededException` | `OfficeLimitExceededException` with owner `CssTokens` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`. |
+| `HtmlParseLimitException` | `HtmlLimitExceededException` | `OfficeLimitExceededException` with owner `HtmlParser` from OfficeIMO.Html and the packages built on it; `Maximum` is `Limit`. |
 | `HtmlDomLimitException` | `OfficeLimitExceededException` | Owner `Html`; `LimitSource` is `LimitName`. |
 | `HtmlRenderArchiveLimitException` | `OfficeLimitExceededException` | Owner `HtmlRenderArchive`. |
 | `HtmlRtfConversionLimitException` | `OfficeLimitExceededException` | Owner `HtmlRtf`; `LimitSource` is `LimitName`. |

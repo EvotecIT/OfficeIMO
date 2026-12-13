@@ -59,7 +59,7 @@ public static partial class HtmlComputedStyleEngine {
         HtmlCssStyleSheet ownedSheet;
         try {
             ownedSheet = HtmlCssSyntaxParser.ParseStyleSheet(parseCss, budget.CreateStylesheetSyntaxOptions());
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSyntax) {
             throw budget.TranslateSyntaxLimit(exception);
         }
         parseCss = PreserveManagedDeclarations(parseCss, ownedSheet);

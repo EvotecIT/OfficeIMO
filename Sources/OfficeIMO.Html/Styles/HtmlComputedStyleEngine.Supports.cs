@@ -374,8 +374,8 @@ public static partial class HtmlComputedStyleEngine {
             // Calculated ranges are clamped only after resolving the real font,
             // viewport and query-container context. Negative literals are invalid.
             return parsed.IsParsed && (parsed.Expression!.IsCalculated || parsed.Expression.Value >= 0D);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssMath) { return false; }
-        catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) { return false; }
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) { return false; }
+        catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens) { return false; }
     }
 
     /// <summary>Validates the owned static property subset before a declaration enters the cascade.</summary>

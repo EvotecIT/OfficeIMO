@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using OfficeIMO.Html;
 
 namespace OfficeIMO.OptionsContract.Tests;
 
@@ -20,12 +21,13 @@ public sealed class PublicTypeNameTests {
 
     [Fact]
     public void EveryLimitFailureUsesTheSharedException() {
-        // Callers catch one type and tell limits apart by Owner and LimitName.
+        // Callers catch one type and tell limits apart by Owner and LimitName. OfficeIMO.Html.Core is the one exemption: it
+        // must not reference any other package, so it has its own type, which OfficeIMO.Html converts to the shared one.
         Type[] limitExceptions = PublicTypes()
             .Where(static type => typeof(Exception).IsAssignableFrom(type) && Regex.IsMatch(type.Name, "Limit|Quota|Budget", RegexOptions.CultureInvariant))
-            .ToArray();
+            .OrderBy(static type => type.Name, StringComparer.Ordinal).ToArray();
 
-        Assert.Equal([typeof(OfficeLimitExceededException)], limitExceptions);
+        Assert.Equal([typeof(HtmlLimitExceededException), typeof(OfficeLimitExceededException)], limitExceptions);
     }
 
     private static IEnumerable<Type> PublicTypes() =>

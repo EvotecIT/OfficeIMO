@@ -144,7 +144,7 @@ public sealed partial class ChmDocument {
         options.ResourceUrlPolicy.AllowedUrlSchemes.Add("chm");
         return options;
     }
-    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) => _options.ParserProvider.ParseDocument(ReadHtml(entry, token),
+    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) => new HtmlDocumentEngine(_options.ParserProvider).ParseDocument(ReadHtml(entry, token),
         new HtmlParseOptions { MaxInputCharacters = _options.MaxEntryBytes, MaxNodes = _options.MaxHtmlNodes, MaxDepth = _options.MaxHtmlDepth }, token);
     internal void Diagnostic(string code, string message, string? path = null) => _diagnostics.Add(new ChmDiagnostic(code, message, path));
     internal static bool IsTopic(ChmEntry entry) => !entry.IsSystem &&

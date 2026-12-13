@@ -56,7 +56,7 @@ public sealed class HtmlOwnedContractsReviewRegressions {
     [InlineData(true)]
     public void SelectorInputBudgetIncludesSurroundingWhitespace(bool list) {
         var limits = new HtmlCssSelectorOptions { MaxInputCharacters = 1 };
-        Assert.Throws<OfficeLimitExceededException>(() => {
+        Assert.Throws<HtmlLimitExceededException>(() => {
             if (list) HtmlCssSelectorParser.ParseList("     i ", limits);
             else HtmlCssSelectorParser.Parse("     i ", limits);
         });

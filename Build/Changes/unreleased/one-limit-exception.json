@@ -5,7 +5,7 @@
   "packages": [
     "*"
   ],
-  "description": "Every package throws `OfficeLimitExceededException` when a configured limit is reached, with the component, the limit's name, its value and the value reached. It replaces 24 separate exception types.",
+  "description": "A configured limit that is reached throws `OfficeLimitExceededException`, with the component, the limit's name, its value and the value reached. It replaces 24 separate exception types. Only the dependency-free `OfficeIMO.Html.Core` has its own type, `HtmlLimitExceededException`.",
   "breaking": [
     "general/one-exception-for-resource-limits"
   ]

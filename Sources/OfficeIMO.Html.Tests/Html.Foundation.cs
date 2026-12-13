@@ -222,9 +222,9 @@ public sealed class HtmlFoundationTests {
     [Fact]
     public void ParserRejectsConfiguredLimitsAndCancellation() {
         var parser = AngleSharpHtmlParser.Instance;
-        Assert.Throws<OfficeLimitExceededException>(() => parser.ParseDocument("12345", new HtmlParseOptions { MaxInputCharacters = 4 }));
-        Assert.Throws<OfficeLimitExceededException>(() => parser.ParseDocument("<template><p>A</p><p>B</p></template>", new HtmlParseOptions { MaxNodes = 5 }));
-        Assert.Throws<OfficeLimitExceededException>(() => parser.ParseDocument("<div><div><div>x</div></div></div>", new HtmlParseOptions { MaxDepth = 3 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("12345", new HtmlParseOptions { MaxInputCharacters = 4 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<template><p>A</p><p>B</p></template>", new HtmlParseOptions { MaxNodes = 5 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<div><div><div>x</div></div></div>", new HtmlParseOptions { MaxDepth = 3 }));
         Assert.Throws<OperationCanceledException>(() => parser.ParseDocument("<p>x</p>", new HtmlParseOptions(), new CancellationToken(true)));
         var options = new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 5 } };
         Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(Parse("<template><p>A</p><p>B</p></template>"), options));

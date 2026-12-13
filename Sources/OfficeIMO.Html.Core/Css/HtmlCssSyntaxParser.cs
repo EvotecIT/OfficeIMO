@@ -31,7 +31,7 @@ public static class HtmlCssSyntaxParser {
                 MaxInputCharacters = effective.MaxInputCharacters,
                 MaxTokens = effective.MaxTokens
             }, cancellationToken);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens) {
             throw HtmlCssSyntaxLimit.Exceeded(exception.LimitName, exception.Actual, exception.Limit);
         }
         var context = new ParseContext(source, tokens, effective, cancellationToken);

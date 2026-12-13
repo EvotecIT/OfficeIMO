@@ -34,11 +34,16 @@ public sealed partial class HtmlConversionDocument {
         _document = new Lazy<Dom.HtmlDocument>(() => {
             if (sourceSnapshot != null) return sourceSnapshot;
             return AnalyzeSource(source => {
-                Dom.HtmlDocument owned = NativeDomBridge.Import(source, new Dom.HtmlParseOptions {
-                    MaxInputCharacters = options.Limits.MaxInputCharacters,
-                    MaxNodes = options.Limits.MaxHtmlNodes,
-                    MaxDepth = options.Limits.MaxHtmlDepth
-                }).Freeze();
+                Dom.HtmlDocument owned;
+                try {
+                    owned = NativeDomBridge.Import(source, new Dom.HtmlParseOptions {
+                        MaxInputCharacters = options.Limits.MaxInputCharacters,
+                        MaxNodes = options.Limits.MaxHtmlNodes,
+                        MaxDepth = options.Limits.MaxHtmlDepth
+                    }).Freeze();
+                } catch (HtmlLimitExceededException exception) {
+                    throw HtmlLimitConversion.ToConversionLimit(exception);
+                }
                 // The immutable owned snapshot now carries the canonical structure. Its provider
                 // projection is weakly cached and can be reconstructed structurally when needed.
                 _sourceDocument = null;

@@ -113,13 +113,13 @@ public sealed class HtmlCssPropertyGrammarTests {
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() =>
             HtmlCssPropertyParser.Parse("display", "block", cancellationToken: cancellation.Token));
-        Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssPropertyParser.Parse("display", "inline-block", new HtmlCssTokenizationOptions { MaxInputCharacters = 4 }));
-        Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssPropertyParser.Parse("display", "    grid", new HtmlCssTokenizationOptions { MaxInputCharacters = 4 }));
         HtmlCssDeclaration declaration = Assert.Single(
             HtmlCssSyntaxParser.ParseStyleBlock("display:    grid!important;").Declarations);
-        Assert.Throws<OfficeLimitExceededException>(() =>
+        Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssPropertyParser.Parse(declaration, new HtmlCssTokenizationOptions { MaxInputCharacters = 4 }));
     }
 

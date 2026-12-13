@@ -19,7 +19,7 @@ public sealed class HtmlFoundationLimitTests {
         var options = Options(nodes, depth);
         Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(TemplateSource, options)).LimitName);
         Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(Parse(TemplateSource), options)).LimitName);
-        Assert.Throws<OfficeLimitExceededException>(() => AngleSharpHtmlParser.Instance.ParseDocument(TemplateSource, new HtmlParseOptions { MaxNodes = nodes, MaxDepth = depth }));
+        Assert.Throws<HtmlLimitExceededException>(() => AngleSharpHtmlParser.Instance.ParseDocument(TemplateSource, new HtmlParseOptions { MaxNodes = nodes, MaxDepth = depth }));
     }
 
     [Fact]

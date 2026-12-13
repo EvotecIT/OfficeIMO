@@ -21,7 +21,7 @@ public static partial class HtmlComputedStyleEngine {
         OfficeIMO.Html.Css.HtmlCssStyleBlock block;
         try {
             block = OfficeIMO.Html.Css.HtmlCssSyntaxParser.ParseStyleBlock(styleText!, budget.CreateInlineSyntaxOptions());
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSyntax) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSyntax) {
             throw budget.TranslateSyntaxLimit(exception);
         }
         budget.RecordDeclarations(block.Declarations.Count);

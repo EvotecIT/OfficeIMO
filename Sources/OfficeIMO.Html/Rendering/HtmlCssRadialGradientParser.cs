@@ -134,9 +134,9 @@ internal static class HtmlCssRadialGradientParser {
             // Calculated ranges depend on the real font, viewport and box.
             // The definition resolves them in that context during rendering.
             return expression.IsCalculated || expression.Value >= 0D;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssMath) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) {
             return false;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssTokens) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens) {
             return false;
         }
     }

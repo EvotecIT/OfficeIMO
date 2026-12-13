@@ -182,7 +182,7 @@ public static partial class HtmlComputedStyleEngine {
             OfficeIMO.Html.Css.HtmlCssSelectorListParseResult parsed = OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseList(
                 string.Join(",", hosts), new OfficeIMO.Html.Css.HtmlCssSelectorOptions { Namespaces = namespaceContext });
             return parsed.SelectorList?.CompatibilityIdentity;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSelector) { return null; }
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSelector) { return null; }
     }
 
     private static bool CanUseOwnedSelectors(
@@ -194,7 +194,7 @@ public static partial class HtmlComputedStyleEngine {
         try {
             return OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseList(source,
                 new OfficeIMO.Html.Css.HtmlCssSelectorOptions { Namespaces = namespaceContext }).IsSupported;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSelector) { return false; }
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSelector) { return false; }
     }
 
     private static bool CanUseHybridSelectors(
@@ -208,7 +208,7 @@ public static partial class HtmlComputedStyleEngine {
                         new OfficeIMO.Html.Css.HtmlCssSelectorOptions { Namespaces = namespaceContext }).Selector == null) return false;
             }
             return true;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.CssSelector) { return false; }
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSelector) { return false; }
     }
 
     private static Dictionary<string, StyleDeclaration>? TryCreateOwnedDeclarations(

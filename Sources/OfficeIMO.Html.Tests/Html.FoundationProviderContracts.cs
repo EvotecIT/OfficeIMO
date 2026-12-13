@@ -115,7 +115,7 @@ public sealed class HtmlFoundationProviderContractTests {
         Assert.Equal(expected.Code, actual.Code);
         Assert.Equal(expected.LimitName, actual.LimitName);
         Assert.Equal(expected.Limit, actual.Limit);
-        Assert.IsType<OfficeLimitExceededException>(actual.InnerException);
+        Assert.IsType<HtmlLimitExceededException>(actual.InnerException);
     }
 
     [Fact]
@@ -130,7 +130,9 @@ public sealed class HtmlFoundationProviderContractTests {
         Assert.Same(failure, translated.InnerException);
         var custom = HtmlParseLimit.Exceeded("ProviderWorkUnits", 12, 10);
         options.ParserProvider = new FailingParser(custom);
-        Assert.Same(custom, Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("x", options)));
+        OfficeLimitExceededException converted = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("x", options));
+        Assert.Equal((OfficeLimitOwners.HtmlParser, "ProviderWorkUnits", 10L, 12L), (converted.Owner, converted.LimitName, converted.Limit, converted.Actual));
+        Assert.Same(custom, converted.InnerException);
     }
 
     [Fact]
@@ -264,8 +266,8 @@ public sealed class HtmlFoundationProviderContractTests {
             AngleSharpHtmlParser.Instance.ParseFragment(source, contextElement, options, cancellationToken);
     }
     private sealed class FailingParser : IHtmlParserProvider {
-        private readonly OfficeLimitExceededException _failure;
-        public FailingParser(OfficeLimitExceededException failure) => _failure = failure;
+        private readonly HtmlLimitExceededException _failure;
+        public FailingParser(HtmlLimitExceededException failure) => _failure = failure;
         public string Id => "failing";
         public HtmlDocument ParseDocument(string source, HtmlParseOptions options, CancellationToken cancellationToken = default) => throw _failure;
         public HtmlDocumentFragment ParseFragment(string source, HtmlElement contextElement, HtmlParseOptions options, CancellationToken cancellationToken = default) => throw _failure;
