@@ -9,7 +9,7 @@ internal static class AsciiDocReaderChunkBuilder {
         CancellationToken cancellationToken) {
         // Options belong to this read operation. Reuse one document catalog so
         // cross-block references resolve without rebuilding it for every chunk.
-        options.MarkdownOptions.References ??= AsciiDocReferenceCatalog.Create(result.Document, options.MarkdownOptions.MaximumBlockNestingDepth, cancellationToken);
+        options.MarkdownOptions.References ??= AsciiDocReferenceCatalog.Create(result.Document, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken);
         var headingStack = new List<HeadingState>();
         var attachedBlocks = new HashSet<AsciiDocBlock>(
             result.Document.BlocksOfType<AsciiDocListBlock>()
@@ -17,7 +17,7 @@ internal static class AsciiDocReaderChunkBuilder {
                 .SelectMany(static item => item.AttachedBlocks));
         int emittedIndex = 0;
         int sourceIndex = -1;
-        foreach (AsciiDocBlockContext context in result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaximumBlockNestingDepth, cancellationToken)) {
+        foreach (AsciiDocBlockContext context in result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
             sourceIndex++;
             cancellationToken.ThrowIfCancellationRequested();
             AsciiDocBlock block = context.Block;
@@ -71,7 +71,7 @@ internal static class AsciiDocReaderChunkBuilder {
             result.Document.BlocksOfType<AsciiDocListBlock>()
                 .SelectMany(static list => list.Items)
                 .SelectMany(static item => item.AttachedBlocks));
-        string text = string.Join("\n\n", result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaximumBlockNestingDepth, cancellationToken)
+        string text = string.Join("\n\n", result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)
             .Where(context => !attachedBlocks.Contains(context.Block) && ShouldEmit(context.Block, options))
             .Select(context => GetPlainText(context.Block, context.Attributes, options, cancellationToken))
             .Where(value => value.Length > 0));
@@ -114,7 +114,7 @@ internal static class AsciiDocReaderChunkBuilder {
 
     private static string GetPlainText(AsciiDocBlock block, AsciiDocDocumentAttributes attributes, ReaderAsciiDocOptions options, CancellationToken token, int depth = 0) {
         token.ThrowIfCancellationRequested();
-        if (depth >= options.MarkdownOptions.MaximumBlockNestingDepth) throw new InvalidDataException("AsciiDoc Reader text exceeds MaximumBlockNestingDepth.");
+        if (depth >= options.MarkdownOptions.MaxBlockNestingDepth) throw new InvalidDataException("AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
         string Resolve(string text) => ResolveText(text, attributes, options);
         switch (block) {
             case AsciiDocHeading heading: return Resolve(heading.Title);
@@ -126,8 +126,8 @@ internal static class AsciiDocReaderChunkBuilder {
             case AsciiDocAdmonitionBlock admonition: return admonition.Label + ": " + Resolve(admonition.Text);
             case AsciiDocTableBlock table: return string.Join("\n", table.Table.Rows.Select(row => string.Join("\t", row.Cells.Select(cell => Resolve(cell.Value)))));
             case AsciiDocDelimitedBlock compound when compound.GetBody(token) is AsciiDocDocument body:
-                int remaining = options.MarkdownOptions.MaximumBlockNestingDepth - depth - 1;
-                if (remaining < 1) throw new InvalidDataException("AsciiDoc Reader text exceeds MaximumBlockNestingDepth.");
+                int remaining = options.MarkdownOptions.MaxBlockNestingDepth - depth - 1;
+                if (remaining < 1) throw new InvalidDataException("AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
                 var attached = new HashSet<AsciiDocBlock>(body.BlocksOfType<AsciiDocListBlock>().SelectMany(list => list.Items).SelectMany(item => item.AttachedBlocks));
                 return string.Join("\n\n", body.GetBlockContextsFromSnapshot(attributes, true, remaining, token)
                     .Where(context => !attached.Contains(context.Block) && ShouldEmit(context.Block, options)).Select(context => GetPlainText(context.Block, context.Attributes, options, token, depth + 1)).Where(value => value.Length > 0));

@@ -16,7 +16,7 @@ public enum OneNotePdfProjectionMode {
 /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
 public sealed class OneNotePdfExportOptions : OfficeOutputOptions {
-    private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions { EmbedImages = true };
+    private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Embedded };
     private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();
 
     /// <summary>Projection mode. OfficeIMO currently supports only the explicit semantic-document contract.</summary>

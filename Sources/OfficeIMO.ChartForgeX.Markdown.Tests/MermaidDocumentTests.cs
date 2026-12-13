@@ -252,8 +252,8 @@ public sealed class MermaidDocumentTests {
         markup.Blocks.Add(new OfficeMarkupImageBlock(mismatched
             ? rendered.Path.Replace("image/svg+xml", "image/png") : rendered.Path, "Diagram"));
         using var presentation = markup.ToPowerPoint(new MarkupPowerPointExportOptions {
-            AllowDataUriImages = allowed,
-            MaximumDataUriImageBytes = oversized ? 1 : 16L * 1024 * 1024
+            IncludeDataUriImages = allowed,
+            MaxDataUriImageBytes = oversized ? 1 : 16L * 1024 * 1024
         });
         Assert.Empty(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>());
         using var stream = new MemoryStream();
@@ -299,7 +299,7 @@ public sealed class MermaidDocumentTests {
     public void PowerPointSourceFallbackRetainsTheAuthoredDiagram() {
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         markup.Blocks.Add(new OfficeMarkupDiagramBlock("mermaid", "flowchart LR\nA --> B"));
-        using var presentation = markup.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false });
+        using var presentation = markup.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false });
         using var stream = new MemoryStream();
         presentation.Save(stream);
         stream.Position = 0;

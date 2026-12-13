@@ -21,16 +21,16 @@ internal sealed class MarkdownToAdfConverter {
 
     private void AssignTaskIdentities(AdfDocument document, AdfConversionOptions options) {
         if (_taskIdentities.Count == 0) return;
-        AdfGraphSafety.EnsureSafe(document, options);
+        AdfGraphSafety.EnsureSafe(document, options.Limits);
         if (_localIdFactory == null) {
             // Hash task content once; nested task lists already belong to their outer root.
             // Unrelated Markdown is neither rendered nor serialized for task identities.
-            string json = new AdfDocument(GetTaskIdentityRoots(options)).ToJson(options);
+            string json = new AdfDocument(GetTaskIdentityRoots(options)).ToJson(options.Limits, cancellationToken: options.Limits.CancellationToken);
             using var hash = System.Security.Cryptography.SHA256.Create();
             _identityRoot = BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(json)));
         }
         foreach (var task in _taskIdentities) {
-            options.CancellationToken.ThrowIfCancellationRequested();
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
             task.Node.SetAttribute("localId", LocalId(task.Path));
         }
     }
@@ -38,10 +38,10 @@ internal sealed class MarkdownToAdfConverter {
     private IEnumerable<AdfNode> GetTaskIdentityRoots(AdfConversionOptions options) {
         var nestedLists = new HashSet<AdfNode>();
         foreach (var task in _taskIdentities) {
-            options.CancellationToken.ThrowIfCancellationRequested();
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
             if (task.Node.Type != "taskList") continue;
             foreach (AdfNode child in task.Node.Content) {
-                options.CancellationToken.ThrowIfCancellationRequested();
+                options.Limits.CancellationToken.ThrowIfCancellationRequested();
                 if (child.Type == "taskList") nestedLists.Add(child);
             }
         }

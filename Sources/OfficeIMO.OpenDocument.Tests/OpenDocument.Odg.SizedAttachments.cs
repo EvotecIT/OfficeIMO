@@ -33,7 +33,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         } else connector.AttachStart(target.AddGluePoint(profile == "relative" ? OdgGluePointAlignment.Bottom : OdgGluePointAlignment.Right));
         var savedStart = new OfficePoint(connector.X1.ToPoints(), connector.Y1.ToPoints());
         string[] before = XmlState(document);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var frame = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Rectangle && s.Shape.Width != 40);
         var route = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
         double x = frame.X + frame.Shape.Width * (profile == "relative" ? .5 : 1);
@@ -53,7 +53,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
         target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
-        string[] before = XmlState(document); var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        string[] before = XmlState(document); var result = page.ToDrawing().RequireSupported();
         var route = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
         // Connector coordinates use the existing three-decimal point lexical
         // codec; the leaf transform retains its full unit-conversion precision.
@@ -74,7 +74,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Skipped &&
             m.Feature == "shape:" + connector.Name);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 

@@ -1117,7 +1117,7 @@ Q3,260
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             Assert.True(File.Exists(path));
@@ -1183,7 +1183,7 @@ profile: presentation
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             Assert.True(File.Exists(path));
@@ -1233,7 +1233,7 @@ Stay in semantic Markdown until the slide actually needs more control.
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PowerPointDocument.Load(path);
@@ -1335,7 +1335,7 @@ Details
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PowerPointDocument.Load(path);
@@ -1395,7 +1395,7 @@ Body
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PowerPointDocument.Load(path);
@@ -1445,7 +1445,7 @@ Background image slide
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 BaseDirectory = tempDirectory,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using (var presentation = PowerPointDocument.Load(path)) {
@@ -1494,7 +1494,7 @@ profile: presentation
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 BaseDirectory = tempDirectory,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var package = PresentationDocument.Open(path, false);
@@ -1535,7 +1535,7 @@ profile: presentation
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var package = PresentationDocument.Open(path, false);
@@ -1579,7 +1579,7 @@ profile: presentation
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 BaseDirectory = tempDirectory,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var package = PresentationDocument.Open(path, false);
@@ -1619,8 +1619,8 @@ profile: presentation
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 BaseDirectory = tempDirectory,
-                RenderMermaidDiagrams = false,
-                AllowExternalImagePaths = true
+                MermaidDiagramsAsImages = false,
+                IncludeImagesOutsideBaseDirectory = true
             });
 
             using var package = PresentationDocument.Open(path, false);
@@ -1662,7 +1662,7 @@ profile: presentation
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 BaseDirectory = tempDirectory,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PowerPointDocument.Load(path);
@@ -1701,7 +1701,7 @@ profile: presentation
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 IncludeUnsupportedBlocksAsText = true,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PresentationDocument.Open(path, false);
@@ -1738,7 +1738,7 @@ Scaled textbox
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
                 SlideWidthInches = 13.333,
                 SlideHeightInches = 7.5,
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using var presentation = PowerPointDocument.Load(path);
@@ -1782,7 +1782,7 @@ Gradient background slide
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using (var package = PresentationDocument.Open(path, false)) {
@@ -1835,7 +1835,7 @@ Gradient angle slide
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using (var package = PresentationDocument.Open(path, false)) {
@@ -1915,7 +1915,7 @@ profile: presentation
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false
+                MermaidDiagramsAsImages = false
             });
 
             using (var presentation = PowerPointDocument.Load(path)) {

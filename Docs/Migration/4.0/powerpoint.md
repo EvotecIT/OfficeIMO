@@ -106,3 +106,15 @@ deck.Save(path, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report
 ## `GoogleSlidesSaveOptions`
 
 `GoogleSlidesSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `Location`, `TemplatePresentationId` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`.
+
+## Markup to PowerPoint options use the shared output options
+
+`MarkupPowerPointExportOptions` derives from `OfficeOutputOptions`, so path saves honour `FileConflict` and `MaxOutputBytes`. `PreflightOptions` is never null; its default still skips the pairwise shape-collision check.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `AllowExternalImagePaths` | `IncludeImagesOutsideBaseDirectory` |
+| `AllowDataUriImages` | `IncludeDataUriImages` |
+| `MaximumDataUriImageBytes` | `MaxDataUriImageBytes` |
+| `RenderMermaidDiagrams` | `MermaidDiagramsAsImages` |

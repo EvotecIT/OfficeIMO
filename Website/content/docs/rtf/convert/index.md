@@ -24,11 +24,11 @@ related:
   - /docs/rtf/
   - /docs/rtf/read/
   - /docs/html/render-and-convert/
-limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and FailOnLoss turns it into an error.
+limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and the Fail loss policy turns it into an error.
 verified: 2026-11-14
 ---
 
-Each destination has its own small adapter package, and every adapter reports what it preserved, flattened, omitted or blocked. Set `FailOnLoss = true` on the options, or call `ThrowIfLoss()` on the report, when a conversion has to be exact. PDF export is a layout conversion; Word, Markdown and HTML are semantic conversions that keep the document editable.
+Each destination has its own small adapter package, and every adapter reports what it preserved, flattened, omitted or blocked. Set `LossPolicy = OfficeLossPolicy.Fail` on the options (`FailOnLoss = true` for HTML), or call `ThrowIfLoss()` on the report, when a conversion has to be exact. PDF export is a layout conversion; Word, Markdown and HTML are semantic conversions that keep the document editable.
 
 | Destination | Package | Call |
 |---|---|---|

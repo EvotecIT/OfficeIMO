@@ -43,7 +43,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         source.MarkPartDirty("content.xml");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumRowLayoutRows = 2 });
+            new ExcelOpenDocumentConversionOptions { MaxRowLayoutRows = 2 });
         using ExcelDocument target = conversion.Value;
         Assert.Equal(new[] { 1, 2 }, target.Inspect().Worksheets.Single().Rows
             .Where(item => item.Hidden).Select(item => item.Index));
@@ -127,7 +127,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => ods.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -202,7 +202,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -270,7 +270,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -375,7 +375,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -412,7 +412,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => reopened.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -431,7 +431,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -462,7 +462,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => reopened.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 }

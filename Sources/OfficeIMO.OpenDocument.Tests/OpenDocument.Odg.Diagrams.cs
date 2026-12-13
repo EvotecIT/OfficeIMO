@@ -96,7 +96,7 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Equal(100, origin.X, 3); Assert.Equal(50, origin.Y, 3);
         Assert.Contains("matrix", OfficeDrawingSvgExporter.ToSvg(result.Value));
         rotated.Transform = "unsupported(1)";
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class OpenDocumentOdgDiagramTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         page.Shapes.AddLine(OdfLength.Points(0), page.Height, page.Width, page.Height);
         page.Shapes.AddLine(page.Width, OdfLength.Points(0), page.Width, page.Height);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.Equal(2, result.Value.Elements.Count);
     }
 
@@ -141,6 +141,6 @@ public class OpenDocumentOdgDiagramTests {
         connector.ConnectorKind = OdgConnectorKind.Curve;
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(OdgConnectorKind.Curve, reopened.Pages[0].Shapes[2].ConnectorKind);
-        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ToDrawing().RequireSupported());
     }
 }

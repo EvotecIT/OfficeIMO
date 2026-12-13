@@ -667,7 +667,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
     }
 
     private static PowerPointOpenDocumentConversionOptions NormalizeOptions(PowerPointOpenDocumentConversionOptions? options) {
-        PowerPointOpenDocumentConversionOptions effective = options ?? new PowerPointOpenDocumentConversionOptions();
+        PowerPointOpenDocumentConversionOptions effective = PowerPointOpenDocumentConversionOptions.CreateEffective(options);
         if (effective.MaxTableRows <= 0) throw new ArgumentOutOfRangeException(nameof(options), effective.MaxTableRows,
             $"{nameof(PowerPointOpenDocumentConversionOptions.MaxTableRows)} must be positive.");
         if (effective.MaxTableColumns <= 0) throw new ArgumentOutOfRangeException(nameof(options), effective.MaxTableColumns,

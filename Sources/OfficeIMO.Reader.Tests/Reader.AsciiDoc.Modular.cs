@@ -126,7 +126,7 @@ public sealed class ReaderAsciiDocModularTests {
     [Fact]
     public void ReaderForwardsTheConfiguredCompoundDepthLimit() {
         AsciiDocDocument document = AsciiDocDocument.Parse("====\nParagraph\n====\n").Document;
-        var options = new ReaderAsciiDocOptions(); options.MarkdownOptions.MaximumBlockNestingDepth = 1;
+        var options = new ReaderAsciiDocOptions(); options.MarkdownOptions.MaxBlockNestingDepth = 1;
         Assert.Throws<InvalidDataException>(() => AsciiDocReaderAdapter.Read(document, "depth.adoc", asciiDocOptions: options).ToArray());
     }
 

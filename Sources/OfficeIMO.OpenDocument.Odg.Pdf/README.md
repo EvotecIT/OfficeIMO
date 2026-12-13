@@ -25,7 +25,7 @@ destination unchanged. It uses no external application at runtime.
 
 `ToPdf(options, out report)`, `ToPdfAsync`, and the path and caller-owned stream
 `SaveAsPdf`/`SaveAsPdfAsync` overloads use the same engine and return the
-`OfficeConversionReport`. Set `FailOnLoss` (or a strict `LossPolicy`) to reject
+`OfficeConversionReport`. Set `LossPolicy = OfficeLossPolicy.Fail` to reject
 reported loss before the destination is written.
 Cancellation is checked between pages and shapes and during PDF saving.
 Loading uses `OdfLoadOptions`; `OdgPdfExportOptions.PdfOptions.MaxGeneratedPages` bounds conversion
@@ -45,9 +45,9 @@ are refreshed after serialization. `Diagnostics` and `HasLoss` include
 both stages. Use `ThrowIfLoss()` after serialization when save-time font or
 layout warnings also matter.
 
-The default `LossPolicy` is `ReportOnly`. `ThrowOnSkippedOrUnsupported` accepts
-documented approximations but rejects omitted source features before saving;
-`ThrowOnAnyLoss` also rejects approximations. Source projection failures do not
+The default `LossPolicy` is `Report`. `Fail` rejects approximated, skipped and
+unsupported source features before saving. To accept approximations only, keep
+`Report` and call `RequireNoSkippedOrUnsupported()` on the source report. Source projection failures do not
 publish a PDF through the save methods.
 Structured save failures retain the rejected source report in `ConversionReports`,
 `Diagnostics` and `HasLoss`.

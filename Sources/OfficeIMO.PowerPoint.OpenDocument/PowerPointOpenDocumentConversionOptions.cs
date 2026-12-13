@@ -1,11 +1,13 @@
-using OfficeIMO.OpenDocument;
-
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 /// <summary>Controls optional content transferred by the PowerPoint/OpenDocument adapter.</summary>
-public sealed class PowerPointOpenDocumentConversionOptions {
-    /// <summary>Controls whether reported conversion loss is returned or rejected.</summary>
-    public OdfConversionLossPolicy LossPolicy { get; set; } = OdfConversionLossPolicy.ReportOnly;
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> decides what happens to content the target format cannot hold, approximations included.
+/// <see cref="OfficeOutputOptions.FileConflict"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply when the call writes a file or
+/// stream. The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
+/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class PowerPointOpenDocumentConversionOptions : OfficeOutputOptions {
     /// <summary>Copy embedded images whose formats are supported by the target presentation model.</summary>
     public bool IncludeImages { get; set; } = true;
     /// <summary>Copy plain speaker-note text.</summary>
@@ -19,6 +21,33 @@ public sealed class PowerPointOpenDocumentConversionOptions {
     /// <summary>Maximum columns allowed in a converted presentation table. Default: 256.</summary>
     public int MaxTableColumns { get; set; } = 256;
 
-    /// <summary>Creates a copy of these settings.</summary>
-    public PowerPointOpenDocumentConversionOptions Clone() => (PowerPointOpenDocumentConversionOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy of these settings.</summary>
+    public PowerPointOpenDocumentConversionOptions Clone() => (PowerPointOpenDocumentConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PowerPointOpenDocumentConversionOptions {
+            IncludeImages = IncludeImages,
+            IncludeSpeakerNotes = IncludeSpeakerNotes,
+            IncludeBasicFormatting = IncludeBasicFormatting,
+            MaxTableRows = MaxTableRows,
+            MaxTableColumns = MaxTableColumns
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PowerPoint and OpenDocument");
+        if (Progress != null) throw new ArgumentException("PowerPoint and OpenDocument conversion reports no progress, so Progress must stay null.", nameof(Progress));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTableRows, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTableColumns, 1);
+    }
+
+    internal static PowerPointOpenDocumentConversionOptions CreateEffective(PowerPointOpenDocumentConversionOptions? options) {
+        PowerPointOpenDocumentConversionOptions effective = options?.Clone() ?? new PowerPointOpenDocumentConversionOptions();
+        effective.Validate();
+        return effective;
+    }
 }

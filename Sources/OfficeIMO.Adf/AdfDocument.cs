@@ -49,42 +49,38 @@ public sealed class AdfDocument {
     public static AdfDocument Parse(string json) => AdfJsonSerializer.Parse(json);
 
     /// <summary>Parses ADF JSON with explicit resource limits and cancellation.</summary>
-    public static AdfDocument Parse(string json, AdfProcessingOptions options) => AdfJsonSerializer.Parse(json, options);
+    public static AdfDocument Parse(string json, AdfProcessingOptions options, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(options);
+        return AdfJsonSerializer.Parse(json, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    }
 
     /// <summary>Serializes this document to ADF JSON without performing structural validation.</summary>
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>
     public string ToJson(bool indented = false) => AdfJsonSerializer.Serialize(this, indented);
 
     /// <summary>Serializes ADF JSON with explicit resource limits and cancellation.</summary>
-    public string ToJson(AdfProcessingOptions options, bool indented = false) => AdfJsonSerializer.Serialize(this, indented, options);
+    public string ToJson(AdfProcessingOptions options, bool indented = false, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(options);
+        return AdfJsonSerializer.Serialize(this, indented, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    }
 
     /// <summary>Validates the structural ADF contract without rejecting unknown node or mark types.</summary>
     public AdfValidationResult Validate() => AdfValidator.Validate(this);
 
-    /// <summary>Validates ADF structure with explicit resource limits and cancellation.</summary>
-    public AdfValidationResult Validate(AdfProcessingOptions options) {
+    /// <summary>Validates ADF with explicit resource limits and cancellation.</summary>
+    /// <remarks>Pass <see cref="AdfValidationOptions"/> to select the bundled full-schema contract or a destination policy; plain
+    /// limits check the structure.</remarks>
+    public AdfValidationResult Validate(AdfProcessingOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(options);
-        return options is AdfValidationOptions validation ? Validate(validation) : AdfValidator.Validate(this, options);
-    }
-
-    /// <summary>Validates against the selected structural or bundled full-schema contract.</summary>
-    public AdfValidationResult Validate(AdfValidationOptions options) => Validate(options, CancellationToken.None);
-
-    /// <summary>Validates against the selected contract with cancellation during graph and rule traversal.</summary>
-    public AdfValidationResult Validate(AdfValidationOptions options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(options);
-        if (options.MaximumSchemaEvaluations < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaximumSchemaEvaluations must be positive.");
-        using var linked = options.CancellationToken.CanBeCanceled && cancellationToken.CanBeCanceled && options.CancellationToken != cancellationToken
-            ? CancellationTokenSource.CreateLinkedTokenSource(options.CancellationToken, cancellationToken) : null;
-        CancellationToken effectiveToken = linked?.Token ?? (cancellationToken.CanBeCanceled ? cancellationToken : options.CancellationToken);
-        AdfProcessingOptions processing = effectiveToken == options.CancellationToken ? options : options.WithCancellation(effectiveToken);
-        processing.Check();
-        AdfValidationResult result = options.Profile switch {
+        AdfProcessingOptions processing = AdfProcessingOptions.Snapshot(options, cancellationToken);
+        if (processing is not AdfValidationOptions validation) return AdfValidator.Validate(this, processing);
+        if (validation.MaxSchemaEvaluations < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxSchemaEvaluations must be positive.");
+        AdfValidationResult result = validation.Profile switch {
             AdfValidationProfile.ForwardCompatible => AdfValidator.Validate(this, processing),
-            AdfValidationProfile.FullSchema => AdfPinnedSchema.Validate(this, options.MaximumSchemaEvaluations, processing),
+            AdfValidationProfile.FullSchema => AdfPinnedSchema.Validate(this, validation.MaxSchemaEvaluations, processing),
             _ => throw new ArgumentOutOfRangeException(nameof(options), "Unknown ADF validation profile.")
         };
-        return options.DestinationPolicy?.Validate(this, result, effectiveToken) ?? result;
+        return validation.DestinationPolicy?.Validate(this, result, cancellationToken) ?? result;
     }
 }
 

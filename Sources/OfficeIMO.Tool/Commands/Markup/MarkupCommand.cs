@@ -175,7 +175,7 @@ internal static class MarkupCommand {
                         ? Directory.GetCurrentDirectory()
                         : Path.GetDirectoryName(inputPath),
                     MermaidRendererPath = options.MermaidRendererPath,
-                    RenderMermaidDiagrams = options.RenderMermaidDiagrams
+                    MermaidDiagramsAsImages = options.RenderMermaidDiagrams
                 });
                 await WriteJsonAsync(
                     new ExportEnvelope(outputPath!, target),

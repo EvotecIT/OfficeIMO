@@ -34,7 +34,7 @@ public class OpenDocumentOdgConnectorTransformTests {
             Assert.Equal("Route metadata", saved.Element.Element(OdfNamespaces.Svg + "title")!.Value);
             Assert.Null(saved.Element.Attribute(OdfNamespaces.Draw + "line-skew"));
             AssertCommands(expected, saved.ConnectorRouteCommands);
-            Assert.False(read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
             string before = saved.ToXml().ToString(); saved.BakeConnectorTransform(); Assert.Equal(before, saved.ToXml().ToString());
         }
     }

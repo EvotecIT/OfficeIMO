@@ -12,47 +12,58 @@ public static class LatexMarkdownConverterExtensions {
     public static MarkdownDocument ToMarkdown(this LatexDocument document, LatexMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = LatexToMarkdownConverter.Project(document, options, cancellationToken).Result;
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        var result = LatexToMarkdownConverter.Project(document, effective, cancellationToken).Result;
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Complete(result.Value, result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(result.Value, result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 
     /// <summary>Converts asynchronously and returns the model and completed report.</summary>
     public static Task<OfficeConversionResult<MarkdownDocument>> ToMarkdownAsync(this LatexDocument document,
-        LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.RunAsync(() => (document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
 
     /// <summary>Writes converted Markdown and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this LatexDocument document,
         string path, LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(value.ToMarkdown()));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes converted Markdown and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this LatexDocument document,
         Stream stream, LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value.ToMarkdown()));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
 
     /// <summary>Asynchronously writes converted Markdown and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this LatexDocument document,
         string path, LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(value.ToMarkdown()), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes converted Markdown and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this LatexDocument document,
         Stream stream, LatexMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        LatexMarkdownExportOptions effective = LatexMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(value.ToMarkdown()), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }
 
@@ -64,47 +75,58 @@ public static class LatexMarkdownConverterExtensions {
     public static LatexDocument ToLatex(this MarkdownDocument document, MarkdownLatexExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = MarkdownToLatexConverter.Convert(document, options, cancellationToken);
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        var result = MarkdownToLatexConverter.Convert(document, effective, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Complete(result.Value, result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(result.Value, result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 
     /// <summary>Converts asynchronously and returns the model and completed report.</summary>
     public static Task<OfficeConversionResult<LatexDocument>> ToLatexAsync(this MarkdownDocument document,
-        MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.RunAsync(() => (document.ToLatex(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) {
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToLatex(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
 
     /// <summary>Writes converted Latex and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsLatex(this MarkdownDocument document,
         string path, MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) {
-        LatexDocument value = document.ToLatex(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        LatexDocument value = document.ToLatex(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(((MarkdownToLatexReport)report).GeneratedSource));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes converted Latex and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsLatex(this MarkdownDocument document,
         Stream stream, MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) {
-        LatexDocument value = document.ToLatex(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        LatexDocument value = document.ToLatex(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(((MarkdownToLatexReport)report).GeneratedSource));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
+        OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
 
     /// <summary>Asynchronously writes converted Latex and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsLatexAsync(this MarkdownDocument document,
         string path, MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) {
-        LatexDocument value = document.ToLatex(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        LatexDocument value = document.ToLatex(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(((MarkdownToLatexReport)report).GeneratedSource), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes converted Latex and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsLatexAsync(this MarkdownDocument document,
         Stream stream, MarkdownLatexExportOptions? options = null, CancellationToken cancellationToken = default) {
-        LatexDocument value = document.ToLatex(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownLatexExportOptions effective = MarkdownLatexExportOptions.CreateEffective(options);
+        LatexDocument value = document.ToLatex(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(((MarkdownToLatexReport)report).GeneratedSource), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
+        await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }
 

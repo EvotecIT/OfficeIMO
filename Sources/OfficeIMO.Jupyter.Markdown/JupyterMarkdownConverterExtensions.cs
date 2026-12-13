@@ -22,17 +22,19 @@ public static class JupyterMarkdownConverterExtensions {
     /// <summary>Writes Markdown text, optionally preserving the exact source within Markdown cells.</summary>
     public static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        using MarkdownDocument projected = Project(notebook, options, preserveSource: options?.PreserveMarkdownSource == true,
-            out report, cancellationToken);
-        return projected.ToMarkdown(options: null, cancellationToken);
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        using MarkdownDocument projected = Project(notebook, effective, preserveSource: effective.PreserveMarkdownSource,
+            out OfficeConversionReport source, cancellationToken);
+        return OfficeConversionOutput.CompleteText(projected.ToMarkdown(options: null, cancellationToken), source, effective, null, out report);
     }
 
     /// <summary>Writes UTF-8 Markdown to a caller-owned stream and reports conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this JupyterDocument notebook, Stream destination,
         JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
-        string content = notebook.ToMarkdownText(options, out OfficeConversionReport report, cancellationToken);
-        return await OfficeConversionOutput.SaveAsync(report, destination, OfficeConversionOutput.Text(content), cancellationToken)
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
+        return await OfficeConversionOutput.SaveAsync(report, destination, OfficeConversionOutput.Text(content), effective, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -40,8 +42,9 @@ public static class JupyterMarkdownConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this JupyterDocument notebook, string path,
         JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string content = notebook.ToMarkdownText(options, out OfficeConversionReport report, cancellationToken);
-        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(content), cancellationToken)
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
+        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(content), effective, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -49,13 +52,13 @@ public static class JupyterMarkdownConverterExtensions {
         out OfficeConversionReport report, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
-        JupyterMarkdownExportOptions operation = options?.Clone() ?? new JupyterMarkdownExportOptions();
+        JupyterMarkdownExportOptions operation = JupyterMarkdownExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         var projection = new JupyterMarkdownProjection(notebook, operation, cancellationToken);
         MarkdownDocument result = projection.Project(preserveSource);
         report = new OfficeConversionReport("Jupyter", "Markdown", itemsWritten: result.Blocks.Count,
             elapsed: timer.Elapsed, diagnostics: projection.Diagnostics);
-        if (operation.FailOnLoss && report.HasLoss) {
+        if (operation.LossPolicy == OfficeLossPolicy.Fail && report.HasLoss) {
             result.Dispose();
             report.ThrowIfLoss();
         }

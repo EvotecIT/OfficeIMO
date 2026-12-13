@@ -49,7 +49,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             foreach (var read in RoundTrips(document)) {
                 var readShape = Assert.Single(read.Pages[0].Shapes);
                 Assert.Equal(declaration, readShape.Transform);
-                var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+                var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
                 var frame = Assert.Single(Frames(drawing));
                 Assert.Equal(innerWidth + 25, frame.Text.Width, 6);
                 var origin = frame.Transform.TransformPoint(new OfficePoint(frame.Text.X + frame.Text.Padding.Left, frame.Text.Y));

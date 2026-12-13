@@ -36,7 +36,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
             Assert.Equal(4, route.Count); AssertOrthogonal(route);
             if (horizontal) { AssertClose(82, route[1].Point.X); AssertClose(20, route[1].Point.Y); }
             else { AssertClose(10, route[1].Point.X); AssertClose(62, route[1].Point.Y); }
-            Assert.False(read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         }
     }
 

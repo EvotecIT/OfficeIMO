@@ -11,7 +11,7 @@ Creates Excel/OpenDocument conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelOpenDocumentOptions [-LossPolicy <OdfConversionLossPolicy>] [-IncludeBasicStyles] [-MaximumExpandedCells <Int64>] [-MaximumRows <Int32>] [-MaximumColumns <Int32>] [<CommonParameters>]
+New-OfficeExcelOpenDocumentOptions [-LossPolicy <OfficeLossPolicy>] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates Excel/OpenDocument conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaximumRows 10000 -MaximumColumns 100
+PS> $options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 ConvertTo-OfficeOpenDocument -Path .\Data.xlsx -OutputPath .\Data.ods -ExcelOptions $options
 ```
 
@@ -48,10 +48,10 @@ Accept wildcard characters: False
 Whether conversion loss is reported or rejected.
 
 ```yaml
-Type: OdfConversionLossPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values: ReportOnly, ThrowOnSkippedOrUnsupported, ThrowOnAnyLoss
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -60,23 +60,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumColumns
-Maximum spreadsheet columns.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumExpandedCells
+### -MaxCells
 Maximum cells materialized during conversion.
 
 ```yaml
@@ -92,7 +76,23 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRows
+### -MaxColumns
+Maximum spreadsheet columns.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRows
 Maximum spreadsheet rows.
 
 ```yaml

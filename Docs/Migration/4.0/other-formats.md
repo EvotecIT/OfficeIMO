@@ -240,3 +240,63 @@ document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Rep
 ## `OneNoteSaveOptions`
 
 `OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected.
+
+## OpenDocument conversion options use the shared output options
+
+`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.
+
+- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.
+- A failed Draw conversion reports the losses of every page, not only the first page with a loss.
+
+| Before | After |
+| --- | --- |
+| `OdfConversionLossPolicy.ReportOnly` | `OfficeLossPolicy.Report` |
+| `OdfConversionLossPolicy.ThrowOnAnyLoss` | `OfficeLossPolicy.Fail` |
+| `ExcelOpenDocumentConversionOptions.MaximumExpandedCells` | `ExcelOpenDocumentConversionOptions.MaxCells` |
+| `ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows` | `ExcelOpenDocumentConversionOptions.MaxRowLayoutRows` |
+| `ExcelOpenDocumentConversionOptions.MaximumRows` | `ExcelOpenDocumentConversionOptions.MaxRows` |
+| `ExcelOpenDocumentConversionOptions.MaximumColumns` | `ExcelOpenDocumentConversionOptions.MaxColumns` |
+| `WordOpenDocumentConversionOptions.MaxConvertedImageBytes` | `WordOpenDocumentConversionOptions.MaxTotalImageBytes` |
+| `WordOpenDocumentConversionOptions.MaxConvertedTableCells` | `WordOpenDocumentConversionOptions.MaxTableCells` |
+| `WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters` | `WordOpenDocumentConversionOptions.MaxTableTextCharacters` |
+
+## OneNote to Markdown options use the shared output options
+
+`OneNoteMarkdownExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `ImageExportMode` replaces `EmbedImages` and still writes placeholders by default.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `EmbedImages = true` | `ImageExportMode = OfficeImageExportMode.Embedded` |
+
+## Jupyter to Markdown and Word options use the shared output options
+
+`JupyterMarkdownExportOptions` and `JupyterWordExportOptions` derive from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. Limits are checked when a conversion starts, not when the property is set.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+
+## CHM conversion options use the shared output options
+
+`ChmConversionOptions`, `ChmEpubExportOptions` and `ChmMarkdownExportOptions` derive from `OfficeOutputOptions`.
+
+- `MaxOutputBytes` defaults to 1 GiB (was 128 MiB). Set it on the EPUB, Markdown or PDF options; those replace the output settings on their nested `ConversionOptions`.
+- `ChmEpubExportOptions.SaveOptions` is `Output`. `EpubOptions`, `Output` and `MarkdownOptions` are never null.
+- `ToHtmlDocumentResult` throws on loss when `LossPolicy` is `Fail`.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `ChmEpubExportOptions.SaveOptions` | `ChmEpubExportOptions.Output` |
+| `ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }` | `MaxOutputBytes = limit` |
+
+## DjVu render options use the image option names
+
+`DjVuRenderOptions` uses the same names as `DjVuImageExportOptions`.
+
+| Before | After |
+| --- | --- |
+| `ApplyRotation = false` | `Rotation = DjVuImageRotation.None` |
+| `DjVuRenderOptions.MaxBytes` | `DjVuRenderOptions.MaxWorkingBytes` |
+| `DjVuRenderOptions.Background` | `DjVuRenderOptions.BackgroundColor` |

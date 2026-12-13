@@ -10,7 +10,7 @@ public static partial class WordOpenDocumentConversionExtensions {
     internal static OdfConversionResult<OdtDocument> ConvertToOpenDocumentWithEvidence(this WordDocument source,
         WordOpenDocumentConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
-        WordOpenDocumentConversionOptions effective = options ?? new WordOpenDocumentConversionOptions();
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         WordDocumentInfo snapshot = source.Inspect();
         OdtDocument target = OdtDocument.Create();
         var report = new OdfConversionReport("DOCX", "ODT");
@@ -152,9 +152,7 @@ public static partial class WordOpenDocumentConversionExtensions {
     internal static OdfConversionResult<WordDocument> ConvertToWordWithEvidence(this OdtDocument source,
         WordOpenDocumentConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
-        WordOpenDocumentConversionOptions effective = options ?? new WordOpenDocumentConversionOptions();
-        if (effective.MaxConvertedImageBytes < 0)
-            throw new ArgumentOutOfRangeException(nameof(options), "MaxConvertedImageBytes cannot be negative.");
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         ValidateOdtTableExpansion(source, effective);
         WordDocument target = WordDocument.Create();
         var report = new OdfConversionReport("ODT", "DOCX");
@@ -166,8 +164,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         var notes = new NoteMappingStats {
             Images = new NoteMappingStats.ImageCopyBudget {
-                Limit = effective.MaxConvertedImageBytes,
-                Exhausted = effective.MaxConvertedImageBytes == 0
+                Limit = effective.MaxTotalImageBytes
             },
             HasOdtDefaultNoteBodyFormatting = HasOdtDefaultNoteBodyFormatting(source),
             HasOdtDefaultNoteReferenceFormatting = HasOdtDefaultNoteReferenceFormatting(source)
@@ -312,7 +309,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             approximatedBookmarkRanges, "ODT bookmark ranges were retained as collapsed Word bookmark targets at their start position.");
         int skippedImages = Math.Max(0, sourceImages - images) + skippedFallbackImages;
         if (skippedImages > 0) report.Add("images", OdfConversionMappingStatus.Skipped, skippedImages,
-            "Images were omitted because IncludeImages is disabled, the source bytes were unavailable, or MaxConvertedImageBytes was reached.");
+            "Images were omitted because IncludeImages is disabled, the source bytes were unavailable, or MaxTotalImageBytes was reached.");
         if (unsupportedMeasurements > 0) report.Add("relative-measurements", OdfConversionMappingStatus.Unsupported,
             unsupportedMeasurements,
             "Relative or unsupported ODF lengths could not be projected to fixed Word point measurements and were omitted.");

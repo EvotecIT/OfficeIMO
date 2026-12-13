@@ -12,23 +12,9 @@ public sealed partial class OfficeWorkflowRouteOptions {
             MaxTableSpan = value.MaxTableSpan
     };
 
-    private static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? Snapshot(OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions {
-            FailOnLoss = value.FailOnLoss,
-            IncludeDocumentAttributesAsFrontMatter = value.IncludeDocumentAttributesAsFrontMatter,
-            PreserveUnsupportedAsSource = value.PreserveUnsupportedAsSource,
-            PreserveCommentsAsSource = value.PreserveCommentsAsSource,
-            ExpandDocumentAttributes = value.ExpandDocumentAttributes,
-            UndefinedAttributeBehavior = value.UndefinedAttributeBehavior,
-            MaximumBlockNestingDepth = value.MaximumBlockNestingDepth,
-            References = value.References
-    };
+    private static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? Snapshot(OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? value) => value?.Clone();
 
-    private static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? Snapshot(OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions {
-            FailOnLoss = value.FailOnLoss,
-            LineEnding = value.LineEnding,
-            FirstLevelOneHeadingIsDocumentTitle = value.FirstLevelOneHeadingIsDocumentTitle,
-            PreserveUnsupportedAsSource = value.PreserveUnsupportedAsSource
-    };
+    private static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? Snapshot(OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? value) => value?.Clone();
 
     private static OfficeIMO.Latex.LatexParseOptions? Snapshot(OfficeIMO.Latex.LatexParseOptions? value) {
         if (value == null) return null;
@@ -49,19 +35,9 @@ public sealed partial class OfficeWorkflowRouteOptions {
         return copy;
     }
 
-    private static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? Snapshot(OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? value) => value == null ? null : new OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions {
-            FailOnLoss = value.FailOnLoss,
-            PreserveUnsupportedAsSource = value.PreserveUnsupportedAsSource,
-            IncludePreambleAsFrontMatter = value.IncludePreambleAsFrontMatter
-    };
+    private static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? Snapshot(OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? value) => value?.Clone();
 
-    private static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? Snapshot(OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? value) => value == null ? null : new OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions {
-            FailOnLoss = value.FailOnLoss,
-            DocumentClass = value.DocumentClass,
-            LineEnding = value.LineEnding,
-            FirstHeadingIsTitle = value.FirstHeadingIsTitle,
-            PreserveUnsupportedAsSource = value.PreserveUnsupportedAsSource
-    };
+    private static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? Snapshot(OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? value) => value?.Clone();
 
     private static OfficeIMO.Rtf.RtfLoadOptions? Snapshot(OfficeIMO.Rtf.RtfLoadOptions? value) => value == null ? null : new OfficeIMO.Rtf.RtfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,
@@ -77,7 +53,8 @@ public sealed partial class OfficeWorkflowRouteOptions {
             IncludeGenerator = value.IncludeGenerator,
             IncludeHtmlEncapsulation = value.IncludeHtmlEncapsulation,
             MaterializeStyleFormatting = value.MaterializeStyleFormatting,
-            DefaultFontName = value.DefaultFontName
+            DefaultFontName = value.DefaultFontName,
+            MaximumCharacters = value.MaximumCharacters
     };
 
     private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfLoadOptions {

@@ -15,14 +15,19 @@ public class AdfProcessingOptions {
     public int MaxOutputBytes { get; set; } = 32 * 1024 * 1024;
     /// <summary>Maximum Markdown or HTML result length in UTF-16 characters. Defaults to 32 Mi characters.</summary>
     public int MaxOutputCharacters { get; set; } = 32 * 1024 * 1024;
-    /// <summary>Cancellation observed during ADF traversal and JSON writes.</summary>
-    public CancellationToken CancellationToken { get; set; }
+    // The token of the running operation, set only on the copy that operation works on.
+    internal CancellationToken CancellationToken { get; private set; }
 
-    internal AdfProcessingOptions WithCancellation(CancellationToken token) => new AdfProcessingOptions {
-        MaxInputBytes = MaxInputBytes, MaxDepth = MaxDepth, MaxNodes = MaxNodes,
-        MaxTextCharacters = MaxTextCharacters, MaxOutputBytes = MaxOutputBytes,
-        MaxOutputCharacters = MaxOutputCharacters, CancellationToken = token
-    };
+    /// <summary>Creates an independent copy.</summary>
+    public AdfProcessingOptions Clone() => (AdfProcessingOptions)MemberwiseClone();
+
+    /// <summary>The checked copy one operation works on.</summary>
+    internal static AdfProcessingOptions Snapshot(AdfProcessingOptions? options, CancellationToken cancellationToken) {
+        AdfProcessingOptions copy = options?.Clone() ?? new AdfProcessingOptions();
+        copy.CancellationToken = cancellationToken;
+        copy.Check();
+        return copy;
+    }
 
     internal void Check() {
         if (MaxInputBytes <= 0 || MaxDepth <= 0 || MaxDepth > 256 || MaxNodes <= 0 || MaxTextCharacters <= 0 || MaxOutputBytes <= 0 || MaxOutputCharacters <= 0)

@@ -1,11 +1,23 @@
+using System.Text;
 using OfficeIMO.Markdown;
+using OfficeIMO.Rtf;
 
 namespace OfficeIMO.Rtf.Markdown;
 
 /// <summary>Controls semantic conversion from Markdown into an OfficeIMO RTF document.</summary>
-public sealed class MarkdownRtfExportOptions {
-    /// <summary>Markdown reader options used when parsing Markdown text.</summary>
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class MarkdownRtfExportOptions : OfficeOutputOptions {
+    private MarkdownLoadOptions _readerOptions = new MarkdownLoadOptions();
+    private RtfSaveOptions _output = new RtfSaveOptions();
+
+    /// <summary>Markdown reader options used for text the conversion parses again, such as table cells and definitions.</summary>
+    public MarkdownLoadOptions ReaderOptions {
+        get => _readerOptions;
+        set => _readerOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Preserves raw HTML as visible text. Otherwise raw HTML is omitted with a diagnostic.</summary>
     public bool PreserveRawHtmlAsText { get; set; }
@@ -16,15 +28,44 @@ public sealed class MarkdownRtfExportOptions {
     /// <summary>Maximum number of cells allocated for one converted Markdown table. Default: 100,000.</summary>
     public int MaxTableCells { get; set; } = 100_000;
 
-    /// <summary>RTF writer settings used when the converted document is saved.</summary>
-    public OfficeIMO.Rtf.RtfSaveOptions? SaveOptions { get; set; }
+    /// <summary>RTF writer settings used when the conversion saves.</summary>
+    public RtfSaveOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Encoding used when the RTF is saved. Null uses the RTF writer default.</summary>
-    public System.Text.Encoding? Encoding { get; set; }
+    public Encoding? Encoding { get; set; }
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy.</summary>
+    public MarkdownRtfExportOptions Clone() => (MarkdownRtfExportOptions)CloneCore();
 
-    /// <summary>Creates a copy of these settings; nested reader and writer settings are shared.</summary>
-    public MarkdownRtfExportOptions Clone() => (MarkdownRtfExportOptions)MemberwiseClone();
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new MarkdownRtfExportOptions {
+            ReaderOptions = _readerOptions.Clone(),
+            PreserveRawHtmlAsText = PreserveRawHtmlAsText,
+            MaxListNestingDepth = MaxListNestingDepth,
+            MaxTableCells = MaxTableCells,
+            Output = _output.Copy(),
+            Encoding = Encoding
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("RTF");
+        if (Progress != null) throw new ArgumentException("Markdown to RTF reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxListNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(MaxListNestingDepth), MaxListNestingDepth, "Maximum list nesting depth must be positive.");
+        if (MaxTableCells < 1) throw new ArgumentOutOfRangeException(nameof(MaxTableCells), MaxTableCells, "Maximum table cells must be positive.");
+    }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static MarkdownRtfExportOptions CreateEffective(MarkdownRtfExportOptions? options) {
+        MarkdownRtfExportOptions effective = options?.Clone() ?? new MarkdownRtfExportOptions();
+        effective.Validate();
+        return effective;
+    }
 }

@@ -19,7 +19,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
             Assert.Equal(before, Parts(read));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
         }
     }
 
@@ -36,12 +36,12 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
         page.Master!.Add(art); page.Element.Add(Rect("Page", "Paint", 40, 40, 40, 40)); Mark(document);
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             var bitmap = OfficeDrawingRasterRenderer.Render(result.Value);
             Assert.Equal(OfficeColor.Parse("#ff0000"), bitmap.GetPixel(20, 20));
             Assert.Equal(OfficeColor.Parse("#00ff00"), bitmap.GetPixel(50, 50));
             Assert.Equal(before, Parts(read)); Assert.Single(read.Pages[0].Shapes);
-            Assert.Throws<OperationCanceledException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ReportOnly, false, new CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() => read.Pages[0].ToDrawing(OfficeLossPolicy.Report, false, new CancellationToken(true)));
             Assert.Equal(before, Parts(read));
         }
     }
@@ -124,7 +124,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read); var result = read.Pages[0].ToDrawing(); Assert.Single(result.Value.Elements);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-style" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.Equal(before, Parts(read));
         }
     }
@@ -135,7 +135,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
         page.Shapes.AddRectangle(new OdfRect(P(10), P(10), P(20), P(20))); Mark(document);
         string[] before = Parts(document); var result = page.ToDrawing(); Assert.Single(result.Value.Elements);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Control" && mapping.Status == OdfConversionMappingStatus.Skipped);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)); Assert.Equal(before, Parts(document));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, Parts(document));
     }
 
     [Fact]

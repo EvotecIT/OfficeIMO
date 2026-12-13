@@ -238,6 +238,48 @@
         "GoogleSlidesSaveOptions.Clone"
       ],
       "replacement": "`GoogleSlidesSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `Location`, `TemplatePresentationId` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`."
+    },
+    {
+      "id": "markup-powerpoint-options-base",
+      "title": "Markup to PowerPoint options use the shared output options",
+      "action": "change",
+      "old": [
+        "MarkupPowerPointExportOptions.FailOnLoss",
+        "MarkupPowerPointExportOptions.AllowExternalImagePaths",
+        "MarkupPowerPointExportOptions.AllowDataUriImages",
+        "MarkupPowerPointExportOptions.MaximumDataUriImageBytes",
+        "MarkupPowerPointExportOptions.RenderMermaidDiagrams"
+      ],
+      "new": [
+        "MarkupPowerPointExportOptions.LossPolicy",
+        "MarkupPowerPointExportOptions.IncludeImagesOutsideBaseDirectory",
+        "MarkupPowerPointExportOptions.IncludeDataUriImages",
+        "MarkupPowerPointExportOptions.MaxDataUriImageBytes",
+        "MarkupPowerPointExportOptions.MermaidDiagramsAsImages"
+      ],
+      "replacement": "`MarkupPowerPointExportOptions` derives from `OfficeOutputOptions`, so path saves honour `FileConflict` and `MaxOutputBytes`. `PreflightOptions` is never null; its default still skips the pairwise shape-collision check.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "AllowExternalImagePaths",
+          "new": "IncludeImagesOutsideBaseDirectory"
+        },
+        {
+          "old": "AllowDataUriImages",
+          "new": "IncludeDataUriImages"
+        },
+        {
+          "old": "MaximumDataUriImageBytes",
+          "new": "MaxDataUriImageBytes"
+        },
+        {
+          "old": "RenderMermaidDiagrams",
+          "new": "MermaidDiagramsAsImages"
+        }
+      ]
     }
   ]
 }

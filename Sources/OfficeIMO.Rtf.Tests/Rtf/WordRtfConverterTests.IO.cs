@@ -23,7 +23,7 @@ public partial class WordRtfConverterTests {
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
-        word.SaveAsRtf(output, new OfficeIMO.Word.Rtf.WordRtfExportOptions { SaveOptions = options });
+        word.SaveAsRtf(output, new OfficeIMO.Word.Rtf.WordRtfExportOptions { Output = options });
         byte[] saved = output.ToArray();
 
         Assert.Equal(0, output.Position);

@@ -53,7 +53,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                             || series.AxisGroup != OfficeChartAxisGroup.Primary
                             || series.PointExplosions?.Any(offset => offset != 0) == true)
                         || snapshot.RowIndex < 1 || snapshot.ColumnIndex < 1
-                        || snapshot.RowIndex > options.MaximumRows || snapshot.ColumnIndex > options.MaximumColumns
+                        || snapshot.RowIndex > options.MaxRows || snapshot.ColumnIndex > options.MaxColumns
                         || snapshot.OffsetX.ToPixels() < 0 || snapshot.OffsetY.ToPixels() < 0
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
                         || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000
@@ -80,7 +80,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                         range.CategoriesRangeA1, dataSourceSheet.Name);
                     if (categories.Length == 0) continue;
                     var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
-                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaximumExpandedCells) {
+                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
                         truncated = true;
                         continue;
                     }

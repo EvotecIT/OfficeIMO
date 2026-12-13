@@ -3,6 +3,7 @@
 `OfficeIMO.Rtf.Markdown` provides semantic conversion between `RtfDocument` and `MarkdownDocument`.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
 
@@ -15,7 +16,7 @@ var options = new RtfMarkdownExportOptions {
     }
 };
 
-options.FailOnLoss = true;
+options.LossPolicy = OfficeLossPolicy.Fail;
 OfficeConversionReport report = rtf.SaveAsMarkdown("output.md", options);
 ```
 

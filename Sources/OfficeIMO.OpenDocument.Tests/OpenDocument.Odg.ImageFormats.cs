@@ -64,7 +64,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == feature && mapping.Status == OdfConversionMappingStatus.Skipped);
             if (!background) Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
             Assert.Equal(bytes, read.GetPackageEntryBytes(path)); Assert.Equal(before, Parts(read));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
         }
     }
 
@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         Assert.Equal("Retained caption", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Partial:svg-content" && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal(before, Parts(document));
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
     }
 
     [Theory]

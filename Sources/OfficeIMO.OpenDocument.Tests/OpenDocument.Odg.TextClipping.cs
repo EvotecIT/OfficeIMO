@@ -25,7 +25,7 @@ public sealed class OpenDocumentOdgTextClippingTests {
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.True(IsClipped(result.Report));
         Assert.Equal(paragraph.Text, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         if (constraint != "tab") Assert.DoesNotContain("END_MARKER", SvgText(result.Value));
         Assert.Equal(before, XmlState(document));
     }
@@ -38,7 +38,7 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddTextBox(Bounds(40, 30), "A long complete unwrapped caption", "Overhang");
         Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].TextAlign = alignment;
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.False(IsClipped(result.Report)); Assert.Contains(shape.Text, SvgText(result.Value));
     }
 
@@ -65,8 +65,8 @@ public sealed class OpenDocumentOdgTextClippingTests {
         Configure(shape, vertical); shape.Paragraphs[0].LineHeight = OdfLength.Points(4);
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Equal(clipped, IsClipped(result.Report)); Assert.Contains("END_MARKER", SvgText(result.Value));
-        if (clipped) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
-        else Assert.False(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Report.HasSkippedOrUnsupported);
+        if (clipped) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        else Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         Assert.Equal(before, XmlState(document));
     }
 

@@ -19,7 +19,7 @@ internal static class AdfPinnedSchema {
         cancellationToken.ThrowIfCancellationRequested();
         var issues = new List<AdfValidationIssue>();
         try { new Walker(maximumEvaluations, maximumJsonDepth, cancellationToken).Check(Schema.Value.RootElement, value.RootElement, "$", issues, 0); }
-        catch (EvaluationLimitException exception) { issues.Add(new AdfValidationIssue("ADF_SCHEMA_LIMIT", exception.Path, "Full-schema validation exceeds MaximumSchemaEvaluations.", AdfValidationSeverity.Error)); }
+        catch (EvaluationLimitException exception) { issues.Add(new AdfValidationIssue("ADF_SCHEMA_LIMIT", exception.Path, "Full-schema validation exceeds MaxSchemaEvaluations.", AdfValidationSeverity.Error)); }
         return new AdfValidationResult(issues);
     }
 

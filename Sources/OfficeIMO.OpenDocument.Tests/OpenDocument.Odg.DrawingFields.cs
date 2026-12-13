@@ -90,7 +90,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
             p.AddField(OdfTextFieldKind.PageNumber, "").NumberFormat = "1";
         }
         foreach (var read in RoundTrips(document)) {
-            string[] before = Parts(read); var result = read.Pages[1].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            string[] before = Parts(read); var result = read.Pages[1].ToDrawing().RequireSupported();
             Assert.Equal(new[] { "Body 2", "Image 2", "Line 2" }, result.Value.Elements.OfType<OfficeDrawingRichText>().Select(text => text.PlainText));
             Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>()); Assert.Equal(before, Parts(read));
         }
@@ -159,7 +159,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         p.Element.Add(new XText(" total")); document.MarkPartDirty("styles.xml");
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var text = Assert.Single(read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingRichText>());
+            var text = Assert.Single(read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal("Page 1 of 1 total", text.PlainText);
             Assert.True(text.Paragraphs[0].Runs.Single(run => run.Bold).Bold);
             var linked = text.Paragraphs[0].Runs.Single(run => run.Italic);
@@ -174,12 +174,12 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         p.AddField(OdfTextFieldKind.PageNumber, "VII").IsFixed = true; p.AddText("/");
         p.AddField(OdfTextFieldKind.Date, "2010-01-02").IsFixed = true; p.AddText("/");
         p.AddField(OdfTextFieldKind.Time, "03:04");
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.Equal("VII/2010-01-02/03:04", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         foreach (string feature in new[] { "field-fixed-cache", "field-date-time-cache" })
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":" + feature, StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Approximated);
         p.Fields[2].DisplayText = "";
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Contains(page.ToDrawing().Report.Mappings, mapping => mapping.Feature.EndsWith(":field-cache-missing", StringComparison.Ordinal));
         Assert.Throws<NotSupportedException>(() => p.Fields[1].NumberFormat = "1");
         Assert.Throws<NotSupportedException>(() => p.AddField(OdfTextFieldKind.PageCount).PageSelection = OdfTextFieldPageSelection.Next);
@@ -197,7 +197,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         document.MarkPartDirty("content.xml"); string[] before = Parts(document);
         var result = page.ToDrawing(); Assert.Equal("cache", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":" + feature, StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)); Assert.Equal(before, Parts(document));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, Parts(document));
     }
 
     [Theory]
@@ -216,7 +216,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         }
         var result = page.ToDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()); Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Bounded:text" && mapping.Status == OdfConversionMappingStatus.Skipped);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
     }
 
     private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 14, 8);
-    private static string Text(OdgPage page) => Assert.Single(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingRichText>()).PlainText;
+    private static string Text(OdgPage page) => Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>()).PlainText;
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;

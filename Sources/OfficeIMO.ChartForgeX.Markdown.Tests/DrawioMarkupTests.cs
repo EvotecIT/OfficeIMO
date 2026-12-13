@@ -78,7 +78,7 @@ public sealed class DrawioMarkupTests {
         });
 
         using var packageBytes = new MemoryStream();
-        using (var presentation = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false })) {
+        using (var presentation = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false })) {
             presentation.Save(packageBytes);
         }
         Assert.Empty(diagnostics);

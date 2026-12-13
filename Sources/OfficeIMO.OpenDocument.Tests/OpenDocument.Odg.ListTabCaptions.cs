@@ -22,7 +22,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "50%")));
         foreach (var read in RoundTrips(document)) {
-            var projected = Assert.Single(Frames(read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value)).Text.Paragraphs[0];
+            var projected = Assert.Single(Frames(read.Pages[0].ToDrawing().RequireSupported().Value)).Text.Paragraphs[0];
             Assert.Equal(5, projected.Label!.Run.FontSize);
             Assert.Equal(10, projected.Runs[0].FontSize);
         }
@@ -43,7 +43,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "400%")));
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("• ", frame.Text.PlainText);
             Assert.Equal(40, frame.Text.Paragraphs[0].Label!.Run.FontSize);
@@ -86,7 +86,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OdfLength.Points(10); paragraph.TextAlign = "left"; }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             var frame = Assert.Single(Frames(result.Value));
             Assert.False(frame.Text.WrapText);
             Assert.Equal(110, Center(frame).X, 6); Assert.Equal(110, Center(frame).Y, 6);

@@ -86,8 +86,8 @@ throws instead of ignoring settings.
 
 The report carries the page-qualified diagnostics of the
 `VisioDrawingConversionReport` and of PDF composition. `FailOnLoss` on the
-drawing options rejects reported loss before PDF composition; `FailOnLoss` on
-the conversion options rejects it before the destination is written. A strict
+drawing options rejects reported loss before PDF composition; `LossPolicy =
+OfficeLossPolicy.Fail` on the conversion options rejects it before the destination is written. A strict
 failure throws `OfficeConversionException`, whose `Report` keeps the source
 report and its page-qualified diagnostics, and leaves the destination unchanged.
 These checks also reject the declared text-layout approximations. Stencil

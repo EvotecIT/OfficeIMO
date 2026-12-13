@@ -60,7 +60,7 @@ public sealed class OpenDocumentOdgImageTextTests {
         image.Crop = new OdfInsets(OdfLength.Points(0), OdfLength.Points(10), OdfLength.Points(0), OdfLength.Points(0));
         image.Mirror = mirror ? OdfImageMirror.Horizontal : OdfImageMirror.None;
         foreach (OdgDocument read in RoundTrips(document)) {
-            var projection = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var projection = read.Pages[0].ToDrawing().RequireSupported();
             var caption = Assert.Single(Texts(projection.Value));
             Assert.Equal((original.X, original.Y, original.Width, original.Height), (caption.X, caption.Y, caption.Width, caption.Height));
             Assert.False(caption.FlipHorizontal); Assert.False(caption.FlipVertical);
@@ -80,7 +80,7 @@ public sealed class OpenDocumentOdgImageTextTests {
         var projection = document.Pages[0].ToDrawing();
         Assert.Equal("Available caption", Assert.Single(Texts(projection.Value)).PlainText);
         Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:Image" && mapping.Status == OdfConversionMappingStatus.Skipped);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
@@ -108,7 +108,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             var projection = read.Pages[0].ToDrawing();
             Assert.Equal("Selected replacement", Assert.Single(Texts(projection.Value)).PlainText);
             Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:Image:image-text" && mapping.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.Equal(resource, read.Pages[0].Shapes[0].GetImageBytes());
         }
     }
@@ -126,7 +126,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Equal("Edited caption", Assert.Single(Texts(projection.Value)).PlainText);
             Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:Image:image-text" && mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Equal("Alternative caption", read.Pages[0].Shapes[0].ToXml().Elements(OdfNamespaces.Draw + "image").Last().Element(OdfNamespaces.Text + "p")!.Value);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.Equal(resource, read.Pages[0].Shapes[0].GetImageBytes());
         }
     }
@@ -162,7 +162,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Contains(projection.Report.Mappings, mapping =>
                 mapping.Feature == "shape:" + frame.Name + (hasImage ? ":image-text" : ":frame-text") &&
                 mapping.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.Equal(before, read.GetXml("content.xml").ToString());
             Assert.Equal(resource, read.Pages[0].Shapes.First(shape => shape.Name == image.Name).GetImageBytes());
         }
@@ -191,7 +191,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Contains(projection.Report.Mappings, mapping =>
                 mapping.Feature == "shape:TableFrame" + (selectedStory ? ":text:unmapped-text-container" : ":frame-text") &&
                 mapping.Status == (selectedStory ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Skipped));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.True(XNode.DeepEquals(new XElement(table), read.Pages[0].Shapes[0].ToXml().Descendants(OdfNamespaces.Table + "table").Single()));
             Assert.Equal(before, read.GetXml("content.xml").ToString());
         }
@@ -221,7 +221,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Contains(projection.Report.Mappings, mapping =>
                 mapping.Feature == "shape:StructuredFrame" + (selectedStory ? ":text:unmapped-text-container" : ":frame-text") &&
                 mapping.Status == (selectedStory ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Skipped));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             Assert.True(XNode.DeepEquals(container, read.Pages[0].Shapes[0].ToXml().Descendants(container.Name).Single()));
             Assert.Equal(before, read.GetXml("content.xml").ToString());
         }

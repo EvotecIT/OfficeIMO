@@ -14,7 +14,7 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
     private PowerPointOpenDocumentConversionOptions _conversionOptions = new();
     private PowerPointPdf.PowerPointPdfExportOptions _pdfOptions = new();
 
-    /// <summary>OpenDocument import settings for the intermediate PowerPoint document. Under <see cref="OfficeLossPolicy.Fail"/> its loss policy is raised to at least <see cref="OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported"/>.</summary>
+    /// <summary>OpenDocument import settings for the intermediate PowerPoint document. Its loss policy is taken from this object.</summary>
     public PowerPointOpenDocumentConversionOptions ConversionOptions {
         get => _conversionOptions;
         set => _conversionOptions = value ?? throw new ArgumentNullException(nameof(value));
@@ -41,17 +41,16 @@ public sealed class OdpPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
+        ConversionOptions.Validate();
         PowerPointPdfOptions.Validate();
     }
 
     internal static OdpPdfExportOptions CreateEffective(OdpPdfExportOptions? options) {
         OdpPdfExportOptions effective = (options ?? new OdpPdfExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PowerPointPdfOptions);
-        effective.Validate();
         // Fail stops at the OpenDocument stage, so callers get the located OdfConversionLossException for source loss.
-        if (effective.LossPolicy == OfficeLossPolicy.Fail && effective.ConversionOptions.LossPolicy == OdfConversionLossPolicy.ReportOnly) {
-            effective.ConversionOptions.LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported;
-        }
+        effective.ConversionOptions.LossPolicy = effective.LossPolicy;
+        effective.Validate();
         return effective;
     }
 }
@@ -71,7 +70,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
         set => _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>OpenDocument export settings for the reconstructed document. Under <see cref="OfficeLossPolicy.Fail"/> its loss policy is raised to at least <see cref="OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported"/>.</summary>
+    /// <summary>OpenDocument export settings for the reconstructed document. Its loss policy is taken from this object.</summary>
     public PowerPointOpenDocumentConversionOptions OpenDocumentOptions {
         get => _openDocumentOptions;
         set => _openDocumentOptions = value ?? throw new ArgumentNullException(nameof(value));
@@ -92,6 +91,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
+        OpenDocumentOptions.Validate();
         PdfPowerPointOptions.Validate();
     }
 
@@ -99,9 +99,7 @@ public sealed class PdfOdpExportOptions : OfficeOutputOptions {
         PdfOdpExportOptions effective = (options ?? new PdfOdpExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PdfPowerPointOptions);
         effective.Validate();
-        if (effective.LossPolicy == OfficeLossPolicy.Fail && effective.OpenDocumentOptions.LossPolicy == OdfConversionLossPolicy.ReportOnly) {
-            effective.OpenDocumentOptions.LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported;
-        }
+        effective.OpenDocumentOptions.LossPolicy = effective.LossPolicy;
         return effective;
     }
 }

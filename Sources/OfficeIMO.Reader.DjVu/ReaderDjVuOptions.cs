@@ -35,7 +35,7 @@ public sealed class ReaderDjVuOptions {
         copy.RenderOptions = (RenderOptions ?? throw new ArgumentNullException(nameof(RenderOptions))).Clone();
         copy.PageNumbers = PageNumbers == null ? null : Array.AsReadOnly(PageNumbers.ToArray());
         if (!Enum.IsDefined(typeof(ReaderDjVuImageMode), ImageMode)) throw new ArgumentOutOfRangeException(nameof(ImageMode));
-        if (RenderOptions.Region.HasValue || !RenderOptions.ApplyRotation) throw new ArgumentException("Reader page images require the complete, display-oriented page.", nameof(RenderOptions));
+        if (RenderOptions.Region.HasValue || RenderOptions.Rotation != DjVuImageRotation.Declared) throw new ArgumentException("Reader page images require the complete, display-oriented page.", nameof(RenderOptions));
         ArgumentOutOfRangeException.ThrowIfNegative(MaxPageImages);
         if (MaxPageImageBytes <= 0 || MaxPageImageBytes > 128L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxPageImageBytes));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalPageImageBytes);
