@@ -835,6 +835,8 @@ document.Macros["FixtureMacro"].SetActions(
 document.Save("edited.mdb");
 ```
 
+Use `document.Macros.Remove("StopReview")` to remove an unused standalone macro in a qualified application created with `BuildApplication()`. Clear or replace its event bindings first. For example, `form.SetEventBinding(AccessEventKind.Click, null, "Done")` clears the Click binding on a button named `Done`. Call `Save` to persist the change. Removal requires a complete reference check and leaves old allocated pages available for separate compaction.
+
 `AccessGoToPageAction` exposes `Page`, `Right` and `Down`. The two offsets use twips and remain null when omitted. `AccessHourglassAction.Enabled` records the requested cursor state. `AccessMacroAction.FindNext` and `AccessMacroAction.ShowAllRecords` take no arguments.
 
 Use `action.Name` for the native name and `action is AccessMessageBoxAction notice` to inspect `notice.Message`, `notice.Title`, `notice.Icon` and `notice.BeepEnabled`. Message and optional title accept up to 255 UTF-16 code units each. Both must be single-line literals without a leading equals sign. An omitted title keeps the native default. Unrecognized or expression-based actions keep the macro opaque.

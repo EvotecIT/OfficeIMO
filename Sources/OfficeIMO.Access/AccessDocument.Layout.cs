@@ -11,7 +11,8 @@ namespace OfficeIMO.Access {
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            var layout = ReadEditableLayout(host, native, cancellation);
+            var layout = ValidateLayoutReferences(host, native, cancellation)
+                ?? throw new InvalidOperationException("The designer is detached.");
             bool report = Reports.Contains(host);
             bool compact = Profile == AccessFormatProfile.Jet4;
             void ApplyEdit() {
@@ -58,7 +59,7 @@ namespace OfficeIMO.Access {
 
         // A control can be referenced by an expression, an event procedure or another application object.
         // Require a complete, local reference inventory before changing the control namespace.
-        private AccessDesign ReadEditableLayout(AccessDesigner host, AccessNativeDatabase native,
+        private AccessDesign? ValidateLayoutReferences(AccessDesigner? host, AccessNativeDatabase native,
             CancellationToken cancellation) {
             if (NativeDatabase is not { SelectedTables: null, DecodeApplicationObjects: true } ||
                 Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
@@ -83,7 +84,7 @@ namespace OfficeIMO.Access {
                 string name = designer.VbaClassName;
                 var handlers = classes?.Contains(name) == true ? ReadLayoutHandlers(project!, name, cancellation) : null;
                 AccessDesign current;
-                if (host.Definition is { ExtendedCompact: true } && designer.Definition is { ExtendedCompact: true }) {
+                if (host?.Definition is { ExtendedCompact: true } && designer.Definition is { ExtendedCompact: true }) {
                     if (!designer.CanEditCompactProperties || designer.CompactHasModule != (handlers != null))
                         throw new NotSupportedException("The compact designer requires a complete class and binding inventory.");
                     if (handlers != null) AccessDesignReader.ValidateCompactHandlers(designer, handlers);
@@ -95,7 +96,7 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Each event procedure must match a designer or control binding.");
                 if (designer == host) layout = current;
             }
-            return layout ?? throw new InvalidOperationException("The designer is detached.");
+            return layout;
         }
 
         // Only accept the shared writer's exact class prologue and reference-free handlers.

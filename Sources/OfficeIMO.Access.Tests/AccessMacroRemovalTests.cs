@@ -1,0 +1,90 @@
+using OfficeIMO.Access;
+
+namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
+    public sealed class AccessMacroRemovalTests {
+        private static byte[] Save(AccessDocument document) {
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            return stream.ToArray();
+        }
+
+        private static string[] Permissions(AccessDocument document, int id) {
+            var result = new List<string>();
+            using var rows = document.SystemTables["MSysACEs"].OpenDataReader();
+            while (rows.Read()) {
+                if (Convert.ToInt32(rows["ObjectId"]) != id) continue;
+                result.Add($"{Convert.ToBase64String((byte[])rows["SID"])}:{rows["ACM"]}:{rows["FInheritable"]}");
+            }
+            return result.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void RemovingAMacroKeepsOtherSlotsAndRollsBackObjectIdentity(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var first = app.Macros.Add("FirstOne", AccessMacroAction.Beep);
+            var middle = app.Macros.Add("SecondOne", AccessMacroAction.StopMacro);
+            var last = app.Macros.Add("ThirdOne", AccessMacroAction.MessageBox("Hello"));
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 5000, 800).Label("Title", "Items", 100, 100, 1200, 360));
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            form.BindProcedure(AccessEventKind.Open);
+            form.BindMacro(AccessEventKind.Click, last, "Title");
+            var before = Save(app);
+            using var original = AccessDocument.Load(new MemoryStream(before));
+            var removedId = middle.CatalogEntry.NativeId;
+            Assert.NotEmpty(Permissions(original, removedId));
+            Assert.Throws<InvalidOperationException>(() => app.Macros.Remove(last.Name));
+            Assert.Throws<OperationCanceledException>(() => app.Macros.Remove(first.Name, new System.Threading.CancellationToken(true)));
+            using (app.BeginUpdate()) {
+                app.Macros.Remove("secondone");
+                Assert.Throws<InvalidOperationException>(() => middle.SetActions(AccessMacroAction.Beep));
+                app.Macros.Add("SecondOne", AccessMacroAction.Beep);
+            }
+            Assert.Same(middle, app.Macros["SecondOne"]);
+            Assert.Equal(before, Save(app));
+            middle.SetActions(AccessMacroAction.Beep);
+            app.Macros.Remove(middle.Name);
+            using var saved = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Equal(new[] { "FirstOne", "ThirdOne" }, saved.Macros.Select(m => m.Name));
+            Assert.DoesNotContain(saved.Catalog, entry => entry.NativeId == removedId);
+            Assert.Empty(Permissions(saved, removedId));
+            Assert.DoesNotContain(saved.ApplicationStreams, s => s.Path.StartsWith(middle.StoragePath!, StringComparison.Ordinal));
+            Assert.Equal(last.StoragePath, saved.Macros[last.Name].StoragePath);
+            Assert.Equal(Permissions(original, last.CatalogEntry.NativeId), Permissions(saved, last.CatalogEntry.NativeId));
+            Assert.Equal(saved.Macros[last.Name].Id, Assert.Single(saved.Dependencies, d => d.Kind == "event-macro").TargetObjectId);
+            Assert.Equal(original.GetVbaProject().GetModule("Form_Inventory").Source, saved.GetVbaProject().GetModule("Form_Inventory").Source);
+
+            saved.Macros.Remove(first.Name);
+            saved.Forms["Inventory"].SetEventBinding(AccessEventKind.Click, null, "Title");
+            saved.Macros.Remove(last.Name);
+            using var empty = AccessDocument.Load(new MemoryStream(Save(saved)));
+            Assert.Empty(empty.Macros);
+            Assert.DoesNotContain(empty.Dependencies, d => d.Kind == "event-macro");
+            empty.Macros.Add("Review", AccessMacroAction.Beep);
+            using var recreated = AccessDocument.Load(new MemoryStream(Save(empty)));
+            Assert.Equal("Scripts/0/", Assert.Single(recreated.Macros).StoragePath);
+        }
+
+        [Fact]
+        public void UnknownReferencesBlockRemovalAndPreserveTheOriginalMacro() {
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var macro = app.Macros.Add("Review", AccessMacroAction.Beep);
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 5000, 800).Label("Title", "Items", 100, 100, 1200, 360));
+            form.SetEventBinding(AccessEventKind.Open, "=Len(\"sample\")");
+            var before = Save(app);
+            Assert.Throws<NotSupportedException>(() => app.Macros.Remove(macro.Name));
+            Assert.Equal(before, Save(app));
+            form.SetEventBinding(AccessEventKind.Open, null);
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
+            before = Save(app);
+            Assert.Throws<NotSupportedException>(() => app.Macros.Remove(macro.Name));
+            Assert.Equal(before, Save(app));
+        }
+    }
+}

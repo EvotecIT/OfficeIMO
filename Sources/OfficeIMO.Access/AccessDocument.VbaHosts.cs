@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Only qualified existing native forms and reports accept code-behind or event edits.");
         }
 
-        private (Action Apply, Action Undo) PrepareVbaHostRefresh(AccessDocument candidate) {
+        private (Action Apply, Action Undo) PrepareVbaHostRefresh(AccessDocument candidate, AccessMacro? removedMacro) {
             var changes = new List<(Action Apply, Action Undo)>();
             void Prepare<T, TDefinition>(IEnumerable<T> current, IEnumerable<T> updated,
                 Func<T, TDefinition> read, Action<T, TDefinition> assign) where T : AccessApplicationObject {
@@ -60,7 +60,7 @@ namespace OfficeIMO.Access {
                 (x, value) => (x.Definition, x.UnresolvedFeatures) = value);
             Prepare(Reports, candidate.Reports, x => (x.Definition, x.UnresolvedFeatures),
                 (x, value) => (x.Definition, x.UnresolvedFeatures) = value);
-            Prepare(Macros, candidate.Macros, x => x.Definition, (x, value) => x.Definition = value);
+            Prepare(Macros.Where(m => m != removedMacro), candidate.Macros, x => x.Definition, (x, value) => x.Definition = value);
             return (() => changes.ForEach(change => change.Apply()), () => changes.ForEach(change => change.Undo()));
         }
     }
