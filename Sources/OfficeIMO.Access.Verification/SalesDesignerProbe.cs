@@ -67,13 +67,45 @@ internal static class SalesDesignerProbe {
             throw new InvalidDataException("Expected four event-free reports and two local queries in the same profile.");
     }
 
-    internal static void CompareReports(AccessDocument expected, AccessDocument saved) {
+    internal static void CompareReports(AccessDocument expected, AccessDocument saved, bool independentReference) {
         ValidatePrintCatalog(expected);
         ValidatePrintCatalog(saved);
         if (expected.Profile != saved.Profile)
-            throw new InvalidDataException("The reference report profile differs from the Sales database.");
+            throw new InvalidDataException("Changed report profile.");
+        if (independentReference) CompareReportInputs(expected, saved);
+        else CompareRelational(expected, saved);
         foreach (var report in expected.Reports)
             Check(report, saved.Reports[report.Name], captionsChanged: false);
+    }
+
+    internal static void CompareReportInputs(AccessDocument expected, AccessDocument saved) {
+        if (expected.Profile != saved.Profile || saved.Tables.Count != 5 || saved.Queries.Count != 2 ||
+            saved.Tables.Any(t => t.IsLinked))
+            throw new InvalidDataException("Changed Sales report input profile or catalog.");
+        foreach (var query in expected.Queries)
+            if (saved.Queries[query.Name].Sql != query.Sql)
+                throw new InvalidDataException($"Changed {query.Name} report query.");
+        foreach (var table in expected.Tables) {
+            // The independently authored DAO base omits the decimal demonstration
+            // field WeightKg. Compare every shared product field by primary key.
+            if (table.Name == "Products") {
+                if (saved.Tables["Products"].Columns.Count != 4 || !Products(expected).SequenceEqual(Products(saved)))
+                    throw new InvalidDataException("Changed Products report input.");
+            } else if (AccessAudit.Compare(expected, saved, table.Name, maxRows: 10).RowChanges.Count != 0) {
+                throw new InvalidDataException($"Changed {table.Name} report input.");
+            }
+        }
+
+        static SortedDictionary<int, (string, decimal, int)> Products(AccessDocument document) {
+            var rows = new SortedDictionary<int, (string, decimal, int)>();
+            using var reader = document.Tables["Products"].OpenDataReader();
+            while (reader.Read()) {
+                if (rows.Count >= 10 || reader["ProductId"] is not int id || reader["Sku"] is not string sku ||
+                    reader["Price"] is not decimal price || reader["Stock"] is not int stock || !rows.TryAdd(id, (sku, price, stock)))
+                    throw new InvalidDataException("Invalid Sales product row.");
+            }
+            return rows;
+        }
     }
 
     internal static void CompareRelational(AccessDocument before, AccessDocument after) {

@@ -55,12 +55,17 @@ if (args.Length is 4 or 5 && args[0] == "--extend-desktop-sales") {
     return;
 }
 
-if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave" or "--verify-desktop-sales-copy" or "--verify-reference-reports") {
+if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave" or "--verify-desktop-sales-copy" or "--verify-reference-reports" or "--verify-reference-inputs") {
     try {
-        if (args[0] == "--verify-reference-reports") {
+        if (args[0] is "--verify-reference-reports" or "--verify-reference-inputs") {
             using var expected = AccessDocument.Load(args[1]);
             using var saved = AccessDocument.Load(args[2]);
-            OfficeIMO.Access.Verification.SalesDesignerProbe.CompareReports(expected, saved);
+            if (args[0] == "--verify-reference-inputs") {
+                OfficeIMO.Access.Verification.SalesDesignerProbe.ValidatePrintCatalog(expected);
+                OfficeIMO.Access.Verification.SalesDesignerProbe.CompareReportInputs(expected, saved);
+            } else {
+                OfficeIMO.Access.Verification.SalesDesignerProbe.CompareReports(expected, saved, independentReference: true);
+            }
             return;
         }
         OfficeIMO.Access.Verification.SalesDesignerProbe.Compare(args[1], args[2],

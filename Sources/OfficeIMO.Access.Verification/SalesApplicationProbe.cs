@@ -126,7 +126,7 @@ internal static class SalesApplicationProbe {
             using var source = AccessDocument.Load(Path.Combine(originals, "print", file));
             using var copy = AccessDocument.Load(path);
             VerifyStreams(source, copy, path);
-            SalesDesignerProbe.CompareReports(source, copy);
+            SalesDesignerProbe.CompareReports(source, copy, independentReference: false);
             VerifyPrintCopy(originals, path, file.StartsWith("Edited", StringComparison.Ordinal));
         }
         foreach (string file in new[] { "Sales.mdb", "Sales.accdb" }) {

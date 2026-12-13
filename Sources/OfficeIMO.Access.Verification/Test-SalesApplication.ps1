@@ -504,6 +504,12 @@ try {
     $inputs = foreach ($item in $fixtures) {
         New-SalesReportInputs $engine $referenceFolder $item.Path $item.Extension $item.Hash
     }
+    foreach ($entry in $inputs) {
+        $base = Join-Path $referenceFolder ('Base' + [IO.Path]::GetExtension($entry.File))
+        $print = Join-Path (Join-Path $directory 'print') $entry.File
+        dotnet $probe --verify-reference-inputs $print $base
+        if ($LASTEXITCODE) { throw "Sales reference input comparison failed for $($entry.File)." }
+    }
     $inputs | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $referenceFolder 'inputs.json') -Encoding UTF8
     Test-DesktopSalesRoundTrip $engine $directory $copies $probe $fixtures | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $root 'desktop-base.json') -Encoding UTF8
