@@ -161,7 +161,7 @@ HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync("saved-site.zip",
 Console.WriteLine($"{bundle.EntryPath}: {bundle.EntryNames.Count} entries");
 
 var options = new HtmlPdfExportOptions();
-options.ResourcePolicy.AllowEmbeddedPackageResources = true;
+options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
 
 HtmlPdfRenderRequestResult result = await bundle.ToPdfAsync(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));

@@ -2,7 +2,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>Markdown outline parsing, slide boundaries, front matter, notes and native presentation resource policy.</summary>
-    public MarkdownToPowerPointOptions? MarkdownPowerPoint { get; set; }
+    public MarkdownPowerPointExportOptions? MarkdownPowerPoint { get; set; }
     /// <summary>Markdown parsing, encoding and syntax settings.</summary>
     public OfficeIMO.Markdown.MarkdownLoadOptions? MarkdownLoad { get; set; }
 

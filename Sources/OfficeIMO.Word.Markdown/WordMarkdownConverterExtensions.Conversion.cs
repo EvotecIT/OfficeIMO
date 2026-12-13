@@ -98,20 +98,20 @@ public static partial class WordMarkdownConverterExtensions {
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this MarkdownDocument document, string path, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        WordDocument.RequireDestination(path);
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path, new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this MarkdownDocument document, string path, MarkdownWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        WordDocument.RequireDestination(path);
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         OfficeConversionResult<WordDocument> converted = await ConvertToWordAsync(document, effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.EncodeForPath(path, new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
         return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 

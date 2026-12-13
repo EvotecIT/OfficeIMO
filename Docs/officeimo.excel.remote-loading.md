@@ -13,7 +13,7 @@ Uri uri = new("https://example.test/report.xlsx");
 
 using ExcelDocument workbook = await ExcelDocument.LoadAsync(
     uri,
-    new ExcelHttpLoadOptions {
+    new ExcelLoadOptions {
         MaxBytes = 100L * 1024L * 1024L
     },
     cancellationToken: cancellationToken);
@@ -52,7 +52,7 @@ workbook.SaveCopy("report.xlsx");
 
 ## Thin consumer surfaces
 
-A PowerShell or CLI wrapper should expose an asynchronous command surface and map its parameters directly to `ExcelHttpLoadOptions`. The wrapper may present values such as URI, maximum bytes, timeout, headers, user agent, and HTTP opt-in, but it should not implement its own downloader, retry policy, redirect handling, ZIP validation, or temporary-file cleanup.
+A PowerShell or CLI wrapper should expose an asynchronous command surface and map its parameters directly to `ExcelLoadOptions`. The wrapper may present values such as URI, maximum bytes, timeout, headers, user agent, and HTTP opt-in, but it should not implement its own downloader, retry policy, redirect handling, ZIP validation, or temporary-file cleanup.
 
 Authentication in this contract is explicit through request headers. Richer transport customization is outside the current API so redirect, scheme, byte-limit, and credential-forwarding policy remain enforceable in one owner.
 

@@ -30,7 +30,7 @@ internal static partial class OfficeConversionOptionBinding {
             options.RouteOptions ??= new OfficeWorkflowRouteOptions();
             if (options.RouteOptions is not OfficeWorkflowRouteOptions settings)
                 throw new PSArgumentException("Markdown to PowerPoint requires OfficeWorkflowRouteOptions.");
-            settings.MarkdownPowerPoint ??= new MarkdownToPowerPointOptions();
+            settings.MarkdownPowerPoint ??= new MarkdownPowerPointExportOptions();
             settings.MarkdownPowerPoint.Theme = theme;
         }
     }

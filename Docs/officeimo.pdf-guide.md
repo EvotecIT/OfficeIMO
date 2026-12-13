@@ -367,15 +367,15 @@ Image-file pages and image stamps accept at most 128 MiB of encoded data per ima
 
 ```csharp
 using var images = new[] { "scan-1.png", "scan-2.png" }.ToPdf(
-    new PdfImageImportOptions { MaximumEncodedImageBytes = 256L * 1024 * 1024 });
+    new PdfImageImportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 
 using var imageStream = System.IO.File.OpenRead("stamp.png");
 var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
     imageStream,
-    new PdfImageStampOptions { MaximumEncodedImageBytes = 256L * 1024 * 1024 });
+    new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
 
-`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `PdfImageImportOptions.MaximumEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaximumEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
+`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `PdfImageImportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
 
 ```csharp
 PdfDocument.Create(document => document
@@ -683,7 +683,7 @@ fonts.RegisterFontFamilySubstitution("Calibri", "Carlito",
     PdfFontFamilySubstitutionImpact.LayoutSensitive);
 ```
 
-Pass `fonts` through `WordToPdfOptions.PdfOptions` or `RtfPdfExportOptions.PdfOptions`. Registration makes a family available; a substitution selects it for the named source family. Supply the same files and mappings on each host to make that selection independent of system-font discovery. Other document families still need their own registrations or the normal fallback policy.
+Pass `fonts` through `WordPdfExportOptions.PdfOptions` or `RtfPdfExportOptions.PdfOptions`. Registration makes a family available; a substitution selects it for the named source family. Supply the same files and mappings on each host to make that selection independent of system-font discovery. Other document families still need their own registrations or the normal fallback policy.
 
 These files are supplied by the application and are not bundled with the PDF package. Use fonts whose licensing permits the intended embedding and distribution. `LayoutSensitive` records that replacement can affect layout. `Compatible` expresses the caller's compatibility intent; registration does not verify identical glyph advances, line metrics or pagination for the source and replacement font versions. Inspect the conversion report and representative output when choosing a substitute.
 
@@ -1029,11 +1029,11 @@ foreach (PdfImagePlacement placement in placements) {
 
 IReadOnlyList<PdfLogicalParagraphContinuationGroup> paragraphs =
     result.GetParagraphContinuationGroups(new PdfLogicalParagraphContinuationOptions {
-        MinimumConfidence = 0.80
+        MinConfidence = 0.80
     });
 IReadOnlyList<PdfLogicalTableContinuationGroup> tables =
     result.GetTableContinuationGroups(new PdfLogicalTableContinuationOptions {
-        MinimumConfidence = 0.80
+        MinConfidence = 0.80
     });
 
 foreach (PdfLogicalParagraphContinuationGroup paragraph in paragraphs.Where(item => item.SpansPages)) {
@@ -1076,7 +1076,7 @@ static async Task<PdfDocumentReadResult> ReadWithOcrAsync(
     IOcrEngine engine) {
     PdfOcrMergeResult ocr = await PdfDocument.Load(path)
         .ReadWithOcrAsync(engine, new PdfOcrMergeOptions {
-            MinimumConfidence = 0.75
+            MinConfidence = 0.75
         });
 
     Console.WriteLine(ocr.AcceptedWordCount);
@@ -1419,7 +1419,7 @@ var inputs = new[] {
 PdfBatesBatchResult numbered = PdfBatesNumberer.Apply(inputs, new PdfBatesNumberingOptions {
     StartNumber = 1200,
     Prefix = "CASE-",
-    MinimumDigits = 6,
+    MinDigits = 6,
     Position = PdfBatesPosition.BottomRight
 });
 
@@ -1452,7 +1452,7 @@ Production splitting can combine page-count, text-boundary, and target-size rule
 using var records = PdfDocument.Load("records.pdf");
 IReadOnlyList<PdfProductionSplitPart> parts = records.Pages.SplitForProduction(
     new PdfProductionSplitOptions {
-        MaximumPagesPerPart = 100,
+        MaxPagesPerPart = 100,
         BoundaryText = "START OF RECORD",
         TargetPartSizeBytes = 20L * 1024 * 1024
     });
@@ -1594,7 +1594,7 @@ Console.WriteLine($"{current.Text} ({current.SourceFont}, {current.FontSize} pt)
 PdfTextEditResult edited = document.Text.Replace(region, "Approved", new PdfTextEditOptions {
     Color = OfficeColor.FromRgb(25, 110, 55),
     RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit,
-    MinimumFontSize = 8
+    MinFontSize = 8
 });
 
 edited.Document.Text.Add(
@@ -1731,7 +1731,7 @@ PdfDocument.Load("application-form.pdf")
     .Save("application-form-filled.pdf");
 ```
 
-Use `Forms.Fill` to retain editable fields, or `Forms.FillAndFlatten` to make the values part of the page. Both return a new document. Pass `new PdfFormFillerOptions { CancellationToken = token }` as the second argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+Use `Forms.Fill` to retain editable fields, or `Forms.FillAndFlatten` to make the values part of the page. Both return a new document. Pass a `PdfFormFillerOptions` and a cancellation token as the second and third arguments to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
 
 ### Fill and flatten a PDF form
 
@@ -2533,19 +2533,21 @@ using OfficeIMO.Word.Pdf;
 using var document = WordDocument.Load("proposal.docx");
 
 var options = new WordPdfExportOptions {
-    TextFallbacks = PdfTextFallbackFeatures.Default,
-    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+    PdfOptions = {
+        TextFallbacks = PdfTextFallbackFeatures.Default,
+        ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+    }
 }.Profile(PdfExportProfile.PrintReady);
 
 OfficeIMO.OfficeConversionReport report = document.SaveAsPdf("proposal.pdf", options);
 report.ThrowIfLoss();
 ```
 
-The Word, Excel, PowerPoint, Markdown, HTML, RTF, OneNote, AsciiDoc, and LaTeX PDF adapters use one `PdfResourcePolicy`; semantic-projection adapters expose it through their nested Markdown PDF options. The balanced default enables installed fonts and bounded data URI/package resources for document fidelity while denying arbitrary local files and remote resolver calls. For Word, Excel and PowerPoint this includes embedding installed document-selected fonts, with installed substitutes preferred when a requested Office family is missing. `font-family-substitution` diagnostics identify replacements, and `font-embedding-cost` records actual font-program stream sizes, compression and subset/full-program status. These byte counts exclude font dictionaries and character maps. Use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion, and `CreateTrustedHost()` only when both source and host are trusted. Profiles never grant resource access.
+The Word, Excel, PowerPoint, Markdown, HTML, RTF, OneNote, AsciiDoc, and LaTeX PDF adapters read one `PdfResourcePolicy` from their `PdfOptions`; semantic-projection adapters expose it through the `PdfOptions` of their nested Markdown PDF options. The balanced default enables installed fonts and bounded data URI/package resources for document fidelity while denying arbitrary local files and remote resolver calls. For Word, Excel and PowerPoint this includes embedding installed document-selected fonts, with installed substitutes preferred when a requested Office family is missing. `font-family-substitution` diagnostics identify replacements, and `font-embedding-cost` records actual font-program stream sizes, compression and subset/full-program status. These byte counts exclude font dictionaries and character maps. Use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion, and `CreateTrustedHost()` only when both source and host are trusted. Profiles never grant resource access.
 
-Use `PdfResourcePolicy.CreateLibraryFontDefault()` to allow library-selected installed families while disabling host fonts selected by the source document. HTML uses this policy by default; callers can explicitly enable `AllowDocumentFontEmbedding` when needed.
+Use `PdfResourcePolicy.CreateLibraryFontDefault()` to allow library-selected installed families while disabling host fonts selected by the source document. HTML uses the same balanced default as the other adapters, so fonts named in the page's CSS can be embedded; select this policy for pages that must not choose host fonts.
 
-The text-capable adapters also expose `TextFallbacks`. `PdfTextFallbackFeatures.Default` enables document, monospace, symbol, emoji, and multilingual groups, including CJK, Arabic, and other non-Latin family candidates; OneNote adds that candidate group unless fallbacks are `None`. Candidate selection does not read installed fonts unless the resource policy allows it.
+`PdfOptions.TextFallbacks` selects the fallback fonts. `PdfTextFallbackFeatures.Default` enables document, monospace, symbol, emoji, and multilingual groups, including CJK, Arabic, and other non-Latin family candidates; OneNote adds that candidate group unless fallbacks are `None`. Candidate selection does not read installed fonts unless the resource policy allows it.
 
 On Windows, local font discovery includes fonts Office has already cached in its cloud-font folders. Numeric filenames are resolved through family folders and font metadata. The selected fonts follow the same resource and embedding rules.
 
@@ -2578,7 +2580,7 @@ For a batch job or an uploaded file, set an input limit and pass the job's cance
 
 Content streams have their own budgets in `PdfReadLimits`: operations and operands per stream, nesting of forms and marked content (`MaxContentNestingDepth`) and unrestored graphics-state saves in one content stream (`MaxGraphicsStateDepth`). Exceeding one raises `PdfReadLimitException` naming the limit.
 
-`Save(...)` and `SaveAsync(...)` throw on failure; `PdfSaveOptions.AllowLoss` controls writer-time fidelity rejection. Adapter `SaveAsPdf(...)` methods return an `OfficeConversionReport` with source and output diagnostics. The [migration guide](../MIGRATION.md) maps APIs that changed in earlier releases.
+`Save(...)` and `SaveAsync(...)` throw on failure; `PdfSaveOptions.LossPolicy` controls writer-time fidelity rejection. Adapter `SaveAsPdf(...)` methods return an `OfficeConversionReport` with source and output diagnostics. The [migration guide](../MIGRATION.md) maps APIs that changed in earlier releases.
 
 ### Read limits
 

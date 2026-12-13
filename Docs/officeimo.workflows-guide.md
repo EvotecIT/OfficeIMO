@@ -183,7 +183,9 @@ OfficeWorkflow.RegisterConversions();
 OfficeConversionReport converted = await OfficeConverter.ConvertAsync("report.oxps", "report.pdf",
     new OfficeConversionOptions {
         RouteOptions = new OfficeWorkflowRouteOptions {
-            Xps = new XpsPdfExportOptions { PreserveLogicalStructure = false }
+            Xps = new XpsPdfExportOptions {
+                PdfOptions = { TaggedStructureMode = PdfTaggedStructureMode.None }
+            }
         }
     }, cancellationToken);
 ```
@@ -2215,7 +2217,10 @@ using OfficeIMO.Pdf.Word;
 OfficeConversionReport result = await OfficeConverter.ConvertAsync("source.pdf", "visual-pages.docx",
     new OfficeConversionOptions {
         PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse("1-3,5") },
-        PdfWord = new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Dpi = 144 }
+        PdfWord = new PdfWordExportOptions {
+            Mode = WordPdfImportMode.VisualPages,
+            PageImages = { Scale = 144D / 96D }
+        }
     }, cancellationToken);
 ```
 

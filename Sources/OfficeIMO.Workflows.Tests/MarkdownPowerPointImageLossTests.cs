@@ -11,7 +11,7 @@ public class MarkdownPowerPointImageLossTests {
         var options = new OfficeConversionOptions {
             LossPolicy = OfficeLossPolicy.Fail,
             RouteOptions = new OfficeWorkflowRouteOptions {
-                MarkdownPowerPoint = new MarkdownToPowerPointOptions {
+                MarkdownPowerPoint = new MarkdownPowerPointExportOptions {
                     ImageSources = { IncludeDataUris = true, MaxDataUriBytes = 1 }}
             }
         };

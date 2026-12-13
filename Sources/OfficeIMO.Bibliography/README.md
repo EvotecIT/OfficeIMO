@@ -50,7 +50,7 @@ bool reusedOriginalBytes = exact.UsedOriginalSource;
 BibliographyWriteResult normalized = read.Document.Write(
     new BibliographyWriteOptions {
         Mode = BibliographyWriterMode.Canonical,
-        LineEnding = "\n"
+        NewLine = "\n"
     });
 ```
 

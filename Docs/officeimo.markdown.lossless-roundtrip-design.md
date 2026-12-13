@@ -3,17 +3,17 @@
 OfficeIMO exposes two complementary Markdown models:
 
 - `MarkdownDocument` is the semantic editing model used by renderers, transforms, converters, and canonical writing.
-- `MarkdownParseResult.FinalSyntaxTree` is the source-oriented structural model used for spans, tokens, trivia, navigation, and source edits.
+- `MarkdownParseInfo.FinalSyntaxTree` is the source-oriented structural model used for spans, tokens, trivia, navigation, and source edits.
 
 Lossless workflows preserve source text that the caller does not intentionally change. Semantic `ToMarkdown()` output is a normalized document representation and is not presented as byte-preserving output.
 
 ## Current public contract
 
-- `MarkdownLoadOptions.PreserveTrivia` retains the raw reader input as `MarkdownParseResult.OriginalMarkdown`.
+- `MarkdownLoadOptions.PreserveTrivia` retains the raw reader input as `MarkdownParseInfo.OriginalMarkdown`.
 - Syntax nodes and native projections expose normalized-source spans and source fields for the supported tokens.
 - Original-source slices are available when raw and normalized text are identical or differ only by supported line-ending normalization.
-- `MarkdownRoundtripWriter.WriteUnchanged` returns preserved original Markdown byte-for-byte when the parsed document has not changed.
-- `MarkdownRoundtripWriter.WriteWithSourceEdit` and `WriteWithSourceEdits` apply non-overlapping native span-backed edits when every edit maps safely to original input.
+- `MarkdownNativeDocument.WriteUnchanged` returns preserved original Markdown byte-for-byte when the parsed document has not changed.
+- `MarkdownNativeDocument.WriteWithSourceEdit` and `WriteWithSourceEdits` apply non-overlapping native span-backed edits when every edit maps safely to original input.
 - Unsafe mapping, missing trivia, overlapping edits, and transformed documents fall back explicitly with `MarkdownRoundtripDiagnostic` evidence.
 - Diagnostics carry the most precise known source span and related spans so editor hosts can identify the affected source.
 
@@ -64,17 +64,15 @@ Use source edits for focused text/token changes when retaining author spelling m
 For a focused source edit:
 
 ```csharp
-MarkdownParseResult parsed = MarkdownReader.ParseWithSyntaxTree(
+MarkdownNativeDocument parsed = MarkdownNativeDocument.Parse(
     source,
     new MarkdownLoadOptions { PreserveTrivia = true });
 
-MarkdownRoundtripResult result = MarkdownRoundtripWriter.WriteWithSourceEdit(
-    parsed,
-    edit);
+MarkdownRoundtripResult result = parsed.WriteWithSourceEdit(edit);
 
 if (!result.IsLossless) {
     foreach (MarkdownRoundtripDiagnostic diagnostic in result.Diagnostics) {
-        Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
+        Console.WriteLine($"{diagnostic.Id}: {diagnostic.Message}");
     }
 }
 ```

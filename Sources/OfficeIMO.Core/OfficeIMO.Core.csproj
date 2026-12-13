@@ -91,6 +91,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
     <InternalsVisibleTo Include="OfficeIMO.Studio.Core" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.Csv" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions.Excel" />
     <InternalsVisibleTo Include="OfficeIMO.AsciiDoc.Markdown" />
     <InternalsVisibleTo Include="OfficeIMO.Latex.Markdown" />
     <InternalsVisibleTo Include="OfficeIMO.Markup" />

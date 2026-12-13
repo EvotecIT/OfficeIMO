@@ -941,7 +941,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Markdown-to-PowerPoint settings (slide breaks, title headings, speaker notes, images) for Convert-OfficeDocument -To PowerPoint.",
-      "outputType": "OfficeIMO.Workflows.MarkdownToPowerPointOptions",
+      "outputType": "OfficeIMO.Workflows.MarkdownPowerPointExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -1046,7 +1046,7 @@
           "code": "$deck = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2 -AllowLocalImages -AllowedImageDirectory .\\docs\\images\nGet-ChildItem -Path .\\docs -Filter *.md |\n    Convert-OfficeDocument -To PowerPoint -OutputDirectory .\\Decks -Theme Boardroom -Options $deck"
         }
       ],
-      "notes": "Used by Convert-OfficeDocument -To PowerPoint for Markdown sources. -Theme is not repeated here: Convert-OfficeDocument -Theme styles the new deck. Blockquotes become speaker notes and front matter fills the first slide by default; -NoBlockquoteNotes and -NoFrontMatter turn them off. Image and reader settings use the names of New-OfficeMarkdownWordOptions. New enum MarkdownSlideBreak: ThematicBreakOrHeading, ThematicBreak, Heading. MarkdownToPowerPointOptions is a new options type for the Markdown-to-PowerPoint route; OfficeIMO Markup keeps its own MarkupPowerPointExportOptions."
+      "notes": "Used by Convert-OfficeDocument -To PowerPoint for Markdown sources. -Theme is not repeated here: Convert-OfficeDocument -Theme styles the new deck. Blockquotes become speaker notes and front matter fills the first slide by default; -NoBlockquoteNotes and -NoFrontMatter turn them off. Image and reader settings use the names of New-OfficeMarkdownWordOptions. New enum MarkdownSlideBreak: ThematicBreakOrHeading, ThematicBreak, Heading. MarkdownPowerPointExportOptions is a new options type for the Markdown-to-PowerPoint route; OfficeIMO Markup keeps its own MarkupPowerPointExportOptions."
     },
     {
       "name": "New-OfficeMarkdownRtfOptions",

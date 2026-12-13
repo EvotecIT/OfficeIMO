@@ -100,6 +100,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Creation and persistence options.</param>
         public static WordDocument Create(string filePath, WordCreateOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            OfficeDestinationFormat.RequireOwn(filePath, "Word", WordFormatCatalog.All);
             WordCreateOptions resolved = options ?? new WordCreateOptions();
             if (resolved.Template != null) {
                 WordDocument copied = CreateFromTemplate(resolved.Template);

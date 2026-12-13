@@ -101,7 +101,7 @@ public sealed partial class PowerPointDocument {
                 $"The destination file '{paths.Destination}' already exists. Set FileConflict to Replace to replace it atomically.");
         }
 
-        EnsureDestinationFileWritable(paths.Destination);
+        presentation.EnsureDestinationFileWritable(paths.Destination);
         OfficeFileConversion.EnsureDestinationDirectory(paths.Destination);
         string stagingPath = OfficeFileCommit.CreateStagingPath(paths.Destination);
         try {

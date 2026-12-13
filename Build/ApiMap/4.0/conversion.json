@@ -141,6 +141,73 @@
         "before": "OfficeConverter.Convert(\"book.docx\", \"book.kepub.epub\", new OfficeConversionOptions {\n    FailOnLoss = true,\n    EpubReaderProfile = EpubReaderProfile.Kobo\n});",
         "after": "OfficeConverter.Convert(\"book.docx\", \"book.kepub.epub\", new OfficeConversionOptions {\n    LossPolicy = OfficeLossPolicy.Fail,\n    EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }\n});"
       }
+    },
+    {
+      "id": "markdown-to-powerpoint-options-base",
+      "title": "Markdown to PowerPoint options",
+      "action": "change",
+      "old": [
+        "MarkdownToPowerPointOptions",
+        "MarkdownToPowerPointOptions.FailOnLoss",
+        "MarkdownToPowerPointOptions.RenderFrontMatter",
+        "MarkdownToPowerPointOptions.AllowLocalImages",
+        "MarkdownToPowerPointOptions.AllowedImageDirectories",
+        "MarkdownToPowerPointOptions.AllowRemoteImages",
+        "MarkdownToPowerPointOptions.RemoteImageLoadOptions",
+        "MarkdownToPowerPointOptions.AllowDataUriImages",
+        "MarkdownToPowerPointOptions.MaximumDataUriImageBytes"
+      ],
+      "new": [
+        "MarkdownPowerPointExportOptions",
+        "MarkdownPowerPointExportOptions.LossPolicy",
+        "MarkdownPowerPointExportOptions.FileConflict",
+        "MarkdownPowerPointExportOptions.MaxOutputBytes",
+        "MarkdownPowerPointExportOptions.ImageSources"
+      ],
+      "replacement": "- `MarkdownToPowerPointOptions` is now `MarkdownPowerPointExportOptions`. It derives from `OfficeOutputOptions`: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- `SaveAsPowerPoint(path)` replaces an existing file by default, like the other converters. It used to throw; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep that.\n- Image permissions and limits move to `ImageSources`. One data URI image may be up to 32 MiB (was 16 MiB).\n- `ReaderOptions` is never null and starts as the OfficeIMO reader profile.",
+      "renames": [
+        {
+          "old": "MarkdownToPowerPointOptions",
+          "new": "MarkdownPowerPointExportOptions"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.FailOnLoss",
+          "new": "MarkdownPowerPointExportOptions.LossPolicy"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.RenderFrontMatter",
+          "new": "MarkdownPowerPointExportOptions.IncludeFrontMatter"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.AllowLocalImages",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.IncludeLocalFiles"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.AllowedImageDirectories",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.AllowedDirectories"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.AllowRemoteImages",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.IncludeRemoteImages"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.RemoteImageLoadOptions",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.RemoteLoadOptions"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.AllowDataUriImages",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.IncludeDataUris"
+        },
+        {
+          "old": "MarkdownToPowerPointOptions.MaximumDataUriImageBytes",
+          "new": "MarkdownPowerPointExportOptions.ImageSources.MaxDataUriBytes"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "markdown.SaveAsPowerPoint(\"deck.pptx\", new MarkdownToPowerPointOptions {\n    AllowLocalImages = true,\n    FailOnLoss = true\n});",
+        "after": "markdown.SaveAsPowerPoint(\"deck.pptx\", new MarkdownPowerPointExportOptions {\n    ImageSources = { IncludeLocalFiles = true },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+      }
     }
   ]
 }

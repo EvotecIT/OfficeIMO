@@ -161,7 +161,7 @@ HtmlConversionDocument page = HtmlConversionDocument.Load(Path.Combine("site", "
 });
 
 page.SaveAsPdf("handbook.pdf", new HtmlPdfExportOptions {
-    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
 });
 ```
 
