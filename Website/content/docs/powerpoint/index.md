@@ -26,27 +26,31 @@ Use this page for the basics. The guides in this section cover slide content, ch
 
 `SlideSize.GetContentBox` returns the slide area inside a margin, so titles and body text line up across slides.
 
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-create.webp" data-pf-media><img src="/images/docs/powerpoint-create.webp" alt="A Weekly status slide with three bullet points" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The slide this code writes.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: powerpoint-create status-update.pptx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
-using PowerPointDocument presentation = PowerPointDocument.Create("status-update.pptx");
+using PowerPointDocument presentation = PowerPointDocument.Create("status-update.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Weekly status", new PowerPointLayoutBox(
-    content.Left, content.Top, content.Width, OfficeLength.Centimeters(1.4)));
+    content.Left, content.Top, content.Width, OfficeLength.Centimeters(1.8))).FontSize = OfficeLength.Points(36);
 
 PowerPointTextBox body = slide.AddTextBox(string.Empty, new PowerPointLayoutBox(
-    content.Left, content.Top + OfficeLength.Centimeters(2),
-    content.Width, content.Height - OfficeLength.Centimeters(2)));
+    content.Left, content.Top + OfficeLength.Centimeters(2.6),
+    content.Width, content.Height - OfficeLength.Centimeters(2.6)));
 body.AddBullets(new[] {
     "Deployment completed",
     "Onboarding guide updated",
     "Response times improved week over week"
 });
+body.FontSize = OfficeLength.Points(24);
 
 presentation.Save();
 ```
@@ -54,7 +58,7 @@ presentation.Save();
 ### PowerShell
 
 ```powershell
-New-OfficePowerPoint -Path .\status-update.pptx {
+New-OfficePowerPoint -Path .\status-update.pptx -Theme Modern {
     Add-OfficePowerPointSlide -Title 'Weekly status' {
         Add-OfficePowerPointList -Items 'Deployment completed', 'Onboarding guide updated', 'Response times improved week over week'
     }

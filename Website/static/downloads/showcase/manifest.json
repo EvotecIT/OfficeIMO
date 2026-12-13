@@ -2229,48 +2229,48 @@
     {
       "id": "powerpoint-branching-playbook-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/example.pptx",
-      "bytes": 28343,
-      "sha256": "a37844073cd736445077dba877908411e432331dc8af3664e372fa267c49761b",
+      "bytes": 32031,
+      "sha256": "8cef39edca669752698d4b5d4f4cd1acd9d85f24747a8f08c4c93ca529253350",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-branching-playbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-branching-playbook-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/preview.png",
-      "bytes": 18924,
-      "sha256": "e86213b4e618fb8a9a4f5cea53d56945362e8c72aa2fc3f4d8f7571c628df4ac",
+      "bytes": 42767,
+      "sha256": "ac7662b1b8851da3b4f01613b54f25ab4ca56bb79022b10342fa448b25d28214",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-branching-playbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-branching-playbook-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/slide-2.png",
-      "bytes": 17430,
-      "sha256": "f5f0e0803661594f8b12366c1f8dcbc2c9c0440da68301a1636fa9263b316ceb",
+      "bytes": 69550,
+      "sha256": "d41bdcafbce6d5a06060cc7faa0003f120cf814b0481deb8f9205325bc4f1ab0",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-branching-playbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-branching-playbook-slide-3.png",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/slide-3.png",
-      "bytes": 17504,
-      "sha256": "e7a1efed94280bb47ee24b634423c48c7457483eee5158e862d58cc555e080f7",
+      "bytes": 78205,
+      "sha256": "902069967ee45815265a0a23ca2cb8a7329aa6abb3244566480ca1f6502115e7",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-branching-playbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-branching-playbook-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/preview.pdf",
-      "bytes": 2551,
-      "sha256": "068a0399131d51015c7833ecb7b1ff17ecc3cbe5617bf7d816b2ce20ec0e3b0f",
+      "bytes": 21328,
+      "sha256": "42b4bc02988b95544a89b899f098f793db6e97c7d96edf7249c1d82001ccd964",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-branching-playbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-branching-playbook-source",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/BranchingPlaybook.cs.txt",
-      "bytes": 3368,
-      "sha256": "fd299090a474c21c65859adf7f2ac12bf9c26b0e13c3e9f1f7ee882aed39a06a",
+      "bytes": 3703,
+      "sha256": "6dce68ee7591191ee10c0c56391bd6fa5acc49c0b132156a1b4fb8d1d338a794",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

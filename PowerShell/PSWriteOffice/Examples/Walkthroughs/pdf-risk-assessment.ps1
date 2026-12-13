@@ -1,4 +1,4 @@
-# The rating keeps its word, so the table still reads without colour.
+﻿# The rating keeps its word, so the table still reads without colour.
 function Rating([string] $Value) {
     $color = @{ High = '#B42318'; Medium = '#9A6700'; Low = '#067647' }[$Value]
     New-OfficePdfTableCell $Value -Bold -Color $color

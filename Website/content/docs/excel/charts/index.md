@@ -20,21 +20,25 @@ OfficeIMO.Excel writes native Excel charts. They stay editable in Excel and keep
 
 Pass the objects, the category property, and one or more value properties. The data is written to the sheet and the chart references it.
 
+<figure class="imo-docs-result"><a href="/images/docs/excel-charts.webp" data-pf-media><img src="/images/docs/excel-charts.webp" alt="A worksheet with a sales table and a column chart of revenue against target" width="1395" height="540" loading="lazy" decoding="async" /></a><figcaption>The chart stays linked to the cells, so it follows later edits.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: excel-charts Sales.xlsx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Excel;
 
-Sale[] sales = [new("Q1", 10_500, 12_000), new("Q2", 19_800, 18_000), new("Q3", 25_300, 28_000)];
+Sale[] sales = [new("Q1", 10_500, 12_000), new("Q2", 19_800, 18_000), new("Q3", 25_300, 28_000), new("Q4", 31_200, 30_000)];
 
-using var book = ExcelDocument.Create("Sales.xlsx");
+using var book = ExcelDocument.Create("Sales.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Sales");
-sheet.AddTable(sales, new OfficeTableOptions { Name = "Sales" });
+sheet.AddTable(sales, new ExcelTableOptions { Name = "Sales", Style = ExcelTableStyle.TableStyleMedium2 });
 
 sheet.AddChart(OfficeChartType.ColumnClustered, sales, nameof(Sale.Quarter),
-    new ExcelChartOptions { Title = "Revenue vs target", Row = 2, Column = 6 },
+    new ExcelChartOptions { Title = "Revenue vs target", Row = 1, Column = 5 },
     nameof(Sale.Revenue), nameof(Sale.Target));
+sheet.AutoFitColumns();
 
 book.Save();
 

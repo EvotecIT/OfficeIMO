@@ -68,19 +68,25 @@ document.Save();
 
 Any wrapping other than `InLineWithText` anchors the image so text flows around it. Available modes are `InLineWithText`, `Square`, `Tight`, `Through`, `TopAndBottom`, `BehindText`, and `InFrontOfText`.
 
+<figure class="imo-docs-result"><a href="/images/docs/word-images.webp" data-pf-media><img src="/images/docs/word-images.webp" alt="A revenue chart with the paragraph flowing around it" width="1000" height="409" loading="lazy" decoding="async" /></a><figcaption>Square wrapping lets the paragraph flow beside the chart.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-images wrapped.docx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Create("wrapped.docx");
+using WordDocument document = WordDocument.Create("wrapped.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
+document.AddParagraph("Revenue by quarter").Style = WordParagraphStyles.Heading1;
 WordParagraph paragraph = document.AddParagraph();
 WordImage chart = paragraph.AddImage("chart.png", OfficeLength.Centimeters(8), OfficeLength.Centimeters(6),
     new WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = "Revenue by quarter" });
-paragraph.AddText("Revenue grew in every quarter. The chart shows the trend by region, " +
-    "and the table on the next page lists the figures.");
+paragraph.AddText("Revenue grew in every quarter of 2026. The fourth quarter closed at 152,000 EUR, " +
+    "a quarter above the first. New service contracts in Hamburg and Warsaw account for most of the growth, " +
+    "while renewals in Copenhagen held steady. The table on the next page lists the figures by region, " +
+    "with the plan for the first half of 2027 beside them.");
 
 document.Save();
 ```

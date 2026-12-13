@@ -1,4 +1,4 @@
-$agenda = @(
+﻿$agenda = @(
     [pscustomobject]@{ Time = '09:00'; Session = 'Current journey';       Output = 'Shared map' }
     [pscustomobject]@{ Time = '09:45'; Session = 'Friction and evidence'; Output = 'Ranked pain points' }
     [pscustomobject]@{ Time = '10:45'; Session = 'Options and trade-offs'; Output = 'Three candidates' }

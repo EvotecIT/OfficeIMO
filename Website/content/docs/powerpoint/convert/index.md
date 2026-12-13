@@ -42,7 +42,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 }
 ```
 
-Set `FailOnLoss = true` in `PowerPointPdfExportOptions` to throw instead of writing a PDF when the report records loss.
+Set `LossPolicy = OfficeLossPolicy.Fail` in `PowerPointPdfExportOptions` to throw instead of writing a PDF when the report records loss.
 
 ### PowerShell
 
@@ -75,8 +75,7 @@ presentation.SaveAsPdf("training-notes.pdf", new PowerPointPdfExportOptions {
 
 presentation.SaveAsPdf("training-handout.pdf", new PowerPointPdfExportOptions {
     PageLayout = PowerPointPdfPageLayout.Handouts,
-    HandoutSlidesPerPage = 6,
-    IncludeHiddenSlides = false
+    HandoutSlidesPerPage = 6
 });
 ```
 

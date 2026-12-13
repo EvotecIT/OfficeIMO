@@ -1,4 +1,4 @@
-$items = @(
+﻿$items = @(
     [pscustomobject]@{ Item = 'Laptop workstation';   Reference = 'NW-LT-14'; Quantity = 8; Package = 'Cartons 1–4' }
     [pscustomobject]@{ Item = 'USB-C docking station'; Reference = 'NW-DK-02'; Quantity = 8; Package = 'Carton 5' }
     [pscustomobject]@{ Item = '27-inch monitor';      Reference = 'NW-MN-27'; Quantity = 8; Package = 'Cartons 6–13' }

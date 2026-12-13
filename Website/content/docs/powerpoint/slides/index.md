@@ -107,23 +107,25 @@ New-OfficePowerPoint -Path .\formatted.pptx {
 
 ## Add bullets and numbered items
 
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-bullets.webp" data-pf-media><img src="/images/docs/powerpoint-bullets.webp" alt="An Agenda slide with two bullets and two numbered items" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>Bullets and numbers stay native, so the list can be edited in PowerPoint.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: powerpoint-bullets agenda.pptx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
-using PowerPointDocument presentation = PowerPointDocument.Create("agenda.pptx");
+using PowerPointDocument presentation = PowerPointDocument.Create("agenda.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Agenda");
 
 PowerPointTextBox list = slide.AddTextBox(string.Empty, OfficeLength.Centimeters(2), OfficeLength.Centimeters(4),
-    OfficeLength.Centimeters(20), OfficeLength.Centimeters(8));
-list.AddBullet("Release completed on schedule");
-list.AddBullet("Customer guide updated");
-list.AddNumberedItem("Review adoption metrics");
-list.AddNumberedItem("Prepare the next milestone");
-list.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: OfficeLength.Points(2));
+    OfficeLength.Centimeters(29), OfficeLength.Centimeters(12));
+list.AddBullets(["Release completed on schedule", "Customer guide updated"]);
+list.AddNumberedList(["Review adoption metrics", "Prepare the next milestone"]);
+list.FontSize = OfficeLength.Points(26);
+list.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: OfficeLength.Points(8));
 
 presentation.Save();
 ```

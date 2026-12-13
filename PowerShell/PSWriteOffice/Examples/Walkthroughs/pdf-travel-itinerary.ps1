@@ -1,4 +1,4 @@
-$wednesday = @(
+﻿$wednesday = @(
     [pscustomobject]@{ Time = '10:20'; Plan = 'Arrival and baggage collection';  Location = 'Airport terminal' }
     [pscustomobject]@{ Time = '11:30'; Plan = 'Transfer to workshop venue';      Location = 'City centre' }
     [pscustomobject]@{ Time = '13:00'; Plan = 'Working lunch and introductions'; Location = 'Northwind workshop room' }

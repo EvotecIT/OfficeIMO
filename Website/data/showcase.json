@@ -440,7 +440,7 @@
         "steps": [
           {
             "title": "Set document-wide furniture",
-            "body": "Configure the running header and the footer's page and total-page tokens through PdfOptions."
+            "body": "Configure the running header and the footer's page and total-page tokens through PdfCreateOptions."
           },
           {
             "title": "Build the agenda page",
@@ -5359,7 +5359,7 @@
           },
           {
             "title": "Attach links to table cells",
-            "body": "Keep the resource descriptions in a table and map selected cells to their URI targets with TableWithLinks."
+            "body": "Keep the resource descriptions in a table and link each name to the page it describes."
           },
           {
             "title": "Include a reporting checklist",
@@ -5671,7 +5671,7 @@
           },
           {
             "title": "Link the choice cards",
-            "body": "Call SetHyperlink with a PowerPointSlide target and a descriptive tooltip on each menu card."
+            "body": "Call Hyperlink with a PowerPointSlide target and a descriptive tooltip on each menu card."
           },
           {
             "title": "Provide a return path",

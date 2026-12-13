@@ -16,6 +16,9 @@ BeforeDiscovery {
             }
         }
 
+    $walkthroughCases = Get-ChildItem -LiteralPath (Join-Path $examplesRoot 'Walkthroughs') -File -Filter '*.ps1' |
+        Sort-Object Name |
+        ForEach-Object { @{ Name = $_.BaseName; Path = $_.FullName } }
 }
 
 Describe 'Repository example scripts' {
@@ -31,4 +34,21 @@ Describe 'Repository example scripts' {
         @($parseErrors | ForEach-Object Message) | Should -BeNullOrEmpty
     }
 
+    It 'writes every document <Name> promises' -ForEach $walkthroughCases {
+        $promised = @([regex]::Matches((Get-Content -LiteralPath $Path -Raw), '\.\\(?<file>[\w-]+\.\w+)') |
+            ForEach-Object { $_.Groups['file'].Value } | Select-Object -Unique)
+        $promised | Should -Not -BeNullOrEmpty
+
+        $folder = New-Item -ItemType Directory -Path (Join-Path $TestDrive $Name)
+        Push-Location -LiteralPath $folder.FullName
+        try {
+            & $Path | Out-Null
+            foreach ($file in $promised) {
+                $file | Should -Exist
+                (Get-Item -LiteralPath $file).Length | Should -BeGreaterThan 0
+            }
+        } finally {
+            Pop-Location
+        }
+    }
 }

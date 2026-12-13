@@ -1,4 +1,4 @@
-$packages = @(
+﻿$packages = @(
     @{ Name = 'Essentials'; Promise = 'Keep the service running.'; BestFor = 'Best for a stable service with a small support queue.'
        Includes = 'Named support contact', 'Monthly health summary', 'Documented escalation path' }
     @{ Name = 'Improvement'; Promise = 'Reduce repeated problems.'; BestFor = 'Best for a service with recurring issues and a clear owner.'

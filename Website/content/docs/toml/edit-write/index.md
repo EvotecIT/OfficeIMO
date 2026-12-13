@@ -80,7 +80,7 @@ TomlTable dependencies = document.Select("dependencies")?.AsTable() ?? root.AddT
 TomlTable serde = dependencies.AddInlineTable("serde");               // serde = { ... }
 serde.Add("version", "1");
 serde.Add("features", new[] { "derive" });
-dependencies.Add("anyhow", "1.0").SetComment("error handling");
+dependencies.Add("anyhow", "1.0").TrailingComment("error handling");
 
 TomlTable bin = root.AddTableArray("bin").AddTable();                   // a new [[bin]] section
 bin.Add("name", "cli");

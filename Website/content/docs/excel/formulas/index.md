@@ -18,12 +18,16 @@ Formulas are stored as Excel formulas, so Excel and other spreadsheet applicatio
 
 Write the formula text without the leading `=`.
 
+<figure class="imo-docs-result"><a href="/images/docs/excel-formulas.webp" data-pf-media><img src="/images/docs/excel-formulas.webp" alt="A small invoice with line totals and a grand total" width="552" height="180" loading="lazy" decoding="async" /></a><figcaption><code>Calculate</code> stores the results, so viewers that do not calculate still show them.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: excel-formulas Invoice.xlsx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel;
 
-using var book = ExcelDocument.Create("Invoice.xlsx");
+using var book = ExcelDocument.Create("Invoice.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Invoice");
 
 sheet.Range("A1:C4").Values(new object?[,] {
@@ -39,6 +43,10 @@ for (int row = 2; row <= 4; row++) {
 sheet.Cell("C6").Value("Total");
 sheet.Cell("D6").Formula("SUM(D2:D4)");
 sheet.Range("C2:D6").NumberFormat("#,##0.00");
+sheet.Range("A1:D1").Bold();
+sheet.Range("C6:D6").Bold();
+sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+sheet.ColumnWidth(4, ExcelColumnWidth.Characters(14));
 
 int calculated = book.Calculate();
 Console.WriteLine($"{calculated} formulas calculated, total = {sheet.Cell("D6").GetValue()}");

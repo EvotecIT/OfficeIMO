@@ -15,25 +15,28 @@ OfficeIMO.Excel supports structured Excel tables with AutoFilter, built-in table
 
 Tables in Excel provide structured references, automatic filtering, and styling. Create a table by defining the data range and applying a style:
 
+<figure class="imo-docs-result"><a href="/images/docs/excel-tables.webp" data-pf-media><img src="/images/docs/excel-tables.webp" alt="A sales table with a colored header row and filter buttons" width="552" height="120" loading="lazy" decoding="async" /></a><figcaption>A native Excel table with filters and a name that formulas can use.</figcaption></figure>
+
+<!-- docs-picture: excel-tables tables.xlsx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel;
 
-using var workbook = ExcelDocument.Create("tables.xlsx");
+using var workbook = ExcelDocument.Create("tables.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 var sheet = workbook.AddSheet("Sales");
 
 // Populate data
-sheet.Cell("A1").Value("Product");
-sheet.Cell("B1").Value("Q1");
-sheet.Cell("C1").Value("Q2");
-sheet.Cell("A2").Value("Widget A");
-sheet.Cell("B2").Value(15000);
-sheet.Cell("C2").Value(18000);
-sheet.Cell("A3").Value("Widget B");
-sheet.Cell("B3").Value(22000);
-sheet.Cell("C3").Value(25000);
+sheet.Range("A1:D4").Values(new object?[,] {
+    { "Product", "Q1", "Q2", "Q3" },
+    { "Docking station", 15_000, 18_000, 21_400 },
+    { "Headset", 22_000, 25_000, 24_100 },
+    { "Monitor arm", 8_700, 9_900, 12_300 }
+});
+sheet.Range("B2:D4").NumberFormat("#,##0");
 
 // Create a table over the data range
-sheet.AddTable("A1:C3", name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);
+sheet.AddTable("A1:D4", name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);
+sheet.ColumnWidth(1, ExcelColumnWidth.Characters(22));
 
 workbook.Save();
 ```

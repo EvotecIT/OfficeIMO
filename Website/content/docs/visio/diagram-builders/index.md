@@ -20,8 +20,11 @@ Diagram builders in `OfficeIMO.Visio.Diagrams` turn application data into laid-o
 
 Region, actor, and service positions are grid cells (column, row).
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-architecture.webp" data-pf-media><img src="/images/docs/visio-architecture.webp" alt="An architecture diagram with users, gateway, API and database" width="1151" height="525" loading="lazy" decoding="async" /></a><figcaption>The builder places the shapes, regions and legend.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: visio-architecture architecture.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
@@ -47,8 +50,11 @@ document.Save();
 
 ## Generate a flowchart
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-flowchart.webp" data-pf-media><img src="/images/docs/visio-flowchart.webp" alt="An approval flowchart with a decision and a loop back to review" width="349" height="800" loading="lazy" decoding="async" /></a><figcaption>Steps are laid out in order and the No branch returns to the review.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: visio-flowchart approval.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
@@ -69,8 +75,11 @@ document.Save();
 
 ## Generate a network topology
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-topology.webp" data-pf-media><img src="/images/docs/visio-topology.webp" alt="A network diagram with an edge subnet and a server zone" width="1269" height="577" loading="lazy" decoding="async" /></a><figcaption>Subnets are drawn around the nodes they contain.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: visio-topology network-topology.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;

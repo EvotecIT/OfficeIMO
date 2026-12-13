@@ -1,4 +1,4 @@
-New-OfficePdf -Path .\maintenance-job-card.pdf -Theme Modern {
+﻿New-OfficePdf -Path .\maintenance-job-card.pdf -Theme Modern {
     Set-OfficePdfMetadata -Title 'Maintenance job card'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 

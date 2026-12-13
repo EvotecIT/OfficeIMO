@@ -89,19 +89,20 @@ foreach (string diagnostic in structure.Diagnostics)
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Load("report.xps");
 OfficeConversionReport report = document.SaveAsPdf("report.pdf");
 
 document.SaveAsPdf("report-untagged.pdf", new XpsPdfExportOptions {
-    PreserveLogicalStructure = false
+    PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.None }
 });
 ```
 
-The bridge keeps the fixed page canvas as vector output and adds an invisible Unicode text layer for search and copy. Native StoryFragments become paragraph, list, table and figure tags; authored `AutomationProperties` names become figure alternative text. Links, named destinations and DocumentStructure outlines become PDF navigation. Set `PdfOptions` for encryption or other PDF settings, and `FailOnLoss` to reject reported loss.
+The bridge keeps the fixed page canvas as vector output and adds an invisible Unicode text layer for search and copy. Native StoryFragments become paragraph, list, table and figure tags; authored `AutomationProperties` names become figure alternative text. Links, named destinations and DocumentStructure outlines become PDF navigation. Set `PdfOptions` for encryption or other PDF settings, and `LossPolicy = OfficeLossPolicy.Fail` to reject reported loss.
 
-Unresolved or overlapping structure rejects strict export; `PreserveLogicalStructure = false` keeps the page canvas and markup-order search text without tags. Clipped or transparent source text stays searchable, so clipping is not redaction.
+Unresolved or overlapping structure rejects strict export; `TaggedStructureMode = PdfTaggedStructureMode.None` on `PdfOptions` keeps the page canvas and markup-order search text without tags. Clipped or transparent source text stays searchable, so clipping is not redaction.
 
 ## Limits
 

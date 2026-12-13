@@ -27,8 +27,11 @@ dotnet add package OfficeIMO.Excel
 
 `AddTable` writes a header row from the property names, typed cells, and a table style. `AddChart` plots the same data and anchors the chart at a row and column.
 
+<figure class="imo-docs-result"><a href="/images/docs/excel-quick-start.webp" data-pf-media><img src="/images/docs/excel-quick-start.webp" alt="An Orders worksheet with a styled table and a chart of revenue by customer" width="1394" height="540" loading="lazy" decoding="async" /></a><figcaption>The finished workbook.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: excel-quick-start Orders.xlsx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Excel;
@@ -39,12 +42,12 @@ Order[] orders = [
     new("Northwind", "North", 15_100m)
 ];
 
-using var book = ExcelDocument.Create("Orders.xlsx");
+using var book = ExcelDocument.Create("Orders.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Orders");
 
-sheet.AddTable(orders, new OfficeTableOptions { Name = "Orders" });
+sheet.AddTable(orders, new ExcelTableOptions { Name = "Orders", Style = ExcelTableStyle.TableStyleMedium2 });
 sheet.AddChart(OfficeChartType.Column, orders, nameof(Order.Customer),
-    new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 6 }, nameof(Order.Total));
+    new ExcelChartOptions { Title = "Revenue by customer", Row = 1, Column = 5 }, nameof(Order.Total));
 sheet.AutoFitColumns();
 
 book.Save();

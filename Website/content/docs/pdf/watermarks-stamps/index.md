@@ -17,15 +17,25 @@ A watermark is drawn across the page, usually behind or over the content with lo
 
 ## Watermark a new PDF
 
+<figure class="imo-docs-result"><a href="/images/docs/pdf-watermark.webp" data-pf-media><img src="/images/docs/pdf-watermark.webp" alt="A service review page with a light DRAFT watermark behind the text" width="601" height="632" loading="lazy" decoding="async" /></a><figcaption>The watermark repeats on every page.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: pdf-watermark draft.pdf -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .H1("Draft service review")
-        .Paragraph("This copy is not final.")),
-        new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "DRAFT", Opacity = 0.18 } })
+        .H1("Service review")
+        .Paragraph("All scheduled checks passed in October. Two follow-ups remain open and have an owner.")
+        .H2("Follow-ups")
+        .List(new[] { "Rotate the certificates before 4 November.", "Renew the backup licence before 12 November." })),
+        new PdfCreateOptions {
+            Theme = OfficeTheme.Modern,
+            PageSetup = { Size = PdfPageSizes.A5 },
+            Watermark = new PdfWatermarkOptions { Text = "DRAFT", Opacity = 0.18 }
+        })
     .Save("draft.pdf");
 ```
 

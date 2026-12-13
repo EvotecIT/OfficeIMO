@@ -30,8 +30,11 @@ verified: 2026-11-14
 
 ## Create a diagram
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-create.webp" data-pf-media><img src="/images/docs/visio-create.webp" alt="Two connected boxes named Web and API" width="516" height="152" loading="lazy" decoding="async" /></a><figcaption>The connector stays glued when the shapes move.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: visio-create service-map.vsdx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Visio;
@@ -41,6 +44,12 @@ VisioPage page = document.AddPage("Services", OfficeLength.Inches(11), OfficeLen
 
 VisioShape web = page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.6), OfficeLength.Inches(0.8), "Web");
 VisioShape api = page.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.6), OfficeLength.Inches(0.8), "API");
+
+foreach (VisioShape box in new[] { web, api }) {
+    box.FillColor = OfficeColor.Parse("3E63DD");
+    box.LineColor = OfficeColor.Parse("3E63DD");
+    box.TextStyle = new VisioTextStyle { Color = OfficeColor.White, Bold = true };
+}
 
 VisioConnector call = page.AddConnector(web, api, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
 call.EndArrow = EndArrow.Triangle;

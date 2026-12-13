@@ -35,14 +35,17 @@ search_terms:
 
 ## Create an ODT text document
 
+<figure class="imo-docs-result"><a href="/images/docs/opendocument-text.webp" data-pf-media><img src="/images/docs/opendocument-text.webp" alt="An ODT report with a heading, link, table and footnote" width="1009" height="1481" loading="lazy" decoding="async" /></a><figcaption>The ODT file, shown through the PDF conversion.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: opendocument-text report.odt -->
 ```csharp
 using OfficeIMO.OpenDocument;
 
 using OdtDocument document = OdtDocument.Create();
 document.AddHeading("Service report", 1);
-document.AddParagraph("All services are available.");
+document.AddParagraph("All services were available in October.");
 
 OdtParagraph emphasis = document.AddParagraph();
 emphasis.AddRun("Read ").Bold = true;

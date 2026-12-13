@@ -1,4 +1,4 @@
-$people = @(
+﻿$people = @(
     [pscustomobject]@{ Name = 'Maya Ellis';  Role = 'Facilitator'; Team = 'Service design' }
     [pscustomobject]@{ Name = 'Leon Brooks'; Role = 'Participant'; Team = 'Operations' }
 )

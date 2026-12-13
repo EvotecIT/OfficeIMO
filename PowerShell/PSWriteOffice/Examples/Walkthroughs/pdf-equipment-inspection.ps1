@@ -1,4 +1,4 @@
-New-OfficePdf -Path .\equipment-inspection.pdf -Theme Modern -Size 10 {
+﻿New-OfficePdf -Path .\equipment-inspection.pdf -Theme Modern -Size 10 {
     Set-OfficePdfMetadata -Title 'Equipment inspection'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 

@@ -23,26 +23,31 @@ verified: 2026-11-14
 
 Each public property becomes a column, and the property names become the header row. `WordTableOptions` adds a style, a caption, and column selection on top of the shared `OfficeTableOptions`.
 
+<figure class="imo-docs-result"><a href="/images/docs/word-tables.webp" data-pf-media><img src="/images/docs/word-tables.webp" alt="A team directory table with banded rows and a caption" width="1008" height="425" loading="lazy" decoding="async" /></a><figcaption>One row per object, one column per property.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-tables employees.docx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 Employee[] employees = [
-    new("Alice", "Engineering", 95_000),
-    new("Bob", "Design", 85_000),
-    new("Carol", "Operations", 105_000)
+    new("Maya Ellis", "Engineering", "Copenhagen", 2019),
+    new("Leon Brooks", "Design", "Hamburg", 2021),
+    new("Sofia Chen", "Operations", "Copenhagen", 2017),
+    new("Amir Patel", "Support", "Warsaw", 2024)
 ];
 
-using WordDocument document = WordDocument.Create("employees.docx");
-document.AddParagraph("Employees").Style = WordParagraphStyles.Heading1;
+using WordDocument document = WordDocument.Create("employees.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
+document.AddParagraph("Team directory").Style = WordParagraphStyles.Heading1;
 document.AddTable(employees, new WordTableOptions {
-    Style = WordTableStyle.GridTable4Accent1,
+    Style = WordTableStyle.ListTable6ColorfulAccent1,
     Caption = "Table 1. Employees by department"
 });
 document.Save();
 
-record Employee(string Name, string Department, int Salary);
+record Employee(string Name, string Department, string Office, int Joined);
 ```
 
 ### PowerShell

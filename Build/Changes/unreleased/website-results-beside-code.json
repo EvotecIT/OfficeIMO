@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "Website"
+  ],
+  "description": "Showcase walkthroughs switch between C# and PowerShell and show the document each version writes. The Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF and HTML guides show pictures of their samples' output."
+}
