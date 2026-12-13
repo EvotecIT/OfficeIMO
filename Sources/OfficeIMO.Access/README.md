@@ -85,7 +85,7 @@ loaded.Save("Updated.accdb");
 ```
 <!-- /powerforge:code -->
 
-In a supported Access 16 database that has no VBA project yet, you can replace existing local queries with definitions of the same kind. Adding, renaming and removing queries require a different [catalog layout](SUPPORT.md).
+In a supported Access 16 database that has no VBA project yet, you can replace existing local queries with definitions of the same kind. When building an application in one `BeginUpdate()` scope, replace the queries before adding forms, reports, macros or modules. Call `Commit()` after defining the application, then save the document. Adding, renaming and removing queries require a different [catalog layout](SUPPORT.md).
 
 The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
 

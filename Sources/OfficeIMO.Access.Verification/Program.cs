@@ -38,8 +38,8 @@ if (args.Length == 3 && args[0] == "--verify-sales-macros") {
     return;
 }
 
-if (args.Length == 4 && args[0] == "--extend-desktop-sales") {
-    OfficeIMO.Access.Verification.SalesApplicationProbe.ExtendDesktopSales(args[1], args[2], args[3]);
+if (args.Length is 4 or 5 && args[0] == "--extend-desktop-sales") {
+    OfficeIMO.Access.Verification.SalesApplicationProbe.ExtendDesktopSales(args[1], args[2], args[3], args.Length == 5 ? args[4] : null);
     return;
 }
 

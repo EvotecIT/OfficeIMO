@@ -126,13 +126,20 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
         [IO.File]::Copy($fixture, $source)
         New-DaoSales $Engine $source -Desktop
         $baseline = (Get-FileHash -LiteralPath $source).Hash
+        $combined = Join-Path $directory "CombinedSales.$extension"
+        $editedCombined = Join-Path $directory "EditedCombinedSales.$extension"
+        dotnet $Probe --extend-desktop-sales $alternate $combined $editedCombined $replaced | Out-Host
+        if ($LASTEXITCODE) { throw "Cannot combine query replacement and application creation for $profile." }
         $app = Join-Path $directory "Sales.$extension"
         $edit = Join-Path $directory "EditedSales.$extension"
         dotnet $Probe --extend-desktop-sales $source $app $edit | Out-Host
         if ($LASTEXITCODE) { throw "Cannot extend the $profile desktop fixture." }
-        foreach ($path in $app,$edit) {
+        foreach ($path in $app,$edit,$combined,$editedCombined) {
+            $isEdited = $path -in $edit,$editedCombined
+            $isCombined = $path -in $combined,$editedCombined
+            $reference = if ($isEdited) { "EditedSales.$extension" } else { "Sales.$extension" }
             $file = [IO.Path]::GetFileName($path)
-            Test-SalesViews $Folder $file $directory $file
+            Test-SalesViews $Folder $reference $directory $file
             $hash = (Get-FileHash -LiteralPath $path).Hash
             $copy = Join-Path $compacted $file
             Copy-CompactedSales $Engine $path $copy $hash
@@ -144,8 +151,8 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
                     Test-SalesQueries $db.QueryDefs
                     Test-SalesMonthlyAmounts $db
                     if ($extension -eq 'accdb') {
-                        Test-SalesModules $db ($path -eq $edit)
-                        $null = Test-SalesDesigners $db $false ($path -eq $edit)
+                        Test-SalesModules $db $isEdited
+                        $null = Test-SalesDesigners $db $false $isEdited
                     } else {
                         $current = Get-SalesCompoundHash $db
                         if ($candidate -eq $path) { $compoundHash = $current }
@@ -156,9 +163,12 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
             dotnet $Probe --verify-desktop-sales-copy $path $copy | Out-Host
             if ($LASTEXITCODE) { throw "Changed $profile application after compaction of $file." }
             if ($hash -ne (Get-FileHash -LiteralPath $path).Hash -or $baseline -ne (Get-FileHash -LiteralPath $source).Hash -or
+                $before -ne (Get-FileHash -LiteralPath $alternate).Hash -or $after -ne (Get-FileHash -LiteralPath $replaced).Hash -or
                 $fixtureHash -ne (Get-FileHash -LiteralPath $fixture).Hash) { throw "Changed source for $file." }
             [pscustomobject]@{
-                File = $file; DaoVersion = $Engine.Version; FixtureSha256 = $fixtureHash; SourceSha256 = $baseline
+                File = $file; DaoVersion = $Engine.Version; FixtureSha256 = $fixtureHash
+                SourceSha256 = if ($isCombined) { $before } else { $baseline }
+                ReplacedQueriesInTransaction = $isCombined
                 ApplicationSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
                 JetCompoundSha256 = $compoundHash
                 AlternateSha256 = $before; ReplacedSha256 = $after

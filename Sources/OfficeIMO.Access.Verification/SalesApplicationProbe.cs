@@ -223,7 +223,7 @@ internal static class SalesApplicationProbe {
                 ["Units"] = units, ["UnitPrice"] = product == 1 ? 2.50m : 7m });
     }
 
-    internal static void ExtendDesktopSales(string source, string application, string edited) {
+    internal static void ExtendDesktopSales(string source, string application, string edited, string? replaced) {
         using var baseline = AccessDocument.Load(source);
         using var app = AccessDocument.Load(source);
         string storage = app.Format == AccessFileFormat.Mdb ? "MSysAccessObjects" : "MSysAccessStorage";
@@ -238,14 +238,36 @@ internal static class SalesApplicationProbe {
                 ("MSysNavPaneGroupCategories", "Id", "MSysNavPaneGroups", "GroupCategoryID", 4352),
                 ("MSysNavPaneGroups", "Id", "MSysNavPaneGroupToObjects", "GroupID", 4352)
             })) throw new InvalidDataException("Unexpected Access navigation relationships.");
-        DefineDesigners(app);
+        using var expected = replaced == null ? null : AccessDocument.Load(replaced);
+        if (expected == null) {
+            DefineDesigners(app);
+        } else {
+            void Build() {
+                DefineQueries(app, replace: true);
+                DefineDesigners(app);
+            }
+            using (app.BeginUpdate()) Build();
+            if (app.IsModified || app.Forms.Count + app.Reports.Count + app.Macros.Count + app.VbaProject.Modules.Count != 0 ||
+                app.Catalog.Count != baseline.Catalog.Count)
+                throw new InvalidDataException("A rolled-back application left objects in the catalog.");
+            CheckCatalogCopy(baseline, app);
+            VerifyStreams(baseline, app, source);
+            using (var restored = new MemoryStream()) {
+                app.Save(restored);
+                if (!restored.ToArray().SequenceEqual(File.ReadAllBytes(source)))
+                    throw new InvalidDataException("Rollback changed the saved desktop database.");
+            }
+            using var update = app.BeginUpdate();
+            Build();
+            update.Commit();
+        }
         app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(application);
         Verify(reopened, application, AccessEventKind.Click, SalesOrigin.Access);
-        CheckCatalogCopy(baseline, reopened);
+        CheckCatalogCopy(expected ?? baseline, reopened);
         Edit(reopened, edited, SalesOrigin.Access);
         using var changed = AccessDocument.Load(edited);
-        CheckCatalogCopy(baseline, changed);
+        CheckCatalogCopy(expected ?? baseline, changed);
     }
 
     internal static void EditDaoSales(string source, string destination, string? application) {
