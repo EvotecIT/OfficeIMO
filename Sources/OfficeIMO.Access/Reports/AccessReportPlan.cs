@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
             var grand = Totals(AccessSection.ReportFooter);
             if (grand != null) yield return EvaluateSection(AccessSection.ReportHeader, inputs, null, null, cancellation);
             AccessExpressionContext? previous = null;
-            object? key = null, lastOrder = null;
+            object? key = null, lastGroup = null, lastOrder = null;
             int count = 0;
             foreach (var values in rows) {
                 cancellation.ThrowIfCancellationRequested();
@@ -56,9 +56,11 @@ namespace OfficeIMO.Access {
                 row.ValidateRow(RequiredFields, count, nameof(rows));
                 grand?.Add(row);
                 var current = GroupField == null ? null : row.Resolve(GroupField);
-                int groupOrder = CompareKeys(current, key);
+                var groupKey = SortKey(current);
+                int groupOrder = CompareKeys(groupKey, lastGroup);
+                lastGroup = groupKey;
                 if (OrderField != null) {
-                    var order = row.Resolve(OrderField);
+                    var order = SortKey(row.Resolve(OrderField));
                     if (groupOrder == 0 && CompareKeys(order, lastOrder) < 0)
                         throw new ArgumentException($"Order records by [{OrderField}] ascending within each group, nulls first. Invalid row {count}.", nameof(rows));
                     lastOrder = order;
@@ -85,11 +87,16 @@ namespace OfficeIMO.Access {
                 yield return EvaluateSection(AccessSection.ReportFooter, inputs, null, grand.Finish(), cancellation);
         }
 
+        // Keep the original value for drawing and section metadata. Validate even
+        // the first row and the first detail of every new group.
+        private static object? SortKey(object? value) => value is string text ? AccessNativeWriter.ReportTextKey(text) : value;
+
         // ValidateRow guarantees both values have the declared field type. Keep the
         // native precision, including time-of-day and the fourth Currency digit.
         private static int CompareKeys(object? current, object? previous) =>
             current == null ? (previous == null ? 0 : -1) :
             previous == null ? 1 :
+            current is byte[] key ? AccessNativeWriter.CompareBytes(key, (byte[])previous) :
             current is DateTime date ? AccessExpression.CompareDates(date, (DateTime)previous) :
             ((IComparable)current).CompareTo(previous);
 

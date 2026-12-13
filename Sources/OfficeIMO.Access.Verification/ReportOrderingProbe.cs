@@ -14,12 +14,14 @@ namespace OfficeIMO.Access.Verification {
             };
             float?[] readings = { 1.0000001f, 1f, null, 1f, -0.75f, 0f };
             double?[] distances = { 1.000000000000001, 1, null, 1, -0.75, 0 };
+            string?[] codes = { "a ", "B", null, "A", "_", "1" };
             byte?[] zones = { 255, 0, null, 0, 1, 0 };
             short?[] shifts = { short.MaxValue, 0, null, -1, short.MinValue, 0 };
             for (int i = 0; i < rows.Length; i++) {
                 rows[i]["Historic"] = new DateTime(1899, 12, 29).AddHours(i * 3);
                 rows[i]["Reading"] = readings[i];
                 rows[i]["Distance"] = distances[i];
+                rows[i]["Code"] = codes[i];
                 rows[i]["ZoneId"] = zones[i];
                 rows[i]["ShiftId"] = shifts[i];
             }
@@ -33,6 +35,7 @@ namespace OfficeIMO.Access.Verification {
                 table.Columns.Add("Price", AccessDataType.Currency);
                 table.Columns.Add("Reading", AccessDataType.Single);
                 table.Columns.Add("Distance", AccessDataType.Double);
+                table.Columns.Add("Code", AccessDataType.ShortText, 32);
                 table.Columns.Add("ZoneId", AccessDataType.Byte);
                 table.Columns.Add("ShiftId", AccessDataType.Int16);
                 foreach (var row in rows) table.AppendRow(row);
@@ -52,6 +55,8 @@ namespace OfficeIMO.Access.Verification {
                 app.Reports.Add("ByReadingDetail", Layout("Price", "Reading"));
                 app.Reports.Add("ByDistance", Layout("Distance", "ShiftId"));
                 app.Reports.Add("ByShift", Layout("ShiftId", "Distance"));
+                app.Reports.Add("ByCode", Layout("Code", "LineId"));
+                app.Reports.Add("ByCodeDetail", Layout("ZoneId", "Code"));
                 app.Reports.Add("ByZone", Layout("ZoneId", "LineId"));
                 app.Reports.Add("ByZoneDetail", Layout("Price", "ZoneId"));
                 app.Save(file);
@@ -59,6 +64,8 @@ namespace OfficeIMO.Access.Verification {
                 foreach (var report in loaded.Reports) {
                     var plan = report.PrepareReport();
                     object? Key(AccessRowValues row, string field) =>
+                        field == "Code" ? Array.IndexOf(new string?[] { null, "_", "1", "A", "B" },
+                            ((string?)row[field])?.TrimEnd(' ').ToUpperInvariant()) :
                         row[field] is DateTime date ? date.ToOADate() : row[field];
                     var ordered = rows.OrderBy(r => Key(r, plan.GroupField!)).ThenBy(r => Key(r, plan.OrderField!));
                     var sections = plan.Evaluate("Samples", ordered, CultureInfo.InvariantCulture, time);

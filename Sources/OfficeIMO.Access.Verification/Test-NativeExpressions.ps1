@@ -322,6 +322,8 @@ try {
                 ByReadingDetail = 'Price', 'Reading'
                 ByDistance = 'Distance', 'ShiftId'
                 ByShift = 'ShiftId', 'Distance'
+                ByCode = 'Code', 'LineId'
+                ByCodeDetail = 'ZoneId', 'Code'
                 ByZone = 'ZoneId', 'LineId'
                 ByZoneDetail = 'Price', 'ZoneId'
             }
@@ -333,6 +335,7 @@ try {
                     $first = $true
                     $lines = while (!$cursor.EOF) {
                         $key = $cursor.Fields.Item(0).Value
+                        if ($key -is [string]) { $key = $key.TrimEnd(' ').ToUpperInvariant() }
                         if ($first -or ![object]::Equals($key, $previous)) { 0 }
                         $previous = $key
                         $first = $false

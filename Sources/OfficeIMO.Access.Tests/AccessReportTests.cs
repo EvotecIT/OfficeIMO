@@ -1169,12 +1169,53 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ReportTextKeysUseNativeWeightsAndKeepTheFirstSpelling(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Items").Columns;
+            fields.Add("Region", AccessDataType.ShortText, 32);
+            fields.Add("Product", AccessDataType.ShortText, 32);
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Items"].Columns;
+            app.Reports.Add("Listing", new AccessDesign("Items", 3600, 420)
+                .GroupBy(columns["Region"], 420, 420)
+                .OrderBy(columns["Product"])
+                .TextBox("Heading", columns["Region"], 0, 0, 1800, 360, AccessSection.GroupHeader)
+                .TextBox("LabelText", columns["Product"], 0, 0, 1800, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Count(*)"), 0, 0, 1800, 360, AccessSection.GroupFooter));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var plan = copy.Reports["Listing"].PrepareReport();
+            AccessRowValues Row(string? region, string? product) => new() { ["Region"] = region, ["Product"] = product };
+            AccessReportSection[] Evaluate(params AccessRowValues[] rows) =>
+                plan.Evaluate("Items", rows, new CultureInfo("tr-TR"), Clock).ToArray();
+            var sections = Evaluate(Row(null, "Z"), Row("_", "B"), Row("1", "A"), Row("i ", null),
+                Row("I", "A A"), Row("i", "A_"), Row("I", "a1"), Row("i", "AA"), Row("J", "0"));
+            var headers = sections.Where(s => s.Section == AccessSection.GroupHeader).ToArray();
+            Assert.Equal(new object?[] { null, "_", "1", "i ", "J" }, headers.Select(h => h.GroupKey));
+            Assert.Equal("i ", headers[3].Values["Heading"]);
+            Assert.Equal(new object?[] { 1, 1, 1, 5, 1 },
+                sections.Where(s => s.Section == AccessSection.GroupFooter).Select(s => s.Values["Total"]));
+            Assert.Throws<ArgumentException>(() => Evaluate(Row("1", "A"), Row("_", "B")));
+            Assert.Throws<ArgumentException>(() => Evaluate(Row("i", "2"), Row("I ", "1")));
+            Assert.Throws<NotSupportedException>(() => Evaluate(Row("Łódź", null)));
+            Assert.Throws<NotSupportedException>(() => Evaluate(Row("A", "B"), Row("B", "\u0003Directory")));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DetailOrderingSurvivesReopenAndRestartsAtEachGroup(AccessFileFormat format) {
             using var app = Create(format);
             var report = app.Reports["Summary"];
             var columns = app.Tables["Items"].Columns;
             Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.OrderBy(columns["Batch"])));
-            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.OrderBy(columns["Item"])));
+            using (app.BeginUpdate()) {
+                report.EditLayout(d => d.OrderBy(columns["Item"]));
+                Assert.Equal("Item", report.PrepareReport().OrderField);
+            }
+            Assert.Null(report.PrepareReport().OrderField);
             Assert.Throws<ArgumentException>(() => app.Forms.Add("Invalid", new AccessDesign("Items").OrderBy(columns["Units"])));
             report.EditLayout(d => d.OrderBy(columns["Units"]));
             Assert.Contains(app.Dependencies, d => d.Kind == "order-source" && d.TargetObjectId == columns["Units"].Id);

@@ -54,6 +54,17 @@ namespace OfficeIMO.Access {
             throw new NotSupportedException("Native text keys currently qualify ASCII letters, digits, underscore and spaces. Other indexed text and catalog names require additional collation qualification.");
         }
 
+        // A report key is ordinary field data. Never interpret a leading control
+        // character as the special catalog directory prefix.
+        internal static byte[] ReportTextKey(string value) {
+            if (value.Length > 255 || value.StartsWith("\u0003", StringComparison.Ordinal))
+                throw new NotSupportedException("Supply a supported Short Text report key.");
+            var key = new byte[TextKeyLength(value)];
+            int position = 0;
+            WriteTextKey(value, key, ref position);
+            return key;
+        }
+
         private static void WriteTextKey(string value, byte[] key, ref int position) {
             bool directory = value.StartsWith("\u0003", StringComparison.Ordinal);
             // General legacy (1033) weights from independently produced Jet4/ACE12 keys.

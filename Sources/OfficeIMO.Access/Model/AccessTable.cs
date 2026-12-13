@@ -148,6 +148,7 @@ namespace OfficeIMO.Access {
     /// <summary>A typed column with its field rules and native metadata.</summary>
     public sealed class AccessColumn : AccessNamedObject {
         // The declared native text type remains available while reader metadata describes the opaque returned value.
+        internal bool HasGeneralLegacySort { get; set; }
         internal bool HasOpaqueTextValues { get; set; }
         internal AccessColumn(AccessTable table, string name, AccessDataType type, int? maxLength) : base(table.Document, name) {
             if (!Enum.IsDefined(typeof(AccessDataType), type)) throw new ArgumentOutOfRangeException(nameof(type));
