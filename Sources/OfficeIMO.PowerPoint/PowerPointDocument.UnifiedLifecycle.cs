@@ -77,14 +77,16 @@ public sealed partial class PowerPointDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
-        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-        options?.Validate();
-        BeginSaveReport();
-        byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
-        signatures.Complete();
-        return bytes;
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            options?.Validate();
+            OfficeSaveReport saved = BeginSaveReport();
+            byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
+            signatures.Complete();
+            report = saved.ToStream(ResolveStreamFormat(options).ToString().ToUpperInvariant(), Slides.Count);
+            return bytes;
+        });
     }
 
     private byte[] EncodeNativeBytes(PowerPointSaveOptions? options) {

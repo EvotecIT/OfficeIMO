@@ -68,13 +68,17 @@ public abstract class OfficeOutputOptions {
     protected abstract OfficeOutputOptions CloneCore();
 
     /// <summary>Copies the shared settings to <paramref name="target"/>. Derived <see cref="CloneCore"/> implementations call this.</summary>
+    /// <remarks>
+    /// Options of another type are a settings group inside this one, whose findings end up in the report of the whole operation,
+    /// so their <see cref="OnReport"/> is cleared instead.
+    /// </remarks>
     protected void CopyOutputOptionsTo(OfficeOutputOptions target) {
         if (target == null) throw new ArgumentNullException(nameof(target));
         target.LossPolicy = LossPolicy;
         target.FileConflict = FileConflict;
         target.Culture = Culture;
         target.Progress = Progress;
-        target.OnReport = OnReport;
+        target.OnReport = target.GetType() == GetType() ? OnReport : null;
         target.MaxOutputBytes = MaxOutputBytes;
     }
 

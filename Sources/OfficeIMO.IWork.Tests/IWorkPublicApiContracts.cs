@@ -43,8 +43,6 @@ public sealed class IWorkPublicApiContracts {
 
         Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(Stream), typeof(IWorkLoadOptions)));
         Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(byte[]), typeof(IWorkLoadOptions)));
-        Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(Stream), typeof(IWorkDocumentKind)));
-        Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(byte[]), typeof(IWorkDocumentKind)));
     }
 
     [Fact]

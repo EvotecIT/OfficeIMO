@@ -3,6 +3,12 @@ namespace OfficeIMO.IWork;
 /// <summary>Bounds and preservation preferences applied while reading an iWork source.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class IWorkLoadOptions {
+    /// <summary>
+    /// Gets or sets the application the package must belong to, or <see langword="null"/> (the default) to detect it.
+    /// Loading a document of another application throws.
+    /// </summary>
+    public IWorkDocumentKind? ExpectedKind { get; set; }
+
     /// <summary>Gets or sets whether raw source records are included in the conversion report for inspection.</summary>
     public bool PreserveSourceRecords { get; set; } = true;
 
@@ -121,6 +127,8 @@ public sealed class IWorkLoadOptions {
 
     /// <summary>The checked copy one load works on.</summary>
     internal IWorkLoadOptions Snapshot() {
+        if (ExpectedKind is { } kind && !Enum.IsDefined(typeof(IWorkDocumentKind), kind))
+            throw new ArgumentOutOfRangeException(nameof(ExpectedKind), "The document kind is not a defined iWork application.");
         ValidatePositive(MaxPackageBytes, nameof(MaxPackageBytes));
         ValidatePositive(MaxEntryCount, nameof(MaxEntryCount));
         ValidatePositive(MaxEntryBytes, nameof(MaxEntryBytes));

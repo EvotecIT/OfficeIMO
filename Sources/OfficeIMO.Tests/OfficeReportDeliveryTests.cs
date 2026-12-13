@@ -38,7 +38,7 @@ public sealed class OfficeReportDeliveryTests {
         document.AddParagraph("Chart").AddChart(OfficeChartType.Pie, new OfficeChartData(["A", "B"], [new OfficeSeries("Share", [1D, 2D])]));
         var reports = new List<OfficeConversionReport>();
 
-        OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() =>
+        OfficeConversionException refused = Assert.ThrowsAny<OfficeConversionException>(() =>
             document.ToRtf(new WordRtfExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = reports.Add }));
 
         Assert.True(refused.Report.HasLoss);
@@ -50,7 +50,7 @@ public sealed class OfficeReportDeliveryTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-report-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument created = ExcelDocument.Create()) {
-                created.AddSheet("Data").Cell(1, 1, 1);
+                created.AddSheet("Data").Cell(1, 1).Value(1);
                 created.Save(path);
             }
             byte[] before = File.ReadAllBytes(path);

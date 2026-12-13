@@ -350,7 +350,7 @@ IWorkSourceDocument source = IWorkSourceDocument.Load(
 IWorkNumbersProjection workbook = source.ReadNumbers();
 ```
 
-The verifying form is `IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, options)`.
+The verifying form is `IWorkSourceDocument.Load(stream, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })`.
 
 `IWorkTable.FillStyles` exposes supported body, header-row, header-column and footer-row fills, plus `BandedBody` for every second body row after the headers. `table.GetFill(row, column)` resolves a one-based position without materializing unstored cells. Selected fills override region defaults, including explicit no-fill; unresolved selected fills stay null. Header and footer rows take precedence over header columns. Banding applies only to body cells. Unsupported or unresolved banding suppresses fill defaults and produces `IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED`; selected cell fills remain available. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#table-fill-defaults-and-banding) defines the native Numbers export evidence and remaining appearance limits.
 

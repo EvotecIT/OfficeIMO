@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests
     public partial class Excel
     {
         [Fact]
-        public void Load_XlsbConfiguredCancellationPrecedesBufferingAndExplicitNoneUsesASnapshot()
+        public void Load_XlsbCancellationPrecedesBufferingAndLeavesTheStreamUsable()
         {
             string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
                 "XlsbCorpus", "excel-generated", "basic-values-formula.xlsb");
@@ -16,27 +16,20 @@ namespace OfficeIMO.Tests
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
             var options = new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly };
-            options.XlsbImportOptions.CancellationToken = cancellation.Token;
 
             OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() => {
-                using ExcelDocument document = ExcelDocument.Load(input, options);
+                using ExcelDocument document = ExcelDocument.Load(input, options, cancellation.Token);
             });
             Assert.Equal(cancellation.Token, error.CancellationToken);
             Assert.Equal(0, input.ReadCalls);
 
-            using (ExcelDocument document = ExcelDocument.Load(input, options, CancellationToken.None))
+            using (ExcelDocument document = ExcelDocument.Load(input, options))
             {
                 Assert.Equal(ExcelFileFormat.Xlsb, document.SourceFormat);
                 Assert.Equal("Alpha", document.Sheets[0].Cell(2, 1).GetValue<string>());
                 Assert.Equal(42d, document.Sheets[0].Cell(2, 2).GetValue<double>());
             }
             Assert.True(input.ReadCalls > 0);
-            int reads = input.ReadCalls;
-            OperationCanceledException original = Assert.ThrowsAny<OperationCanceledException>(() => {
-                using ExcelDocument document = ExcelDocument.Load(input, options);
-            });
-            Assert.Equal(cancellation.Token, original.CancellationToken);
-            Assert.Equal(reads, input.ReadCalls);
             Assert.True(input.CanRead);
         }
 

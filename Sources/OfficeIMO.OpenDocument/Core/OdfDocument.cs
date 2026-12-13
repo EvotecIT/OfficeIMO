@@ -186,9 +186,12 @@ public abstract partial class OdfDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
-        return Render(options, out _);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            byte[] bytes = Render(options, out OdfSaveReport saved);
+            report = saved;
+            return bytes;
+        });
     }
 
     private static void EnsurePath(string path) {
