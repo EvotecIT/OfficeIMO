@@ -25,10 +25,11 @@ public static partial class VisioImageExportExtensions {
 
     /// <summary>Renders the selected page asynchronously. The result carries the diagnostics the report is built from.</summary>
     public static Task<OfficeImageExportResult> ToImageAsync(this VisioDocument document,
-        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        return CreateImageExportOperation(document, options).ExportAsync(cancellationToken);
-    }
+        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "Visio", () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateImageExportOperation(document, options).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this VisioDocument document, string path, VisioImageExportOptions? options = null,

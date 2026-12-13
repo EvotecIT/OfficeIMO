@@ -21,12 +21,13 @@ public partial class PowerPointSlide {
     }
 
     /// <summary>Renders the slide with cancellation and returns the encoded image and its diagnostics.</summary>
-    public async Task<OfficeImageExportResult> ToImageAsync(PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeImageExportResult result = await CreateImageExportOperation(options)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
-    }
+    public Task<OfficeImageExportResult> ToImageAsync(PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "PowerPoint", async () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeImageExportResult result = await CreateImageExportOperation(options)
+                .ExportAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        });
 
     /// <summary>Writes the slide to a file and returns its fidelity report.</summary>
     public OfficeConversionReport SaveAsImage(string path, PowerPointImageExportOptions? options = null,

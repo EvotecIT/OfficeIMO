@@ -144,9 +144,10 @@ public sealed partial class YamlDocument {
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
-        YamlSaveOptions? effective = options is null ? null : YamlSaveOptions.Snapshot(options);
-        string text = effective?.Reformat == true ? JoinSegments(CollectSegments(effective)) : PreservedText();
-        return effective is null ? text : OfficeOutputBytes.Check(text, null, effective);
+        if (options is null) return PreservedText();
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "YAML", () =>
+            OfficeOutputBytes.Check(effective.Reformat ? JoinSegments(CollectSegments(effective)) : PreservedText(), null, effective));
     }
 
     private string PreservedText() {

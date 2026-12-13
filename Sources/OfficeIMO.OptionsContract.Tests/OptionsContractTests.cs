@@ -142,10 +142,10 @@ public sealed class OptionsContractTests {
         Assert.True(offenders.Length == 0, "Conversion options must derive from OfficeOutputOptions:\n" + string.Join("\n", offenders));
     }
 
-    private static IEnumerable<MethodInfo> PublicMethods() => ShippedTypes()
+    internal static IEnumerable<MethodInfo> PublicMethods() => ShippedTypes()
         .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly));
 
-    private static string Describe(MethodInfo method) => method.DeclaringType!.FullName + "." + method.Name + "("
+    internal static string Describe(MethodInfo method) => method.DeclaringType!.FullName + "." + method.Name + "("
         + string.Join(", ", method.GetParameters().Select(parameter => (parameter.IsOut ? "out " : "") + parameter.ParameterType.Name)) + ")";
 
     internal static List<string> Violations(Type type) {

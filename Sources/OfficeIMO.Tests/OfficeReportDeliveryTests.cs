@@ -1,10 +1,17 @@
+using OfficeIMO.AsciiDoc;
+using OfficeIMO.Csv;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Latex;
+using OfficeIMO.Markdown;
+using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.Rtf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word.Rtf;
+using OfficeIMO.Yaml;
 
 namespace OfficeIMO.Tests;
 
@@ -30,6 +37,42 @@ public sealed class OfficeReportDeliveryTests {
         result.Value.Dispose();
         document.Save(new MemoryStream(), word);
         Assert.Equal(2, reports.Count);
+    }
+
+    [Fact]
+    public void TextFormsAndInsertedContentDeliverOneReportPerCall() {
+        var reports = new List<OfficeConversionReport>();
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("Page");
+        using ExcelDocument book = ExcelDocument.Create();
+        book.AddSheet("Data").Cell(1, 1).Value(1);
+        OpmlDocument outline = OpmlDocument.Parse("<opml version=\"2.0\"><head/><body><outline text=\"A\"/></body></opml>");
+        MarkdownDocument markdown = MarkdownDocument.Create().H1("Title");
+        var calls = new Action[] {
+            () => AsciiDocDocument.Parse("= Title").Document.ToAsciiDoc(new AsciiDocSaveOptions { OnReport = reports.Add }),
+            () => AsciiDocDocument.Parse("= Title").Document.ToBytes(new AsciiDocSaveOptions { OnReport = reports.Add }),
+            () => LatexDocument.Parse("Text").Document.ToLatex(new LatexSaveOptions { OnReport = reports.Add }),
+            () => LatexDocument.Parse("Text").Document.ToBytes(new LatexSaveOptions { OnReport = reports.Add }),
+            () => outline.ToOpml(new OpmlSaveOptions { OnReport = reports.Add }),
+            () => CsvDocument.Parse("A\n1").ToString(new CsvSaveOptions { OnReport = reports.Add }),
+            () => YamlDocument.Parse("a: 1").ToString(new YamlSaveOptions { OnReport = reports.Add }),
+            () => markdown.ToMarkdown(new MarkdownSaveOptions { OnReport = reports.Add }),
+            () => markdown.ToBytes(new MarkdownSaveOptions { OnReport = reports.Add }),
+            () => markdown.ToHtmlParts(new MarkdownHtmlExportOptions { OnReport = reports.Add }),
+            () => new OfficeDrawing(10, 10).ToRasterImage(new OfficeImageExportOptions { OnReport = reports.Add }),
+            () => new OfficeDrawing(10, 10).ToImage(new OfficeImageExportOptions { OnReport = reports.Add }),
+            () => book.ToImages(new ExcelImageExportOptions { OnReport = reports.Add }),
+            () => book.Sheets[0].ToImageAsync(new ExcelImageExportOptions { OnReport = reports.Add }).GetAwaiter().GetResult(),
+            () => word.ToImages(_ => { }, new WordImageExportOptions { OnReport = reports.Add }),
+            () => word.AddHtml("<p>Added</p>", new HtmlWordExportOptions { OnReport = reports.Add }),
+            () => word.ExportFlatOpc(new WordSaveOptions { OnReport = reports.Add })
+        };
+
+        Assert.All(calls, call => {
+            reports.Clear();
+            call();
+            Assert.False(Assert.Single(reports).HasLoss);
+        });
     }
 
     [Fact]

@@ -363,9 +363,11 @@ public sealed partial class CsvDocument : IDisposable
     /// <summary>
     /// Serializes the document to a string using the provided save options.
     /// </summary>
-    public string ToString(CsvSaveOptions? options)
+    public string ToString(CsvSaveOptions? options) =>
+        OfficeReportDelivery.Complete(options, "CSV", () => WriteText(ResolveSaveOptions(options)));
+
+    private string WriteText(CsvSaveOptions options)
     {
-        options = ResolveSaveOptions(options);
 #if NET8_0_OR_GREATER
         if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return OfficeOutputBytes.Check(text, options.Encoding, options);
 #endif

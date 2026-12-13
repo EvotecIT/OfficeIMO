@@ -174,12 +174,12 @@ public sealed partial class LatexDocument {
     }
 
     private byte[] Encode(LatexSaveOptions options, OfficeSaveReport saved) =>
-        OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX", saved);
+        OfficeOutputBytes.Encode(WriteText(options), options.EffectiveEncoding, options, "LaTeX", saved);
 
     /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
     internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(LatexSaveOptions? options) {
         options = LatexSaveOptions.Snapshot(options);
-        byte[] bytes = OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX", out OfficeDiagnostic? loss);
+        byte[] bytes = OfficeOutputBytes.Encode(WriteText(options), options.EffectiveEncoding, options, "LaTeX", out OfficeDiagnostic? loss);
         return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("LaTeX", "LaTeX", diagnostics: loss == null ? null : new[] { loss }));
     }
 }

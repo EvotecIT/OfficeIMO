@@ -33,7 +33,8 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the worksheet's rows as XML.</summary>
     public static XDocument ToXml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToXml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as XML.</summary>
     public static OfficeConversionReport SaveAsXml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
@@ -64,7 +65,8 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the worksheet's rows as a YAML sequence of mappings.</summary>
     public static YamlDocument ToYaml(this ExcelSheet sheet, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToYaml(Open(sheet), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the worksheet's rows as YAML.</summary>
     public static OfficeConversionReport SaveAsYaml(this ExcelSheet sheet, string path, DataConversionOptions? options = null) =>
@@ -72,7 +74,8 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Returns the workbook as YAML: a sequence of rows for one sheet, or a mapping of sequences keyed by sheet name.</summary>
     public static YamlDocument ToYaml(this ExcelDocument document, DataConversionOptions? options = null) =>
-        DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out _);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            DataConversionPublishing.ToYaml(Open(document, options), 1, DataFormat.Csv, options, out report).Rename(ref report));
 
     /// <summary>Writes the workbook as YAML.</summary>
     public static OfficeConversionReport SaveAsYaml(this ExcelDocument document, string path, DataConversionOptions? options = null) =>
@@ -270,7 +273,7 @@ public static partial class ExcelDataConversions {
         return ExcelDocument.Load(buffer);
     }
 
-    private static JsonNode? Rename(this JsonNode? node, ref OfficeConversionReport report) {
+    private static T Rename<T>(this T node, ref OfficeConversionReport report) {
         report = Excel(report);
         return node;
     }

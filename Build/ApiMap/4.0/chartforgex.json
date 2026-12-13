@@ -25,6 +25,19 @@
         "ToOfficeVisual"
       ],
       "replacement": "`ToOfficeVisual(options)` returns the drawing and the report of the conversion in its `Drawing` and `Report` properties."
+    },
+    {
+      "id": "visual-placement-report",
+      "title": "`AddVisualArtifact` overloads with an `out` conversion are removed",
+      "action": "merge",
+      "old": [
+        "AddVisualArtifact(artifact, out conversion, options)"
+      ],
+      "new": [
+        "AddVisualArtifact",
+        "ToOfficeVisual"
+      ],
+      "replacement": "Set `OnReport` on `OfficeVisualConversionOptions` to receive the report when inserting an artifact. To keep the conversion itself, call `artifact.ToOfficeVisual(options)` and pass the result to `AddVisualArtifact`, which places it without rendering again. Word narrows a visual to the paragraph's width only when you insert the artifact; for a prepared conversion, call `WithSize(width)` first."
     }
   ]
 }

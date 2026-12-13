@@ -11,22 +11,6 @@ namespace OfficeIMO.ChartForgeX;
 public static partial class OfficeVisualPlacementExtensions {
     private const double PointsPerOfficePixel = 0.75D;
 
-    /// <summary>Renders and inserts a ChartForgeX artifact in a Word paragraph, returning its conversion and fidelity report.</summary>
-    public static WordImage AddVisualArtifact(
-        this WordParagraph paragraph,
-        VisualArtifact artifact,
-        out OfficeVisualConversionResult conversion,
-        OfficeVisualConversionOptions? options = null,
-        WordImageTextWrapping wrapping = WordImageTextWrapping.InLineWithText) {
-        ArgumentNullException.ThrowIfNull(paragraph);
-        conversion = artifact.ToOfficeVisual(options);
-        if (options?.WidthPoints == null && options?.HeightPoints == null) {
-            double width = paragraph.GetContentWidth().ToPoints();
-            if (conversion.WidthPoints > width) conversion = conversion.WithSize(width);
-        }
-        return paragraph.AddVisualArtifact(conversion, wrapping);
-    }
-
     /// <summary>Inserts a converted ChartForgeX artifact using its selected SVG or PNG payload in a Word paragraph.</summary>
     public static WordImage AddVisualArtifact(
         this WordParagraph paragraph,
@@ -38,20 +22,6 @@ public static partial class OfficeVisualPlacementExtensions {
         WordImage image = paragraph.AddImage(stream, ResolveFileName(conversion.Id, conversion.PlacementFileExtension), OfficeIMO.OfficeLength.Pixels(conversion.WidthPoints / PointsPerOfficePixel), OfficeIMO.OfficeLength.Pixels(conversion.HeightPoints / PointsPerOfficePixel), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrapping, AltText = conversion.AlternativeText });
         if (!conversion.IsDecorative) image.Title = ResolveTitle(conversion);
         return image;
-    }
-
-    /// <summary>Renders and inserts a ChartForgeX artifact anchored to an Excel cell, returning its conversion and fidelity report.</summary>
-    public static ExcelImage AddVisualArtifact(
-        this ExcelSheet sheet,
-        int row,
-        int column,
-        VisualArtifact artifact,
-        out OfficeVisualConversionResult conversion,
-        OfficeVisualConversionOptions? options = null,
-        OfficeLength offsetX = default,
-        OfficeLength offsetY = default) {
-        conversion = artifact.ToOfficeVisual(options);
-        return sheet.AddVisualArtifact(row, column, conversion, offsetX, offsetY);
     }
 
     /// <summary>Inserts a converted ChartForgeX artifact using its selected SVG or PNG payload anchored to an Excel cell.</summary>
@@ -76,18 +46,6 @@ public static partial class OfficeVisualPlacementExtensions {
         });
         if (!conversion.IsDecorative) image.Title = ResolveTitle(conversion);
         return image;
-    }
-
-    /// <summary>Renders and inserts a ChartForgeX artifact on a PowerPoint slide, returning its conversion and fidelity report.</summary>
-    public static PowerPointImage AddVisualArtifact(
-        this PowerPointSlide slide,
-        VisualArtifact artifact,
-        double leftPoints,
-        double topPoints,
-        out OfficeVisualConversionResult conversion,
-        OfficeVisualConversionOptions? options = null) {
-        conversion = artifact.ToOfficeVisual(options);
-        return slide.AddVisualArtifact(conversion, leftPoints, topPoints);
     }
 
     /// <summary>Inserts a converted ChartForgeX artifact using its selected SVG or PNG payload on a PowerPoint slide.</summary>
@@ -117,22 +75,6 @@ public static partial class OfficeVisualPlacementExtensions {
         return picture;
     }
 
-    /// <summary>Renders and adds a ChartForgeX artifact to PDF flow content through the OfficeDrawing composition path.</summary>
-    public static PdfContentBuilder AddVisualArtifact(
-        this PdfContentBuilder content,
-        VisualArtifact artifact,
-        out OfficeVisualConversionResult conversion,
-        OfficeVisualConversionOptions? options = null,
-        OfficeAlignment? align = null,
-        double? spacingBefore = null,
-        double? spacingAfter = null,
-        PdfDrawingStyle? style = null,
-        string? linkUri = null,
-        string? linkContents = null) {
-        conversion = artifact.ToOfficeVisual(options);
-        return content.AddVisualArtifact(conversion, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
-    }
-
     /// <summary>Adds a converted ChartForgeX artifact to PDF flow content through the OfficeDrawing composition path.</summary>
     public static PdfContentBuilder AddVisualArtifact(
         this PdfContentBuilder content,
@@ -155,22 +97,6 @@ public static partial class OfficeVisualPlacementExtensions {
             linkUri,
             linkContents));
         return content;
-    }
-
-    /// <summary>Renders and adds a ChartForgeX artifact to an existing PDF document.</summary>
-    public static PdfDocument AddVisualArtifact(
-        this PdfDocument document,
-        VisualArtifact artifact,
-        out OfficeVisualConversionResult conversion,
-        OfficeVisualConversionOptions? options = null,
-        OfficeAlignment? align = null,
-        double? spacingBefore = null,
-        double? spacingAfter = null,
-        PdfDrawingStyle? style = null,
-        string? linkUri = null,
-        string? linkContents = null) {
-        conversion = artifact.ToOfficeVisual(options);
-        return document.AddVisualArtifact(conversion, align, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
     /// <summary>Adds a converted ChartForgeX artifact to an existing PDF document.</summary>

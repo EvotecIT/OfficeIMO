@@ -27,6 +27,9 @@ namespace OfficeIMO.Word.Html {
                 : HtmlWordExportOptions.UntrustedDefaults;
         }
 
+        private static void DeliverAddedHtmlReport(HtmlWordExportOptions options) =>
+            options.OnReport?.Invoke(HtmlConversionEvidence.CreateReport("Html", "Word", options.ConversionReport));
+
         private static HtmlWordExportOptions ResolveWordOptionsForSharedDocument(
             HtmlConversionDocument document,
             HtmlWordExportOptions? options) {
@@ -74,6 +77,7 @@ namespace OfficeIMO.Word.Html {
             var converter = new HtmlToWordConverter(GetWordMediaContext(htmlDocument));
             IReadOnlyList<WordElement> elements = await converter.AddHtmlToBodyAsync(doc, section, CreateWordSourceDocument(htmlDocument, resolved.ConversionReport), resolved, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            DeliverAddedHtmlReport(resolved);
             return elements;
         }
 

@@ -121,7 +121,7 @@ public sealed partial class VCardDocument {
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
     public string Serialize(ContentLineSaveOptions? options = null) {
         ContentLineSaveOptions effective = ContentLineSaveOptions.Snapshot(options);
-        return effective.Encoding.GetString(SerializeCore(effective));
+        return OfficeReportDelivery.Complete(options, "vCard", () => effective.Encoding.GetString(SerializeCore(effective)));
     }
 
     /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>

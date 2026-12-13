@@ -462,7 +462,7 @@
       "new": [
         "OfficeOutputOptions.OnReport"
       ],
-      "replacement": "The overloads of `To…`, `ToBytes`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.\n\n- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`.\n- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.\n- Options hold the callback, not the result, so one instance can serve several calls.",
+      "replacement": "The overloads of `To…`, `ToBytes`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.\n\n- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`. Every other call with these options does, including text forms such as `ToMarkdown(options)`, async image exports and image exports that pass each image to a callback.\n- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.\n- Options hold the callback, not the result, so one instance can serve several calls.",
       "renames": [
         {
           "old": "document.ToPdf(options, out report)",

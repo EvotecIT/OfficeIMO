@@ -129,9 +129,13 @@ public sealed partial class LatexDocument {
     public string ToLatex() => LatexWriter.Write(this, null);
     /// <summary>Writes using explicit options.</summary>
     public string ToLatex(LatexSaveOptions? options) {
-        options = LatexSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(LatexWriter.Write(this, options), options.EffectiveEncoding, options);
+        LatexSaveOptions effective = LatexSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "LaTeX", () => WriteText(effective));
     }
+
+    private string WriteText(LatexSaveOptions options) =>
+        OfficeOutputBytes.Check(LatexWriter.Write(this, options), options.EffectiveEncoding, options);
+
     /// <summary>Explicitly expands structurally safe simple definitions when enabled by parse options.</summary>
     public LatexMacroExpansionResult ExpandSimpleMacros(string value) {
         if (_options.MacroExpansion != LatexMacroExpansion.SafeSimpleDefinitions) {

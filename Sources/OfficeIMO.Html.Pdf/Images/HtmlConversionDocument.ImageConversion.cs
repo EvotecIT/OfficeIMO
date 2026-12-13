@@ -24,15 +24,16 @@ public static partial class HtmlImageExportExtensions {
     }
 
     /// <summary>Renders the selected page with cancellation and returns the encoded image and its diagnostics.</summary>
-    public static async Task<OfficeImageExportResult> ToImageAsync(this HtmlConversionDocument document,
-        HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        var timer = Stopwatch.StartNew();
-        HtmlRenderOptions resolved = SnapshotHtmlConversionDocumentImageOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
-    }
+    public static Task<OfficeImageExportResult> ToImageAsync(this HtmlConversionDocument document,
+        HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "HTML", async () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            var timer = Stopwatch.StartNew();
+            HtmlRenderOptions resolved = SnapshotHtmlConversionDocumentImageOptions(options);
+            OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+                .ExportAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        });
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this HtmlConversionDocument document, string path, HtmlRenderOptions? options = null,

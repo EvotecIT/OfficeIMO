@@ -23,10 +23,11 @@ public static partial class OneNoteImageExportExtensions {
 
     /// <summary>Renders the page with cancellation and returns the encoded image and its diagnostics.</summary>
     public static Task<OfficeImageExportResult> ToImageAsync(this OneNotePage page,
-        OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        return CreateImageExportOperation(page, SnapshotOneNotePageImageOptions(options)).ExportAsync(cancellationToken);
-    }
+        OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "OneNote", () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateImageExportOperation(page, SnapshotOneNotePageImageOptions(options)).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Writes the page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this OneNotePage page, string path, OneNotePageRenderingOptions? options = null,

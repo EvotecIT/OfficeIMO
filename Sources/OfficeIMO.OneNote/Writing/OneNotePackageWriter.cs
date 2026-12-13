@@ -5,8 +5,10 @@ namespace OfficeIMO.OneNote;
 /// <summary>Creates portable Cabinet-based <c>.onepkg</c> notebook archives.</summary>
 public static class OneNotePackageWriter {
     /// <summary>Serializes a complete notebook to a new <c>.onepkg</c> byte array.</summary>
-    public static byte[] Write(OneNoteNotebook notebook, OneNoteSaveOptions? options = null) {
-        OneNoteSaveOptions effective = OneNoteSaveOptions.Snapshot(options);
+    public static byte[] Write(OneNoteNotebook notebook, OneNoteSaveOptions? options = null) =>
+        OfficeReportDelivery.Complete(options, "ONEPKG", () => Serialize(notebook, OneNoteSaveOptions.Snapshot(options)));
+
+    private static byte[] Serialize(OneNoteNotebook notebook, OneNoteSaveOptions effective) {
         OneNoteNotebookSerializationPlan plan = OneNoteNotebookSerializationPlan.Create(notebook, effective);
         byte[] data = OneNoteCabinetArchiveWriter.Write(plan.Entries, effective.MaxOutputBytes, effective.PackageCompression);
         if (effective.ValidateRoundTrip) {
@@ -35,16 +37,17 @@ public static class OneNotePackageWriter {
     public static void Write(OneNoteNotebook notebook, Stream destination, OneNoteSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        byte[] data = Write(notebook, options);
-        OfficeStreamWriter.WriteAllBytes(destination, data);
+        OfficeReportDelivery.Complete(options, "ONEPKG", () =>
+            OfficeStreamWriter.WriteAllBytes(destination, Serialize(notebook, OneNoteSaveOptions.Snapshot(options))));
     }
 
     /// <summary>Serializes a complete notebook to a <c>.onepkg</c> file.</summary>
     public static void Write(OneNoteNotebook notebook, string path, OneNoteSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
         OneNoteSaveOptions settings = OneNoteSaveOptions.Snapshot(options);
-        byte[] data = Write(notebook, settings);
-        string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length), default, settings.ConflictPolicy());
+        OfficeReportDelivery.Complete(options, "ONEPKG", () => {
+            byte[] data = Serialize(notebook, settings);
+            OfficeFileCommit.WriteAtomically(Path.GetFullPath(path), stream => stream.Write(data, 0, data.Length), default, settings.ConflictPolicy());
+        });
     }
 }

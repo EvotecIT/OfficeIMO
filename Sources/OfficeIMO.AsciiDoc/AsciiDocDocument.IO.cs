@@ -111,12 +111,12 @@ public sealed partial class AsciiDocDocument {
     }
 
     private byte[] Encode(AsciiDocSaveOptions options, OfficeSaveReport saved) =>
-        OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc", saved);
+        OfficeOutputBytes.Encode(WriteText(options), options.EffectiveEncoding, options, "AsciiDoc", saved);
 
     /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
     internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(AsciiDocSaveOptions? options) {
         options = AsciiDocSaveOptions.Snapshot(options);
-        byte[] bytes = OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc", out OfficeDiagnostic? loss);
+        byte[] bytes = OfficeOutputBytes.Encode(WriteText(options), options.EffectiveEncoding, options, "AsciiDoc", out OfficeDiagnostic? loss);
         return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("AsciiDoc", "AsciiDoc", diagnostics: loss == null ? null : new[] { loss }));
     }
 }

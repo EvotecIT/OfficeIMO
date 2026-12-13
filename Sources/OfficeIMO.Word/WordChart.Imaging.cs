@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 #pragma warning disable RS0026 // The required path or stream selects the SaveAsImage destination.
 using OfficeIMO.Drawing;
 
@@ -12,7 +13,7 @@ public partial class WordChart {
     /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
     /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
     public OfficeImageExportResult ToImage(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeChartImageExporter.ToImage(CreateImageSource(), options, cancellationToken);
+        OfficeImageReportDelivery.Image(options, "Word", () => OfficeChartImageExporter.ToImage(CreateImageSource(), options, cancellationToken));
 
     /// <summary>Renders this chart and writes the image to a file.</summary>
     /// <param name="path">Destination file path.</param>

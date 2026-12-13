@@ -25,11 +25,12 @@ public partial class ExcelSheet {
     }
 
     /// <summary>Renders the worksheet with cancellation and returns the encoded image and its diagnostics.</summary>
-    public async Task<OfficeImageExportResult> ToImageAsync(ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
-        return await CreateImageExportOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<OfficeImageExportResult> ToImageAsync(ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "Excel", async () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+            return await CreateImageExportOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
+        });
 
     /// <summary>Writes the worksheet to a file and returns its fidelity report.</summary>
     public OfficeConversionReport SaveAsImage(string path, ExcelImageExportOptions? options = null,

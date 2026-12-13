@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -13,15 +14,17 @@ public static partial class ExcelOpenDocumentImageExportExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdsDocument document,
         ExcelImageExportOptions? imageOptions = null, ExcelOpenDocumentConversionOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateImageOperation(document, imageOptions?.Clone() ?? new ExcelImageExportOptions(), conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "ODS", () =>
+            CreateImageOperation(document, imageOptions?.Clone() ?? new ExcelImageExportOptions(), conversionOptions).Export(cancellationToken));
 
     /// <summary>Renders selected source surfaces asynchronously under one shared operation deadline and budget.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdsDocument document,
         ExcelImageExportOptions? imageOptions = null, ExcelOpenDocumentConversionOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        var resolved = imageOptions?.Clone() ?? new ExcelImageExportOptions();
-        return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "ODS", () => {
+            var resolved = imageOptions?.Clone() ?? new ExcelImageExportOptions();
+            return CreateImageOperation(document, resolved, conversionOptions).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
     public static OfficeConversionReport SaveAsImages(this OdsDocument document, string folderPath,

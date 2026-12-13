@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -9,17 +10,18 @@ public static class PublisherDocumentImageConversionExtensions {
     /// <summary>Renders the pages chosen by <see cref="OfficeImageExportOptions.PageSelector"/> in <see cref="OfficeImageExportOptions.Format"/>, in selector order, retaining source and encoding diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this PublisherDocument document,
         PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(options, "Publisher", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
     public static void ToImages(this PublisherDocument document, OfficeImageExportConsumer consumer,
         PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(options, "Publisher", consumer, each =>
+            CreateOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this PublisherDocument document,
         PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "Publisher", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     public static OfficeConversionReport SaveAsImages(this PublisherDocument document, string folderPath,

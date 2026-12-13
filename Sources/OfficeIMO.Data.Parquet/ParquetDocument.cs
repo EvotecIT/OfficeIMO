@@ -63,7 +63,7 @@ public static class ParquetDocument {
         var fields = schema?.ToArray() ?? (source is ParquetReader parquet ? parquet.Schema.ToArray()
             : Enumerable.Range(0, source.FieldCount).Select(i => Values.Infer(source.GetName(i), source.GetFieldType(i))).ToArray());
         if (fields.Length != source.FieldCount) throw new ArgumentException("Schema must match the source column count.", nameof(schema));
-        ParquetWriter.Write(destination, fields, source, options, cancellationToken);
+        OfficeReportDelivery.Complete(options, "Parquet", () => ParquetWriter.Write(destination, fields, source, options, cancellationToken));
     }
 
     /// <summary>
@@ -75,8 +75,10 @@ public static class ParquetDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(source);
         ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
-        OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, settings, cancellationToken), cancellationToken,
-            OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
+        settings.OnReport = null; // Delivered once the file is published.
+        OfficeReportDelivery.Complete(options, "Parquet", () =>
+            OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, settings, cancellationToken), cancellationToken,
+                OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict))));
     }
 
     /// <summary>Starts a Parquet stream that is written one whole column at a time. Disposing the writer writes the footer.</summary>
@@ -126,8 +128,10 @@ public static class ParquetDocument {
         ArgumentNullException.ThrowIfNull(schema);
         ArgumentNullException.ThrowIfNull(project);
         ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
-        OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, project, settings, cancellationToken), cancellationToken,
-            OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
+        settings.OnReport = null; // Delivered once the file is published.
+        OfficeReportDelivery.Complete(options, "Parquet", () =>
+            OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, project, settings, cancellationToken), cancellationToken,
+                OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict))));
     }
 
     /// <summary>Writes an enumerable using an explicit schema and row projection, including in Native AOT applications.</summary>
@@ -136,6 +140,6 @@ public static class ParquetDocument {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(schema);
         ArgumentNullException.ThrowIfNull(project);
-        ParquetWriter.Write(destination, schema.ToArray(), source.Select(project), options, cancellationToken);
+        OfficeReportDelivery.Complete(options, "Parquet", () => ParquetWriter.Write(destination, schema.ToArray(), source.Select(project), options, cancellationToken));
     }
 }

@@ -32,6 +32,22 @@ internal static class OfficeReportDelivery {
         return value;
     }
 
+    /// <summary>Delivers the report of a writer that keeps everything the document holds, such as a text form.</summary>
+    internal static T Complete<T>(OfficeOutputOptions? options, string format, Func<T> write) =>
+        Run(options, (out OfficeConversionReport report) => {
+            var saved = new OfficeSaveReport(format);
+            T value = write();
+            report = saved.ToStream(format, 1);
+            return value;
+        });
+
+    /// <inheritdoc cref="Complete{T}"/>
+    internal static void Complete(OfficeOutputOptions? options, string format, Action write) =>
+        Complete(options, format, () => {
+            write();
+            return true;
+        });
+
     /// <summary>Saves to memory and delivers the report the save returns, for <c>ToBytes</c> calls that set a callback.</summary>
     internal static byte[] Bytes(Action<OfficeConversionReport> onReport, Func<Stream, OfficeConversionReport> save) =>
         Run(onReport, (out OfficeConversionReport report) => {

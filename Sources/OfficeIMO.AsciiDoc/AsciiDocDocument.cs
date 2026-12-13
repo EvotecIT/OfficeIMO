@@ -124,8 +124,10 @@ public sealed partial class AsciiDocDocument {
 
     /// <summary>Writes this document with explicit options.</summary>
     public string ToAsciiDoc(AsciiDocSaveOptions? options) {
-        options = AsciiDocSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
+        AsciiDocSaveOptions effective = AsciiDocSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "AsciiDoc", () => WriteText(effective));
     }
 
+    private string WriteText(AsciiDocSaveOptions options) =>
+        OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
 }

@@ -216,6 +216,8 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
             throw new InvalidOperationException(GetType().FullName + " must override CloneCore to return its own type, so an export can work on a copy.");
         }
         effective.Validate();
+        // The public call delivers the report from the caller's options; the renders it makes with this copy must not.
+        effective.OnReport = null;
         if (string.IsNullOrWhiteSpace(effective.TextShapingLanguage)) effective.TextShapingLanguage = null;
         else effective.TextShapingLanguage = effective.TextShapingLanguage!.Trim();
         return effective;

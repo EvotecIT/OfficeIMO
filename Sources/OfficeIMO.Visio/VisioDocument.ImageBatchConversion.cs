@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -11,22 +12,24 @@ public static partial class VisioImageExportExtensions {
     /// </summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this VisioDocument document, VisioImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(document, options).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(options, "Visio", () => CreateBatchOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams the selected page images to <paramref name="consumer"/> in selection order without retaining earlier payloads.</summary>
     public static void ToImages(this VisioDocument document, OfficeImageExportConsumer consumer, VisioImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(document, options).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(options, "Visio", consumer, each =>
+            CreateBatchOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders the selected pages asynchronously with the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this VisioDocument document, VisioImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(document, options).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "Visio", () => CreateBatchOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Asynchronously delivers the selected page images with backpressure and cooperative cancellation.</summary>
     public static Task ToImagesAsync(this VisioDocument document, OfficeImageExportAsyncConsumer consumer,
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(document, options).ExportEachAsync(consumer, cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "Visio", consumer, each =>
+            CreateBatchOperation(document, options).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves the selected page images to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
     public static OfficeConversionReport SaveAsImages(this VisioDocument document, string folderPath,

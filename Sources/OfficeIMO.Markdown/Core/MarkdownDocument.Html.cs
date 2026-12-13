@@ -49,14 +49,19 @@ public partial class MarkdownDocument {
     }
 
     private string RenderHtml(MarkdownHtmlExportOptions operation, out OfficeConversionReport report) {
+        string html = CollectFindings(operation, () => HtmlRenderer.Render(this, operation), out OfficeConversionReport findings);
+        return OfficeConversionOutput.CompleteText(html, findings, operation, null, out report);
+    }
+
+    private T CollectFindings<T>(MarkdownHtmlExportOptions operation, Func<T> render, out OfficeConversionReport findings) {
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<OfficeDiagnostic>();
         Action<OfficeDiagnostic>? caller = operation.DiagnosticSink;
         operation.DiagnosticSink = diagnostic => { diagnostics.Add(diagnostic); caller?.Invoke(diagnostic); };
-        string html = HtmlRenderer.Render(this, operation);
-        var findings = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
+        T html = render();
+        findings = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
             elapsed: timer.Elapsed, diagnostics: diagnostics);
-        return OfficeConversionOutput.CompleteText(html, findings, operation, null, out report);
+        return html;
     }
 
     /// <summary>Writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>
