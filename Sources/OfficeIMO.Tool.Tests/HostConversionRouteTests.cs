@@ -43,7 +43,7 @@ public sealed class HostConversionRouteTests {
             Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
             // The result keeps its published findings, with the stage in its own field.
             JsonElement finding = AgentJson.SerializeToElement(result).GetProperty("workflow").GetProperty("diagnostics")[0];
-            Assert.Equal("validate", finding.GetProperty("stage").GetString());
+            Assert.Equal("convert", finding.GetProperty("stage").GetString());
             Assert.False(finding.GetProperty("details").TryGetProperty("stage", out _));
             Assert.Equal(JsonValueKind.Number, finding.GetProperty("severity").ValueKind);
             foreach (string output in new[] { cli, agent }) {
