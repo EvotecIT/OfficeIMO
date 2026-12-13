@@ -38,12 +38,12 @@ public sealed partial class EpubPublication {
         var diagnostics = new List<OfficeDiagnostic>();
         if (rewriteArchive && _originalHasZipSignature) {
             if (!removeSignatures) throw new InvalidOperationException("Edits invalidate the ZIP directory signature. Explicit signature removal is required.");
-            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_ZIP_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Invalidated ZIP central-directory signature was removed by explicit policy.", null, "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
+            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_ZIP_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Information, "Invalidated ZIP central-directory signature was removed by explicit policy.", null, "OfficeIMO.Epub"));
         }
         if (changed && _originalEntries.ContainsKey("META-INF/signatures.xml")) {
             if (!removeSignatures) throw new InvalidOperationException("Edits invalidate package signatures. Explicit signature removal is required.");
             entries.Remove("META-INF/signatures.xml");
-            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Invalidated META-INF/signatures.xml was removed by explicit policy.", "META-INF/signatures.xml", "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
+            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Information, "Invalidated META-INF/signatures.xml was removed by explicit policy.", "META-INF/signatures.xml", "OfficeIMO.Epub"));
         }
         if (changed && _encryption.Any(item => item.RequiresDecryption)) throw new NotSupportedException("Editing packages with unsupported resource encryption is unavailable.");
         ApplyFontObfuscation(entries, newObfuscatedFonts, cancellationToken);
@@ -127,11 +127,10 @@ public sealed partial class EpubPublication {
         foreach (string path in _originalEntries.Keys.Except(retainedOrigins, StringComparer.Ordinal)
             .Where(path => path != "META-INF/signatures.xml").OrderBy(path => path, StringComparer.Ordinal)) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
             "EPUB_WRITE_ENTRY_REMOVED",
-            global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+            global::OfficeIMO.OfficeDiagnosticSeverity.Information,
             "Original entry was explicitly removed by editing.",
             path,
-            "OfficeIMO.Epub",
-            OfficeConversionLossKind.Omission));
+            "OfficeIMO.Epub"));
         EpubPreflightReport? finalPreflight = RunReaderPreflight(output?.LongLength ?? destination!.Length);
         var report = new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight);
         if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();

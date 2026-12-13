@@ -25,10 +25,9 @@ public sealed class EpubPublicationLoadOptions {
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
 /// <remarks>
-/// The omissions an EPUB write reports are the caller's own edits (removed entries, a replaced cover image, an invalidated
-/// signature removed under <see cref="RemoveInvalidatedSignatures"/>) and the report comes back with the output, so
-/// <see cref="OfficeOutputOptions.LossPolicy"/> keeps the <see cref="OfficeLossPolicy.Report"/> default;
-/// <see cref="OfficeLossPolicy.Fail"/> throws when the report records any omission.
+/// The report lists the caller's own edits (removed entries, a replaced cover image, an invalidated signature removed under
+/// <see cref="RemoveInvalidatedSignatures"/>) as information. <see cref="OfficeOutputOptions.LossPolicy"/> keeps the
+/// <see cref="OfficeLossPolicy.Report"/> default; <see cref="OfficeLossPolicy.Fail"/> throws when content is left out without being asked for.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the
 /// compressed package and defaults to 128 MiB here. EPUB packages are not culture-formatted and saves report no progress, so
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.

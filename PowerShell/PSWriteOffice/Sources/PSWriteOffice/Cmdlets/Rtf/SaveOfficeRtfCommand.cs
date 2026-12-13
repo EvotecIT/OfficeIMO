@@ -5,7 +5,7 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Rtf;
 
 /// <summary>Saves an RtfDocument to its original path or to a new path.</summary>
-/// <remarks>Styles also have their formatting written into the text, so readers without style support show it. The save warns about that when it applies.</remarks>
+/// <remarks>Unlike the other Save-Office commands, this one saves even when something in the original file can't be kept, and names it in a warning.</remarks>
 /// <example><summary>Save a copy of an opened document.</summary><code>Save-OfficeRtf -Document $rtf -Path .\Copy.rtf</code></example>
 [Cmdlet(VerbsData.Save, "OfficeRtf", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]

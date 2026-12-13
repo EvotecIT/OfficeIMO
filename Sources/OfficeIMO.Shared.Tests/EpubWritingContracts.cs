@@ -116,8 +116,7 @@ public sealed class EpubWritingContracts {
         EpubWriteResult result = book.Write(new EpubSaveOptions { RemoveInvalidatedSignatures = true });
         using var archive = new ZipArchive(new MemoryStream(result.Bytes));
         Assert.Null(archive.GetEntry("META-INF/signatures.xml"));
-        Assert.True(result.HasLoss);
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
+        Assert.False(result.HasLoss);
     }
 
     [Fact]
@@ -310,15 +309,14 @@ public sealed class EpubWritingContracts {
     }
 
     [Fact]
-    public void ResourceRemoval_ReportsOmissionAndProtectsDeclaredCovers() {
+    public void ResourceRemoval_IsReportedAndProtectsDeclaredCovers() {
         EpubPublication book = CreateBook();
         book.AddResource("extra", "EPUB/extra.bin", "application/octet-stream", new byte[] { 1, 2 });
         book = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         book.RemoveResource("extra");
         EpubWriteResult result = book.Write();
         Assert.Contains("EPUB/extra.bin", result.Report.RemovedEntries);
-        Assert.True(result.HasLoss);
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
+        Assert.False(result.HasLoss);
         book.AddResource("cover", "EPUB/cover.png", "image/png", new byte[] { 1 });
         book.CoverImage("cover");
         Assert.Throws<InvalidOperationException>(() => book.RemoveResource("cover"));
@@ -425,9 +423,8 @@ public sealed class EpubWritingContracts {
         Assert.Throws<InvalidOperationException>(() => book.Write(new EpubSaveOptions { CompressEntries = !compressionOnly }));
         EpubWriteResult result = book.Write(new EpubSaveOptions { RemoveInvalidatedSignatures = true, CompressEntries = !compressionOnly });
         Assert.False(OfficeProvenanceZip.HasCentralDirectorySignature(result.Bytes, 100));
-        Assert.True(result.HasLoss);
+        Assert.False(result.HasLoss);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "EPUB_WRITE_ZIP_SIGNATURE_REMOVED");
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
     }
 
     [Fact]

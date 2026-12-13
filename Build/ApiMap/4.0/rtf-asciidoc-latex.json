@@ -335,7 +335,7 @@
         "RtfSaveOptions.Encoding",
         "HtmlRtfExportOptions.Output"
       ],
-      "replacement": "`RtfSaveOptions` derives from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- The `encoding` parameter of `Save`, `SaveAsync`, `ToBytes` and `ToStream` moves to `RtfSaveOptions.Encoding`. The same property replaces `Encoding` on the Word, Markdown and HTML to RTF options, as `Output.Encoding`.\n- `LossPolicy` stays `Report` by default. `Fail` makes `Save`, `ToBytes` and `ToRtf` throw `RtfConversionLossException` before anything is written. It also counts style formatting written into the body, so turn off `MaterializeStyleFormatting` when you use it.\n- `MaxCharacters` is checked when the save starts, not when it is set.",
+      "replacement": "`RtfSaveOptions` derives from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- The `encoding` parameter of `Save`, `SaveAsync`, `ToBytes` and `ToStream` moves to `RtfSaveOptions.Encoding`. The same property replaces `Encoding` on the Word, Markdown and HTML to RTF options, as `Output.Encoding`.\n- `LossPolicy` stays `Report` by default. `Fail` makes `Save`, `ToBytes` and `ToRtf` throw `RtfConversionLossException` before anything is written. Style formatting that is also written in the text is reported as information, not loss.\n- `MaxCharacters` is checked when the save starts, not when it is set.",
       "renames": [
         {
           "old": "RtfSaveOptions.DefaultFontName",
