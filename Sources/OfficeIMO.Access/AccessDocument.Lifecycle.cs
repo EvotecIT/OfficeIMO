@@ -45,6 +45,9 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Shared application resources require ACCDB.");
             var load = new AccessLoadOptions();
             var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellationToken, application: options);
+            // Each saved query can occupy many MSysQueries rows. Only raise the
+            // reopen limit for the known record count of this generated file.
+            load.MaxCatalogObjects = Math.Max(load.MaxCatalogObjects, plan.QueryRecordCount);
             using var output = new OfficeBoundedMemoryStream(load.MaxInputBytes);
             plan.Write(output, cancellationToken);
             return FromBytes(output.ToArray(), load, cancellationToken);

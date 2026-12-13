@@ -32,7 +32,8 @@ Native timestamps and predicate arguments can differ between runs.
 
 The two `DelimitedActions` fixtures start from the corresponding decompressed
 `LocalQueries` database. DAO 16 saves the following definitions through
-`QueryDef.SQL` without executing them. For the ACCDB file, omit the brackets
+`QueryDef.SQL` without executing them. Replace `ChangeById` with the UPDATE and
+`RemoveById` with the DELETE. For the ACCDB file, omit the brackets
 around `NewName` in the declaration only. Compress each closed database with gzip.
 
 ```sql

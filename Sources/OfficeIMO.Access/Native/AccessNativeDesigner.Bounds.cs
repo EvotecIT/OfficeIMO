@@ -24,10 +24,10 @@ namespace OfficeIMO.Access {
             if (target.NativeKind == 103 && (target.Width != width || target.Height != height))
                 throw new ArgumentException("Keep the embedded image at its native size.", target.Width != width ? nameof(width) : nameof(height));
 
-            if (root.ExtendedCompact || desktopLabel || expanded) {
+            if (IsCompact(bytes) || desktopLabel || expanded) {
                 foreach (var other in owner.Children) {
                     if (other == target) continue;
-                    uint id = desktopLabel || expanded ? 96U : GeometryId(other, true);
+                    uint id = desktopLabel || expanded ? 96U : GeometryId(other, root.ExtendedCompact, hasTabs, profile);
                     int x = Coordinate(other, id, 54), y = expanded ? other.LayoutTop : Coordinate(other, id + 1, 141);
                     int w = Coordinate(other, id + 2, 150), h = Coordinate(other, id + 3, 44);
                     AccessDesign.ValidateBounds(sectionWidth, sectionHeight, x, y, w, h);

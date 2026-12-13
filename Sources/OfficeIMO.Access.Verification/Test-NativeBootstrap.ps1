@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'This independent consumer probe requires installed Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
+if ($root -notmatch '^[A-Za-z]:[\\/]') { throw 'Use a local drive for the DAO fixtures.' }
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory; probes never replace existing files.' }
 New-Item -ItemType Directory -Path $root | Out-Null
 $engine = $null

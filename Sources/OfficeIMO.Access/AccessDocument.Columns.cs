@@ -109,14 +109,22 @@ namespace OfficeIMO.Access {
                 if (name != null) change.Row[name] = change.After;
             }
             ApplyColumn(field, name, type);
-            Changed(() => {
+            void Undo() {
                 if (name == null) { field.Table.Columns.Items.Insert(position, field); field.Attached = true; }
                 (field.Name, field.DataType, field.MaxLength) = old;
                 foreach (var change in changes) {
                     if (name != null) change.Row.Remove(name);
                     change.Row[old.Name] = change.Before;
                 }
-            }, field.Id, operation);
+            }
+            try {
+                foreach (var query in Queries)
+                    if (query.Model!.References(field.Table)) query.Model.Validate(this);
+            } catch {
+                Undo();
+                throw;
+            }
+            Changed(Undo, field.Id, operation);
         }
     }
 }

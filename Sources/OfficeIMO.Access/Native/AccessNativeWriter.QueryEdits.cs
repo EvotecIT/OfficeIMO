@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
                 0x80 => RequireCanonicalUnion(document, query).First,
                 0 when query.Parameters.Count == 1 &&
                     query.NativeRecords.FirstOrDefault(r => r.Attribute == 6)?.Expression is { Length: > 0 } output &&
-                    char.IsLetter(output[0]) => RequireParameterProjection(document, query),
+                    char.IsLetter(output[0]) && output.All(c => char.IsLetterOrDigit(c) || c == '_') => RequireParameterProjection(document, query),
                 _ => RequireCanonicalSelect(document, query)
             };
             return new AccessRecordProjection(projection.Columns, projection.Alias, projection.OutputType);

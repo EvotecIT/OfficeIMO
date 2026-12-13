@@ -44,12 +44,16 @@ namespace OfficeIMO.Access {
         }
 
         private readonly Function[] _functions;
-        internal AccessDataType ResultType { get; }
+        internal AccessDataType ResultType(AccessColumn first) {
+            var type = _terms.Length == 0 ? first.DataType : InferType(first.DataType, _terms);
+            for (int i = _functions.Length - 1; i >= 0; i--)
+                type = ApplyFunction(_functions[i].Name, type);
+            return type;
+        }
 
-        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, Function[] functions, AccessDataType resultType) {
+        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, Function[] functions) {
             _terms = terms;
             _functions = functions;
-            ResultType = resultType;
         }
 
         internal IEnumerable<AccessColumn> Fields => _terms.Select(t => t.Field).OfType<AccessColumn>();
@@ -127,11 +131,9 @@ namespace OfficeIMO.Access {
                     throw Invalid();
                 terms.Add((op, null, literal));
             }
-            var type = terms.Count == 0 ? first.DataType : InferType(first.DataType, terms);
-            for (int i = functions.Length - 1; i >= 0; i--) {
-                type = ApplyFunction(functions[i].Name, type);
-            }
-            return new AccessProjectionCalculation(terms.ToArray(), functions, type);
+            var calculation = new AccessProjectionCalculation(terms.ToArray(), functions);
+            calculation.ResultType(first);
+            return calculation;
         }
 
         private static bool IsNumeric(AccessDataType type) => type is AccessDataType.Byte or AccessDataType.Int16
@@ -163,7 +165,7 @@ namespace OfficeIMO.Access {
         // Infer metadata only. In DAO a Currency operand wins over Double for
         // addition and subtraction, but Double wins for multiplication.
         private static AccessDataType InferType(AccessDataType first,
-            List<(string Operator, AccessColumn? Field, string? Literal)> terms) {
+            IReadOnlyList<(string Operator, AccessColumn? Field, string? Literal)> terms) {
             static AccessDataType Numeric(AccessDataType type) => type switch {
                 AccessDataType.Single or AccessDataType.Double => AccessDataType.Double,
                 AccessDataType.Currency => AccessDataType.Currency,

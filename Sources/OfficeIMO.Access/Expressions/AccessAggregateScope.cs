@@ -50,6 +50,7 @@ namespace OfficeIMO.Access {
                     if (!seen.Contains(field)) throw new KeyNotFoundException($"The supplied row is missing [{field}].");
                 CountRow();
             }
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         private void CountRow() {

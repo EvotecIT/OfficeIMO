@@ -81,7 +81,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.AddApplicationObject(report ? "Reports" : "Forms", type, name, design.Blob, maximumBytes, default, design.TypeInfo);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, default,
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, default,
                 report ? "report.add" : "form.add", name, type);
             return objects[name];
         }
@@ -222,6 +222,7 @@ namespace OfficeIMO.Access {
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null,
             string? requiredHandler = null) {
+            ValidateSourceIdentity(cancellation);
             ValidateNativeApplicationMutation(options);
             var edit = code == 17 && host.CanEditAdditiveBaseProperties ? AccessNativeDatabase.CompactEdit.AdditiveCaption :
                 code is 17 or 27 or 91 ? AccessNativeDatabase.CompactEdit.Property :
@@ -252,7 +253,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, operation, resizedReport: resizedReport);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, cancellation, operation, resizedReport: resizedReport);
         }
     }
 }

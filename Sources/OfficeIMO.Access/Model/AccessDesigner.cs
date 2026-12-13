@@ -166,6 +166,7 @@ namespace OfficeIMO.Access {
         /// <summary>Returns the stored keyboard order within a form section.</summary>
         /// <exception cref="NotSupportedException">The form lacks an unambiguous order or has unsupported sections or controls.</exception>
         public IReadOnlyList<string> GetTabOrder(AccessSection section = AccessSection.Detail) {
+            EnsureAttached();
             int kind = section switch {
                 AccessSection.Detail => 152,
                 AccessSection.FormHeader => 153,

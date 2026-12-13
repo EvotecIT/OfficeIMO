@@ -84,7 +84,9 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException($"The {group} directory does not match the catalog.");
             int slot = checked(slots.Values.DefaultIfEmpty(-1).Max() + 1);
             string path = group + "/" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
-            if (_applicationStreams.Keys.Any(key => key.StartsWith(path, StringComparison.OrdinalIgnoreCase)))
+            if (_applicationStreams.Keys.Any(key => key.StartsWith(path, StringComparison.OrdinalIgnoreCase)) ||
+                _applicationEntries.Any(entry => entry.Path.Equals(path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase) ||
+                    entry.Path.StartsWith(path, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("A new application object would overwrite an existing storage.");
             slots.Add(name, slot);
             // Desktop ACE 14 script directories preserve insertion order, including

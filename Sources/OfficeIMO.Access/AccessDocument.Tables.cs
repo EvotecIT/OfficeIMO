@@ -62,6 +62,14 @@ namespace OfficeIMO.Access {
             }
             if (Inspection == null) {
                 Apply();
+                try {
+                    if (name != null)
+                        foreach (var query in Queries)
+                            if (query.Model!.References(table)) query.Model.Validate(this);
+                } catch {
+                    Undo();
+                    throw;
+                }
                 Changed(Undo, table.Id, operation);
                 return;
             }

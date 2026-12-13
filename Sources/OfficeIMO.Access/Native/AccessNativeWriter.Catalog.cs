@@ -1,6 +1,7 @@
 using System.Text;
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
+        internal int QueryRecordCount { get; private set; }
         private static object?[][] PermissionRows(IEnumerable<int> tableIds, IEnumerable<int> relationshipIds, int storage = 0, int complexColumns = 0, ResourceCatalog? resources = null) {
             object?[] Permission(int id, int sid, int rights, bool inherited = false) => new object?[] { id, new byte[] { (byte)sid, (byte)(sid >> 8) }, rights, inherited };
             List<object?[]> rows = new List<object?[]> {
@@ -102,6 +103,7 @@ namespace OfficeIMO.Access {
                 catalogRows.Add(row);
                 queryRows.AddRange(QueryRows(firstQuery + i, model));
             }
+            QueryRecordCount = queryRows.Count;
             AddSystem(new Table(2,"MSysObjects",catalogColumns,catalogRows.ToArray()),new[] { new Index("ParentIdName",new[]{1,2},129),new Index("Id",new[]{0},129,1) });
             AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users.Select(user => user.DefinitionPage).Concat(Enumerable.Range(firstQuery, document.Queries.Count)), Enumerable.Range(firstRelationship, relationships.Length), storage, complexColumns, resources)), new[] {new Index("ObjectId",new[]{0},136)});
             AddSystem(new Table(4, "MSysQueries", new[] { new Column("ObjectId",4,4), new Column("Attribute",2,1), new Column("Order",9,510,true), new Column("Name1",10,510,true), new Column("Name2",10,510,true), new Column("Expression",12,0,true), new Column("Flag",3,2), new Column("LvExtra",4,4) }, queryRows.ToArray()), new[] {new Index("ObjectIdAttribute",new[]{0,1,2},129,1)});

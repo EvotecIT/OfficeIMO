@@ -49,12 +49,14 @@ namespace OfficeIMO.Access {
                 total = buffered.Count;
                 bodies = Drain(buffered);
             }
-            var header = PageBand(AccessSection.PageHeader, PageHeader);
-            var footer = PageBand(AccessSection.PageFooter, PageFooter);
+            Func<int, AccessReportSection>? header = null, footer = null;
             int number = 0;
             foreach (var page in bodies) {
                 cancellation.ThrowIfCancellationRequested();
-                number++;
+                if (number++ == 0) {
+                    header = PageBand(AccessSection.PageHeader, PageHeader);
+                    footer = PageBand(AccessSection.PageFooter, PageFooter);
+                }
                 if (header != null) {
                     var first = page.Placements[0];
                     bool title = first.Content.Section == AccessSection.ReportHeader;

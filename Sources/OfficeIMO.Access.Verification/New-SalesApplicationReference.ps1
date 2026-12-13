@@ -163,9 +163,11 @@ function New-SalesReferenceApplications($Application, $Root, $Inputs) {
                         if ($kind -eq 2) { $designer = $Application.Forms.Item($name) } else { $designer = $Application.Reports.Item($name) }
                         Test-SalesDesignState $designer $name $false
                     } finally {
-                        $Application.DoCmd.Close($kind, $name, 2)
-                        if ($null -ne $designer) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($designer) }
-                        $designer = $null
+                        try { $Application.DoCmd.Close($kind, $name, 2) }
+                        finally {
+                            if ($null -ne $designer) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($designer) }
+                            $designer = $null
+                        }
                     }
                 }
                 [pscustomobject]@{ Name = $name; ExportSha256 = (Get-FileHash -LiteralPath $export).Hash }
