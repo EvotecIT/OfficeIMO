@@ -101,7 +101,7 @@ ZIP uses the same compression enum as the other formats, and an uncompressed ent
 
 ## Archive writers
 
-`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer now refuses an existing destination; delete it first if it should be replaced.
+`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -128,6 +128,14 @@ using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, opt
 writer.Add(ArchiveWriteEntry.File("readme.txt", content));
 writer.Finish();
 ```
+
+## Archive writer options use the shared output options
+
+`ArchiveWriterOptions` and the ZIP, 7z, cpio and ISO 9660 options derive from `OfficeOutputOptions`, so `FileConflict` decides what happens to an existing file and `MaxOutputBytes` can stop an archive that grows too large; it has no limit by default. Settings are checked when the writer is created, not when they are set. Volumes never replace existing files.
+
+| Before | After |
+| --- | --- |
+| `ZipArchiveWriterOptions.UseDataDescriptors` | `ZipArchiveWriterOptions.DataDescriptors` |
 
 ## Archive extraction permissions and links
 
