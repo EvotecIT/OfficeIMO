@@ -177,7 +177,7 @@ namespace OfficeIMO.Word {
                 deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : stories.Boxes.KeptCells.TryGetValue(sourceParagraph, out var cell) ? cell : default;
-            var rowControls = new List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)>();
+            var rowControls = stories.PendingRowControls;
             var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
             if (insertedBoxRuns.Count != 0) {
                 foreach (var entry in sourceParagraphs) {
@@ -265,8 +265,12 @@ namespace OfficeIMO.Word {
             targetTables ??= GetRedlineTableEntries(target);
             // The shape insertion and the restored table already supply both
             // alternatives. Rewriting cells again would discard edited markers.
+            // Cell copies need to know which pictures will disappear with inserted rows.
+            // Deleted rows must still wait until cells have used the original target indices.
+            var trackedRows = new HashSet<OfficeXmlNode>();
+            ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes, trackedRows, WordComparisonChangeKind.Inserted);
             ApplyTableCellFindings(target, sourceTables, targetTables, result, options, stories.Boxes);
-            var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes);
+            ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes, trackedRows, WordComparisonChangeKind.Deleted);
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
             foreach (var picture in stories.Boxes.PendingPictures) {
                 if (!InRestoredRow(picture.Source) && !stories.KeepsPictureInDeletedBlockControlTable(picture.Source)) picture.Restore();
@@ -572,6 +576,22 @@ namespace OfficeIMO.Word {
             }
 
             void TrackGroup(List<OfficeXmlNode> original, List<OfficeXmlNode> edited, OfficeXmlNode before) {
+                // Restore a removed block control once, with its wrapper and relationships.
+                // Its paragraphs must not also be paired with the replacement text.
+                var stories = RedlineStories.Active!;
+                if (stories.PendingRowControls.Count != 0) {
+                    int position = 0;
+                    foreach (var block in original.GroupBy(p => TopLevelChild(source, p))) {
+                        if (block.Key.Is(W, "sdt") && stories.PendingRowControls.Any(item => item.Control == block.Key)) {
+                            var anchor = position < edited.Count ? TopLevelChild(target, edited[position]) : before;
+                            stories.RestoreCellControl(target, block.Key, anchor);
+                        } else position += block.Count();
+                    }
+                    original.RemoveAll(p => stories.RestoredControls.Contains(TopLevelChild(source, p)));
+                }
+                // A copied drawing already carries its text box paragraphs.
+                original.RemoveAll(p => AncestorW(p, "p") is { Exists: true } holder &&
+                    AncestorW(holder, "tc") == source && stories.NeedsDeletedPicture(holder));
                 int shared = Math.Min(original.Count, edited.Count);
                 for (int i = 0; i < shared; i++) {
                     bool keepPictures = RedlineStories.Active?.NeedsDeletedPicture(original[i]) == true;
@@ -587,14 +607,15 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static HashSet<OfficeXmlNode> ApplyTableRowFindings(IReadOnlyList<RedlineTableEntry> sourceTables,
-            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves) {
-            var trackedRows = new HashSet<OfficeXmlNode>();
+        private static void ApplyTableRowFindings(IReadOnlyList<RedlineTableEntry> sourceTables,
+            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves,
+            HashSet<OfficeXmlNode> trackedRows, WordComparisonChangeKind kind) {
             var placedDeletions = new Dictionary<int, int>();
             var rewrittenRows = new HashSet<(int Table, int Row, WordComparisonChangeKind Kind)>();
 
             // Insertions use target indices. Mark them before placing any deleted rows, which shift those indices.
             foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableRow)) {
+                if (finding.ChangeKind != kind) continue;
                 if (!ShouldTrackFinding(finding, options) || (!options.TrackTextFindings && !HasTrackedText(finding)) ||
                     !TryParseTableRowLocation(finding.Location, out int tableIndex, out int rowIndex) ||
                     tableIndex < 0 || tableIndex >= targetTables.Count || moves.BoxedTables.Contains(targetTables[tableIndex].Table)) {
@@ -646,7 +667,6 @@ namespace OfficeIMO.Word {
                         break;
                 }
             }
-            return trackedRows;
         }
 
         private static RedlineTableEntry? FindSourceTableForDeletedRow(

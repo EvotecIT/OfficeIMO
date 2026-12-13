@@ -137,6 +137,7 @@ namespace OfficeIMO.Word {
 
             /// <summary>The redline being written.</summary>
             internal WordPackageView Target => _target;
+            internal List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)> PendingRowControls { get; } = new();
             internal HashSet<OfficeXmlNode> RestoredControls { get; } = new();
             private readonly Dictionary<OfficeXmlNode, (RedlineImageEntry Original, RedlineImageEntry Partner)> _pairedPictures = new();
             private readonly List<(OfficeXmlNode Source, OfficeXmlNode Copy)> _pictureCopies = new();
@@ -154,6 +155,9 @@ namespace OfficeIMO.Word {
                     _pictureCopies.Add((GetImageRedlineElement(image), GetImageRedlineElement(copies.Current)));
                 }
             }
+
+            internal bool LostPictureCopy(OfficeXmlNode image) =>
+                _pairedPictures.TryGetValue(image, out var pair) && pair.Partner.SourceCopy.Exists && !pair.Partner.KeepsSourcePicture();
 
             internal bool NeedsDeletedPicture(OfficeXmlNode block) => _pairedPictures.Count != 0 &&
                 block.DescendantElements(excludeUnknownContent: false).Where(IsRedlineImageElement)
@@ -194,10 +198,11 @@ namespace OfficeIMO.Word {
 
             // Copy an entire control, including its fields and relationships,
             // before suppressing the control pass's separate deleted copy.
-            internal void RestoreCellControl(OfficeXmlNode cell, OfficeXmlNode control) {
+            internal void RestoreCellControl(OfficeXmlNode cell, OfficeXmlNode control, OfficeXmlNode before = default) {
                 var content = AppendStoryWrapper(cell, control, deleted: true);
                 AppendDeletedStoryContent(content, control.Child(W, "sdtContent"), keepPictures: _tracksImages);
                 if (_tracksImages) _copiedSources.Add(control);
+                if (before.Exists) cell.Tree!.MoveWithLeadingMarkup(content.Parent.Node, cell.Node, before.Node);
                 TrackDeletedControlMarkup(content.Parent, _options);
                 RestoredControls.Add(control);
             }

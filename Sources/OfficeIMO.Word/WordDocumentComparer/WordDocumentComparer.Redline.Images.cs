@@ -175,7 +175,8 @@ namespace OfficeIMO.Word {
                     // A drawing can contain a text box with its own image. The
                     // outer deletion already includes the image and its link.
                     if (HasAncestorW(deletedImage.Run, "txbxContent") &&
-                        insertedSourceImages.Any(i => deletedImage.ImageElement.IsInside(sourceImages[i].ImageElement))) return true;
+                        insertedSourceImages.Any(i => deletedImage.ImageElement.IsInside(sourceImages[i].ImageElement) &&
+                            RedlineStories.Active?.LostPictureCopy(sourceImages[i].ImageElement) != true)) return true;
                     if (!RestoreCaptionedPicture(deletedImage) && !InsertDeletedImageRun(sourceImages, deletedImage, targetContainers,
                         targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors)) return false;
                     insertedSourceImages.Add(deletedSourceIndex);

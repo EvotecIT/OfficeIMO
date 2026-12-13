@@ -25,6 +25,9 @@ namespace OfficeIMO.Tests {
         [InlineData("block")]
         [InlineData("nestedPicture")]
         [InlineData("nestedLast")]
+        [InlineData("nestedReplacedControl")]
+        [InlineData("nestedRemovedControl")]
+        [InlineData("insertedArtwork")]
         [InlineData("wrappedCustom")]
         [InlineData("wrappedChoice")]
         [InlineData("wrappedFallback")]
@@ -196,6 +199,31 @@ namespace OfficeIMO.Tests {
                         if (edited) body.Append(Line("New title"), Line("New value"));
                         else body.Append(Group(Line("Old title"), Line("Old value")));
                         break;
+                    case "nestedReplacedControl":
+                    case "nestedRemovedControl":
+                        var boundary = Grid(Row(Line("Retained")));
+                        body.Append(Grid(!edited ? Row(Group(Line("Original")), boundary, Line("End")) :
+                            scenario == "nestedReplacedControl" ? Row(Line("Replacement"), boundary, Line("End")) : Row(boundary, Line("End"))));
+                        break;
+                    case "insertedArtwork": {
+                        var owner = package.MainDocumentPart!;
+                        var inner = new Paragraph();
+                        if (!edited) {
+                            var artLogo = owner.AddImagePart(ImagePartType.Png);
+                            using var data = File.OpenRead(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                            artLogo.FeedData(data);
+                            inner.Append(new Run(new Picture(new V.Shape(new V.ImageData { RelationshipId = owner.GetIdOfPart(artLogo) })
+                                { Id = "Logo", Style = "width:30pt;height:10pt" })));
+                        }
+                        var frame = new V.Shape(new V.TextBox(new TextBoxContent(inner))) { Id = "Frame", Style = "width:100pt;height:40pt" };
+                        var artwork = Line(edited ? "Artwork" : "Office contact details Original");
+                        var banner = owner.AddImagePart(ImagePartType.Png);
+                        using (var stream = File.OpenRead(Path.Combine(_directoryWithImages, edited ? "BackgroundImage.png" : "EvotecLogo.png"))) banner.FeedData(stream);
+                        var outside = new V.Shape(new V.ImageData { RelationshipId = owner.GetIdOfPart(banner) }) { Id = "Banner", Style = "width:100;height:40" };
+                        artwork.Append(new Run(new Picture(new V.Group(outside, frame) { Style = "width:100pt;height:60pt", CoordinateSize = "100,60" })));
+                        body.Append(edited ? Grid(Row(artwork), Row(Line("Office contact details Revised"))) : Grid(Row(artwork)));
+                        break;
+                    }
                     case "wrappedCustom":
                     case "wrappedChoice":
                     case "wrappedFallback":
@@ -426,6 +454,18 @@ namespace OfficeIMO.Tests {
                         Assert.Contains("Last note", owner.EndnotesPart!.Endnotes!.Elements<Endnote>().Single(n => n.Id!.Value == last).InnerText);
                     } else if (scenario == "cellMath") Assert.Equal("x+y", restored.Descendants<M.OfficeMath>().Single().InnerText);
                     else Assert.Equal("North", restored.Descendants<TextBoxContent>().Single().InnerText);
+                }
+                if (scenario is "nestedReplacedControl" or "nestedRemovedControl") {
+                    Assert.Equal(original.Descendants<SdtBlock>().Select(c => c.InnerText), actual.Descendants<SdtBlock>().Select(c => c.InnerText));
+                }
+                if (scenario == "insertedArtwork") {
+                    static string[] Artwork(MainDocumentPart main) => main.Document.Descendants<V.ImageData>().Select(image => {
+                        using var stream = main.GetPartById(image.RelationshipId!.Value!).GetStream();
+                        using var hash = System.Security.Cryptography.SHA256.Create();
+                        return image.Ancestors<TableRow>().First().InnerText + "/" + image.Ancestors<TextBoxContent>().Any() +
+                            "/" + System.Convert.ToBase64String(hash.ComputeHash(stream));
+                    }).ToArray();
+                    Assert.Equal(Artwork(expected.MainDocumentPart), Artwork(resolved.MainDocumentPart));
                 }
                 if (scenario.StartsWith("wrapped", System.StringComparison.Ordinal)) {
                     static string[] CellLines(Body content) => content.Descendants<Paragraph>()
