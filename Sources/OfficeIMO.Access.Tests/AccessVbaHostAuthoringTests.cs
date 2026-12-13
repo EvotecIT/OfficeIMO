@@ -965,6 +965,82 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactNamedMacrosPermitEditsButKeepEventDrivenPreviewsClosed() {
+            using var db = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = db.Forms["BoundForm1"];
+            var report = db.Reports["BoundReport"];
+            using var other = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var original = Save(db);
+            Assert.Throws<ArgumentException>(() => form.BindMacro(AccessEventKind.Open, other.Macros["StopHere"]));
+            Assert.Throws<NotSupportedException>(() => form.BindMacro(AccessEventKind.Open, db.Macros["AutoExec"]));
+            AccessMacro discarded;
+            using (db.BeginUpdate()) {
+                discarded = db.Macros.Add("Temporary", AccessMacroAction.StopMacro);
+                form.BindMacro(AccessEventKind.Open, discarded);
+            }
+            Assert.Throws<InvalidOperationException>(() => form.BindMacro(AccessEventKind.Open, discarded));
+            Assert.Equal(original, Save(db));
+            var macro = db.Macros["StopHere"];
+            form.BindMacro(AccessEventKind.Click, macro, "Title1");
+            report.BindMacro(AccessEventKind.Open, macro);
+            form.SetCaption("Contacts");
+            report.SetCaption("Directory");
+            Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview("Contacts", new AccessRowValues(),
+                System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(db)));
+            var saved = copy.Forms["BoundForm1"];
+            Assert.Equal("Contacts", saved.Definition!.Caption);
+            Assert.Equal("Directory", copy.Reports["BoundReport"].Definition!.Caption);
+            Assert.Equal("StopHere", Assert.Single(Nodes(saved.Definition!).Single(n => n.Name == "Title1").EventBindings).Expression);
+            var audit = AccessAudit.Inspect(copy);
+            Assert.Equal(2, audit.References.Count(r => r.Kind == "event-binding" && r.Status == "resolved" &&
+                r.TargetKind == "macro" && r.TargetName == "StopHere"));
+            saved.SetEventBinding(AccessEventKind.Click, "Missing", "Title1");
+            var before = Save(copy);
+            Assert.Throws<NotSupportedException>(() => saved.SetCaption("Rejected"));
+            Assert.Equal(before, Save(copy));
+            Assert.Contains(AccessAudit.Inspect(copy).References, r => r.SourceName == "BoundForm1" &&
+                r.Kind == "event-binding" && r.Status == "unresolved" && r.TargetName == null);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void TypedMacroBindingsRemainAttachedToHostAndControlThroughEdits(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items").Button("Done", "OK", 100, 100, 1200, 360));
+            var macro = app.Macros.Add("Review", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+            form.SetEventBinding(AccessEventKind.Load, "FutureMacro");
+            var unresolved = Assert.Single(app.Dependencies, d => d.Kind == "event-macro");
+            Assert.Null(unresolved.TargetObjectId);
+            using (app.BeginUpdate()) {
+                var added = app.Macros.Add("FutureMacro", AccessMacroAction.StopMacro);
+                Assert.Equal(added.Id, Assert.Single(app.Dependencies, d => d.Kind == "event-macro").TargetObjectId);
+            }
+            Assert.Null(Assert.Single(app.Dependencies, d => d.Kind == "event-macro").TargetObjectId);
+            var retained = app.Macros.Add("FutureMacro", AccessMacroAction.Beep);
+            Assert.Equal(retained.Id, Assert.Single(app.Dependencies, d => d.Kind == "event-macro").TargetObjectId);
+            form.BindMacro(AccessEventKind.Load, macro);
+            form.BindMacro(AccessEventKind.Click, macro, "Done");
+            Assert.Equal(2, app.Dependencies.Count(d => d.SourceObjectId == form.Id && d.TargetObjectId == macro.Id));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("Done")));
+            form.EditLayout(l => l.Label("Remark", "Edited", 100, 600, 1200, 360));
+            macro.SetActions(AccessMacroAction.StopMacro);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            var host = copy.Forms["Inventory"];
+            Assert.Equal("Review", Assert.Single(host.Definition!.EventBindings).Expression);
+            Assert.Equal("Review", Assert.Single(Nodes(host.Definition!).Single(n => n.Name == "Done").EventBindings).Expression);
+            Assert.Same(AccessMacroAction.StopMacro, Assert.Single(copy.Macros["Review"].Definition!.Actions));
+            host.SetEventBinding(AccessEventKind.Click, null, "Done");
+            Assert.Equal(copy.Macros["Review"].Id, Assert.Single(copy.Dependencies, d => d.Kind == "event-macro").TargetObjectId);
+            host.EditLayout(l => l.RemoveControl("Done"));
+            Assert.DoesNotContain(Nodes(host.Definition!), n => n.Name == "Done");
+        }
+
+        [Fact]
         public void CompactDesktopBindingsPreserveComboSqlAndClearBackToOriginalStreams() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());

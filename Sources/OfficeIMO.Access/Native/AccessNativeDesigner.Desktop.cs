@@ -107,6 +107,7 @@ namespace OfficeIMO.Access {
 
         internal static AccessDesign ReadDesktopPreview(AccessDesigner host, IReadOnlyList<AccessComboBoxLookup>? lookups) {
             if (host.Definition is not { NativeKind: 150 } root || host.CompactHasModule != false ||
+                root.DescendantsAndSelf().Any(n => n.EventBindings.Count != 0) ||
                 !(host.Document.Profile == AccessFormatProfile.Ace14 ? IsExpandedPreviewForm(host, root) : host.CanEditCompactProperties))
                 throw new NotSupportedException("Preview requires a supported classless desktop form without events or pending changes.");
             RequireDesktopTextSource(root);

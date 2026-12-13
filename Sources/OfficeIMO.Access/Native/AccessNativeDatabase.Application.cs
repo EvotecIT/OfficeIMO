@@ -6,12 +6,13 @@ namespace OfficeIMO.Access {
         private void LoadApplicationObjects(CancellationToken cancellation) {
             // Retain Jet 3 catalog identities without assuming the Jet 4 storage grammar.
             var streams = Layout.IsJet3 ? new Dictionary<string, AccessStorageStream>() : ReadApplicationStorage(cancellation);
+            // Designer diagnostics resolve named event targets against the macro catalog.
+            LoadApplicationCollection(_document.Macros, -32766, "Scripts", streams, cancellation,
+                (entry, path) => new AccessMacro(_document, entry, path));
             LoadApplicationCollection(_document.Forms, -32768, "Forms", streams, cancellation,
                 (entry, path) => new AccessDesigner(_document, entry, path));
             LoadApplicationCollection(_document.Reports, -32764, "Reports", streams, cancellation,
                 (entry, path) => new AccessDesigner(_document, entry, path));
-            LoadApplicationCollection(_document.Macros, -32766, "Scripts", streams, cancellation,
-                (entry, path) => new AccessMacro(_document, entry, path));
             if (Layout.IsJet3) {
                 _document.VbaProject = new AccessVbaProjectInfo(AccessCatalogStatus.NotDecoded);
                 return;

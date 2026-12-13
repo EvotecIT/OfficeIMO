@@ -194,11 +194,11 @@ var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
 database.Reports.Add("ItemsReport", layout);
 layout.Button("Done", "Finish", 4800, 120, 1400, 360);
 var itemsForm = database.Forms.Add("ItemsForm", layout);
-database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
-itemsForm.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
-itemsForm.SetEventBinding(AccessEventKind.Load, "StopReview");
-itemsForm.SetEventBinding(AccessEventKind.KeyDown, "StopReview", "ItemText");
-itemsForm.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText");
+var stopReview = database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+itemsForm.BindMacro(AccessEventKind.Click, stopReview, "Done");
+itemsForm.BindMacro(AccessEventKind.Load, stopReview);
+itemsForm.BindMacro(AccessEventKind.KeyDown, stopReview, "ItemText");
+itemsForm.BindMacro(AccessEventKind.BeforeUpdate, stopReview, "ItemText");
 database.Save("Directory.accdb");
 ```
 
@@ -802,6 +802,8 @@ document.Save("directory.accdb");
 ```
 
 ## Create or edit a standalone macro
+
+Use `form.BindMacro(AccessEventKind.Click, document.Macros["Review"], "Done")` to reference a decoded standalone macro on a button. Omit the control name for a form or report event. The macro must belong to the same document. Startup macros, detached objects and opaque definitions are rejected. Use `form.SetEventBinding(AccessEventKind.Click, null, "Done")` to clear the reference. These operations never run the macro.
 
 On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 

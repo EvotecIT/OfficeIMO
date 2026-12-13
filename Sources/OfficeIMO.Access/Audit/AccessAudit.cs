@@ -75,6 +75,8 @@ namespace OfficeIMO.Access {
             AddDiagnostics(diagnostics, document.VbaProject.Diagnostics);
             foreach (AccessDependency dependency in document.Dependencies) {
                 cancellationToken.ThrowIfCancellationRequested();
+                // AddDesigner already records each event at its exact node and property.
+                if (dependency.Kind == "event-macro") continue;
                 if (!identities.TryGetValue(dependency.SourceObjectId, out AuditIdentity? source)) continue;
                 AuditIdentity? target = dependency.TargetObjectId is Guid targetId && identities.TryGetValue(targetId, out AuditIdentity? resolved) ? resolved : null;
                 references.Add(new AccessAuditReference(source.Kind, source.Name, dependency.Kind,
@@ -223,7 +225,10 @@ namespace OfficeIMO.Access {
             foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Name, StringComparer.Ordinal)) {
                 string member = path + ".events." + binding.Name;
                 Add(properties, member + ".sha256", DigestText(binding.Expression));
-                references.Add(new AccessAuditReference(kind, item.Name, "event-binding", "unresolved", null, null, null, member));
+                var macro = item.Document.Macros.ResolveBinding(binding.Expression);
+                references.Add(macro == null
+                    ? new AccessAuditReference(kind, item.Name, "event-binding", "unresolved", null, null, null, member)
+                    : new AccessAuditReference(kind, item.Name, "event-binding", "resolved", "macro", macro.Name, null, member));
             }
             for (int index = 0; index < node.Children.Count; index++) {
                 AddDesigner(node.Children[index], path + "." + Indexed("children", index), item, kind, properties, references, cancellationToken);

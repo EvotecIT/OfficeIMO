@@ -45,6 +45,11 @@ namespace OfficeIMO.Access {
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);
                 var columns = recordSource == null ? AccessRecordProjection.Empty : Fields(recordSource);
                 foreach (AccessDesignerNode node in obj.Definition.DescendantsAndSelf()) {
+                    foreach (var binding in node.EventBindings) {
+                        if (AccessMacroCollection.IsBindableName(binding.Expression))
+                            dependencies.Add(new AccessDependency(obj.Id, "event-macro", binding.Expression,
+                                _document.Macros.ResolveBinding(binding.Expression)?.Id));
+                    }
                     if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
                     else if (node.OrderSource != null) Add(obj.Id, "order-source", node.OrderSource, columns);
                     else if (node.ControlSource is string source) {

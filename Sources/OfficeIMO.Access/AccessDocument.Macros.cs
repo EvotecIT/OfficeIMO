@@ -3,8 +3,7 @@ namespace OfficeIMO.Access {
         internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             AccessNamedObject.ValidateName(name);
-            if (name.Equals("AutoExec", StringComparison.OrdinalIgnoreCase) || name.Equals("AutoKeys", StringComparison.OrdinalIgnoreCase) ||
-                name.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_')) ||
+            if (!AccessMacroCollection.IsBindableName(name) ||
                 Macros.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique, non-automatic macro name using letters A-Z, digits and underscores.", nameof(name));
             if (Macros.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))

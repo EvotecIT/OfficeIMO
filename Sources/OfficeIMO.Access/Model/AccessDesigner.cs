@@ -29,10 +29,12 @@ namespace OfficeIMO.Access {
         internal bool CanEditCompactProperties => CanEditCompactEvents && HasCompatibleBindings();
 
         private bool HasCompatibleBindings() {
-            var bindings = Definition!.DescendantsAndSelf().SelectMany(node => node.EventBindings);
-            if (CompactHasModule != true) return !bindings.Any();
-            return bindings.Any() && bindings.All(binding =>
-                binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase));
+            bool hasProcedure = false;
+            foreach (var binding in Definition!.DescendantsAndSelf().SelectMany(node => node.EventBindings)) {
+                if (binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) hasProcedure = true;
+                else if (Document.Macros.ResolveBinding(binding.Expression) == null) return false;
+            }
+            return hasProcedure == CompactHasModule;
         }
 
         // The desktop Jet profile has one Long property (HasModule) and no optional trailing property.

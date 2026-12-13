@@ -14,6 +14,19 @@ namespace OfficeIMO.Access {
             Document.SetClickMacro(this, controlName, actions);
         }
 
+        /// <summary>Bind an event to a decoded standalone macro in the same document without executing it.</summary>
+        /// <remarks>Use SetEventBinding with null to remove the binding. Startup macros cannot be targets.</remarks>
+        public void BindMacro(AccessEventKind eventKind, AccessMacro macro, string? controlName = null,
+            CancellationToken cancellationToken = default) {
+            EnsureAttached();
+            if (macro == null) throw new ArgumentNullException(nameof(macro));
+            if (macro.Document != Document) throw new ArgumentException("Choose a macro in this document.", nameof(macro));
+            macro.EnsureAttached();
+            if (Document.Macros.ResolveBinding(macro.Name) != macro)
+                throw new NotSupportedException("Choose a unique, decoded, non-startup macro with a simple name.");
+            SetEventBinding(eventKind, macro.Name, controlName, cancellationToken: cancellationToken);
+        }
+
         /// <summary>Sets or clears an inert event binding on this existing native form, report or named control.</summary>
         /// <remarks>Null or empty clears the binding. Use [Event Procedure] for existing code-behind; expressions and macro names remain inert. Replacing Click removes its associated embedded macro. New embedded macro definitions are outside this operation.</remarks>
         public void SetEventBinding(AccessEventKind eventKind, string? expression, string? controlName = null,

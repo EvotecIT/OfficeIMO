@@ -44,8 +44,14 @@ namespace OfficeIMO.Access {
                 item.Streams = added.Streams;
                 item.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, item.Id)).ToArray());
                 created = item;
-                attach = () => current.Items.Add(item);
-                detach = () => current.Items.Remove(item);
+                attach = () => {
+                    current.Items.Add(item);
+                    if (item is AccessMacro) Macros.InvalidateBindings();
+                };
+                detach = () => {
+                    current.Items.Remove(item);
+                    if (item is AccessMacro) Macros.InvalidateBindings();
+                };
             }
             if (addedName != null) {
                 if (addedType == -32766)
@@ -63,7 +69,8 @@ namespace OfficeIMO.Access {
             var previousDependencies = Dependencies;
             hostRefresh.Apply();
             attach?.Invoke();
-            if (operation is "designer.bind" or "designer.expression" or "designer.layout" || created is AccessDesigner) {
+            if (operation is "designer.bind" or "designer.expression" or "designer.layout" or "event.set" or "event.macro" ||
+                created is AccessDesigner or AccessMacro) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {
                     detach?.Invoke();

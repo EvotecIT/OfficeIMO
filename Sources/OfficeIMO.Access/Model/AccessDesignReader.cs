@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) {
             if (host.Definition is not { ExtendedCompact: true, NativeKind: 151, RecordSource: not null } root)
                 return Read(host, sections, Purpose.Report);
-            if (!host.CanEditCompactProperties || host.CompactHasModule != false)
+            if (!host.CanEditCompactProperties || host.CompactHasModule != false || root.DescendantsAndSelf().Any(n => n.EventBindings.Count != 0))
                 throw new NotSupportedException("Supply an event-free compact Jet label report without a class module.");
             AccessNativeDesigner.ReadDesktopReportSections(root, sections, boundCompact: true);
             return AccessNativeDesigner.ReadDesktopLayout(host);
@@ -48,13 +48,13 @@ namespace OfficeIMO.Access {
 
         internal static void ValidateCompactHandlers(AccessDesigner host, HashSet<string> handlers) {
             foreach (var node in host.Definition!.DescendantsAndSelf())
-                ValidateEvents(host, node, true, handlers, proceduresOnly: true);
+                ValidateEvents(host, node, true, handlers);
             if (handlers.Count != 0)
                 throw new NotSupportedException("Each event procedure must match a designer or control binding.");
         }
 
         private static void ValidateEvents(AccessDesigner host, AccessDesignerNode node, bool editing,
-            HashSet<string>? handlers, bool proceduresOnly = false) {
+            HashSet<string>? handlers) {
             var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
             if (events.Length != 0) {
                 if (!editing || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
@@ -68,7 +68,7 @@ namespace OfficeIMO.Access {
                             throw new NotSupportedException("The event binding requires a matching private procedure.");
                         continue;
                     }
-                    if (proceduresOnly || !host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    if (host.Document.Macros.ResolveBinding(name) == null)
                         throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
                     AccessDesign.ValidateName(name);
                 }
