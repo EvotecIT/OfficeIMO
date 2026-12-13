@@ -147,14 +147,6 @@ public sealed partial class OneNoteSection : IDisposable {
     /// <summary>Diagnostics produced while loading the section.</summary>
     public IList<OneNoteDiagnostic> Diagnostics { get; } = new List<OneNoteDiagnostic>();
 
-    /// <summary>Writes this section to an offline <c>.one</c> file.</summary>
-    public void Save(string path, OneNoteSaveOptions? options = null) {
-        OneNoteSectionWriter.Write(this, path, options);
-        FilePath = Path.GetFullPath(path);
-    }
-
-    /// <summary>Serializes this section as an offline <c>.one</c> payload.</summary>
-    public byte[] ToBytes(OneNoteSaveOptions? options = null) => OneNoteSectionWriter.Write(this, options);
 }
 
 /// <summary>

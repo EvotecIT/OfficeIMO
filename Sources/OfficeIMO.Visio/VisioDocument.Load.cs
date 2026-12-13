@@ -38,7 +38,7 @@ namespace OfficeIMO.Visio {
         /// A seekable Open XML stream is inspected and read in place. Keep it unchanged and give the loader
         /// exclusive use until it returns. The caller's position is restored and the diagram is fully loaded by
         /// then. Non-seekable streams are buffered. A writable, seekable stream becomes the destination of
-        /// <see cref="Save()"/>.
+        /// <see cref="Save(VisioSaveOptions?, System.Threading.CancellationToken)"/>.
         /// </remarks>
         public static VisioDocument Load(Stream stream, VisioLoadOptions? options) =>
             Load(stream, options, CancellationToken.None);

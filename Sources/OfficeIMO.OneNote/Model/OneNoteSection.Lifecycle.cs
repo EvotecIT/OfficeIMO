@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 public sealed partial class OneNoteSection {
@@ -23,12 +25,72 @@ public sealed partial class OneNoteSection {
     /// <summary>Loads a native section from a caller-owned seekable stream, without a path association.</summary>
     public static OneNoteSection Load(Stream stream, OneNoteLoadOptions? options = null) => OneNoteSectionReader.Read(stream, options);
 
-    /// <summary>Saves to the last successful path load or save.</summary>
-    public void Save(OneNoteSaveOptions? options = null) =>
-        Save(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options);
+    /// <summary>Saves the section back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public OfficeConversionReport Save(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
 
-    /// <summary>Writes a native section and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
-    public void Save(Stream destination, OneNoteSaveOptions? options = null) => OneNoteSectionWriter.Write(this, destination, options);
+    /// <summary>Saves the section to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public OfficeConversionReport Save(string path, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OneNoteSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("OneNote", path, options, Pages.Count, saved => OneNoteSectionWriter.WriteForFile(this, path, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Saves the section to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public OfficeConversionReport Save(Stream stream, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OneNoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("OneNote", stream, options, Pages.Count, saved => OneNoteSectionWriter.Write(this, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the section back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public Task<OfficeConversionReport> SaveAsync(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the section to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OneNoteSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("OneNote", path, options, Pages.Count, saved => OneNoteSectionWriter.WriteForFile(this, path, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the section to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save that cannot write the content throws.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OneNoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("OneNote", stream, options, Pages.Count, saved => OneNoteSectionWriter.Write(this, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the section as the bytes of a <c>.one</c> file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OneNoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(OneNoteSectionWriter.Write(this, options, cancellationToken), options);
+    }
 
     /// <summary>Completes this managed section's lifetime; no source file or caller stream is retained.</summary>
     public void Dispose() { }

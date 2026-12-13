@@ -67,7 +67,7 @@ internal static partial class VisioLegacyXmlCodec {
                     Write(index, indexXml, cancellationToken);
                 }
                 XElement? properties = converted.Element(Modern + "DocumentProperties");
-                package.WriteCoreProperties((string?)properties?.Element(Modern + "Title"), (string?)properties?.Element(Modern + "Creator"));
+                package.WriteCoreProperties((string?)properties?.Element(Modern + "Title"), (string?)properties?.Element(Modern + "Creator"), Array.Empty<XElement>());
                 Write(document, converted, cancellationToken);
                 package.Save(result);
             }
@@ -106,7 +106,7 @@ internal static partial class VisioLegacyXmlCodec {
         root.SetAttributeValue(XNamespace.Xml + "space", "preserve");
         XElement properties = root.Element(Legacy + "DocumentProperties") ?? new XElement(Legacy + "DocumentProperties");
         if (properties.Parent == null) root.Add(properties);
-        (string? title, string? creator) = package.ReadCoreProperties();
+        (string? title, string? creator, _) = package.ReadCoreProperties();
         properties.SetElementValue(Legacy + "Title", title);
         properties.SetElementValue(Legacy + "Creator", creator);
         // These optional tables need no representation when empty. Some independent VDX readers

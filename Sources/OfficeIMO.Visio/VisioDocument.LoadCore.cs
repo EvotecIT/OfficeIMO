@@ -11,7 +11,7 @@ namespace OfficeIMO.Visio {
             VisioDocument document = new() { _filePath = filePath };
             Dictionary<int, string> faceNamesById = new();
 
-            (document.Properties.Title, document.Properties.Author) = package.ReadCoreProperties(cancellationToken);
+            (document.Properties.Title, document.Properties.Author, document._loadedCoreProperties) = package.ReadCoreProperties(cancellationToken);
 
             OfficeOpcRelationship documentRel = GetRequiredSingleRelationship(
                 package.GetRelationships(null, DocumentRelationshipType),
@@ -27,6 +27,7 @@ namespace OfficeIMO.Visio {
             }
             document._packageType = packageType;
             LoadVbaProject(documentPart, document);
+            document.CaptureUnmodelledContent(package, cancellationToken);
             XDocument documentXml = LoadPackageXml(documentPart, "Visio document XML part", cancellationToken, maxPackageXmlCharacters);
             VisioFontWireCodec? fontWire = documentXml.Root == null ? null : VisioFontWireCodec.ReadDocument(documentXml.Root);
             if (documentXml.Root != null) fontWire!.DecodeCells(documentXml.Root, VisioNativeCellMetadata.Read(documentXml.Root.Elements()));

@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Pdf;
@@ -17,28 +18,24 @@ public sealed partial class PdfDocument {
     public static PdfDocument Create(string filePath, PdfCreateOptions? options = null) =>
         new PdfDocument(options) { _filePath = ValidateOutputPath(filePath) };
 
-    /// <summary>Saves to the associated path, rejecting serialization loss by default.</summary>
-    public void Save() => Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."));
-
-    /// <summary>Saves to the associated path using explicit native-output options.</summary>
-    public void Save(PdfSaveOptions options) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
-
     /// <summary>Serializes PDF bytes and checks any new native-output fidelity findings.</summary>
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfSaveOptions effective = PdfSaveOptions.CreateEffective(options);
-        byte[] bytes = ToBytesCore(effective, cancellationToken);
+        byte[] bytes = ToBytesCore(effective, collect: false, cancellationToken, out _, out _);
         effective.EnsureWithinOutputLimit(bytes.Length);
         return bytes;
     }
 
-    private byte[] ToBytesCore(PdfSaveOptions options, CancellationToken cancellationToken) {
+    // Only a save that reports, or that refuses loss, collects the diagnostics.
+    private byte[] ToBytesCore(PdfSaveOptions options, bool collect, CancellationToken cancellationToken,
+        out PdfConversionReport? diagnostics, out int? pageCount) {
+        diagnostics = null;
         if (options.Encryption != null) {
             if (_source == null) _options.ValidateOutputEncryption(options.Encryption);
             PdfSaveOptions unencrypted = options.Clone();
             unencrypted.Encryption = null;
-            byte[] input = ToBytesCore(unencrypted, cancellationToken);
+            byte[] input = ToBytesCore(unencrypted, collect, cancellationToken, out diagnostics, out pageCount);
             if (_source != null) {
                 PdfReadDocument current = PdfReadDocument.Open(input, ReadOptions, cancellationToken);
                 PdfComplianceValidator.ValidateOutputEncryptionIdentification(current);
@@ -49,58 +46,84 @@ public sealed partial class PdfDocument {
                 PdfComplianceValidator.ValidateGeneratedArtifact(_options, output, encrypted.OutputReadOptions, cancellationToken);
             return output;
         }
-        if (_source != null) return SerializeBytes(cancellationToken);
-        if (TryPublishCompletedOutput(options, out byte[] completed)) return completed;
-        // A caller that accepts loss never reads the report, so its diagnostics are not collected; the scope still
-        // keeps them from flowing into an enclosing conversion.
-        if (options.AcceptsLoss) {
-            using var quiet = new PdfOutputDiagnosticScope(collects: false);
-            return SerializeBytes(cancellationToken);
-        }
-        using var scope = new PdfOutputDiagnosticScope();
-        byte[] bytes = SerializeBytes(cancellationToken);
-        PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report }).ThrowIfLoss();
+        if (_source != null) return SerializeBytes(cancellationToken, out pageCount);
+        if (TryPublishCompletedOutput(options, out byte[] completed, out diagnostics, out pageCount)) return completed;
+        // The scope isolates this save even when nothing is collected: its diagnostics never flow into an enclosing conversion.
+        using var scope = new PdfOutputDiagnosticScope(collects: collect || !options.AcceptsLoss);
+        byte[] bytes = SerializeBytes(cancellationToken, out pageCount);
+        diagnostics = scope.Report;
+        if (!options.AcceptsLoss) PdfConversionEvidence.CreateReport("Pdf", new[] { diagnostics }).ThrowIfLoss();
         return bytes;
     }
 
+    /// <summary>Saves to the associated path.</summary>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public OfficeConversionReport Save(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+
     /// <summary>Atomically saves the native document to a file and associates that path.</summary>
-    public void Save(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public OfficeConversionReport Save(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = PdfSaveOptions.CreateEffective(options);
         string fullPath = ValidateOutputPath(path);
         if (Volatile.Read(ref _completedOutput) == null) ThrowIfTextEncodingPreflightFails(cancellationToken);
-        OfficeFileCommit.Write(fullPath, output => WriteNativeWithLossCheck(output, options, cancellationToken),
+        OfficeConversionReport? report = null;
+        OfficeFileCommit.Write(fullPath, output => report = WriteNativeWithLossCheck(output, options, cancellationToken),
             cancellationToken, ResolveConflictPolicy(options));
         _filePath = fullPath;
+        return report!.WithOutputPath(fullPath);
     }
 
-    /// <summary>Writes native PDF to a caller-owned stream after validating fidelity.</summary>
-    public void Save(Stream stream, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Writes native PDF to a caller-owned stream. The associated path does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public OfficeConversionReport Save(Stream stream, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         ValidateSaveDestination(stream);
-        SaveNativeStream(stream, PdfSaveOptions.CreateEffective(options), cancellationToken);
+        return SaveNativeStream(stream, PdfSaveOptions.CreateEffective(options), cancellationToken);
     }
 
-    /// <summary>Asynchronously saves the native document to its associated path.</summary>
-    public Task SaveAsync(CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), null, cancellationToken);
+    /// <summary>Asynchronously saves to the associated path.</summary>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public Task<OfficeConversionReport> SaveAsync(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the native document to a file and associates that path.</summary>
-    public async Task SaveAsync(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = PdfSaveOptions.CreateEffective(options);
         string fullPath = ValidateOutputPath(path);
         ThrowIfTextEncodingPreflightFails(cancellationToken);
-        await OfficeFileCommit.WriteAsync(fullPath, output => WriteNativeWithLossCheck(output, options, cancellationToken),
+        OfficeConversionReport? report = null;
+        await OfficeFileCommit.WriteAsync(fullPath, output => report = WriteNativeWithLossCheck(output, options, cancellationToken),
             ResolveConflictPolicy(options), cancellationToken).ConfigureAwait(false);
         _filePath = fullPath;
+        return report!.WithOutputPath(fullPath);
     }
 
-    /// <summary>Asynchronously writes native PDF to a caller-owned stream after validating fidelity.</summary>
-    public async Task SaveAsync(Stream stream, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously writes native PDF to a caller-owned stream. The associated path does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         ValidateSaveDestination(stream);
-        await SaveNativeStreamAsync(stream, PdfSaveOptions.CreateEffective(options), cancellationToken).ConfigureAwait(false);
+        return SaveNativeStreamAsync(stream, PdfSaveOptions.CreateEffective(options), cancellationToken);
     }
 
     internal void ValidateSaveDestination(Stream stream) => _source?.ValidateDestination(stream);

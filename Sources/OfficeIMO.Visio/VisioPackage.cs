@@ -119,15 +119,16 @@ internal sealed class VisioPackage : IDisposable {
     internal static string GetTargetName(OfficeOpcRelationship relationship) => relationship.TargetPartName
         ?? throw new InvalidDataException("The relationship '" + relationship.Id + "' does not target a package part.");
 
-    /// <summary>The title and creator stored in the core-properties part; null for a property the package does not have.</summary>
-    internal (string? Title, string? Creator) ReadCoreProperties(CancellationToken cancellationToken = default) {
+    /// <summary>The title and creator stored in the core-properties part, null for one the package does not have, and its other properties.</summary>
+    internal (string? Title, string? Creator, IReadOnlyList<XElement> Others) ReadCoreProperties(CancellationToken cancellationToken = default) {
         OfficeOpcRelationship[] relationships = GetRelationships(null, OfficeOpcRelationshipTypes.CoreProperties).ToArray();
-        if (relationships.Length == 0) return (null, null);
+        if (relationships.Length == 0) return (null, null, Array.Empty<XElement>());
         if (relationships.Length > 1) throw new InvalidDataException("A Visio package may have only one core-properties part.");
         XElement? root = VisioDocument.LoadPackageXml(GetTargetPart(relationships[0]), "Visio core properties", cancellationToken,
             preserveWhitespace: true).Root;
         if (root?.Name != CoreNamespace + "coreProperties") throw new InvalidDataException("The Visio core-properties part has an unexpected root element.");
-        return (Read("title"), Read("creator"));
+        return (Read("title"), Read("creator"), root.Elements()
+            .Where(element => element.Name != DublinCoreNamespace + "title" && element.Name != DublinCoreNamespace + "creator").ToArray());
 
         string? Read(string name) {
             XElement[] elements = root.Elements(DublinCoreNamespace + name).ToArray();
@@ -137,8 +138,8 @@ internal sealed class VisioPackage : IDisposable {
         }
     }
 
-    /// <summary>Writes the title and creator to the core-properties part, adding the part when the package has none.</summary>
-    internal void WriteCoreProperties(string? title, string? creator) {
+    /// <summary>Writes the title, the creator and the other properties to the core-properties part, adding the part when the package has none.</summary>
+    internal void WriteCoreProperties(string? title, string? creator, IReadOnlyList<XElement> others) {
         if (!PartExists(CorePropertiesPartName)) {
             CreatePart(CorePropertiesPartName, OfficeOpcContentTypes.CoreProperties);
             CreateRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPartName);
@@ -154,6 +155,7 @@ internal sealed class VisioPackage : IDisposable {
         writer.WriteAttributeString("xmlns", "xsi", null, "http://www.w3.org/2001/XMLSchema-instance");
         if (title != null) writer.WriteElementString("title", DublinCoreNamespace.NamespaceName, title);
         if (creator != null) writer.WriteElementString("creator", DublinCoreNamespace.NamespaceName, creator);
+        foreach (XElement other in others) other.WriteTo(writer);
         writer.WriteEndElement();
         writer.WriteEndDocument();
     }

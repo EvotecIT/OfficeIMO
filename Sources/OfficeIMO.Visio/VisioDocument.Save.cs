@@ -12,103 +12,150 @@ namespace OfficeIMO.Visio {
             OfficeFileLauncher.Open(target);
         }
 
-        /// <summary>Saves the document to the path specified when created.</summary>
-        public void Save() {
-            ThrowIfInvalidForSave();
-            if (string.IsNullOrEmpty(_filePath)) {
-                if (_sourceStream == null) {
-                    throw new InvalidOperationException("File path is not set.");
-                }
-                Save(_sourceStream);
-                return;
-            }
-            SaveInternal(_filePath!);
+        /// <summary>Saves the document back to its associated file or stream.</summary>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public OfficeConversionReport Save(VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (FilePath is { } path) return Save(path, options, cancellationToken);
+            if (_sourceStream is { } stream) return Save(stream, options, cancellationToken);
+            throw new InvalidOperationException("The document has no associated destination. Pass a path or a stream.");
         }
 
-        /// <summary>Saves the document to a specified file path.</summary>
-        public void Save(string filePath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            ThrowIfInvalidForSave();
-            SaveInternal(filePath);
-            _filePath = filePath;
+        /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public OfficeConversionReport Save(string path, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            VisioPackageType type = _packageType;
+            OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Visio", path, options, _pages.Count,
+                saved => Render(options, path, saved, out type), cancellationToken);
+            _filePath = report.OutputPath;
+            _packageType = type;
+            return report;
         }
 
-        /// <summary>Saves to a specified path using an explicit Visio package family.</summary>
-        /// <remarks>
-        /// Macro-free output is rejected while a preserved VBA project is present so that
-        /// callers cannot silently discard executable package content.
-        /// </remarks>
-        public void Save(string filePath, VisioPackageType packageType) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        /// <summary>Saves the document to a stream, which stays open. The associated destination does not change.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public OfficeConversionReport Save(Stream stream, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStream("Visio", stream, options, _pages.Count,
+                saved => Render(options, null, saved, out _), cancellationToken);
+        }
+
+        /// <summary>Saves an independent copy. The associated destination does not change.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public OfficeConversionReport SaveCopy(string path, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPath("Visio", path, options, _pages.Count,
+                saved => Render(options, path, saved, out _), cancellationToken);
+        }
+
+        /// <summary>Asynchronously saves the document back to its associated file or stream.</summary>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public Task<OfficeConversionReport> SaveAsync(VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (FilePath is { } path) return SaveAsync(path, options, cancellationToken);
+            if (_sourceStream is { } stream) return SaveAsync(stream, options, cancellationToken);
+            throw new InvalidOperationException("The document has no associated destination. Pass a path or a stream.");
+        }
+
+        /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public async Task<OfficeConversionReport> SaveAsync(string path, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            VisioPackageType type = _packageType;
+            OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Visio", path, options, _pages.Count,
+                saved => Render(options, path, saved, out type), cancellationToken).ConfigureAwait(false);
+            _filePath = report.OutputPath;
+            _packageType = type;
+            return report;
+        }
+
+        /// <summary>Asynchronously saves the document to a stream, which stays open. The associated destination does not change.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public Task<OfficeConversionReport> SaveAsync(Stream stream, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStreamAsync("Visio", stream, options, _pages.Count,
+                saved => Render(options, null, saved, out _), cancellationToken);
+        }
+
+        /// <summary>Asynchronously saves an independent copy. The associated destination does not change.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        /// <returns>The pages written and what the package could not keep.</returns>
+        public Task<OfficeConversionReport> SaveCopyAsync(string path, VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            options = VisioSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPathAsync("Visio", path, options, _pages.Count,
+                saved => Render(options, path, saved, out _), cancellationToken);
+        }
+
+        /// <summary>Returns the document as encoded package bytes.</summary>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the encoding.</param>
+        public byte[] ToBytes(VisioSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
+            options = VisioSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.Check(Render(options, null, new OfficeSaveReport("Visio"), out _), options);
+        }
+
+        /// <summary>Returns the document in a new writable memory stream positioned at the beginning.</summary>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the encoding.</param>
+        public MemoryStream ToStream(VisioSaveOptions? options = null, CancellationToken cancellationToken = default) => new MemoryStream(ToBytes(options, cancellationToken));
+
+        private byte[] Render(VisioSaveOptions options, string? path, OfficeSaveReport saved, out VisioPackageType type) {
+            ThrowIfInvalidForSave();
+            type = options.PackageType
+                ?? (path != null && VisioPackageFormat.TryFromPath(path, out VisioPackageType named) ? named : _packageType);
             VisioPackageType previous = _packageType;
-            _packageType = packageType;
+            _packageType = type;
             try {
-                Save(filePath);
-            } catch {
+                using VisioPackage package = CreatePackage();
+                ReportDroppedContent(package, saved);
+                saved.ThrowIfRefused(options.LossPolicy, "The Visio package cannot keep everything in this document. "
+                    + "Set LossPolicy to Report to save it without the listed content.");
+                using var output = new MemoryStream();
+                package.Save(output);
+                return output.ToArray();
+            } finally {
                 _packageType = previous;
-                throw;
             }
         }
 
-        /// <summary>Saves the document once to a specified stream without changing the associated destination.</summary>
-        public void Save(Stream stream) {
-            ArgumentNullException.ThrowIfNull(stream);
-            if (!stream.CanWrite) throw new ArgumentException("Stream must be writable.", nameof(stream));
-            ThrowIfInvalidForSave();
-            SaveInternal(stream);
+        private void ReportDroppedContent(VisioPackage package, OfficeSaveReport saved) {
+            if (HasVbaProject && !IsMacroEnabled) {
+                saved.Add(new OfficeDiagnostic("visio-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                    "The VBA project is not written to a macro-free package.", _vbaProjectPartName, "Visio", OfficeConversionLossKind.Omission));
+            }
+            if (_loadedSignatureInfo.HasSignatures) {
+                saved.Add(new OfficeDiagnostic("visio-signatures-removed", OfficeDiagnosticSeverity.Information,
+                    "The saved package does not carry the signatures this save invalidates.", null, "Visio", OfficeConversionLossKind.None));
+            }
+            if (_unmodelledParts.Count == 0) return;
+            var written = new HashSet<string>(package.Parts.Select(part => part.ContentType), StringComparer.OrdinalIgnoreCase);
+            foreach (IGrouping<string, UnmodelledPart> dropped in _unmodelledParts
+                .Where(part => !written.Contains(part.ContentType)).GroupBy(part => part.ContentType, StringComparer.OrdinalIgnoreCase)) {
+                saved.Add(new OfficeDiagnostic("visio-package-part-omitted", OfficeDiagnosticSeverity.Warning,
+                    $"{dropped.Count()} package part(s) of type '{dropped.Key}' are not part of the document model and were not written.",
+                    dropped.First().Name, "Visio", OfficeConversionLossKind.Omission));
+            }
         }
-
-        /// <summary>Saves an independent copy without changing the document's associated destination.</summary>
-        public void SaveCopy(string filePath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            ThrowIfInvalidForSave();
-            OfficeFileCommit.WriteAllBytes(filePath, ToBytes());
-        }
-
-        /// <summary>Asynchronously saves an independent copy without changing the document's associated destination.</summary>
-        public Task SaveCopyAsync(string filePath, CancellationToken cancellationToken = default) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            cancellationToken.ThrowIfCancellationRequested();
-            ThrowIfInvalidForSave();
-            return OfficeFileCommit.WriteAllBytesAsync(filePath, ToBytes(), cancellationToken: cancellationToken);
-        }
-
-        /// <summary>Encodes the document using its current Visio package family.</summary>
-        public byte[] ToBytes() {
-            ThrowIfInvalidForSave();
-            return CreatePackageBytes();
-        }
-
-        /// <summary>Encodes the document in a new writable memory stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
-        /// <summary>Asynchronously saves to the associated path or stream.</summary>
-        public Task SaveAsync(CancellationToken cancellationToken = default) {
-            if (!string.IsNullOrEmpty(_filePath)) return SaveAsync(_filePath!, cancellationToken);
-            if (_sourceStream != null) return SaveAsync(_sourceStream, cancellationToken);
-            throw new InvalidOperationException("The document has no associated destination. Use SaveAsync(string) or SaveAsync(Stream).");
-        }
-
-        /// <summary>Asynchronously saves to a file and associates it with subsequent saves.</summary>
-        public async Task SaveAsync(string filePath, CancellationToken cancellationToken = default) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = ToBytes();
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            _filePath = filePath;
-        }
-
-        /// <summary>Asynchronously saves once to a caller-owned writable stream without changing the associated destination.</summary>
-        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(stream);
-            cancellationToken.ThrowIfCancellationRequested();
-            await OfficeStreamWriter.WriteAllBytesAsync(stream, ToBytes(), cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        // Wrapper to call the core implementation (kept in another partial).
-        private void SaveInternal(string filePath) => SaveInternalCore(filePath);
-        private void SaveInternal(Stream stream) => SaveInternalCore(stream);
     }
 }
