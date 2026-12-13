@@ -34,6 +34,7 @@ deck.Save();
 `AddTable` and `AddChart` take any `IEnumerable<T>`, the same way as in Word and Excel, and return the native table or chart:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -51,10 +52,10 @@ slide.AddTitle("Revenue by region", titleBand);
 PowerPointTable table = slide.AddTable(regions);
 halves[0].ApplyTo(table);
 
-slide.AddChart(OfficeChartType.Column, regions, nameof(Region.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.Column, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Region.Revenue));
+});
 
 deck.Save();
 

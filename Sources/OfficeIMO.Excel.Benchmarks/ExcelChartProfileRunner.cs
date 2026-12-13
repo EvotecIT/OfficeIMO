@@ -90,11 +90,11 @@ internal static class ExcelChartProfileRunner {
         AddStage(totals, "BuildRegionSummaries", stageWatch.Elapsed.TotalMilliseconds);
 
         stageWatch.Restart();
-        var chartData = new ExcelChartData(
+        var chartData = new OfficeChartData(
             summaries.Select(static item => item.Region),
             new[] {
-                new ExcelChartSeries("Amount", summaries.Select(static item => item.Amount)),
-                new ExcelChartSeries("Units", summaries.Select(static item => (double)item.Units))
+                new OfficeSeries("Amount", summaries.Select(static item => item.Amount)),
+                new OfficeSeries("Units", summaries.Select(static item => (double)item.Units))
             });
         AddStage(totals, "BuildChartData", stageWatch.Elapsed.TotalMilliseconds);
 

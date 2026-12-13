@@ -21,8 +21,8 @@ public sealed class ExcelRepeatedMetadataSaveTests {
             using var document = ExcelDocument.Create();
             ExcelSheet retainedSheet = document.AddSheet("Report");
             retainedSheet.Cell(1, 1).Value(42);
-            retainedSheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Value" },
-                    new[] { new ExcelChartSeries("Series", new[] { 42d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Metadata chart" });
+            retainedSheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Value" },
+                    new[] { new OfficeSeries("Series", new[] { 42d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Metadata chart" });
             string outputPath = Path.Combine(directory, "report.xlsx");
 
             if (failFirstCommit) {

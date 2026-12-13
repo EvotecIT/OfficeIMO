@@ -859,8 +859,6 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { 1D, 2D }, new[] { 2D, 3D }, new[] { 5D }));
             Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
-                new[] { 1D }, new[] { 2D }, new[] { -1D }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { double.NaN }, new[] { 2D }, new[] { 1D }));
             Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { 1D }, new[] { double.PositiveInfinity }, new[] { 1D }));
@@ -873,6 +871,8 @@ namespace OfficeIMO.Tests {
             });
             Assert.Throws<ArgumentException>(() =>
                 slide.AddChart(OfficeChartType.Bubble, missingSizes));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                slide.AddChart(OfficeChartType.Bubble, CreateBubbleData(new[] { 1D }, new[] { 2D }, new[] { -1D })));
             Assert.Empty(slide.Charts);
 
             PowerPointChart imported = slide.AddChart(OfficeChartType.Bubble,

@@ -22,7 +22,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             if (chartFramesTruncated) truncated = true;
             foreach (OdsChart chart in charts) {
                 if (!TryCreateExcelChartData(source, odsSheet.Name, chart, options, readers,
-                    out ExcelChartData? data, out OfficeChartType chartType, out int row, out int column,
+                    out OfficeChartData? data, out OfficeChartType chartType, out int row, out int column,
                     out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
@@ -41,12 +41,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     truncated = true;
                     continue;
                 }
-                ExcelChart convertedChart = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = chart.Title });
-                if (data.Series.Any(item => item.PointStyles != null)) {
-                    convertedChart.ApplySharedPointStyles(data.Series.Select(item =>
-                        new OfficeSeries(item.Name, item.Values)
-                            .WithPointStyles(item.PointStyles)).ToArray());
-                }
+                excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = chart.Title });
                 expandedCells += chartCells;
                 nextChartDataRow += reservedRows;
                 converted++;
@@ -57,7 +52,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
 
     private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart,
         ExcelOpenDocumentConversionOptions options, Dictionary<string, ChartCellReader> readers,
-        out ExcelChartData? data,
+        out OfficeChartData? data,
         out OfficeChartType type, out int row, out int column, out OfficeLength width, out OfficeLength height,
         out bool sourceLimitExceeded) {
         data = null;
@@ -103,7 +98,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             labels[index] = categories[index].DisplayText.Length > 0
                 ? categories[index].DisplayText : categories[index].LexicalValue;
         }
-        var series = new List<ExcelChartSeries>(chart.Series.Count);
+        var series = new List<OfficeSeries>(chart.Series.Count);
         for (int seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             OdsChartSeries sourceSeries = chart.Series[seriesIndex];
             string expectedSeriesClass = chart.ChartClass == "chart:ring" ? "chart:circle" : chart.ChartClass;
@@ -134,9 +129,9 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     || double.IsNaN(number) || double.IsInfinity(number)) return false;
                 numbers[index] = number;
             }
-            series.Add(new ExcelChartSeries(name, numbers).WithPointStyles(sourceSeries.PointStyles));
+            series.Add(new OfficeSeries(name, numbers).WithPointStyles(sourceSeries.PointStyles));
         }
-        data = new ExcelChartData(labels, series);
+        data = new OfficeChartData(labels, series);
         row = checked((int)chart.AnchorRow.Value + 1);
         column = checked((int)chart.AnchorColumn.Value + 1);
         width = OfficeLength.Points(widthPoints);

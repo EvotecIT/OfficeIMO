@@ -461,7 +461,7 @@ public static partial class HtmlExcelConverterExtensions {
 
     private static void ImportChart(IElement item, ExcelSheet sheet, HtmlToExcelResult result, HtmlImportBudget budget, string range, ref int chartIndex) {
         string title = NormalizeText(item.QuerySelector(".officeimo-feature-label")?.TextContent);
-        bool hasSemanticData = TryReadChartData(item, out ExcelChartData? chartData) && chartData != null;
+        bool hasSemanticData = TryReadChartData(item, out OfficeChartData? chartData) && chartData != null;
         bool hasUsableRange = !string.IsNullOrWhiteSpace(range) && !string.Equals(range, "A1", StringComparison.OrdinalIgnoreCase);
         if (!hasSemanticData && !hasUsableRange) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentOmitted,
@@ -473,7 +473,7 @@ public static partial class HtmlExcelConverterExtensions {
         OfficeChartType type = ReadExcelChartType(item);
         bool isRadial = type == OfficeChartType.Pie || type == OfficeChartType.Doughnut;
         if (hasSemanticData && chartData!.Series.Any(series => {
-                OfficeChartType effectiveType = series.ChartType ?? type;
+                OfficeChartType effectiveType = series.RenderKind ?? type;
                 bool seriesIsRadial = effectiveType == OfficeChartType.Pie || effectiveType == OfficeChartType.Doughnut;
                 return seriesIsRadial != isRadial;
             })) {
@@ -540,7 +540,7 @@ public static partial class HtmlExcelConverterExtensions {
             : Math.Max(1, rows[0].Children.Count(child => IsElement(child, "th") || IsElement(child, "td")) - 1);
     }
 
-    private static bool TryReadChartData(IElement item, out ExcelChartData? chartData) {
+    private static bool TryReadChartData(IElement item, out OfficeChartData? chartData) {
         chartData = null;
         IElement? table = item.QuerySelector("table.officeimo-chart-data");
         if (table == null) {
@@ -562,7 +562,7 @@ public static partial class HtmlExcelConverterExtensions {
             return false;
         }
 
-        var series = new List<ExcelChartSeries>();
+        var series = new List<OfficeSeries>();
         foreach (IElement row in rows.Skip(1)) {
             List<IElement> cells = row.Children.Where(child => IsElement(child, "th") || IsElement(child, "td")).ToList();
             if (cells.Count < 2) {
@@ -605,15 +605,15 @@ public static partial class HtmlExcelConverterExtensions {
             }
 
             series.Add(hasXValues
-                ? new ExcelChartSeries(name, values, xValues, chartType)
-                : new ExcelChartSeries(name, values, chartType));
+                ? new OfficeSeries(name, values, xValues).WithRenderKind(chartType)
+                : new OfficeSeries(name, values).WithRenderKind(chartType));
         }
 
         if (series.Count == 0) {
             return false;
         }
 
-        chartData = new ExcelChartData(categories, series);
+        chartData = new OfficeChartData(categories, series);
         return true;
     }
 

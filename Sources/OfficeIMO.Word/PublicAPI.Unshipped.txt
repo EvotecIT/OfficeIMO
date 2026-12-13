@@ -1,6 +1,10 @@
 #nullable enable
 *REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, OfficeIMO.OfficeChartOptions? options, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, OfficeIMO.OfficeChartOptions? options, params string![]! series) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart<T>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, string! category, params string![]! series) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.GetDocumentVariables() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReview() -> OfficeIMO.Word.WordReviewInfo!

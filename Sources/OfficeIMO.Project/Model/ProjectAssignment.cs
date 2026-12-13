@@ -86,8 +86,10 @@ public sealed partial class ProjectAssignment : ProjectEntity, IProjectNoteOwner
 
     /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
     /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
-    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) =>
+    public ProjectAssignment RichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) {
         _note.SetRich(this, notes, cancellationToken);
+        return this;
+    }
 
     /// <summary>Reads the original rich note into an independent RTF document.</summary>
     /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>

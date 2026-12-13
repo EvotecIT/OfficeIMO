@@ -98,7 +98,7 @@ public sealed class ExcelXlsbDrawingTests {
         Assert.Equal("Sales", chart.Title);
         Assert.Contains("'Sales Data'!$A$2:$A$4", expectedFormulas);
         Assert.Equal(expectedFormulas, SeriesFormulas(data));
-        Assert.True(chart.TryGetData(out ExcelChartData chartData));
+        Assert.True(chart.TryGetData(out OfficeChartData chartData));
         Assert.Equal(new[] { "North", "South", "West" }, chartData.Categories);
         Assert.Equal(new[] { 10D, 20D, 30D }, chartData.Series[0].Values);
         ChartPart part = Assert.Single(data.SdkWorksheetPart().DrawingsPart!.ChartParts);
@@ -197,8 +197,8 @@ public sealed class ExcelXlsbDrawingTests {
     [Fact]
     public void ChartEx_charts_are_refused_by_the_native_xlsb_writer() {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Funnel").AddChart(ExcelModernChartType.Funnel, new ExcelChartData(new[] { "Leads", "Deals" },
-            new[] { new ExcelChartSeries("Count", new[] { 100D, 10D }) }),
+        document.AddSheet("Funnel").AddChart(ExcelModernChartType.Funnel, new OfficeChartData(new[] { "Leads", "Deals" },
+            new[] { new OfficeSeries("Count", new[] { 100D, 10D }) }),
             new ExcelChartOptions { Row = 2, Column = 2 });
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));

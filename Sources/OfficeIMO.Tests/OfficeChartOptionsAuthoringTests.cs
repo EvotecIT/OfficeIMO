@@ -117,23 +117,23 @@ public sealed class OfficeChartOptionsAuthoringTests {
         if (format.StartsWith("Word", StringComparison.Ordinal)) {
             using var document = WordDocument.Create();
             if (format == "WordParagraph") document.AddParagraph("Lead in").AddChart(OfficeChartType.Column, Data, options);
-            else if (source == "typed") document.AddChart(OfficeChartType.Column, Rows, row => row.Week, options, OfficeSeries.From(Rows, row => row.Revenue));
-            else if (source == "named") document.AddChart(OfficeChartType.Column, Rows, nameof(Trend.Week), options, nameof(Trend.Revenue));
+            else if (source == "typed") document.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") document.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
             else document.AddChart(OfficeChartType.Column, Data, options);
             document.Save(output);
         } else if (format == "Excel") {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Trend");
             sheet.AddTable(Rows, new OfficeTableOptions { Name = "TrendData" });
-            if (source == "typed") sheet.AddChart(OfficeChartType.Column, Rows, row => row.Week, options, OfficeSeries.From(Rows, row => row.Revenue));
-            else if (source == "named") sheet.AddChart(OfficeChartType.Column, Rows, nameof(Trend.Week), options, nameof(Trend.Revenue));
+            if (source == "typed") sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
             else sheet.AddChart(OfficeChartType.Column, Data, options);
             document.Save(output);
         } else {
             using var document = PowerPointDocument.Create();
             var slide = document.AddSlide();
-            if (source == "typed") slide.AddChart(OfficeChartType.Column, Rows, row => row.Week, options, OfficeSeries.From(Rows, row => row.Revenue));
-            else if (source == "named") slide.AddChart(OfficeChartType.Column, Rows, nameof(Trend.Week), options, nameof(Trend.Revenue));
+            if (source == "typed") slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
             else slide.AddChart(OfficeChartType.Column, Data, options);
             document.Save(output);
         }

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Pdf.PowerPoint;
@@ -2446,11 +2447,11 @@ public sealed class PdfConversionScenarioManifestTests {
                 Name = "Dashboard badge",
                 Description = "Dashboard badge"
             });
-            var chartData = new ExcelChartData(
+            var chartData = new OfficeChartData(
                 new[] { "Renewals", "New business", "Services", "Expansion" },
                 new[] {
-                    new ExcelChartSeries("Actual", new[] { 128D, 92D, 76D, 54D }, OfficeChartType.ColumnClustered, DrawingCore.OfficeChartAxisGroup.Primary),
-                    new ExcelChartSeries("Target", new[] { 120D, 105D, 70D, 65D }, OfficeChartType.Line, DrawingCore.OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Actual", new[] { 128D, 92D, 76D, 54D }).WithRenderKind(OfficeChartType.ColumnClustered, DrawingCore.OfficeChartAxisGroup.Primary),
+                    new OfficeSeries("Target", new[] { 120D, 105D, 70D, 65D }).WithRenderKind(OfficeChartType.Line, DrawingCore.OfficeChartAxisGroup.Secondary)
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(190), Title = "KPI Trend" });
             sheet.PageSetup.Header.Center.Text = "Excel Dashboard PDF Gate";

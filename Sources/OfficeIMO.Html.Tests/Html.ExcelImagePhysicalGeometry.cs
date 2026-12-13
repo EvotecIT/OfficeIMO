@@ -69,7 +69,7 @@ public partial class HtmlOfficeAdapters {
             var sheet = workbook.AddSheet("Native markers");
             sheet.Cell(1, 1).Value("Seed");
             sheet.AddImage("B2:B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { OffsetX = OfficeLength.Pixels(-2), OffsetY = OfficeLength.Pixels(-3) })
-                .SetTwoCellEndingMarker(2, 2);
+                .TwoCellEndingMarker(2, 2);
             workbook.Save(source);
         }
         source.Position = 0;

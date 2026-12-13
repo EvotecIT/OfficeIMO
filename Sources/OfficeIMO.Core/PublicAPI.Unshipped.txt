@@ -133,6 +133,7 @@ OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.set -> vo
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.get -> long
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions() -> void
+OfficeIMO.OfficeSeries.WithRenderKind(OfficeIMO.OfficeChartType? renderKind, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.OfficeSeries!
 OfficeIMO.OfficeUnsupportedContentMode
 OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
 OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
@@ -140,6 +141,8 @@ OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> b
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
+static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!

@@ -260,6 +260,30 @@
       "replacement": "`AddChart(kind, data)` and `AddChart(kind, data, options)` on `WordDocument`, `WordParagraph` and `PowerPointSlide` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on their scopes. Recompile code that calls them. `PowerPointAutoShape.Fill(...)` and `Stroke(...)` are now extension methods in `OfficeIMO.PowerPoint`, so calls compile unchanged and the shape scope offers them too."
     },
     {
+      "id": "chart-data-from-rows",
+      "title": "Charts from a list of objects",
+      "action": "merge",
+      "old": [
+        "ExcelSheet.AddChart<T>",
+        "WordDocument.AddChart<T>",
+        "PowerPointSlide.AddChart<T>"
+      ],
+      "new": [
+        "OfficeChartData.From"
+      ],
+      "replacement": "The `AddChart` overloads that took rows directly are gone. Build the data with `OfficeChartData.From(rows, category, series)` and pass it to the one `AddChart(type, data, options)`. `From` takes property names or selectors, as the overloads did, and lives in `OfficeIMO.Drawing`.",
+      "renames": [
+        {
+          "old": "AddChart(type, rows, nameof(Row.Month), nameof(Row.Sales))",
+          "new": "AddChart(type, OfficeChartData.From(rows, nameof(Row.Month), nameof(Row.Sales)))"
+        },
+        {
+          "old": "AddChart(type, rows, r => r.Month, options, OfficeSeries.From(rows, r => r.Sales))",
+          "new": "AddChart(type, OfficeChartData.From(rows, r => r.Month, OfficeSeries.From(rows, r => r.Sales)), options)"
+        }
+      ]
+    },
+    {
       "id": "engine-helpers-are-internal",
       "title": "Engine helpers are internal",
       "action": "internalize",

@@ -133,8 +133,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(source)) {
                 ExcelSheet sheet = document.AddSheet("Chart");
                 sheet.Cell(1, 1).Value("Quarter");
-                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
-                        new[] { "Q1" }, new[] { new ExcelChartSeries("Sales", new[] { 10D }) }),
+                sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(
+                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }) }),
                     new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
                 document.Save();
             }

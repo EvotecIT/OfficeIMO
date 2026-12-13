@@ -27,7 +27,7 @@ public sealed class ExcelChartAutomaticAppearanceTests {
         } else {
             bool lines = snapshot.ChartType is OfficeChartType.Line or OfficeChartType.Scatter or OfficeChartType.Stock;
             fills.AddRange(snapshot.Data.Series.Where(series => !lines || series.ShowMarkers)
-                .Select(series => series.SeriesColorArgb!.ToUpperInvariant()));
+                .Select(series => series.Color!.Value.ToRgbHex()));
         }
         Assert.Equal(ReadReference().Single(chart => chart.Number == number).Fills, fills.Distinct().ToArray());
     }

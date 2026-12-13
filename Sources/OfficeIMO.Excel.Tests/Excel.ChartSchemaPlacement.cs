@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             using var created = new MemoryStream();
             using (var document = ExcelDocument.Create(created)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddChart(type, ExcelChartData.CreateDefault(), new ExcelChartOptions { Row = 2, Column = 2 });
+                sheet.AddChart(type, ThreeSeriesChartData(), new ExcelChartOptions { Row = 2, Column = 2 });
                 document.Save();
             }
             using var edited = new MemoryStream();
@@ -48,6 +48,14 @@ namespace OfficeIMO.Tests {
             return output.ToArray();
         }
 
+        private static OfficeChartData ThreeSeriesChartData() => new(
+            new[] { "North", "South", "East", "West" },
+            new[] {
+                new OfficeSeries("Plan", new[] { 4d, 2d, 3d, 5d }),
+                new OfficeSeries("Actual", new[] { 2d, 4d, 2d, 3d }),
+                new OfficeSeries("Forecast", new[] { 1d, 3d, 2d, 4d })
+            });
+
         [Fact]
         public void Test_Chart_DataLabelNumberFormatReplacesDeletedLabels() {
             byte[] package = CreateChartWorkbook(OfficeChartType.ColumnClustered, space => {
@@ -74,7 +82,7 @@ namespace OfficeIMO.Tests {
                 line.InsertBefore(new C.Smooth { Val = false }, line.GetFirstChild<C.AxisId>());
             });
 
-            byte[] saved = EditChart(package, chart => chart.UpdateData(ExcelChartData.CreateDefault()));
+            byte[] saved = EditChart(package, chart => chart.UpdateData(ThreeSeriesChartData()));
 
             string[] children = ReadChartSpace(saved).Descendants<C.LineChart>().Single().ChildElements
                 .Select(child => child.LocalName).ToArray();
@@ -91,7 +99,7 @@ namespace OfficeIMO.Tests {
                 }
             });
 
-            byte[] saved = EditChart(package, chart => chart.UpdateData(ExcelChartData.CreateDefault()));
+            byte[] saved = EditChart(package, chart => chart.UpdateData(ThreeSeriesChartData()));
 
             foreach (C.LineChartSeries series in ReadChartSpace(saved).Descendants<C.LineChartSeries>()) {
                 string[] children = series.ChildElements.Select(child => child.LocalName).ToArray();
@@ -135,7 +143,7 @@ namespace OfficeIMO.Tests {
             byte[] saved;
             using (var output = new MemoryStream()) {
                 using (var document = ExcelDocument.Load(new MemoryStream(package))) {
-                    document.Sheets.First().AddChart(OfficeChartType.Line, ExcelChartData.CreateDefault(),
+                    document.Sheets.First().AddChart(OfficeChartType.Line, ThreeSeriesChartData(),
                         new ExcelChartOptions { Row = 20, Column = 2 });
                     document.Save(output);
                 }

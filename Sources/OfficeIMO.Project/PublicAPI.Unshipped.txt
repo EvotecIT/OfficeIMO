@@ -192,7 +192,7 @@
 *REMOVED*static OfficeIMO.Project.ProjectWorkEquation.WorkCost(OfficeIMO.Project.ProjectWork totalWork, OfficeIMO.Project.ProjectWork overtimeWork, decimal standardHourlyRate, decimal overtimeHourlyRate, decimal costPerUse = 0) -> decimal
 OfficeIMO.Project.ProjectAssignment.MaterialRateScale.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectAssignment.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectAssignment!
 OfficeIMO.Project.ProjectAssignmentEstimate.EstimatedWork.get -> OfficeIMO.Project.ProjectWork?
 OfficeIMO.Project.ProjectAssignmentEstimate.StoredWork.get -> OfficeIMO.Project.ProjectWork?
 OfficeIMO.Project.ProjectBaseline.EarnedValue.get -> decimal?
@@ -409,7 +409,7 @@ OfficeIMO.Project.ProjectRateUnit.Year = 7 -> OfficeIMO.Project.ProjectRateUnit
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
 OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectResource.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectResource!
 OfficeIMO.Project.ProjectResourceRate.OvertimeRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectResourceRate.StandardRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectResourceTotals.ActualWork.get -> OfficeIMO.Project.ProjectWork?
@@ -479,7 +479,7 @@ OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.Formula = 2 -> OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.None = 0 -> OfficeIMO.Project.ProjectSummaryCalculation
 OfficeIMO.Project.ProjectSummaryCalculation.Rollup = 1 -> OfficeIMO.Project.ProjectSummaryCalculation
-OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectTask.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectTask!
 OfficeIMO.Project.ProjectTask.Subproject.get -> OfficeIMO.Project.ProjectSubprojectReference?
 OfficeIMO.Project.ProjectTaskImpact
 OfficeIMO.Project.ProjectTaskImpact.After.get -> OfficeIMO.Project.ProjectTaskSchedule?

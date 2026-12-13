@@ -18,7 +18,7 @@ public class PowerPointGeometryPasswordPosterTests {
             Assert.Empty(rounded.AdjustmentValues);
             rounded.SetAdjustmentValue("adj", 30000);
             PowerPointAutoShape arrow = slide.AddShape(OfficePresetShapeType.Rectangle);
-            arrow.SetCustomGeometry(OfficeShape.Path(200, 100,
+            arrow.CustomGeometry(OfficeShape.Path(200, 100,
                 OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(200, 50), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close()));
             Assert.Throws<InvalidOperationException>(() => arrow.SetAdjustmentValue("adj", 1));
             Assert.Empty(presentation.ValidateWithSchema());
@@ -54,7 +54,7 @@ public class PowerPointGeometryPasswordPosterTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
-        shape.SetCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
+        shape.CustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
         PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
         // A half circle of radius 50 from the left middle, over the top, to the right middle.
         string xml = part.ReadXml();
@@ -79,7 +79,7 @@ public class PowerPointGeometryPasswordPosterTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
-        shape.SetCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
+        shape.CustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 50), OfficePathCommand.LineTo(100, 50)));
         PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
         part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "<a:lnTo>.*?</a:lnTo>",
             "<a:arcTo wR=\"50000\" hR=\"25000\" stAng=\"10800000\" swAng=\"" + sweep + "\"/>"));
@@ -100,10 +100,10 @@ public class PowerPointGeometryPasswordPosterTests {
         OfficeShape ring = OfficeShape.Path(100, 100,
             OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(100, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close(),
             OfficePathCommand.MoveTo(25, 25), OfficePathCommand.LineTo(75, 25), OfficePathCommand.LineTo(75, 75), OfficePathCommand.LineTo(25, 75), OfficePathCommand.Close());
-        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(ring));
+        Assert.Throws<NotSupportedException>(() => shape.CustomGeometry(ring));
         Assert.Null(shape.CustomGeometry);
         ring.FillRule = OfficeFillRule.NonZero;
-        shape.SetCustomGeometry(ring);
+        shape.CustomGeometry(ring);
         Assert.NotNull(shape.CustomGeometry);
 
         // A curved loop traced twice is empty under even-odd and filled under nonzero; a plain curved outline is the same under both.
@@ -112,13 +112,13 @@ public class PowerPointGeometryPasswordPosterTests {
             OfficePathCommand.CubicBezierTo(new OfficePoint(0, 100), new OfficePoint(0, 0), new OfficePoint(50, 0))
         };
         OfficeShape twice = OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Concat(loop).Append(OfficePathCommand.Close()).ToArray());
-        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(twice));
+        Assert.Throws<NotSupportedException>(() => shape.CustomGeometry(twice));
         // Drawing on after a close starts a second contour from the first one's start: two overlapping triangles.
         OfficeShape reopened = OfficeShape.Path(100, 100,
             OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(100, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.Close(),
             OfficePathCommand.LineTo(50, 25), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close());
-        Assert.Throws<NotSupportedException>(() => shape.SetCustomGeometry(reopened));
-        shape.SetCustomGeometry(OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Append(OfficePathCommand.Close()).ToArray()));
+        Assert.Throws<NotSupportedException>(() => shape.CustomGeometry(reopened));
+        shape.CustomGeometry(OfficeShape.Path(100, 100, new[] { OfficePathCommand.MoveTo(50, 0) }.Concat(loop).Append(OfficePathCommand.Close()).ToArray()));
         Assert.All(shape.CustomGeometry!.PathCommands.Skip(1).Take(2), command => Assert.Equal(OfficePathCommandKind.CubicBezierTo, command.Kind));
     }
 
@@ -127,7 +127,7 @@ public class PowerPointGeometryPasswordPosterTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         Assert.Throws<InvalidOperationException>(() => PowerPointAutoShapeFluent.CustomGeometry(shape, geometry => { }));
-        shape.SetCustomGeometry(OfficeShape.Path(200, 100,
+        shape.CustomGeometry(OfficeShape.Path(200, 100,
             OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(200, 50), OfficePathCommand.LineTo(0, 100), OfficePathCommand.Close()));
         // Twice the coordinate space puts the tip half way across the shape.
         PowerPointAutoShapeFluent.CustomGeometry(shape, geometry => geometry.Width *= 2);
@@ -150,7 +150,7 @@ public class PowerPointGeometryPasswordPosterTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.AddSlide();
             Assert.False(presentation.HasModifyPassword);
-            presentation.SetModifyPassword("Secret#1");
+            presentation.ModifyPassword("Secret#1");
             presentation.Save();
         }
 
@@ -171,9 +171,9 @@ public class PowerPointGeometryPasswordPosterTests {
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            Assert.Throws<ArgumentException>(() => reopened.SetModifyPassword(""));
+            Assert.Throws<ArgumentException>(() => reopened.ModifyPassword(""));
             Assert.True(reopened.VerifyModifyPassword("Secret#1"));
-            reopened.SetModifyPassword(null);
+            reopened.ModifyPassword(null);
             Assert.False(reopened.HasModifyPassword);
             Assert.False(reopened.VerifyModifyPassword("Secret#1"));
         }
@@ -185,7 +185,7 @@ public class PowerPointGeometryPasswordPosterTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.AddSlide();
-        presentation.SetModifyPassword("\uFEFF" + longPassword + "tail");
+        presentation.ModifyPassword("\uFEFF" + longPassword + "tail");
         Assert.True(presentation.VerifyModifyPassword(longPassword));
         Assert.False(presentation.VerifyModifyPassword(new string('x', 254)));
 
@@ -202,7 +202,7 @@ public class PowerPointGeometryPasswordPosterTests {
         PowerPointAutoShape shape = presentation.AddSlide().AddShape(OfficePresetShapeType.Rectangle);
         OfficeShape triangle = OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(0, 100), OfficePathCommand.LineTo(50, 0), OfficePathCommand.LineTo(100, 100), OfficePathCommand.Close());
         triangle.FillRule = OfficeFillRule.NonZero;
-        shape.SetCustomGeometry(triangle);
+        shape.CustomGeometry(triangle);
         PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
         string xml = part.ReadXml();
         string sites = xml.Replace("<a:pathLst>", "<a:cxnLst><a:cxn ang=\"0\"><a:pos x=\"0\" y=\"0\"/></a:cxn><a:cxn ang=\"0\"><a:pos x=\"9144\" y=\"9144\"/></a:cxn></a:cxnLst><a:pathLst>");
@@ -211,7 +211,7 @@ public class PowerPointGeometryPasswordPosterTests {
 
         PowerPointAutoShape reread = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single();
         Assert.Equal(2, reread.ConnectionSites.Count);
-        reread.SetCustomGeometry(reread.CustomGeometry!);
+        reread.CustomGeometry(reread.CustomGeometry!);
         Assert.Equal(2, presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single().ConnectionSites.Count);
         Assert.Empty(presentation.ValidateWithSchema());
     }
@@ -227,7 +227,7 @@ public class PowerPointGeometryPasswordPosterTests {
         }
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.AddSlide();
-        presentation.SetModifyPassword("placeholder");
+        presentation.ModifyPassword("placeholder");
         PowerPointPackagePart part = presentation.GetPackagePart("/ppt/presentation.xml")!;
         part.ReplaceXml(System.Text.RegularExpressions.Regex.Replace(part.ReadXml(), "<p:modifyVerifier [^>]*/>",
             "<p:modifyVerifier cryptProviderType=\"rsaAES\" cryptAlgorithmClass=\"hash\" cryptAlgorithmType=\"typeAny\" cryptAlgorithmSid=\"14\" spinCount=\"1000\" saltData=\""

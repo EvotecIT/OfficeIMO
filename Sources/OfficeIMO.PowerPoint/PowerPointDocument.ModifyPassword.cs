@@ -24,7 +24,8 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Sets the password to modify the presentation, or removes it when <paramref name="password"/> is null.</summary>
         /// <remarks>The password is stored as a salted SHA-512 hash, as PowerPoint 2013 and later write it.</remarks>
-        public void SetModifyPassword(string? password) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetModifyPassword(string? password) {
             ThrowIfDisposed();
             if (password != null && password.Length == 0) throw new ArgumentException("The password can't be empty; pass null to remove it.", nameof(password));
             RequireEditablePackage();

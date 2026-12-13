@@ -134,7 +134,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Throws<ArgumentException>(() => sheet.GroupDrawings(new ExcelDrawingObject[] { left, pair }));
 
         pair.MoveTo(10, 3);
-        pair.SetSize(OfficeLength.Emus(pair.Width.ToEmus() * 2), pair.Height);
+        pair.Size(OfficeLength.Emus(pair.Width.ToEmus() * 2), pair.Height);
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         ExcelSheet saved = reopened.Sheets[0];
         IReadOnlyList<ExcelDrawingObject> released = Assert.Single(saved.Groups).Ungroup();

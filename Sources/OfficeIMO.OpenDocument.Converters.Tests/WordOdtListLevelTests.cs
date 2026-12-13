@@ -11,7 +11,7 @@ public sealed class WordOdtListLevelTests {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
         // 1,024 labels of 4,096 characters exactly fill the document allowance.
-        list.SetNumbering(OdtNumberFormat.Decimal, new string('x', 4091));
+        list.Numbering(OdtNumberFormat.Decimal, new string('x', 4091));
         list.AddItem("First").StartValue = 1000;
         for (int i = 1; i < 1024; i++) list.AddItem("Next");
         var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
@@ -36,7 +36,7 @@ public sealed class WordOdtListLevelTests {
     public void RomanLabelsIncludeAffixesInTheWordMarkerLimit() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
-        list.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")");
+        list.Numbering(OdtNumberFormat.UpperRoman, "(", ")");
         list.AddItem("Fits").StartValue = 4094000;
         var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var fits = document.ConvertToWordWithEvidence(strict).Value;
@@ -79,7 +79,7 @@ public sealed class WordOdtListLevelTests {
         first.AddItem("First").StartValue = 4;
         if (!sameStyle) {
             var intervening = document.AddList(true);
-            intervening.SetNumbering(OdtNumberFormat.UpperRoman);
+            intervening.Numbering(OdtNumberFormat.UpperRoman);
             intervening.AddItem("Intervening").StartValue = 20;
         }
         var last = document.AddList(true);
@@ -118,7 +118,7 @@ public sealed class WordOdtListLevelTests {
     public void EmptyWordPatternUsesTheDisplayedCounterAndPeriod() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
-        list.SetNumbering(OdtNumberFormat.UpperRoman);
+        list.Numbering(OdtNumberFormat.UpperRoman);
         list.AddItem("First");
         using var word = document.ConvertToWordWithEvidence().Value;
         word.Lists.Single().Numbering.Levels.First().LevelText = string.Empty;
@@ -144,7 +144,7 @@ public sealed class WordOdtListLevelTests {
         var restart = content.Descendants(text + "list-item").Last();
         if (overrideStyle) {
             var roman = document.AddList(true);
-            roman.SetNumbering(OdtNumberFormat.UpperRoman);
+            roman.Numbering(OdtNumberFormat.UpperRoman);
             roman.AddItem("Roman");
             restart.SetAttributeValue(text + "style-override", (string?)content.Descendants(text + "list").Last().Attribute(text + "style-name"));
         } else {
@@ -204,7 +204,7 @@ public sealed class WordOdtListLevelTests {
     public void LegalRomanLabelsExportAsDecimal() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
-        list.SetNumbering(OdtNumberFormat.UpperRoman);
+        list.Numbering(OdtNumberFormat.UpperRoman);
         list.AddItem("First");
         using var word = document.ConvertToWordWithEvidence().Value;
         word.Lists.Single().Numbering.Levels.First().LegalNumbering = true;
@@ -219,7 +219,7 @@ public sealed class WordOdtListLevelTests {
         var document = OdtDocument.Create();
         document.AddList(true).AddItem("Outer");
         var inner = document.AddList(true);
-        inner.SetNumbering(OdtNumberFormat.LowerRoman);
+        inner.Numbering(OdtNumberFormat.LowerRoman);
         inner.AddItem("Cell");
         var cell = document.AddTable(1, 1).Cell(0, 0).Element;
         var content = document.Package.GetXml("content.xml");
@@ -241,7 +241,7 @@ public sealed class WordOdtListLevelTests {
     public void UnstyledNestedListInheritsTheNearestDefinedLevel() {
         var document = OdtDocument.Create();
         var outer = document.AddList(true);
-        outer.SetNumbering(OdtNumberFormat.UpperRoman);
+        outer.Numbering(OdtNumberFormat.UpperRoman);
         var nested = outer.AddItem("Outer").AddList();
         nested.AddItem("Nested");
         document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list").Last()
@@ -325,7 +325,7 @@ public sealed class WordOdtListLevelTests {
     private static OdtDocument NumberedDocument() {
         var document = OdtDocument.Create();
         var first = document.AddList(true);
-        first.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
+        first.Numbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
         first.AddItem("First").StartValue = 4;
         document.AddParagraph("Between");
         var second = document.AddList(true);

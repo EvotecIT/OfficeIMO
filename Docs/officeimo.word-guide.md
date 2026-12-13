@@ -8,6 +8,7 @@ This guide covers the `OfficeIMO.Word` API beyond the common tasks in the [packa
 Charts are native, editable Word charts with their data in an embedded workbook. Name the category and value properties, or pass selectors with `OfficeSeries`:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Word;
 
@@ -15,10 +16,10 @@ Week[] trend = [new("W1", 20, 18), new("W2", 45, 40), new("W3", 70, 66), new("W4
 
 using var document = WordDocument.Create("Trend.docx");
 document.AddHeading("Completion by week", level: 1);
-document.AddChart(OfficeChartType.Line, trend, nameof(Week.Label), nameof(Week.Planned), nameof(Week.Complete));
-document.AddChart(OfficeChartType.Column, trend, t => t.Label,
-    new OfficeChartOptions { Title = "Complete (%)", Width = OfficeLength.Centimeters(14) },
-    OfficeSeries.From(trend, t => t.Complete, "Complete"));
+document.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Week.Label), nameof(Week.Planned), nameof(Week.Complete)));
+document.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, t => t.Label,
+    OfficeSeries.From(trend, t => t.Complete, "Complete")),
+    new OfficeChartOptions { Title = "Complete (%)", Width = OfficeLength.Centimeters(14) });
 document.Save();
 
 record Week(string Label, int Planned, int Complete);

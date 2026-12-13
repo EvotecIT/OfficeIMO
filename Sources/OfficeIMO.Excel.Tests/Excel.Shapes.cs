@@ -143,7 +143,7 @@ public sealed class ExcelShapeTests {
         box.OutlineWidth = OfficeLength.Points(1.5);
         box.TextAlignment = OfficeTextAlignment.Right;
         box.MoveTo(5, 3, OfficeLength.Points(2));
-        box.SetSize(OfficeLength.Points(150), OfficeLength.Points(60));
+        box.Size(OfficeLength.Points(150), OfficeLength.Points(60));
         other.Remove();
         Assert.Throws<InvalidOperationException>(() => other.Text);
 

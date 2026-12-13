@@ -32,6 +32,7 @@ Use this page for the basics. The guides in this section cover slide content, ch
 
 <!-- docs-picture: powerpoint-create status-update.pptx -->
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -52,10 +53,10 @@ body.FontSize = OfficeLength.Points(24);
 body.ApplyAutoSpacing(lineSpacingMultiplier: 1.1, spaceAfter: OfficeLength.Points(14));
 
 Week[] weeks = [new("Week 45", 310), new("Week 46", 270), new("Week 47", 240), new("Week 48", 190)];
-slide.AddChart(OfficeChartType.ColumnClustered, weeks, nameof(Week.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(weeks, nameof(Week.Name), nameof(Week.Milliseconds)), new PowerPointChartOptions {
     Title = "Median response time (ms)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Week.Milliseconds));
+});
 
 presentation.Save();
 

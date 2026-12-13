@@ -86,6 +86,30 @@
         {
           "old": "ExcelSheet.SetOutlineSummary(...)",
           "new": "ExcelSheet.OutlineSummary(...)"
+        },
+        {
+          "old": "image.SetHyperlink(...)",
+          "new": "image.Hyperlink(target, toolTip)"
+        },
+        {
+          "old": "image.SetTwoCellEndingMarker(...)",
+          "new": "image.TwoCellEndingMarker(toRow, toColumn)"
+        },
+        {
+          "old": "modernChart.SetPlacement(...)",
+          "new": "modernChart.Placement(row, column, width, height)"
+        },
+        {
+          "old": "chart.SetCategoryAxisTickLabelPosition(...)",
+          "new": "chart.CategoryAxisTickLabelPosition(position)"
+        },
+        {
+          "old": "chart.SetValueAxisTickLabelPosition(...)",
+          "new": "chart.ValueAxisTickLabelPosition(position)"
+        },
+        {
+          "old": "chart.SetPivotSource(...)",
+          "new": "chart.PivotSource(pivotTableName)"
         }
       ],
       "example": {
@@ -232,15 +256,15 @@
         },
         {
           "old": "sheet.AddScatterChartFromRanges(ranges, row, column)",
-          "new": "sheet.AddChart(OfficeChartType.Scatter, ranges, options)"
+          "new": "sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(ranges), options)"
         },
         {
           "old": "sheet.AddBubbleChartFromRanges(ranges, row, column)",
-          "new": "sheet.AddChart(OfficeChartType.Bubble, ranges, options)"
+          "new": "sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(ranges), options)"
         },
         {
           "old": "sheet.AddChartFromRanges(type, ranges, options)",
-          "new": "sheet.AddChart(type, ranges, options)"
+          "new": "sheet.AddChart(type, ExcelChartDataRange.From(ranges), options)"
         },
         {
           "old": "sheet.AddPivotChartFromRange(\"Sales\", \"A1:B5\", row, column, formatId: 1)",
@@ -251,6 +275,87 @@
         "language": "csharp",
         "before": "sheet.AddWaterfallChart(new[] { \"Start\", \"Sales\", \"Costs\" }, new[] { 100d, 40d, -25d }, row: 2, column: 5,\n    title: \"Margin\", totalLabel: \"End\");",
         "after": "var data = new OfficeChartData(new[] { \"Start\", \"Sales\", \"Costs\" },\n    new[] { new OfficeSeries(\"Change\", new[] { 100d, 40d, -25d }) });\nsheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions {\n    Row = 2, Column = 5, Title = \"Margin\", Waterfall = { TotalLabel = \"End\" }\n});"
+      }
+    },
+    {
+      "id": "excel-chart-data",
+      "title": "Excel chart data",
+      "action": "merge",
+      "old": [
+        "ExcelChartData",
+        "ExcelChartSeries",
+        "ExcelChartSeriesDefinition<T>",
+        "ExcelChartData.From",
+        "ExcelChartData.CreateDefault",
+        "ExcelChart.UpdateData<T>"
+      ],
+      "new": [
+        "OfficeChartData",
+        "OfficeSeries",
+        "OfficeChartData.From",
+        "OfficeSeries.WithRenderKind",
+        "ExcelChartDataRange.From"
+      ],
+      "replacement": "Excel charts use the same `OfficeChartData` and `OfficeSeries` as Word and PowerPoint, in `AddChart`, `WriteChartData`, `UpdateData`, `TryGetData` and `ExcelChartInfo.Data`. Add `using OfficeIMO.Drawing;` for `OfficeChartData`. Colors are `OfficeColor` instead of hex text. `RenderKind` is the type of a series that differs from the chart, and `null` for a series drawn as the chart's own type.",
+      "renames": [
+        {
+          "old": "new ExcelChartData(categories, series)",
+          "new": "new OfficeChartData(categories, series)"
+        },
+        {
+          "old": "new ExcelChartSeries(\"Sales\", values)",
+          "new": "new OfficeSeries(\"Sales\", values)"
+        },
+        {
+          "old": "new ExcelChartSeries(\"Trend\", values, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)",
+          "new": "new OfficeSeries(\"Trend\", values).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)"
+        },
+        {
+          "old": "new ExcelChartSeries(\"Sales\", values, seriesColorArgb: \"4F46E5\")",
+          "new": "new OfficeSeries(\"Sales\", values, null, OfficeColor.Parse(\"4F46E5\"))"
+        },
+        {
+          "old": "ExcelChartData.From(rows, r => r.Month, new ExcelChartSeriesDefinition<Row>(\"Sales\", r => r.Sales))",
+          "new": "OfficeChartData.From(rows, r => r.Month, OfficeSeries.From(rows, r => r.Sales, \"Sales\"))"
+        },
+        {
+          "old": "chart.UpdateData(rows, r => r.Month, definitions)",
+          "new": "chart.UpdateData(OfficeChartData.From(rows, r => r.Month, series))"
+        },
+        {
+          "old": "series.ChartType",
+          "new": "series.RenderKind"
+        },
+        {
+          "old": "series.SeriesColorArgb",
+          "new": "series.Color"
+        },
+        {
+          "old": "series.PointColorArgb",
+          "new": "series.PointColors"
+        },
+        {
+          "old": "series.SeriesLineWidth",
+          "new": "series.StrokeWidth"
+        },
+        {
+          "old": "series.SeriesLineDashStyle",
+          "new": "series.StrokeDashStyle"
+        },
+        {
+          "old": "series.MarkerOutlineColorArgb",
+          "new": "series.MarkerOutlineColor"
+        },
+        {
+          "old": "ExcelChartData.CreateDefault()",
+          "new": "new OfficeChartData(categories, series)",
+          "note": "The sample values are gone. Pass your own data."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var data = new ExcelChartData(new[] { \"Q1\", \"Q2\" }, new[] {\n    new ExcelChartSeries(\"Sales\", new[] { 10d, 20d }),\n    new ExcelChartSeries(\"Margin\", new[] { 0.2d, 0.3d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)\n});\nsheet.AddChart(OfficeChartType.Column, data);",
+        "after": "var data = new OfficeChartData(new[] { \"Q1\", \"Q2\" }, new[] {\n    new OfficeSeries(\"Sales\", new[] { 10d, 20d }),\n    new OfficeSeries(\"Margin\", new[] { 0.2d, 0.3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)\n});\nsheet.AddChart(OfficeChartType.Column, data);"
       }
     },
     {
@@ -520,15 +625,14 @@
       "new": [
         "OfficeOutputOptions.LossPolicy",
         "ExcelSaveOptions.ValidatePackage",
-        "ExcelSaveOptions.FastPackageWriter",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes"
       ],
-      "replacement": "- `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.\n- The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.\n- `DisableFastPackageWriter = true` → `FastPackageWriter = false`.\n- `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.\n- Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.",
+      "replacement": "- `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.\n- The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.\n- `DisableFastPackageWriter` is gone. Excel picks the fast package writer by itself when the workbook allows it.\n- `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.\n- Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.",
       "example": {
         "language": "csharp",
         "before": "workbook.Save(path, new ExcelSaveOptions { AllowLoss = true, Validate = true, DisableFastPackageWriter = true });",
-        "after": "workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true, FastPackageWriter = false });"
+        "after": "workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true });"
       }
     },
     {

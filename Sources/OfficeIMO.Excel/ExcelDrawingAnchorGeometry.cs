@@ -124,6 +124,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        internal static (int Row, int Column) ParseTargetCell(string cell) {
+            ArgumentNullException.ThrowIfNull(cell);
+            (int row, int column) = ExcelA1.ParseCellRef(cell);
+            if (row == 0) throw new ArgumentException($"'{cell}' is not a cell reference such as G2.", nameof(cell));
+            return (row, column);
+        }
+
         /// <summary>Moves a cell-anchored drawing to a new starting cell, keeping its size.</summary>
         internal static void MoveTo(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart,
             int row, int column, OfficeLength offsetX, OfficeLength offsetY) {

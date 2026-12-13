@@ -24,7 +24,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         await Assert.ThrowsAsync<IOException>(() => project.SaveAsync(output));
         Assert.True(project.IsModified);
         Assert.Null(task.ReadRichNotes());
-        output.OnFlush = () => task.SetRichNotes(rich);
+        output.OnFlush = () => task.RichNotes(rich);
         await project.SaveAsync(output);
         Assert.True(project.IsModified);
         using var after = task.ReadRichNotes();
@@ -101,8 +101,8 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var second = assignment.ReadRichNotes()!;
         first.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().First().Bold = true;
         second.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().First().Italic = true;
-        resource.SetRichNotes(first);
-        assignment.SetRichNotes(second);
+        resource.RichNotes(first);
+        assignment.RichNotes(second);
         using var changed = native.Clone();
         using var bold = changed.Resources.GetByUid(1).ReadRichNotes()!;
         using var italic = changed.Assignments.GetByUid(2).ReadRichNotes()!;
@@ -162,7 +162,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         var word = rich.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().Single(r => r.Bold);
         word.Bold = false;
         word.Italic = true;
-        task.SetRichNotes(rich);
+        task.RichNotes(rich);
         word.Text = "Unrelated change";
         Assert.Equal("Stock: Maple pending\nSign off", task.Notes);
         Assert.Contains(document.AssessSave("project.xml").Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
@@ -173,8 +173,8 @@ public sealed class ProjectDesktopTaskNotesTests {
         Assert.False(italic.Bold);
         using var invalid = OfficeIMO.Rtf.RtfDocument.Create();
         invalid.AddParagraph();
-        Assert.Throws<NotSupportedException>(() => task.SetRichNotes(invalid));
-        Assert.Throws<OperationCanceledException>(() => task.SetRichNotes(rich, new CancellationToken(true)));
+        Assert.Throws<NotSupportedException>(() => task.RichNotes(invalid));
+        Assert.Throws<OperationCanceledException>(() => task.RichNotes(rich, new CancellationToken(true)));
         Assert.Equal("Stock: Maple pending\nSign off", task.Notes);
     }
 
@@ -331,7 +331,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         var run = note.AddParagraph().AddText("Maple");
         if (scale) run.CharacterScalePercent = 150;
         else run.CharacterSpacingTwips = 20;
-        project.Tasks.Add("Review").SetRichNotes(note);
+        project.Tasks.Add("Review").RichNotes(note);
         var options = new ProjectSaveOptions { Format = format };
         Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
         using var output = new MemoryStream();
@@ -347,7 +347,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         var task = project.Tasks.Add("Stock review");
         using var note = OfficeIMO.Rtf.RtfDocument.Create();
         note.AddParagraph().AddText("Maple").Bold = true;
-        task.SetRichNotes(note);
+        task.RichNotes(note);
         task.Notes = "Birch";
         var options = new ProjectSaveOptions { Format = format };
         Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
