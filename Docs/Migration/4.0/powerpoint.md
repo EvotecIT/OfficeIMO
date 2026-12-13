@@ -32,6 +32,35 @@ run.SetBold().SetHyperlink("https://example.com");
 run.Bold().Hyperlink("https://example.com");
 ```
 
+## PowerPoint design brief and table column `With...` methods
+
+Methods that change the brief or the column drop the `With` prefix and keep the same arguments. `With...` methods that return a changed copy, such as `PowerPointDesignTheme.WithPaletteStyle` and `OfficeTheme.WithFonts`, keep their names.
+
+| Before | After |
+| --- | --- |
+| `PowerPointDesignBrief.WithIdentity(...)` | `PowerPointDesignBrief.Identity(...)` |
+| `PowerPointDesignBrief.WithFonts(...)` | `PowerPointDesignBrief.Fonts(...)` |
+| `PowerPointDesignBrief.WithPalette(...)` | `PowerPointDesignBrief.Palette(...)` |
+| `PowerPointDesignBrief.WithPaletteStyle(...)` | `PowerPointDesignBrief.PaletteStyle(...)` |
+| `PowerPointDesignBrief.WithTypographyStyle(...)` | `PowerPointDesignBrief.TypographyStyle(...)` |
+| `PowerPointDesignBrief.WithLayoutStrategy(...)` | `PowerPointDesignBrief.LayoutStrategy(...)` |
+| `PowerPointDesignBrief.WithCreativeDirectionPack(...)` | `PowerPointDesignBrief.CreativeDirectionPack(...)` |
+| `PowerPointDesignBrief.WithVariety(...)` | `PowerPointDesignBrief.Variety(...)` |
+| `PowerPointDesignBrief.WithDirections(...)` | `PowerPointDesignBrief.Directions(...)` |
+| `PowerPointDesignBrief.WithPreferredMoods(...)` | `PowerPointDesignBrief.PreferredMoods(...)` |
+| `PowerPointDesignBrief.WithPreferredDensities(...)` | `PowerPointDesignBrief.PreferredDensities(...)` |
+| `PowerPointDesignBrief.WithPreferredVisualStyles(...)` | `PowerPointDesignBrief.PreferredVisualStyles(...)` |
+| `PowerPointDesignBrief.WithRecipe(...)` | `PowerPointDesignBrief.Recipe(...)` |
+| `PowerPointTableColumn<T>.WithWidth(width)` | `PowerPointTableColumn<T>.Width(width)` |
+
+```csharp
+// Before
+brief.WithIdentity("Contoso").WithPaletteStyle(PowerPointPaletteStyle.SplitComplementary);
+
+// After
+brief.Identity("Contoso").PaletteStyle(PowerPointPaletteStyle.SplitComplementary);
+```
+
 ## Sealed PowerPoint types
 
 `PowerPointSlide`, `PowerPointTextBox`, `PowerPointTable`, `PowerPointTableCell`, `PowerPointChart`, `PowerPointAutoShape`, `PowerPointConnectionShape`, `PowerPointGroupShape`, `PowerPointSmartArt`, `PowerPointMedia`, `PowerPointNotes`, `PowerPointParagraph`, `PowerPointTextRun` and `PowerPointImageExportOptions` are sealed. Wrap them instead of deriving from them. Their generated fluent methods take and return the concrete type instead of a generic `TSelf`, so calls compile unchanged once rebuilt against the new package; remove any explicit type argument, such as `PowerPointTextRunFluent.Bold<PowerPointTextRun>(run)`.
@@ -55,6 +84,29 @@ The accessibility title has the fluent method `AccessibilityTitle(...)`, so `Tit
 ## `PowerPointDocument.Create(path, null)`
 
 The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, or name the argument: `Create(path, options: null)`.
+
+## Presentations from a template
+
+`PowerPointDocument.Create(path, options)` with `Template` set is the one way to start from a template, for `.pptx` and `.potx` files. Two defaults differ: all template slides are kept unless `TemplateSlides` says otherwise, where `CreateDocument` removed them, and the file is written when you save, where `CreateDocument` wrote it at once.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `PowerPointTemplateCreationOptions.SlideRetention` | `PowerPointCreateOptions.TemplateSlides` | The default is `All`; it was `None`. |
+| `PowerPointTemplateCreationOptions.SourceSlideIndexes` | `PowerPointCreateOptions.TemplateSlideIndexes` |  |
+| `PowerPointTemplateCreationOptions.HideRetainedSourceSlides` | `PowerPointCreateOptions.HideTemplateSlides` |  |
+| `PowerPointTemplateCreationOptions.Overwrite` | `PowerPointSaveOptions.FileConflict` | Pass it to `Save`. |
+
+```csharp
+// Before
+using var deck = PowerPointTemplate.CreateDocument("Corporate.potx", "Review.pptx");
+
+// After
+using var deck = PowerPointDocument.Create("Review.pptx", new PowerPointCreateOptions {
+    Template = "Corporate.potx",
+    TemplateSlides = PowerPointTemplateSlideRetention.None
+});
+deck.Save();
+```
 
 ## Vertical text direction names
 
@@ -118,3 +170,20 @@ deck.Save(path, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report
 | `AllowDataUriImages` | `IncludeDataUriImages` |
 | `MaximumDataUriImageBytes` | `MaxDataUriImageBytes` |
 | `RenderMermaidDiagrams` | `MermaidDiagramsAsImages` |
+
+## Legacy PowerPoint types move to `OfficeIMO.PowerPoint.Legacy`
+
+Add `using OfficeIMO.PowerPoint.Legacy;`. Types for the binary PowerPoint format start with `Ppt`. Members are unchanged.
+
+| Before | After |
+| --- | --- |
+| `LegacyPptFeature` | `PptFeature` |
+| `LegacyPptRepresentability` | `PptRepresentability` |
+| `LegacyPptCapabilityState` | `PptCapabilityState` |
+| `LegacyPptCapabilityLane` | `PptCapabilityLane` |
+| `LegacyPptCapability` | `PptCapability` |
+| `LegacyPptCapabilityCatalog` | `PptCapabilityCatalog` |
+| `LegacyPptDiagnosticSeverity` | `PptDiagnosticSeverity` |
+| `LegacyPptImportDiagnostic` | `PptImportDiagnostic` |
+| `LegacyPptWriteFinding` | `PptWriteFinding` |
+| `LegacyPptWritePreflightReport` | `PptWritePreflightReport` |

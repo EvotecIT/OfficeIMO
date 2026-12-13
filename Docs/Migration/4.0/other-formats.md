@@ -60,6 +60,10 @@ The `Set...` methods drop the prefix and return the receiver; typed cell values 
 | `OdgShape.SetPoints(...)` | `OdgShape.Points(...)` |  |
 | `OdgBackground.SetBitmap(...)` | `OdgBackground.Bitmap(...)` |  |
 
+## `OdgBackground.UseNoFill`
+
+`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained.
+
 ## iWork `Set...` methods
 
 `pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address.
@@ -97,9 +101,9 @@ On `EpubPublication`, the `Set...` forms drop the prefix and return the publicat
 
 `OneNoteVisualPdfExportOptions.RasterScale` and `MaximumRasterPixels` are removed. Pages are written as vector content, so the options had no effect; delete the assignments.
 
-## `OneNoteVisualHtmlExportOptions.PageRendering`
+## OneNote page rendering options in HTML
 
-Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`.
+`PageRendering` is on `OneNoteHtmlExportOptions`. Setting it to `null` throws `ArgumentNullException` instead of `InvalidOperationException` during the conversion.
 
 ## Publisher
 
@@ -136,7 +140,7 @@ Reader projection, or pass `--assets` to extract assets separately.
 
 ## Project, Publisher and DjVu image options
 
-- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.
+- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `Quality(OfficeImageExportQuality.Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.
 - Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.
 - DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.
 - Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.
@@ -188,12 +192,13 @@ book.Save(path, new EpubSaveOptions { FileConflict = OfficeFileConflictPolicy.Fa
 | `UseDictionary` | `DictionaryEncoding` |
 | `UseDeltaEncoding` | `DeltaEncoding` |
 
-## `BibliographyWriteOptions`
+## `BibliographySaveOptions`
 
-`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+`BibliographyWriteOptions` → `BibliographySaveOptions`, which derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because saving a bibliography in another format usually leaves something out; the report lists it. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
 
 | Before | After |
 | --- | --- |
+| `BibliographyWriteOptions` | `BibliographySaveOptions` |
 | `LineEnding` | `NewLine` |
 | `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
 
@@ -349,3 +354,92 @@ source.SaveAsWord("report.docx", new IWorkConversionOptions {
 | Before | After |
 | --- | --- |
 | `BookOnixExportOptions` | `BookOnixProductMetadata` |
+
+## OneNote HTML options
+
+- The OneNote HTML options derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.
+- `OneNoteHtmlExportOptions`: `ProjectionOptions` and `HtmlOptions` are never `null`, so set their members. `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`. `EmbedImages = false` → `ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }`. A new `MarkdownHtmlExportOptions` assigned to `HtmlOptions` writes a fragment, so set `Shell` on it when you want a page.
+- `OneNoteVisualHtmlExportOptions` is merged into `OneNoteHtmlExportOptions`: `DocumentTitle`, `Language`, `IncludeDefaultStyles` and `Fragment` are in `HtmlOptions.DocumentOutput`. `DiagnosticSink` is gone; the findings are in the `OfficeConversionReport` that `OnReport` receives from `ToHtml(options)`.
+- `HtmlOneNoteExportOptions.ImportImages` → `IncludeImages`.
+- `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` → `OneNoteHtml.HtmlOptions`. The HTML route reads its projection settings from `OneNoteHtml.ProjectionOptions`; `OneNoteMarkdown` is for Markdown.
+
+| Before | After |
+| --- | --- |
+| `OneNoteHtmlExportOptions.Fragment` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `OneNoteHtmlExportOptions.EmbedImages` | `OneNoteHtmlExportOptions.ProjectionOptions.ImageExportMode` |
+| `OneNoteHtmlExportOptions.FailOnLoss` | `OneNoteHtmlExportOptions.LossPolicy` |
+| `OneNoteVisualHtmlExportOptions.DocumentTitle` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Title` |
+| `OneNoteVisualHtmlExportOptions.Language` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Language` |
+| `OneNoteVisualHtmlExportOptions.IncludeDefaultStyles` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.DefaultStyles` |
+| `OneNoteVisualHtmlExportOptions.Fragment` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `OneNoteVisualHtmlExportOptions.FailOnLoss` | `OneNoteHtmlExportOptions.LossPolicy` |
+| `HtmlOneNoteExportOptions.ImportImages` | `HtmlOneNoteExportOptions.IncludeImages` |
+| `HtmlOneNoteExportOptions.FailOnLoss` | `HtmlOneNoteExportOptions.LossPolicy` |
+| `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` | `OfficeWorkflowRouteOptions.OneNoteHtml.HtmlOptions` |
+
+```csharp
+// Before
+string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });
+string pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = "Notebook" });
+
+// After
+string html = section.ToHtml(new OneNoteHtmlExportOptions {
+    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },
+    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }
+});
+string pages = section.ToHtml(new OneNoteHtmlExportOptions {
+    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    HtmlOptions = { DocumentOutput = { Title = "Notebook" } }
+});
+```
+
+## OneNote visual PDF and HTML
+
+`ToPdf`, `SaveAsPdf`, `ToHtml` and `SaveAsHtml` write both kinds of output, and `Mode` on their options chooses: `SemanticDocument`, the default, or `VisualPages`. PDF settings are in `MarkdownOptions.PdfOptions` in both modes. Visual pages have no running header or footer.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `section.ToVisualPdf(options)` | `section.ToPdf(options)` | With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow. |
+| `section.ToVisualHtml(options)` | `section.ToHtml(options)` | With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow. |
+| `OneNoteVisualPdfExportOptions.PdfOptions` | `OneNotePdfExportOptions.MarkdownOptions.PdfOptions` |  |
+| `OneNoteVisualPdfExportOptions.PageRendering` | `OneNotePdfExportOptions.PageRendering` |  |
+| `OneNoteVisualHtmlExportOptions.PageRendering` | `OneNoteHtmlExportOptions.PageRendering` |  |
+| `OneNoteVisualHtmlExportOptions.IncludeAccessibleText` | `OneNoteHtmlExportOptions.IncludeAccessibleText` |  |
+| `OneNotePdfExportOptions.ProjectionMode` | `OneNotePdfExportOptions.Mode` |  |
+| `OfficeWorkflowRouteOptions.OneNoteVisualPdf` | `OfficeWorkflowRouteOptions.OneNotePdf` |  |
+| `OfficeWorkflowRouteOptions.OneNoteVisualHtml` | `OfficeWorkflowRouteOptions.OneNoteHtml` |  |
+
+```csharp
+// Before
+section.SaveAsVisualPdf("Planning.pdf", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = "Planning" } } });
+
+// After
+section.SaveAsPdf("Planning.pdf", new OneNotePdfExportOptions {
+    Mode = OneNotePdfProjectionMode.VisualPages,
+    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
+});
+```
+
+## Notebook HTML options
+
+`JupyterHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`. The page settings are in `HtmlOptions`, a `MarkdownHtmlExportOptions` preset to a complete, offline page in the `Clean` style: `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`, and `Style` → `HtmlOptions.Style`. The title and author stay in `ProjectionOptions`.
+
+| Before | After |
+| --- | --- |
+| `JupyterHtmlExportOptions.Fragment` | `JupyterHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `JupyterHtmlExportOptions.Style` | `JupyterHtmlExportOptions.HtmlOptions.Style` |
+| `JupyterHtmlExportOptions.FailOnLoss` | `JupyterHtmlExportOptions.LossPolicy` |
+
+```csharp
+// Before
+notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
+    Style = MarkdownHtmlStyle.GithubLight,
+    FailOnLoss = true
+});
+
+// After
+notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
+    HtmlOptions = { Style = MarkdownHtmlStyle.GithubLight },
+    LossPolicy = OfficeLossPolicy.Fail
+});
+```

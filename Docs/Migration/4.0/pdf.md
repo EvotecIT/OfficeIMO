@@ -273,7 +273,7 @@ information reports the dictionary's encryption and permissions.
 - `Render.DisplayPage(n, options)` → `Render.Pages(PdfImageExportOptions.ForDisplay())` with `PageSelector`; `Render.PrintPage` → `Render.Pages(PdfImageExportOptions.ForPrint())`; `Render.Pages(selection, options)` → `Render.Pages(options)`.
 - `Reader.RenderPages` and `Reader.ToImages(format, ...)` are removed; use `Render.Pages` or `ToImages(options)`.
 - `Background` → `BackgroundColor`; `MaxPages` → `MaxOutputs` (default 10,000, was 100); `MaxPixelsPerPage` → `MaxRasterPixels`; `ThumbnailMaxDimension` → `MaxOutputWidth` and `MaxOutputHeight`; `Timeout` → `RenderTimeout`; `PageScale` → `Scale`.
-- `ContinueOnError` defaults to false. Limit errors are `OfficeImageExportLimitException` and `OfficeImageExportBatchLimitException` instead of `PdfReadLimitException`.
+- `ContinueOnError` defaults to false. Limit errors are `OfficeLimitExceededException` with the owner `OfficeLimitOwners.ImageExport` or `ImageExportBatch` instead of `PdfReadLimitException`.
 - Low-quality print permission above 150 DPI is refused instead of clamped.
 - `ToImages` and `SaveAsImages` need the content-extraction permission; viewing through `Render` needs only the printing permission.
 - `Render.Pages` reports an embedded image it cannot decode as a diagnostic on a successful page; set `LossPolicy = Fail` to reject the page.
@@ -330,3 +330,16 @@ pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Page
 ## PDF to Word, Excel and PowerPoint read settings
 
 `ReadOptions` starts with a default `PdfLoadOptions` and assigning null throws, as on `PdfHtmlExportOptions`. An opened document is still parsed with the settings it was opened with, but its semantic read (page selection, profile, pipeline) now comes from `ReadOptions`. To keep a page selection chosen when the document was loaded, pass the same `PdfLoadOptions` you loaded it with as `ReadOptions`. `OfficeConverter` still carries `PdfLoad.PageSelection` into these routes when `ReadOptions` selects no pages.
+
+## Image to PDF options
+
+The options for turning images into a PDF follow the naming of the other PDF exports and derive from `OfficeOutputOptions`, so `FileConflict` and `MaxOutputBytes` apply when the PDF is saved.
+
+| Before | After |
+| --- | --- |
+| `PdfImageImportOptions` | `ImagePdfExportOptions` |
+| `PdfImageImportOptions.FailOnLoss = true` | `ImagePdfExportOptions.LossPolicy = OfficeLossPolicy.Fail` |
+
+## Document model to PDF options
+
+`PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.

@@ -11,7 +11,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-Options <EmailSaveOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-Options <EmailSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,11 +22,28 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailSaveOptions -AllowLoss
-$message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru
+$message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report
+$report.NativeDiagnostics
 ```
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Email document to save.
@@ -77,7 +94,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the object created or changed by the command.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -108,6 +125,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -117,7 +152,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailWriteResult`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

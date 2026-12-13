@@ -46,6 +46,16 @@ In `OfficeIMO.Html.Pdf.Browser`, the PDF capture methods are `ToPdf` on the capt
 
 Each has one overload, `(input, options = null, cancellationToken = default)`. Calls compile unchanged; rebuild against the new package. A method group passed as `Func<string, HtmlConversionDocumentOptions?, HtmlConversionDocument>` becomes a lambda: `(html, options) => HtmlConversionDocument.Parse(html, options)`.
 
+## `HtmlDocumentEngine` and `CreateDocumentForConversion`
+
+`HtmlConversionDocument.Parse` is the one way to parse a document. `Document` is the parsed tree; call `Edit` or `Clone` on it to change it. Parse a fragment with the parser provider. `CreateDocumentForConversion` returned the tree after the converter's policy was applied, which is now an internal step; converters still apply it.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `HtmlDocumentEngine.Default.ParseDocument(html)` | `HtmlConversionDocument.Parse(html).Document` |  |
+| `HtmlDocumentEngine.Default.ParseFragment(html, context)` | `AngleSharpHtmlParser.Instance.ParseFragment(html, context, new HtmlParseOptions())` | In `OfficeIMO.Html.Providers`. |
+| `new HtmlDocumentEngine(provider)` | `HtmlConversionDocumentOptions.ParserProvider` |  |
+
 ## HTML converter option collections
 
 These are interfaces now, so `AddRange(...)` and other `List<T>`/`HashSet<T>` members are gone. Add items in a loop or with the generated method, such as `options.StylesheetPaths(paths)`:
@@ -276,7 +286,7 @@ var options = new HtmlWordExportOptions {
 - `new RtfHtmlExportOptions()` and a call without options write a complete, styled page. Set `Shell = OfficeHtmlShell.Fragment` for the earlier fragment.
 - `EmbedImagesAsDataUri = true` → `ImageExportMode = OfficeImageExportMode.Embedded`. Images stay out by default.
 - `CreateWebSafeProfile()` → `new RtfHtmlExportOptions()`; `CreatePrintReviewProfile()` → `ExportProfile = RtfHtmlExportProfile.PrintReview`. `CreateRoundTripProfile()` stays. `HtmlRtfExportOptions.CreateOfficeIMOProfile()` → `new HtmlRtfExportOptions()`.
-- `UrlPolicy` and `SaveOptions` are never null; assigning null throws.
+- `UrlPolicy` and `Output` are never null; assigning null throws.
 
 | Before | After |
 | --- | --- |

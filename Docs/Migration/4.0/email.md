@@ -56,9 +56,9 @@ them with new ones.
 
 `EmailPdfExportOptions.Pdf` → `HtmlPdfOptions`; `ChmPdfExportOptions.PdfOptions` → `HtmlPdfOptions`. Email PDF export gains the standard `ToPdf` and `SaveAsPdf` overloads.
 
-## Email writer options use the shared output options
+## Email save options use the shared output options
 
-- `EmailWriterOptions`, `EmailMailboxWriterOptions`, `EmailStoreEmlxWriterOptions`, `ContentLineWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.
+- `EmailWriterOptions` → `EmailSaveOptions`, `EmailMailboxWriterOptions` → `EmailMailboxSaveOptions` and `ContentLineWriterOptions` (iCalendar and vCard) → `ContentLineSaveOptions`. They, `EmailStoreEmlxWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. The output format is `EmailSaveOptions.Format` instead of a separate argument: `Save("message.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.
 - `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.
 - `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.
 - `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).
@@ -66,13 +66,17 @@ them with new ones.
 
 | Before | After | Notes |
 | --- | --- | --- |
+| `EmailWriterOptions` | `EmailSaveOptions` |  |
+| `EmailMailboxWriterOptions` | `EmailMailboxSaveOptions` |  |
+| `ContentLineWriterOptions` | `ContentLineSaveOptions` |  |
+| `EmailDocument.Save(path, format, options)` | `EmailDocument.Save(path, options)` | Set `options.Format`. |
 | `EmailConversionLossPolicy.Block` | `OfficeLossPolicy.Fail` |  |
 | `EmailConversionLossPolicy.Warn` | `OfficeLossPolicy.Report` |  |
 | `EmailConversionLossPolicy.Allow` | `OfficeLossPolicy.Report` |  |
 | `EmailFileConflictPolicy.FailIfExists` | `OfficeFileConflictPolicy.Fail` |  |
 | `EmailFileConflictPolicy.Replace` | `OfficeFileConflictPolicy.Replace` |  |
-| `EmailWriterOptions.ConversionLossPolicy` | `EmailWriterOptions.LossPolicy` |  |
-| `EmailWriterOptions.UsePreservedRawSource` | `EmailWriterOptions.PreserveRawSource` |  |
+| `EmailWriterOptions.ConversionLossPolicy` | `EmailSaveOptions.LossPolicy` |  |
+| `EmailWriterOptions.UsePreservedRawSource` | `EmailSaveOptions.PreserveRawSource` |  |
 | `EmailDocument.SaveWithConflictPolicy(...)` | `EmailDocument.Save(...)` | The policy is `options.FileConflict`. |
 
 ```csharp
@@ -81,7 +85,7 @@ document.SaveWithConflictPolicy("mail.eml", EmailFileConflictPolicy.FailIfExists
     new EmailWriterOptions(EmailConversionLossPolicy.Warn));
 
 // After
-document.Save("mail.eml", new EmailWriterOptions {
+document.Save("mail.eml", new EmailSaveOptions {
     FileConflict = OfficeFileConflictPolicy.Fail,
     LossPolicy = OfficeLossPolicy.Report
 });

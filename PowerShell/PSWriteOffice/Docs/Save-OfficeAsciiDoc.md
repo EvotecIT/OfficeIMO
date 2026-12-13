@@ -11,7 +11,7 @@ Saves an OfficeIMO AsciiDoc document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeAsciiDoc [-Path] <string> -Document <AsciiDocDocument> [-Mode <AsciiDocWriterMode>] [-LineEnding <OfficeLineEnding>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeAsciiDoc [-Path] <string> -Document <AsciiDocDocument> [-Mode <AsciiDocWriterMode>] [-LineEnding <OfficeLineEnding>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,6 +27,22 @@ $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 AsciiDoc document to save.
@@ -77,7 +93,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved document.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -108,6 +124,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -117,7 +151,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.AsciiDoc.AsciiDocDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

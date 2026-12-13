@@ -11,7 +11,7 @@ Saves a native OpenDocument model with entry-level preservation diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeOpenDocument [[-Path] <string>] -Document <OdfDocument> [-Options <OdfSaveOptions>] [-FailOnLoss] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeOpenDocument [[-Path] <string>] -Document <OdfDocument> [-Options <OdfSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,22 @@ Save-OfficeOpenDocument -Document $document
 
 ## PARAMETERS
 
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Document
 OpenDocument model to save.
 
@@ -41,22 +57,6 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -FailOnLoss
-Throw when source entries cannot be preserved losslessly.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -77,7 +77,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the save result, including preservation diagnostics.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -108,6 +108,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -117,7 +135,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.OpenDocument.OdfSaveResult`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

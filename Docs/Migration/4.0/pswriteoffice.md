@@ -152,7 +152,7 @@ New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBa
 
 ## Email option cmdlets and mailbox loss policy
 
-- `New-OfficeEmailWriterOptions -UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).
+- `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).
 - `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.
 - `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.
 
@@ -237,3 +237,52 @@ New-OfficeWordHtmlOptions -IncludeFontStyles -IncludeDefaultCss -UseImagePaths
 # After
 New-OfficeWordHtmlOptions -ImageExportMode Files
 ```
+
+## Markdown and HTML option cmdlets
+
+- `New-OfficeMarkdownHtmlOptions`: `-Shell Document` replaces `-DocumentMode`, and `-DefaultStyles Inline|ExternalFile|Link|None` with `-StylesheetHref` replaces `-CssDelivery`. A fragment with a `-Style` or `-Theme` now carries its styles; use `-DefaultStyles None` when the host page has them.
+- `New-OfficeHtmlMarkdownOptions`: `-ImageExportMode Embedded|Files|None` and `-ImageDirectory` replace the `-Base64Image…` parameters. `-UnknownBlockHandling` and `-UnknownInlineHandling` take `Preserve`, `Bypass`, `Drop` or `Raise`; `Bypass` is what the `-DropUnsupported…` switches did.
+
+| Before | After |
+| --- | --- |
+| `New-OfficeMarkdownHtmlOptions -DocumentMode` | `New-OfficeMarkdownHtmlOptions -Shell Document` |
+| `New-OfficeMarkdownHtmlOptions -CssDelivery` | `New-OfficeMarkdownHtmlOptions -DefaultStyles` |
+| `New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks` | `New-OfficeHtmlMarkdownOptions -UnknownBlockHandling Bypass` |
+| `New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml` | `New-OfficeHtmlMarkdownOptions -UnknownInlineHandling Bypass` |
+| `New-OfficeHtmlMarkdownOptions -Base64ImageHandling` | `New-OfficeHtmlMarkdownOptions -ImageExportMode` |
+| `New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory` | `New-OfficeHtmlMarkdownOptions -ImageDirectory` |
+
+```powershell
+# Before
+New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Runbook'
+
+# After
+New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Runbook'
+```
+
+## `Save-Office…` commands share one output rule
+
+Every `Save-Office…` command writes nothing by default, returns the saved file as a `FileInfo` with `-PassThru`, and stores the save report in the variable named by `-ReportVariable`.
+
+- `-PassThru` returned the document for Access, AsciiDoc, LaTeX, Project and Visio, and a report for Email, EmailMailbox, Epub and OpenDocument. Use the document variable you already have, or `-ReportVariable`.
+- `-ReportVariable report` sets `$report` in the calling scope. It holds one report for one document and an array, in pipeline order, for several. A save refused because it would lose content stores its report too. `-WhatIf` leaves the variable alone.
+- `Save-OfficeAccess -AsReport` is gone. `-Assess` still checks without saving.
+- A save that would lose content is refused, and the error names what would be lost. `-AllowLoss` saves anyway and writes a warning. It is new on the AsciiDoc, LaTeX, Email, EmailMailbox, OpenDocument, Visio and YAML commands, and `Save-OfficeOpenDocument -FailOnLoss` is gone because refusing is the default.
+- `Save-OfficeRtf` and `Save-OfficeToml` have no `-AllowLoss`. `Save-OfficeRtf` is the one command that saves even when content is left out, and names it in a warning, because RTF from other programs often holds parts OfficeIMO does not model.
+
+| Before | After |
+| --- | --- |
+| `Save-OfficeAccess -AsReport` | `Save-OfficeAccess -ReportVariable report` |
+| `$report = $book \| Save-OfficeEpub -PassThru` | `$book \| Save-OfficeEpub -ReportVariable report` |
+
+```powershell
+# Before
+$report = $message | Save-OfficeEmail -Path ./message.eml -PassThru
+
+# After
+$message | Save-OfficeEmail -Path ./message.eml -ReportVariable report
+```
+
+## `New-OfficeExcelSaveOptions -NoFastPackageWriter`
+
+Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it.

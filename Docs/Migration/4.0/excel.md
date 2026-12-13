@@ -6,7 +6,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Excel`. [All 4.0 changes](README.md)
 
 ## Excel `Set...` methods
 
-Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.
+Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. `cell.Value(...)` also takes nullable values such as `int?` and `DateTime?`, which replaces the generic `SetValue<T>`; null clears the value. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.
 
 | Before | After |
 | --- | --- |
@@ -25,6 +25,12 @@ Configuration methods drop the `Set` prefix and keep the same arguments and retu
 | `ExcelSheet.SetDefaultColumnWidth(...)` | `ExcelSheet.DefaultColumnWidth(...)` |
 | `ExcelSheet.SetDefaultRowHeight(...)` | `ExcelSheet.DefaultRowHeight(...)` |
 | `ExcelSheet.SetOutlineSummary(...)` | `ExcelSheet.OutlineSummary(...)` |
+| `image.SetHyperlink(...)` | `image.Hyperlink(target, toolTip)` |
+| `image.SetTwoCellEndingMarker(...)` | `image.TwoCellEndingMarker(toRow, toColumn)` |
+| `modernChart.SetPlacement(...)` | `modernChart.Placement(row, column, width, height)` |
+| `chart.SetCategoryAxisTickLabelPosition(...)` | `chart.CategoryAxisTickLabelPosition(position)` |
+| `chart.SetValueAxisTickLabelPosition(...)` | `chart.ValueAxisTickLabelPosition(position)` |
+| `chart.SetPivotSource(...)` | `chart.PivotSource(pivotTableName)` |
 
 ```csharp
 // Before
@@ -79,9 +85,9 @@ Every chart is `sheet.AddChart(type, source, options)`. The position, size and t
 | `sheet.AddHistogramChart(values, row, column, title, binCount, binWidth)` | `sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 8 } })` | `BinWidth` sets the width instead. The categories of `data` are not used. |
 | `sheet.AddFunnelChart(categories, values, row, column, title, sortDescending)` | `sheet.AddChart(OfficeChartType.Funnel, data, new ExcelChartOptions { Funnel = { SortDescending = false } })` |  |
 | `sheet.AddModernChart(data, row, column, ExcelModernChartType.Sunburst)` | `sheet.AddChart(ExcelModernChartType.Sunburst, data, options)` | Returns `ExcelModernChart`, as before. |
-| `sheet.AddScatterChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Scatter, ranges, options)` |  |
-| `sheet.AddBubbleChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Bubble, ranges, options)` |  |
-| `sheet.AddChartFromRanges(type, ranges, options)` | `sheet.AddChart(type, ranges, options)` |  |
+| `sheet.AddScatterChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(ranges), options)` |  |
+| `sheet.AddBubbleChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(ranges), options)` |  |
+| `sheet.AddChartFromRanges(type, ranges, options)` | `sheet.AddChart(type, ExcelChartDataRange.From(ranges), options)` |  |
 | `sheet.AddPivotChartFromRange("Sales", "A1:B5", row, column, formatId: 1)` | `sheet.AddChart(OfficeChartType.Column, "A1:B5", new ExcelChartOptions { PivotTableName = "Sales", PivotFormatId = 1 })` |  |
 
 ```csharp
@@ -95,6 +101,42 @@ var data = new OfficeChartData(new[] { "Start", "Sales", "Costs" },
 sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions {
     Row = 2, Column = 5, Title = "Margin", Waterfall = { TotalLabel = "End" }
 });
+```
+
+## Excel chart data
+
+Excel charts use the same `OfficeChartData` and `OfficeSeries` as Word and PowerPoint, in `AddChart`, `WriteChartData`, `UpdateData`, `TryGetData` and `ExcelChartInfo.Data`. Add `using OfficeIMO.Drawing;` for `OfficeChartData`. Colors are `OfficeColor` instead of hex text. `RenderKind` is the type of a series that differs from the chart, and `null` for a series drawn as the chart's own type. Scatter data also needs at least one category: pass the X values as text.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `new ExcelChartData(categories, series)` | `new OfficeChartData(categories, series)` |  |
+| `new ExcelChartSeries("Sales", values)` | `new OfficeSeries("Sales", values)` |  |
+| `new ExcelChartSeries("Trend", values, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)` | `new OfficeSeries("Trend", values).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)` |  |
+| `new ExcelChartSeries("Sales", values, seriesColorArgb: "4F46E5")` | `new OfficeSeries("Sales", values, null, OfficeColor.Parse("4F46E5"))` |  |
+| `ExcelChartData.From(rows, r => r.Month, new ExcelChartSeriesDefinition<Row>("Sales", r => r.Sales))` | `OfficeChartData.From(rows, r => r.Month, OfficeSeries.From(rows, r => r.Sales, "Sales"))` |  |
+| `chart.UpdateData(rows, r => r.Month, definitions)` | `chart.UpdateData(OfficeChartData.From(rows, r => r.Month, series))` |  |
+| `series.ChartType` | `series.RenderKind` |  |
+| `series.SeriesColorArgb` | `series.Color` |  |
+| `series.PointColorArgb` | `series.PointColors` |  |
+| `series.SeriesLineWidth` | `series.StrokeWidth` |  |
+| `series.SeriesLineDashStyle` | `series.StrokeDashStyle` |  |
+| `series.MarkerOutlineColorArgb` | `series.MarkerOutlineColor` |  |
+| `ExcelChartData.CreateDefault()` | `new OfficeChartData(categories, series)` | The sample values are gone. Pass your own data. |
+
+```csharp
+// Before
+var data = new ExcelChartData(new[] { "Q1", "Q2" }, new[] {
+    new ExcelChartSeries("Sales", new[] { 10d, 20d }),
+    new ExcelChartSeries("Margin", new[] { 0.2d, 0.3d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+});
+sheet.AddChart(OfficeChartType.Column, data);
+
+// After
+var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
+    new OfficeSeries("Sales", new[] { 10d, 20d }),
+    new OfficeSeries("Margin", new[] { 0.2d, 0.3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+});
+sheet.AddChart(OfficeChartType.Column, data);
 ```
 
 ## Sealed Excel types
@@ -291,7 +333,7 @@ new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & 
 
 - `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
 - The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.
-- `DisableFastPackageWriter = true` → `FastPackageWriter = false`.
+- `DisableFastPackageWriter` is gone. Excel picks the fast package writer by itself when the workbook allows it.
 - `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.
 - Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.
 
@@ -300,7 +342,7 @@ new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & 
 workbook.Save(path, new ExcelSaveOptions { AllowLoss = true, Validate = true, DisableFastPackageWriter = true });
 
 // After
-workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true, FastPackageWriter = false });
+workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true });
 ```
 
 ## `ExcelWriterOptions`
@@ -334,3 +376,41 @@ sheet.Cell(1, 1).Value(DBNull.Value);
 // After
 sheet.Cell(1, 1).Value(string.Empty);
 ```
+
+## Legacy spreadsheet types move to `OfficeIMO.Excel.Legacy`
+
+Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the importer for older spreadsheet programs starts with `Spreadsheet`. Members are unchanged.
+
+| Before | After |
+| --- | --- |
+| `LegacySpreadsheetFormat` | `SpreadsheetFormat` |
+| `LegacySpreadsheetDetection` | `SpreadsheetDetection` |
+| `LegacySpreadsheetImportOptions` | `SpreadsheetImportOptions` |
+| `LegacySpreadsheetChartMetadata` | `SpreadsheetChartMetadata` |
+| `LegacySpreadsheetCellContent` | `SpreadsheetCellContent` |
+| `LegacySpreadsheetNameContent` | `SpreadsheetNameContent` |
+| `LegacySpreadsheetImportResult` | `SpreadsheetImportResult` |
+| `LegacySpreadsheetImporter` | `SpreadsheetImporter` |
+| `LegacyXlsDiagnosticSeverity` | `XlsDiagnosticSeverity` |
+| `LegacyXlsImportDiagnostic` | `XlsImportDiagnostic` |
+| `LegacyXlsChartPrintSize` | `XlsChartPrintSize` |
+| `LegacyXlsChartRecordKind` | `XlsChartRecordKind` |
+| `LegacyXlsChartSheet` | `XlsChartSheet` |
+| `LegacyXlsChartSheetMetadataKind` | `XlsChartSheetMetadataKind` |
+| `LegacyXlsChartSheetMetadataRecord` | `XlsChartSheetMetadataRecord` |
+| `LegacyXlsCompoundFeatureEntryContentKind` | `XlsCompoundFeatureEntryContentKind` |
+| `LegacyXlsCompoundFeatureEntryInfo` | `XlsCompoundFeatureEntryInfo` |
+| `LegacyXlsCompoundFeatureEntryObjectType` | `XlsCompoundFeatureEntryObjectType` |
+| `LegacyXlsCompoundFeatureEntryRole` | `XlsCompoundFeatureEntryRole` |
+| `LegacyXlsCompoundFeatureRecord` | `XlsCompoundFeatureRecord` |
+| `LegacyXlsCompoundFeatureRecordKind` | `XlsCompoundFeatureRecordKind` |
+| `LegacyXlsPreservedFeatureRecord` | `XlsPreservedFeatureRecord` |
+| `LegacyXlsSheetFutureMetadataRecord` | `XlsSheetFutureMetadataRecord` |
+| `LegacyXlsSheetVisibility` | `XlsSheetVisibility` |
+| `LegacyXlsUnsupportedFeature` | `XlsUnsupportedFeature` |
+| `LegacyXlsUnsupportedFeatureKind` | `XlsUnsupportedFeatureKind` |
+| `LegacyXlsUnsupportedSheet` | `XlsUnsupportedSheet` |
+| `LegacyXlsUnsupportedSheetKind` | `XlsUnsupportedSheetKind` |
+| `LegacyXlsUnsupportedSheetMetadataKind` | `XlsUnsupportedSheetMetadataKind` |
+| `LegacyXlsUnsupportedSheetMetadataRecord` | `XlsUnsupportedSheetMetadataRecord` |
+| `LegacyXlsWorkbookMetadataKind` | `XlsWorkbookMetadataKind` |

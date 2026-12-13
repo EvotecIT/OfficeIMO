@@ -970,11 +970,11 @@ Creates deterministic mbox writer settings through ordinary PowerShell parameter
 ### [New-OfficeEmailReaderOptions](New-OfficeEmailReaderOptions.md)
 Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.
 
-### [New-OfficeEmailStoreReaderOptions](New-OfficeEmailStoreReaderOptions.md)
-Creates bounded email-store reader settings without requiring .NET constructor syntax.
-
 ### [New-OfficeEmailSaveOptions](New-OfficeEmailSaveOptions.md)
 Creates deterministic email writer settings through ordinary PowerShell parameters.
+
+### [New-OfficeEmailStoreReaderOptions](New-OfficeEmailStoreReaderOptions.md)
+Creates bounded email-store reader settings without requiring .NET constructor syntax.
 
 ### [New-OfficeEpub](New-OfficeEpub.md)
 Creates a live EPUB publication or saves a completed chapter/resource block.

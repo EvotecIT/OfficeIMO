@@ -3987,7 +3987,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Independent Microsoft Visio version 11 drawings, stencils and templates are compared with paired native XML for shape hierarchy, masters, transforms and cached text; modern packages reopen and SVG/PDF output is inspected.",
       "knownLimitations":"Cached reconstruction only. Earlier binary generations, native binary writing, formulas, active content, unsupported geometry, custom data and full native visual fidelity are outside this profile. Import and subsequent projection have separate loss reports. Native Microsoft Visio acceptance remains unqualified.",
-      "resultContract":"OfficeConversionResult<VisioDocument, OfficeLegacyImportReport>",
+      "resultContract":"OfficeConversionResult<VisioDocument, LegacyImportReport>",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4008,7 +4008,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Independent Microsoft Visio version 11 drawings, stencils and templates are compared with paired native XML for shape hierarchy, masters, transforms and cached text; modern packages reopen and SVG/PDF output is inspected.",
       "knownLimitations":"Cached reconstruction only. Earlier binary generations, native binary writing, formulas, active content, unsupported geometry, custom data and full native visual fidelity are outside this profile. Import and subsequent projection have separate loss reports. Native Microsoft Visio acceptance remains unqualified.",
-      "resultContract":"OfficeConversionResult<VisioDocument, OfficeLegacyImportReport>",
+      "resultContract":"OfficeConversionResult<VisioDocument, LegacyImportReport>",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4029,7 +4029,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Independent Microsoft Visio version 11 drawings, stencils and templates are compared with paired native XML for shape hierarchy, masters, transforms and cached text; modern packages reopen and SVG/PDF output is inspected.",
       "knownLimitations":"Cached reconstruction only. Earlier binary generations, native binary writing, formulas, active content, unsupported geometry, custom data and full native visual fidelity are outside this profile. Import and subsequent projection have separate loss reports. Native Microsoft Visio acceptance remains unqualified.",
-      "resultContract":"OfficeConversionResult<VisioDocument, OfficeLegacyImportReport>",
+      "resultContract":"OfficeConversionResult<VisioDocument, LegacyImportReport>",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false

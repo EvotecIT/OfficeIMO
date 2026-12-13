@@ -11,24 +11,24 @@ Saves an RtfDocument to its original path or to a new path.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeRtf [[-Path] <string>] -Document <RtfDocument> [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeRtf [[-Path] <string>] -Document <RtfDocument> [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Saves an RtfDocument to its original path or to a new path.
+Unlike the other Save-Office commands, this one saves even when something in the original file can't be kept, and names it in a warning.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Save-OfficeRtf -Document $rtf.Document -Path .\Copy.rtf
+Save-OfficeRtf -Document $rtf -Path .\Copy.rtf
 ```
 
 
 ## PARAMETERS
 
 ### -Document
-Document for this operation.
+RTF document to save.
 
 ```yaml
 Type: RtfDocument
@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -60,7 +60,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+Optional destination, which becomes the document's FilePath; omission saves to its FilePath.
 
 ```yaml
 Type: String
@@ -70,6 +70,24 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
