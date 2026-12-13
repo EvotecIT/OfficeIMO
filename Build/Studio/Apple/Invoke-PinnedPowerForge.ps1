@@ -13,7 +13,7 @@ param(
 # The Studio Apple workflows pin the same commit.
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-$expectedPowerForgeCommit = '2664d018b08c69a6eed5622135b30cc6c9d2428c'
+$expectedPowerForgeCommit = 'de4e3464a3affeeb545b453fa65c2867181c4759'
 
 if ([string]::IsNullOrWhiteSpace($PSPublishModuleRoot)) {
     $candidates = @()

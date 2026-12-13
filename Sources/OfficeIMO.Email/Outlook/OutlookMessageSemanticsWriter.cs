@@ -4,15 +4,17 @@ internal static class OutlookMessageSemanticsWriter {
     internal static void Apply(MsgPropertyBuilder properties, EmailDocument document, int codePage,
         IList<EmailDiagnostic> diagnostics, string location) {
         EmailMessageMetadata metadata = document.MessageMetadata;
-        bool meetingRelated = document.OutlookItemKind == OutlookItemKind.Appointment ||
-            (document.MessageClass?.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase) ?? false);
-        bool task = document.OutlookItemKind == OutlookItemKind.Task;
-        if (!meetingRelated && !task) {
+        if (SupportsFollowUp(document)) {
             WriteFollowUp(properties, metadata.FollowUp);
             WriteReminder(properties, metadata.Reminder);
         }
         WriteVoting(properties, metadata.Voting, codePage, diagnostics, location);
     }
+
+    /// <summary>Tasks and meetings use the follow-up properties for their own schedule.</summary>
+    internal static bool SupportsFollowUp(EmailDocument document) =>
+        document.OutlookItemKind is not (OutlookItemKind.Appointment or OutlookItemKind.Task) &&
+        !(document.MessageClass?.StartsWith("IPM.Schedule.Meeting", StringComparison.OrdinalIgnoreCase) ?? false);
 
     internal static void WriteReminder(MsgPropertyBuilder properties, OutlookReminder reminder) {
         if (!reminder.IsSet.HasValue && !reminder.DeltaMinutes.HasValue && !reminder.Time.HasValue &&
@@ -27,7 +29,7 @@ internal static class OutlookMessageSemanticsWriter {
         properties.Set(MapiKnownProperties.PidLid.ReminderFileParameter, reminder.SoundFile);
     }
 
-    private static void WriteFollowUp(MsgPropertyBuilder properties, OutlookFollowUp followUp) {
+    internal static void WriteFollowUp(MsgPropertyBuilder properties, OutlookFollowUp followUp) {
         if (!followUp.Status.HasValue) return;
         int? rawStatus = (int)followUp.Status.Value;
         if (rawStatus == 0) rawStatus = null;

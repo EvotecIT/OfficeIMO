@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeTable {
+    internal HashSet<int>? LegacyRetiredUids { get; private set; }
     internal bool IsLegacy8 => _profile == ProjectNativeProfile.Mpp8;
 
     /// <summary>Reads the Project 98 table descriptor and its fixed records without interpreting process pointers.</summary>
@@ -51,7 +52,15 @@ internal sealed partial class ProjectNativeTable {
             int uid = data.Int32();
             if (uid < 0) continue; // Reserved/deleted rows contain no semantic data.
             if (!layout.TryGetValue(6, out var recordFlags)) throw new InvalidDataException("Missing Project 98 record-state descriptor.");
-            if ((data.UInt32(recordFlags.Int32()) & 6) != 0) continue;
+            uint state = data.UInt32(recordFlags.Int32());
+            if ((state & 6) != 0) continue;
+            // In the early Project 98 layout, deleted tasks and assignments retain their
+            // positive UID and sometimes stale presence bits. Never follow their pointers.
+            if (state == 1 && uid > 0 && ((table == "TBkndTask" && width == 316 && recordFlags.Int32() == 272) ||
+                (table == "TBkndAssn" && width == 204 && recordFlags.Int32() == 168))) {
+                (LegacyRetiredUids ??= new HashSet<int>()).Add(uid);
+                continue;
+            }
             byte[] flags = new byte[8 + (Fields.Count + 7) / 8];
             data.Slice(presence, flags.Length - 8).Copy().CopyTo(flags, 8);
             var indexed = new Dictionary<int, ProjectNativeValue>();

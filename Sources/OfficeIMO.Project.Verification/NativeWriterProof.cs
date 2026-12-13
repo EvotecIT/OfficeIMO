@@ -21,7 +21,7 @@ internal static class NativeWriterProof {
         second.Start = new DateTime(2026, 10, 6, 8, 0, 0); second.Finish = new DateTime(2026, 10, 7, 17, 0, 0);
         var resource = document.Resources.AddWork("Engineer"); resource.Type = ProjectResourceType.Work; resource.MaxUnits = ProjectUnits.Percent(100);
         resource.StandardRate = 100; resource.Calendar = document.Calendars.Add("Engineer", calendar);
-        var assignment = document.Assignments.Add(first, resource); assignment.Units = ProjectUnits.Percent(100); assignment.Work = ProjectWork.Hours(8);
+        var assignment = document.Assignments.Add(first, resource); assignment.Units = ProjectUnits.Percent(100); assignment.Work = assignment.RemainingWork = ProjectWork.Hours(8);
         assignment.Start = first.Start; assignment.Finish = first.Finish;
         document.Dependencies.Add(first, second);
         var baseline = first.Baselines.Add(); baseline.Number = 0; baseline.Start = first.Start; baseline.Finish = first.Finish; baseline.Duration = first.Duration; baseline.Work = ProjectWork.Hours(8); baseline.Cost = 800;
@@ -33,7 +33,7 @@ internal static class NativeWriterProof {
             var exception = calendar.Exceptions.Add(); exception.Name = "Maintenance"; exception.FromDate = new DateTime(2026, 10, 12); exception.ToDate = exception.FromDate; exception.IsWorking = false;
             var week = calendar.WorkWeeks.Add(); week.Name = "Four day week"; week.FromDate = new DateTime(2026, 10, 19); week.ToDate = new DateTime(2026, 10, 23); week.SetWorkingDay(DayOfWeek.Friday);
         }
-        var options = new ProjectSaveOptions { Format = format, AllowLoss = true };
+        var options = new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report };
         foreach (var diagnostic in document.AssessSave(output, options).Diagnostics) Console.WriteLine(diagnostic.Code + " " + diagnostic.Location + " " + diagnostic.Message);
         document.Save(output, options);
         using var read = ProjectDocument.Load(output);

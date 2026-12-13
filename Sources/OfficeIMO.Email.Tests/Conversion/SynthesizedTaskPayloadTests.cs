@@ -4,10 +4,9 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class SynthesizedTaskPayloadTests {
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block)]
-    [InlineData(EmailConversionLossPolicy.Warn)]
-    [InlineData(EmailConversionLossPolicy.Allow)]
-    public async Task SynthesizedTaskPayloadUndergoesNestedLossAnalysis(EmailConversionLossPolicy policy) {
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public async Task SynthesizedTaskPayloadUndergoesNestedLossAnalysis(OfficeLossPolicy policy) {
         foreach (string kind in new[] { "Protected", "ArchiveMetadata", "IncompleteProjection" }) {
             EmailDocument leaf;
             string code;
@@ -29,8 +28,8 @@ public sealed class SynthesizedTaskPayloadTests {
             }
             EmailDocument root = Request();
             root.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { EmbeddedDocument = leaf, FileName = "leaf.eml" });
-            var writer = new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: policy));
-            bool blocked = policy == EmailConversionLossPolicy.Block;
+            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = policy });
+            bool blocked = policy == OfficeLossPolicy.Fail;
             foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
                 Assert.Equal(!blocked, writer.AnalyzeConversion(root, format).CanWrite);
                 foreach (bool asynchronous in new[] { false, true }) {
@@ -51,7 +50,7 @@ public sealed class SynthesizedTaskPayloadTests {
     public void SynthesizedTaskTransportSignaturesBlockBeforeWriting(EmailFileFormat format) {
         EmailDocument root = Request();
         root.TaskCommunication!.EmbeddedTask!.Headers.Add(new EmailHeader("DKIM-Signature", "v=1; a=rsa-sha256; bh=hash; b=signature"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Allow));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.False(writer.AnalyzeConversion(root, format).CanWrite);
         using var output = new MemoryStream();
         output.WriteByte(123);
@@ -79,7 +78,9 @@ public sealed class SynthesizedTaskPayloadTests {
         root.TaskCommunication.EmbeddedTask.Attachments[0].ContentSource = oversized;
         using var destination = new MemoryStream();
         destination.WriteByte(123);
-        await Assert.ThrowsAsync<EmailLimitExceededException>(() => new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: 1024))
+        await Assert.ThrowsAsync<EmailLimitExceededException>(() => new EmailDocumentWriter(new EmailWriterOptions {
+            MaxOutputBytes = 1024
+        })
             .WriteAsync(root, destination, format));
         Assert.Equal(0, oversized.AsyncOpenCount);
         Assert.Equal(new byte[] { 123 }, destination.ToArray());
@@ -94,7 +95,7 @@ public sealed class SynthesizedTaskPayloadTests {
         Assert.True(writer.AnalyzeConversion(root, EmailFileFormat.OutlookMsg).CanWrite);
         Assert.Null(task.Task.GlobalId);
         task.Attachments.Add(new EmailAttachment { EmbeddedDocument = new EmailDocument { Subject = "Depth two" } });
-        var bounded = new EmailDocumentWriter(new EmailWriterOptions(maxNestedMessageDepth: 1));
+        var bounded = new EmailDocumentWriter(new EmailWriterOptions { MaxNestedMessageDepth = 1 });
         foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
             EmailLimitExceededException error = Assert.Throws<EmailLimitExceededException>(() => bounded.AnalyzeConversion(root, format));
             Assert.Equal(nameof(EmailWriterOptions.MaxNestedMessageDepth), error.LimitName);
@@ -134,7 +135,9 @@ public sealed class SynthesizedTaskPayloadTests {
         // For TNEF the replacement fits in this budget; the discarded payload does not.
         if (format == EmailFileFormat.Tnef) {
             using var bounded = new MemoryStream();
-            EmailWriteResult result = await new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: 2048)).WriteAsync(root, bounded, format);
+            EmailWriteResult result = await new EmailDocumentWriter(new EmailWriterOptions {
+                MaxOutputBytes = 2048
+            }).WriteAsync(root, bounded, format);
             Assert.False(result.HasErrors);
             Assert.True(bounded.Length <= 2048);
         }

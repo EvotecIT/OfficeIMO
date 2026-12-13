@@ -42,6 +42,20 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
     public bool EncryptHeader { get; set; }
     /// <summary>Fills each 16-byte AES IV. Null uses a cryptographic random generator. Tests set it for repeatable output.</summary>
     internal Action<byte[]>? InitializationVectorSource { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public new SevenZipArchiveWriterOptions Clone() => (SevenZipArchiveWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new SevenZipArchiveWriterOptions {
+        Compression = Compression,
+        BranchFilter = BranchFilter,
+        Solid = Solid,
+        CompressHeader = CompressHeader,
+        Password = Password,
+        EncryptHeader = EncryptHeader,
+        InitializationVectorSource = InitializationVectorSource
+    });
 }
 
 /// <summary>Creates single-volume 7z archives with independent or solid Copy, LZMA and LZMA2 streams, optionally encrypted with 7z AES-256.</summary>

@@ -18,7 +18,7 @@ internal sealed partial class ProjectTaskAllocation {
         if (!forward) {
             // Invert every assignment against the same finish bound, then rebuild all
             // assignments from the latest common task anchor that satisfies that bound.
-            var starts = _entries.Where(e => e.Assignment.Resource!.Type == ProjectResourceType.Work)
+            var starts = _entries.Where(e => e.Assignment.Resource!.Type == ProjectResourceType.Work || e.IndependentMaterialSpan)
                 .Select(e => e.Calendar.Add(e.RemainingCalendar.Add(anchor, -(e.Curves.Length == 0 ? 0m : e.Curves.Max(c => c.To))), -(e.Assignment.DelayMinutes ?? 0m))).ToArray();
             DateTime start = starts.Length == 0 ? TaskAdd(anchor, -_requestedDuration) : starts.Min();
             if (_task.Type == ProjectTaskType.FixedDuration) start = Min(start, TaskAdd(anchor, -_requestedDuration));
@@ -43,6 +43,12 @@ internal sealed partial class ProjectTaskAllocation {
         foreach (var entry in _entries) {
             _token.ThrowIfCancellationRequested();
             var assignment = entry.Assignment;
+            if (entry.FollowLabor) {
+                // Reserve its position until the work calendars determine the final span.
+                plans.Add(new ProjectAssignmentSchedule(assignment, anchor, anchor, entry.Units,
+                    Array.Empty<ProjectAssignmentInterval>(), Array.Empty<ProjectCostInterval>(), null, null, null));
+                continue;
+            }
             decimal delay = assignment.DelayMinutes ?? 0m;
             decimal span = entry.Curves.Length == 0 ? 0m : entry.Curves.Max(c => c.To);
             DateTime origin = forward ? entry.Calendar.Add(anchor, delay) : entry.Calendar.Add(anchor, -span);
@@ -57,6 +63,10 @@ internal sealed partial class ProjectTaskAllocation {
             if (actualTaskEnd.HasValue && unrepresentedActualDuration > 0)
                 origin = Max(origin, actualTaskEnd.Value);
             origin = BoundRemainingTaskStart(origin);
+            // A working delay can end at shift close. The next shift is the
+            // assignment start. Use the base calendar so explicit leveling pauses survive.
+            if (forward && delay > 0 && span > 0 && entry.ActualIntervals.Length == 0)
+                origin = entry.Calendar.Snap(origin, true);
             var intervals = new List<ProjectAssignmentInterval>(entry.ActualIntervals);
             decimal regular = ProjectTimeUnits.SubtractMinutes(entry.Remaining, entry.RemainingOvertime), assignedOvertime = 0m;
             for (int index = 0; index < entry.Curves.Length; index++) {
@@ -87,6 +97,7 @@ internal sealed partial class ProjectTaskAllocation {
         var workIntervals = plans.Where(p => workUids.Contains(p.AssignmentUid)).SelectMany(p => p.Intervals).ToArray();
         decimal actualDuration, remainingDuration, duration;
         DateTime taskStart, taskFinish;
+        DateTime? lastLabor = null;
         if (workIntervals.Length == 0) {
             actualDuration = _task.ActualDuration is ProjectDuration actual ? actual.Minutes(ProjectXmlValue.MinutesPerUnit(actual.Unit, actual.IsElapsed, _document)) : 0;
             remainingDuration = RemainingTaskDuration(); duration = ProjectTimeUnits.AddMinutes(actualDuration, remainingDuration);
@@ -101,6 +112,11 @@ internal sealed partial class ProjectTaskAllocation {
                 .Where(p => workUids.Contains(p.Plan.AssignmentUid)).Min(p => p.Entry.Actual > 0 ? p.Plan.Start :
                     p.Entry.Calendar.Add(p.Plan.Start, -(p.Entry.Assignment.DelayMinutes ?? 0m)));
             taskFinish = workIntervals.Max(i => i.Finish);
+            lastLabor = taskFinish;
+            if (_task.Type != ProjectTaskType.FixedDuration && _task.IsManual != true) {
+                for (int i = 0; i < _entries.Length; i++)
+                    if (_entries[i].IndependentMaterialSpan) taskFinish = Max(taskFinish, plans[i].Finish);
+            }
             if (_task.ActualStart.HasValue) taskStart = _task.ActualStart.Value;
             actualDuration = UnionMinutes(workIntervals.Where(i => i.IsActual));
             duration = UnionMinutes(workIntervals);
@@ -134,8 +150,25 @@ internal sealed partial class ProjectTaskAllocation {
                 continue;
             }
             if (_entries[index].Assignment.Resource!.Type != ProjectResourceType.Material) continue;
+            var entry = _entries[index];
+            if (entry.FollowLabor) {
+                var laborFinish = _task.Type == ProjectTaskType.FixedDuration ? taskFinish : lastLabor ?? taskFinish;
+                if (entry.RemainingCalendar.Between(taskStart, laborFinish) != duration)
+                    throw new NotSupportedException("The material calendar does not cover the calculated working duration.");
+                decimal quantity = entry.IsFixedMaterial ? entry.Units : VariableQuantity(entry.Assignment, entry.Units, duration);
+                var intervals = new List<ProjectAssignmentInterval>();
+                Expand(entry, entry.RemainingCalendar, taskStart, laborFinish, quantity * 60m, 0m, false, intervals);
+                var charges = new List<ProjectCostInterval>();
+                decimal? cost = null, actualCost = null;
+                if (costs) (cost, actualCost) = CalculateCosts(entry, intervals, taskStart, laborFinish, charges);
+                plans[index] = new ProjectAssignmentSchedule(entry.Assignment, taskStart, laborFinish, entry.Units,
+                    intervals, charges, cost, actualCost, quantity);
+                intervalCount += (long)intervals.Count + charges.Count;
+                CheckCount(intervalCount);
+                continue;
+            }
             var material = plans[index];
-            if ((workIntervals.Length != 0 && duration != _requestedDuration) || material.Start < taskStart || material.Finish > taskFinish)
+            if ((!entry.IndependentMaterialSpan && workIntervals.Length != 0 && duration != _requestedDuration) || material.Start < taskStart || material.Finish > taskFinish)
                 throw new NotSupportedException("Material consumption requires an explicit projection when calculated work changes the declared task duration or material intervals exceed the final task dates.");
         }
         // Cost resources follow the final task span, including calendar, effort, and manual-date adjustments.
@@ -154,6 +187,8 @@ internal sealed partial class ProjectTaskAllocation {
             intervalCount += charges.Count;
             CheckCount(intervalCount);
         }
+        if (_options.TaskDurationOverrides?.ContainsKey(_task.Uid) == true && Math.Abs(duration - _requestedDuration) > .001m)
+            throw new NotSupportedException("The assignment calendars cannot realize the requested task duration.");
         return new Result { Start = taskStart, Finish = taskFinish, Duration = duration, ActualDuration = actualDuration,
             RemainingDuration = remainingDuration, Assignments = plans.ToArray() };
     }

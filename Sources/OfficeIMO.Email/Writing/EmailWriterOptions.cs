@@ -1,71 +1,75 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Immutable policy for deterministic email serialization.</summary>
-public sealed class EmailWriterOptions {
-    /// <summary>Default deterministic writer policy.</summary>
-    public static EmailWriterOptions Default { get; } = new EmailWriterOptions();
-
-    /// <summary>Creates writer options.</summary>
-    public EmailWriterOptions(bool usePreservedRawSource = false, bool includeBccHeader = false,
-        int base64LineLength = 76, int maxNestedMessageDepth = 16,
-        long maxOutputBytes = 512L * 1024L * 1024L)
-        : this(EmailConversionLossPolicy.Block, usePreservedRawSource, includeBccHeader, base64LineLength,
-            maxNestedMessageDepth, maxOutputBytes) { }
-
-    /// <summary>Creates writer options with an explicit semantic-loss policy.</summary>
-    public EmailWriterOptions(EmailConversionLossPolicy conversionLossPolicy,
-        bool usePreservedRawSource = false, bool includeBccHeader = false,
-        int base64LineLength = 76, int maxNestedMessageDepth = 16,
-        long maxOutputBytes = 512L * 1024L * 1024L)
-        : this(OfficeSignatureMutationPolicy.BlockSave, conversionLossPolicy, usePreservedRawSource,
-            includeBccHeader, base64LineLength, maxNestedMessageDepth, maxOutputBytes) { }
-
-    /// <summary>Creates writer options with an explicit policy for transport signatures invalidated by regeneration.</summary>
-    public EmailWriterOptions(OfficeSignatureMutationPolicy signatureMutationPolicy,
-        EmailConversionLossPolicy conversionLossPolicy = EmailConversionLossPolicy.Block,
-        bool usePreservedRawSource = false, bool includeBccHeader = false,
-        int base64LineLength = 76, int maxNestedMessageDepth = 16,
-        long maxOutputBytes = 512L * 1024L * 1024L) {
-        if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), signatureMutationPolicy))
-            throw new ArgumentOutOfRangeException(nameof(signatureMutationPolicy));
-        if (base64LineLength < 4 || base64LineLength > 998 || base64LineLength % 4 != 0) {
-            throw new ArgumentOutOfRangeException(nameof(base64LineLength), "Base64 line length must be a multiple of four from 4 through 996.");
-        }
-        ArgumentOutOfRangeException.ThrowIfNegative(maxNestedMessageDepth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
-        UsePreservedRawSource = usePreservedRawSource;
-        IncludeBccHeader = includeBccHeader;
-        Base64LineLength = base64LineLength;
-        MaxNestedMessageDepth = maxNestedMessageDepth;
-        MaxOutputBytes = maxOutputBytes;
-        ConversionLossPolicy = conversionLossPolicy;
-        SignatureMutationPolicy = signatureMutationPolicy;
-    }
+/// <summary>Settings for writing one message as EML, MSG, OFT or TNEF.</summary>
+/// <remarks>
+/// Known semantic loss blocks the output by default. With <see cref="OfficeLossPolicy.Report"/> the message is written and each
+/// loss is a warning in the result. Writers that return an <see cref="EmailWriteResult"/> report a blocked message there instead
+/// of throwing; <see cref="EmailDocument"/> saves throw. A writer works on its own validated copy of these settings.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailWriterOptions : OfficeOutputOptions {
+    /// <summary>Creates writer options with the defaults.</summary>
+    public EmailWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>Whether to reuse the preserved source for unchanged artifacts and eligible EML subject-only edits.</summary>
-    public bool UsePreservedRawSource { get; }
+    public bool PreserveRawSource { get; set; }
 
     /// <summary>Whether Bcc recipients are written into the message header.</summary>
-    public bool IncludeBccHeader { get; }
+    public bool IncludeBccHeader { get; set; }
 
-    /// <summary>Maximum encoded characters on one Base64 body line.</summary>
-    public int Base64LineLength { get; }
+    /// <summary>Maximum encoded characters on one Base64 body line: a multiple of four from 4 through 996. Defaults to 76.</summary>
+    public int Base64LineLength { get; set; } = 76;
 
-    /// <summary>Maximum embedded-message write depth.</summary>
-    public int MaxNestedMessageDepth { get; }
-
-    /// <summary>Maximum serialized artifact size.</summary>
-    public long MaxOutputBytes { get; }
-
-    /// <summary>Policy applied when the requested format cannot preserve known message semantics.</summary>
-    public EmailConversionLossPolicy ConversionLossPolicy { get; }
+    /// <summary>Maximum embedded-message write depth. Defaults to 16.</summary>
+    public int MaxNestedMessageDepth { get; set; } = 16;
 
     /// <summary>
     /// Policy for DKIM, DomainKey, and ARC headers when serializing regenerated content. Defaults to blocking.
     /// This does not verify signatures or authorize rewriting a protected S/MIME wrapper.
     /// </summary>
-    public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; }
+    public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; set; } = OfficeSignatureMutationPolicy.BlockSave;
 
     // Archive migration can keep readable content when an envelope field has no SMTP representation.
-    internal bool RequirePortableMailboxAddresses { get; init; }
+    internal bool RequirePortableMailboxAddresses { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public EmailWriterOptions Clone() => (EmailWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailWriterOptions {
+            PreserveRawSource = PreserveRawSource,
+            IncludeBccHeader = IncludeBccHeader,
+            Base64LineLength = Base64LineLength,
+            MaxNestedMessageDepth = MaxNestedMessageDepth,
+            SignatureMutationPolicy = SignatureMutationPolicy,
+            RequirePortableMailboxAddresses = RequirePortableMailboxAddresses
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Email");
+        if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy))
+            throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
+        if (Base64LineLength < 4 || Base64LineLength > 996 || Base64LineLength % 4 != 0)
+            throw new ArgumentOutOfRangeException(nameof(Base64LineLength), "Base64 line length must be a multiple of four from 4 through 996.");
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+    }
+
+    /// <summary>The validated copy one writer works with.</summary>
+    internal static EmailWriterOptions Snapshot(EmailWriterOptions? options) {
+        EmailWriterOptions copy = options?.Clone() ?? new EmailWriterOptions();
+        copy.Validate();
+        return copy;
+    }
+
+    /// <summary>Takes the loss policy of the container the message goes into, which also owns the file and the progress.</summary>
+    internal void UseContainer(OfficeOutputOptions container) {
+        LossPolicy = container.LossPolicy;
+        FileConflict = OfficeFileConflictPolicy.Replace;
+        Progress = null;
+    }
 }

@@ -1,0 +1,18 @@
+{
+  "kind": "changed",
+  "pr": 4476,
+  "packages": ["OfficeIMO.Project", "PSWriteOffice"],
+  "description": "Project v4 consolidates save options, diagnostics and custom fields, and adds native MPP editing for calculated assignments, calendar exceptions, baselines, rates and formatted notes. PowerShell preserves explicit task and resource IDs when adding rows.",
+  "breaking": [
+    "project/project-save-options",
+    "project/project-set-methods",
+    "project/project-clone",
+    "project/project-preview-snapshot",
+    "project/project-view-render",
+    "project/project-custom-field-values",
+    "project/project-path-dates",
+    "project/project-calculated-defaults",
+    "project/project-forward-references",
+    "project/project-diagnostics"
+  ]
+}

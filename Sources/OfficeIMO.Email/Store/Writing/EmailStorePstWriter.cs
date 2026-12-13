@@ -22,18 +22,18 @@ public sealed class EmailStorePstWriter : IDisposable {
     public static EmailStorePstWriter Create(string destinationPath,
         EmailStorePstWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        return new EmailStorePstWriter(destinationPath, options ?? new EmailStorePstWriterOptions());
+        return new EmailStorePstWriter(destinationPath, EmailStorePstWriterOptions.Snapshot(options));
     }
 
     /// <summary>Resumes a writer from its last integrity-checked durable checkpoint.</summary>
     public static EmailStorePstWriter Resume(string checkpointPath,
-        IProgress<EmailStorePstWriteProgress>? progress = null) {
+        IProgress<OfficeProgress>? progress = null) {
         return Resume(checkpointPath, out _, progress);
     }
 
     /// <summary>Resumes a writer and returns caller state committed atomically with the writer checkpoint.</summary>
     public static EmailStorePstWriter Resume(string checkpointPath, out byte[]? applicationState,
-        IProgress<EmailStorePstWriteProgress>? progress = null) {
+        IProgress<OfficeProgress>? progress = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(checkpointPath);
         return new EmailStorePstWriter(PstStoreWriterCore.Resume(checkpointPath, progress,
             out applicationState));

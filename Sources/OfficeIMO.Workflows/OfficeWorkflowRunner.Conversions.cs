@@ -101,6 +101,16 @@ public sealed partial class OfficeWorkflowRunner {
                     new PdfDocumentConversionResult(document, new PdfConversionReport()), maximumOutputBytes, cancellationToken);
                 break;
             }
+            case "project-xml":
+            case "project-xml-mpp":
+            case "project-pdf":
+            case "project-html":
+            case "project-docx":
+            case "project-pptx":
+            case "project-xlsx": {
+                (bytes, evidence) = ConvertProject(request, input, cancellationToken);
+                break;
+            }
             case "publisher-pdf": {
                 (bytes, evidence) = ConvertPublisher(request, input, settings, cancellationToken);
                 hasLoss = evidence.HasLoss;

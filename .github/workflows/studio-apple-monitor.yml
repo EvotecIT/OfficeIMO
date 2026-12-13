@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   doctor:
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-apple-monitor.yml@2664d018b08c69a6eed5622135b30cc6c9d2428c
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-apple-monitor.yml@de4e3464a3affeeb545b453fa65c2867181c4759
     with:
       source_ref: ${{ github.sha }}
       config_path: Build/Studio/Apple/powerforge.release.json
-      powerforge_ref: 2664d018b08c69a6eed5622135b30cc6c9d2428c
+      powerforge_ref: de4e3464a3affeeb545b453fa65c2867181c4759
       issue_title: Studio Apple release monitor detected a failure

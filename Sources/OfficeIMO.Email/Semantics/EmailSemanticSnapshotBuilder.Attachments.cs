@@ -1,6 +1,15 @@
 namespace OfficeIMO.Email;
 
 internal sealed partial class EmailSemanticSnapshotBuilder {
+    internal static MsgPropertyBuilder CreateAttachmentProperties(EmailAttachment attachment, int index, string path) {
+        int method = attachment.MapiAttachMethod ??
+            (attachment.EmbeddedDocument != null ? 5 : attachment.StructuredStorageStreams.Count > 0 ? 6 : 1);
+        bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
+            attachment.EmbeddedDocument != null || attachment.StructuredStorageStreams.Count > 0;
+        return MsgWriter.CreateAttachmentProperties(attachment, index, method, new List<EmailDiagnostic>(), path,
+            hasContent, materializedContent: null);
+    }
+
     private async Task AddAttachments(EmailDocument document, string prefix, int depth,
         bool useAsync, CancellationToken cancellationToken) {
         EmailAttachment[] attachments = OutlookTaskCommunicationAttachmentProjection.GetWritableAttachments(document);
@@ -10,14 +19,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
             _attachmentCount++;
             string path = string.Concat(prefix, "/attachments/",
                 index.ToString("D8", CultureInfo.InvariantCulture));
-            int method = attachment.MapiAttachMethod ??
-                (attachment.EmbeddedDocument != null ? 5 : attachment.StructuredStorageStreams.Count > 0 ? 6 : 1);
-            var diagnostics = new List<EmailDiagnostic>();
-            bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
-                attachment.EmbeddedDocument != null || attachment.StructuredStorageStreams.Count > 0;
-            MsgPropertyBuilder properties = MsgWriter.CreateAttachmentProperties(
-                attachment, index, method, diagnostics, path, hasContent, materializedContent: null);
-            AddMapiProperties(path + "/mapi", properties.Properties);
+            AddMapiProperties(path + "/mapi", CreateAttachmentProperties(attachment, index, path).Properties);
             AddValue(path + "/mime-related", attachment.IsMimeRelated);
             AddValue(path + "/content-type-parameters", attachment.ContentTypeParameters);
 

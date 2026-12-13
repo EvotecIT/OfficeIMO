@@ -57,16 +57,17 @@ internal sealed class EmailStorePstMerger {
     }
 
     private EmailStorePstMergeReport WriteVerifyAndCommit(string stagingPath) {
-        var writerOptions = new EmailStorePstWriterOptions(
-            _options.DisplayName,
-            overwriteExisting: false,
-            failOnLoss: false,
-            _options.MaxFolderCount,
-            _options.MaxItems,
-            _options.MaxNestedMessageDepth,
-            maxIndexRecordsInMemory: _options.MaxIndexRecordsInMemory,
-            retainCheckpointOnDispose: false,
-            maxDiagnostics: _options.MaxDiagnostics);
+        var writerOptions = new EmailStorePstWriterOptions {
+            DisplayName = _options.DisplayName,
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            LossPolicy = OfficeLossPolicy.Report,
+            MaxFolders = _options.MaxFolderCount,
+            MaxItems = _options.MaxItems,
+            MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
+            MaxIndexRecordsInMemory = _options.MaxIndexRecordsInMemory,
+            RetainCheckpointOnDispose = false,
+            MaxDiagnostics = _options.MaxDiagnostics
+        };
         using var writer = EmailStorePstWriter.Create(stagingPath, writerOptions);
         using EmailSemanticDedupIndex? deduplication = _options.Deduplicate
             ? new EmailSemanticDedupIndex(stagingPath)

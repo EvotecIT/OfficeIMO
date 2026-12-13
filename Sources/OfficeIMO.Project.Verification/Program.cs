@@ -1,4 +1,5 @@
 using OfficeIMO.Project;
+if (args.Length == 3 && args[0] == "native-inventory") return NativeInventory.Run(args[1], int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
 if (args.Length == 3 && args[0] == "save-scale") return SaveWorkload.Run(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture), Enum.Parse<ProjectFileFormat>(args[2]));
 if (args.Length == 3 && args[0] == "outline-codes") return OutlineCodeProof.Create(args[1], args[2]);
 if (args.Length == 3 && args[0] == "custom-fields") return CustomFieldProof.Create(args[1], args[2]);
@@ -25,6 +26,7 @@ if (args.Length == 5 && args[0] == "weekly-update-proof") return WeeklyUpdatePro
 if (args.Length == 4 && args[0] == "weekly-update-native-payload-proof") return WeeklyUpdateNativePayloadProof.Run(args[1], args[2], args[3]);
 if (args.Length == 3 && args[0] == "weekly-update-readback") return WeeklyUpdateProof.VerifyReadback(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-layout") return NativeLayoutDump.Run(args[1], args[2]);
+if (args.Length == 3 && args[0] == "raw-work") return NativeCorpus.CompareRawWork(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-records") return NativeMappedRecords.Run(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-corpus") return NativeCorpus.Run(args[1], args[2]);
 if (args.Length == 4 && args[0] == "native-corpus") return NativeCorpus.Run(args[1], args[2], args[3]);

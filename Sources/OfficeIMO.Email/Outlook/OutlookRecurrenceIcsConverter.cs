@@ -8,10 +8,17 @@ public static class OutlookRecurrenceIcsConverter {
     public static OutlookRecurrenceIcsExportResult Export(OutlookRecurrence recurrence,
         OutlookRecurrenceIcsExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(recurrence);
-        OutlookRecurrenceIcsExportOptions effective = options ?? new OutlookRecurrenceIcsExportOptions();
+        OutlookRecurrenceIcsExportOptions effective = options?.Clone() ?? new OutlookRecurrenceIcsExportOptions();
+        effective.Validate();
+        OutlookRecurrenceIcsExportResult result = ExportCore(recurrence, effective);
+        if (effective.LossPolicy == OfficeLossPolicy.Fail) result.Report.ThrowIfLoss();
+        return result;
+    }
+
+    private static OutlookRecurrenceIcsExportResult ExportCore(OutlookRecurrence recurrence, OutlookRecurrenceIcsExportOptions effective) {
         var report = new OutlookRecurrenceIcsConversionReport();
         var rule = new IcsRecurrenceRule();
-        string? timeZoneId = effective.TimeZoneId ?? recurrence.TimeZoneId ?? effective.TimeZone?.KeyName;
+        string? timeZoneId = recurrence.TimeZoneId ?? effective.TimeZone?.KeyName;
         if (!TryWritePattern(recurrence, rule, report))
             return new OutlookRecurrenceIcsExportResult(null, Array.Empty<IcsTemporalValue>(),
                 Array.Empty<OutlookRecurrenceIcsException>(), report);

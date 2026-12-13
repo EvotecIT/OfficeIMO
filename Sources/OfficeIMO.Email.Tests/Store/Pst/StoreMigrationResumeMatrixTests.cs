@@ -19,17 +19,21 @@ public sealed class StoreMigrationResumeMatrixTests {
         string source = CreateSource(directory, format);
         string destination = Path.Combine(directory, "destination.pst");
         string checkpoint = Path.Combine(directory, "migration.checkpoint");
+        // The OLM fixture carries Outlook for Mac values a PST cannot hold. Every other source converts by default.
+        OfficeLossPolicy lossPolicy = format == EmailStoreFormat.Olm ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         try {
             using (var cancellation = new CancellationTokenSource()) {
-                var progress = new InlineProgress<EmailStorePstMigrationProgress>(value => {
-                    if (value.InspectedItems == 1) cancellation.Cancel();
+                var progress = new InlineProgress<OfficeProgress>(value => {
+                    if (value.CompletedCount == 1) cancellation.Cancel();
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     EmailStoreConverter.ConvertToPst(source, destination,
-                        conversionOptions: new EmailStorePstConversionOptions(
-                            checkpointPath: checkpoint,
-                            checkpointIntervalItems: 1,
-                            progress: progress),
+                        conversionOptions: new EmailStorePstConversionOptions {
+                            LossPolicy = lossPolicy,
+                            CheckpointPath = checkpoint,
+                            CheckpointIntervalItems = 1,
+                            Progress = progress
+                        },
                         cancellationToken: cancellation.Token));
             }
 
@@ -37,9 +41,11 @@ public sealed class StoreMigrationResumeMatrixTests {
             Assert.True(File.Exists(checkpoint + ".verify-map"));
             EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                 source, destination,
-                conversionOptions: new EmailStorePstConversionOptions(
-                    checkpointPath: checkpoint,
-                    checkpointIntervalItems: 1));
+                conversionOptions: new EmailStorePstConversionOptions {
+                    LossPolicy = lossPolicy,
+                    CheckpointPath = checkpoint,
+                    CheckpointIntervalItems = 1
+                });
 
             Assert.True(report.WasResumed);
             Assert.Equal(format, report.SourceFormat);

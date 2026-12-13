@@ -123,6 +123,172 @@
         "ChmPdfExportOptions.HtmlPdfOptions"
       ],
       "replacement": "`EmailPdfExportOptions.Pdf` → `HtmlPdfOptions`; `ChmPdfExportOptions.PdfOptions` → `HtmlPdfOptions`. Email PDF export gains the standard `ToPdf` and `SaveAsPdf` overloads."
+    },
+    {
+      "id": "email-writer-options-base",
+      "title": "Email writer options use the shared output options",
+      "action": "change",
+      "old": [
+        "EmailConversionLossPolicy",
+        "EmailFileConflictPolicy",
+        "EmailWriterOptions.ConversionLossPolicy",
+        "EmailWriterOptions.UsePreservedRawSource",
+        "EmailDocument.SaveWithConflictPolicy",
+        "EmailDocument.SaveWithConflictPolicyAsync",
+        "OutlookRecurrenceIcsExportOptions.TimeZoneId"
+      ],
+      "new": [
+        "OfficeLossPolicy",
+        "OfficeFileConflictPolicy",
+        "EmailWriterOptions.PreserveRawSource",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "- `EmailWriterOptions`, `EmailMailboxWriterOptions`, `EmailStoreEmlxWriterOptions`, `ContentLineWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.\n- `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.\n- `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.\n- `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).\n- `OutlookRecurrenceIcsExportOptions.TimeZoneId` is gone; the iCalendar time zone comes from the recurrence or from `TimeZone`.",
+      "renames": [
+        {
+          "old": "EmailConversionLossPolicy.Block",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "EmailConversionLossPolicy.Warn",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "EmailConversionLossPolicy.Allow",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "EmailFileConflictPolicy.FailIfExists",
+          "new": "OfficeFileConflictPolicy.Fail"
+        },
+        {
+          "old": "EmailFileConflictPolicy.Replace",
+          "new": "OfficeFileConflictPolicy.Replace"
+        },
+        {
+          "old": "EmailWriterOptions.ConversionLossPolicy",
+          "new": "EmailWriterOptions.LossPolicy"
+        },
+        {
+          "old": "EmailWriterOptions.UsePreservedRawSource",
+          "new": "EmailWriterOptions.PreserveRawSource"
+        },
+        {
+          "old": "EmailDocument.SaveWithConflictPolicy(...)",
+          "new": "EmailDocument.Save(...)",
+          "note": "The policy is `options.FileConflict`."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveWithConflictPolicy(\"mail.eml\", EmailFileConflictPolicy.FailIfExists,\n    new EmailWriterOptions(EmailConversionLossPolicy.Warn));",
+        "after": "document.Save(\"mail.eml\", new EmailWriterOptions {\n    FileConflict = OfficeFileConflictPolicy.Fail,\n    LossPolicy = OfficeLossPolicy.Report\n});"
+      }
+    },
+    {
+      "id": "email-store-export-options-base",
+      "title": "Email store exports use the shared output options",
+      "action": "change",
+      "old": [
+        "EmailStoreMboxExportFidelityPolicy",
+        "EmailStoreExportOptions.OverwriteExisting",
+        "EmailStoreMboxExportOptions.OverwriteExisting",
+        "EmailStoreNativeDirectoryExportOptions.OverwriteExisting",
+        "EmailStoreNativeDirectoryExportOptions.EmlxOptions",
+        "EmailStoreRecoveryExportOptions.OverwriteExisting",
+        "EmailStoreMailboxConversionOptions.WriteManifest"
+      ],
+      "new": [
+        "EmailStoreSelection",
+        "EmailStoreOutput",
+        "EmailStoreNativeDirectoryExportOptions.IncludeEmlxMetadata",
+        "EmailStoreMailboxConversionOptions.WriteMaildirManifest"
+      ],
+      "replacement": "- The directory, mbox, Maildir, EMLX, recovery and mailbox conversion options derive from `OfficeOutputOptions` and are set through properties. The folder, associated, orphaned and item limit settings are under `Selection`; the folder hierarchy, manifest and error handling settings are under `Output`.\n- Every export now fails on loss by default: a message that would lose content is not written, and an mbox file or converted mailbox with a loss is not published. Set `LossPolicy` to `Report` for the earlier behaviour. `EmailStoreMboxExportFidelityPolicy` is gone.\n- Existing files are replaced by default. Set `FileConflict` to `Fail` to keep them, which was the default before.\n- `MaxOutputBytes` limits the whole export and `Progress` reports each message. There is no item limit by default (was 100,000).",
+      "renames": [
+        {
+          "old": "EmailStoreMboxExportFidelityPolicy.FailOnLoss",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "EmailStoreExportOptions.MaxItems",
+          "new": "EmailStoreExportOptions.Selection.MaxItems"
+        },
+        {
+          "old": "EmailStoreExportOptions.FolderId",
+          "new": "EmailStoreExportOptions.Selection.FolderId"
+        },
+        {
+          "old": "EmailStoreExportOptions.WriterOptions",
+          "new": "EmailStoreExportOptions.MessageOptions"
+        },
+        {
+          "old": "EmailStoreMailboxConversionOptions.WriteManifest",
+          "new": "EmailStoreMailboxConversionOptions.WriteMaildirManifest"
+        },
+        {
+          "old": "EmailStoreNativeDirectoryExportOptions.EmlxOptions",
+          "new": "EmailStoreNativeDirectoryExportOptions.IncludeEmlxMetadata"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions(\n    format: EmailFileFormat.Eml, maxItems: 500, overwriteExisting: true));",
+        "after": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    Selection = { MaxItems = 500 }\n});"
+      }
+    },
+    {
+      "id": "email-pst-options-base",
+      "title": "PST writer and conversion options",
+      "action": "change",
+      "old": [
+        "EmailStorePstWriteProgress",
+        "EmailStorePstWriteStage",
+        "EmailStorePstMigrationProgress",
+        "EmailStorePstWriterOptions.OverwriteExisting",
+        "EmailStorePstWriterOptions.FailOnLoss",
+        "EmailStorePstWriterOptions.MaxFolderCount",
+        "EmailStorePstWriterOptions.MaxItemCount",
+        "EmailStorePstConversionOptions.OverwriteExisting",
+        "EmailStorePstConversionOptions.FailOnLoss",
+        "EmailStorePstConversionOptions.ContinueOnItemError"
+      ],
+      "new": [
+        "OfficeProgress",
+        "EmailStorePstWriterOptions.MaxFolders",
+        "EmailStorePstWriterOptions.MaxItems",
+        "EmailStorePstConversionOptions.ContinueOnError"
+      ],
+      "replacement": "- `EmailStorePstWriterOptions` and `EmailStorePstConversionOptions` derive from `OfficeOutputOptions` and are set through properties. `FailOnLoss` → `LossPolicy`, `OverwriteExisting` → `FileConflict`, and progress is `IProgress<OfficeProgress>`.\n- Creating or converting to a PST now fails on any loss by default and replaces an existing file. Set `LossPolicy` to `Report` and `FileConflict` to `Fail` for the earlier behaviour. The exception names the loss that stopped the run.\n- mbox, EMLX and Maildir messages convert with the default settings, including inline images and the flagged, answered and forwarded state. Messages with state a PST cannot hold, such as the deleted flag, the junk mark or a signed attached message, need `LossPolicy = OfficeLossPolicy.Report`. Apple Mail's own values, such as conversation and remote IDs and the \"not junk\" mark, are listed in the report as information and don't stop the conversion.\n- Conversion skips folder-associated items, orphaned items and search-folder copies unless `IncludeAssociatedItems`, `IncludeOrphanedItems` and `IncludeSearchFolders` are set.\n- `EmailStorePstWriter` checkpoints from earlier versions can still be resumed. A conversion started with an earlier version has to start again.",
+      "renames": [
+        {
+          "old": "EmailStorePstWriterOptions.MaxFolderCount",
+          "new": "EmailStorePstWriterOptions.MaxFolders"
+        },
+        {
+          "old": "EmailStorePstWriterOptions.MaxItemCount",
+          "new": "EmailStorePstWriterOptions.MaxItems"
+        },
+        {
+          "old": "EmailStorePstConversionOptions.ContinueOnItemError",
+          "new": "EmailStorePstConversionOptions.ContinueOnError"
+        },
+        {
+          "old": "EmailStorePstWriteProgress",
+          "new": "OfficeProgress"
+        },
+        {
+          "old": "EmailStorePstMigrationProgress",
+          "new": "OfficeProgress"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions(\n    overwriteExisting: true, includeSearchFolders: false));",
+        "after": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    IncludeAssociatedItems = true,\n    IncludeOrphanedItems = true\n});"
+      }
     }
   ]
 }

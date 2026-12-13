@@ -24,7 +24,7 @@ public sealed class ArchiveVolumeWriterTests {
         using var fixture = new ArchiveFixtures();
         string target = Path.Combine(fixture.Root, "set.zip");
         TestArchives.Write(ArchiveFormat.Zip, target, Entries(),
-            new ZipArchiveWriterOptions { Compression = compression, UseDataDescriptors = descriptors, VolumeSize = VolumeSize });
+            new ZipArchiveWriterOptions { Compression = compression, DataDescriptors = descriptors, VolumeSize = VolumeSize });
 
         string[] volumes = Directory.GetFiles(fixture.Root, "set.*").OrderBy(path => path.EndsWith(".zip", StringComparison.Ordinal))
             .ThenBy(path => path, StringComparer.Ordinal).ToArray();
@@ -85,7 +85,7 @@ public sealed class ArchiveVolumeWriterTests {
     public void VolumesNeedAPathAndRefuseToReplaceExistingFiles() {
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar,
             new ArchiveWriterOptions { VolumeSize = VolumeSize }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { VolumeSize = VolumeSize - 1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { VolumeSize = VolumeSize - 1 }.Validate());
 
         using var fixture = new ArchiveFixtures();
         string target = Path.Combine(fixture.Root, "set.zip");

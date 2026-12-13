@@ -5,9 +5,9 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Loss, item-budget, and durable checkpoint policy for Thunderbird mailbox migration.</summary>
 public sealed class EmailStoreMailboxMigrationOptions {
     /// <summary>Creates a migration policy. Resuming requires the same source, destination, and loss and item-budget settings.</summary>
-    public EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy lossPolicy = EmailConversionLossPolicy.Block,
+    public EmailStoreMailboxMigrationOptions(OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
         int maxItems = 1_000_000, bool resume = false, int checkpointInterval = 128) {
-        if (!Enum.IsDefined(typeof(EmailConversionLossPolicy), lossPolicy)) {
+        if (!Enum.IsDefined(typeof(OfficeLossPolicy), lossPolicy)) {
             throw new ArgumentOutOfRangeException(nameof(lossPolicy));
         }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
@@ -19,7 +19,7 @@ public sealed class EmailStoreMailboxMigrationOptions {
     }
 
     /// <summary>Whether reported conversion losses block publication.</summary>
-    public EmailConversionLossPolicy LossPolicy { get; }
+    public OfficeLossPolicy LossPolicy { get; }
 
     /// <summary>Maximum number of source items to inspect across all selected folders.</summary>
     public int MaxItems { get; }

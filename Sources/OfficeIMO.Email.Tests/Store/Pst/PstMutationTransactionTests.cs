@@ -375,7 +375,7 @@ public sealed class PstMutationTransactionTests {
             }
 
             using var destinationWriter = EmailStorePstWriter.Create(destinationPath,
-                new EmailStorePstWriterOptions(maxFolderCount: depth + 100));
+                new EmailStorePstWriterOptions { MaxFolders = depth + 100 });
             var folderMap = new Dictionary<string, string>(StringComparer.Ordinal);
             var parentMap = new Dictionary<string, string?>(StringComparer.Ordinal);
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -944,7 +944,7 @@ public sealed class PstMutationTransactionTests {
 
     private static void CreateSource(string path) {
         using var writer = EmailStorePstWriter.Create(path,
-            new EmailStorePstWriterOptions("Mutation source"));
+            new EmailStorePstWriterOptions { DisplayName = "Mutation source" });
         string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
         foreach (string subject in new[] { "Move me", "Replace me", "Delete me" }) {
             writer.AddItem(inbox, new EmailDocument {

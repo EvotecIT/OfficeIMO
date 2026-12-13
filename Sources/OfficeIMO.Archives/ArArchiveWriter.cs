@@ -5,6 +5,8 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Metadata settings for writing an ordinary ar archive.</summary>
 internal sealed class ArArchiveWriterOptions : ArchiveWriterOptions {
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new ArArchiveWriterOptions());
 }
 
 /// <summary>Writes deterministic ordinary ar archives with one flat set of files. Long names use BSD inline name records.</summary>

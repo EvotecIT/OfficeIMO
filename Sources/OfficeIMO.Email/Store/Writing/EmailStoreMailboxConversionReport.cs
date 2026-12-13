@@ -49,7 +49,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
 
     internal EmailStoreMailboxConversionReport(EmailStoreFormat sourceFormat,
         EmailStoreMailboxFormat targetFormat, string destinationPath, bool committed,
-        bool wasTruncated, EmailConversionLossPolicy lossPolicy,
+        bool wasTruncated, OfficeLossPolicy lossPolicy,
         IReadOnlyList<EmailStoreMailboxConversionFolder> folders,
         IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
         SourceFormat = sourceFormat;
@@ -79,7 +79,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     public bool WasTruncated { get; }
 
     /// <summary>Loss policy the conversion ran under.</summary>
-    public EmailConversionLossPolicy LossPolicy { get; }
+    public OfficeLossPolicy LossPolicy { get; }
 
     /// <summary>Per-folder outcomes in source folder order.</summary>
     public IReadOnlyList<EmailStoreMailboxConversionFolder> Folders { get; }

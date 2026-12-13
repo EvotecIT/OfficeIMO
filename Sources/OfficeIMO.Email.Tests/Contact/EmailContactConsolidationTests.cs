@@ -108,7 +108,9 @@ public sealed class EmailContactConsolidationTests {
         Assert.Equal(2, IcsDocument.Load(collection.ToBytes()).Calendars.Count);
         Assert.Equal(new[] { "a", "b" }, collection.Document.GetComponents("VTIMEZONE").Select(zone => zone.GetFirstProperty("X-SOURCE")!.Value));
         long oneBytes = EmailPortableContentExport.ToCalendar(a.Document).ToBytes().LongLength;
-        Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentExportOptions(maxOutputBytes: oneBytes)));
+        Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentExportOptions {
+            MaxOutputBytes = oneBytes
+        }));
         Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, maxItems: 1));
         Assert.Equal(2, EmailPortableContentCollection.ToVCards(new[] { EmailPortableContentExportTests.Contact("A", "a@example.com"), EmailPortableContentExportTests.Contact("B", "b@example.com") }).Document.Cards.Count);
     }

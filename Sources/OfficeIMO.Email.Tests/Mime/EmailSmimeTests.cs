@@ -361,7 +361,7 @@ public sealed class EmailSmimeTests {
             source,
             signer,
             OfficeSecurityProvider.Default,
-            writerOptions: new EmailWriterOptions(maxOutputBytes: 100)));
+            writerOptions: new EmailWriterOptions { MaxOutputBytes = 100 }));
     }
 
     [Fact]

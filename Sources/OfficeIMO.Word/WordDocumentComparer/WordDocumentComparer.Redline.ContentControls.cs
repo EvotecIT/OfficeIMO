@@ -126,6 +126,8 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            // Moving the paragraph or its enclosing table already restores the whole control.
+            if (RedlineStories.Active?.Boxes.Restores(sourceControls[sourceIndex].ContentControl) == true) return true;
             if (HasAncestorContentControlRedlineFinding(sourceControls[sourceIndex].ContentControl, sourceControls, deletedSourceIndexes)) {
                 return true;
             }
@@ -626,8 +628,10 @@ namespace OfficeIMO.Word {
             SortedDictionary<int, OfficeXmlNode> appendedControls) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
             if (deletedKind == SdtKind.Block && entry.ContentControl.NextSibling is { Exists: true } next && next.Is(W, "p")) {
-                OfficeXmlNode anchor = targetForSourceParagraph(next);
-                if (anchor.Exists && anchor.IsAttached && anchor.Parent.Is(W, "body")) return InsertRedlineCopy(anchor.Parent, deletedControl, anchor);
+                OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
+                if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container && container.Is(W, "body")) {
+                    return InsertRedlineCopy(container, deletedControl, TopLevelChild(container, anchor));
+                }
             }
             if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, out OfficeXmlNode placed)) {
                 return placed;
@@ -808,7 +812,8 @@ namespace OfficeIMO.Word {
                 string.Equals(target.PartUri, deletedSourceEntry.PartUri, StringComparison.Ordinal) &&
                 target.LocationKind == deletedSourceEntry.LocationKind &&
                 string.Equals(target.NoteId, deletedSourceEntry.NoteId, StringComparison.Ordinal) &&
-                string.Equals(GetContentControlPlacementKey(target.ContentControl), sourceKey, StringComparison.Ordinal));
+                string.Equals(GetContentControlPlacementKey(target.ContentControl), sourceKey, StringComparison.Ordinal) &&
+                RestorationAnchor(target.ContentControl).Exists);
         }
 
         private static string GetContentControlPlacementKey(OfficeXmlNode contentControl) {

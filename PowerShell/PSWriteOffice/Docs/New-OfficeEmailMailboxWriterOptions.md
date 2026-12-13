@@ -30,7 +30,7 @@ $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassT
 ## PARAMETERS
 
 ### -MessageOptions
-Serialization policy applied independently to each message.
+Settings for each message. Their loss and file conflict settings apply to the whole mailbox.
 
 ```yaml
 Type: EmailWriterOptions

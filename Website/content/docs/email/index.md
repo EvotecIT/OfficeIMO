@@ -37,12 +37,13 @@ For text extraction across many formats rather than format-specific editing, use
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
-var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult converted = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
     Console.WriteLine(diagnostic.Message);

@@ -16,6 +16,16 @@ public sealed class Iso9660ArchiveWriterOptions : ArchiveWriterOptions {
     public bool Joliet { get; set; } = true;
     /// <summary>Writes a Rock Ridge hierarchy with UTF-8 filenames and POSIX metadata. Defaults to true.</summary>
     public bool RockRidge { get; set; } = true;
+
+    /// <summary>Creates an independent copy.</summary>
+    public new Iso9660ArchiveWriterOptions Clone() => (Iso9660ArchiveWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new Iso9660ArchiveWriterOptions {
+        Level = Level,
+        Joliet = Joliet,
+        RockRidge = RockRidge
+    });
 }
 
 /// <summary>Writes deterministic, single-volume ISO 9660 images of regular files and directories.</summary>

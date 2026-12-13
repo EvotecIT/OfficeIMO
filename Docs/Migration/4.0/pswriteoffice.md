@@ -137,3 +137,17 @@ New-OfficePowerPointPdfOptions -NoCharts -IncludeHiddenSlides
 # After
 New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SmartArt, SpeakerNotes, HiddenSlides
 ```
+
+## Email option cmdlets and mailbox loss policy
+
+- `New-OfficeEmailWriterOptions -UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).
+- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.
+- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.
+
+```powershell
+# Before
+Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn
+
+# After
+Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report
+```

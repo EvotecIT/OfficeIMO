@@ -14,7 +14,7 @@ public sealed partial class NativeAppleExportTests {
             diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED");
         // Vendor fields are retained in the MIME source but not all fit Outlook;
         // explicitly choose Warn for this typed conversion.
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult msg = new EmailDocumentReader().ReadDocument(writer.ToBytes(source.Document, EmailFileFormat.OutlookMsg));
         AssertCalendarOccurrences(msg.Document);
         using EmailReadResult eml = new EmailDocumentReader().ReadDocument(writer.ToBytes(msg.Document, EmailFileFormat.Eml));
@@ -92,7 +92,7 @@ public sealed partial class NativeAppleExportTests {
             Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_DATE_INVALID" ||
                 diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED");
             Assert.Equal(expected.UtcDateTime, ProjectedDate(read.Document).UtcDateTime);
-            var writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
             using EmailReadResult msg = new EmailDocumentReader().ReadDocument(writer.ToBytes(read.Document, EmailFileFormat.OutlookMsg));
             Assert.Equal(expected.UtcDateTime, ProjectedDate(msg.Document).UtcDateTime);
             using EmailReadResult eml = new EmailDocumentReader().ReadDocument(writer.ToBytes(msg.Document, EmailFileFormat.Eml));

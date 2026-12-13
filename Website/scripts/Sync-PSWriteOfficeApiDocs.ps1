@@ -95,50 +95,6 @@ function Sync-DirectoryContents {
     }
 }
 
-function Update-ApiBundleMetadataEvidence {
-    param([Parameter(Mandatory)][string] $ApiRoot)
-
-    # Source URLs are normalized after import. Retain the producer's release and
-    # other component fingerprints, and record only that derived metadata change.
-    $path = Join-Path $ApiRoot 'bundle-manifest.json'
-    $bundle = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-    $metadataPath = Join-Path $ApiRoot 'command-metadata.json'
-    $bundle.components.metadata.bytes = (Get-Item -LiteralPath $metadataPath).Length
-    $bundle.components.metadata.sha256 = (Get-FileHash -LiteralPath $metadataPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    $bundle | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $path -Encoding utf8
-}
-
-function Set-PSWriteOfficeSourceLinks {
-    param(
-        [Parameter(Mandatory)][string] $MetadataPath,
-        [Parameter(Mandatory)] $Source
-    )
-
-    if ($Source.Repo -cne 'EvotecIT/OfficeIMO' -or [string]::IsNullOrWhiteSpace($Source.Ref)) {
-        throw 'PSWriteOffice API source links require the configured repository and a pinned source ref.'
-    }
-    $metadata = Get-Content -LiteralPath $MetadataPath -Raw | ConvertFrom-Json -Depth 40
-    $module = Import-PowerShellDataFile -LiteralPath (Join-Path (Split-Path -Parent $MetadataPath) 'PSWriteOffice.psd1')
-    $publicRef = $Source.Ref
-    $sourcePrefix = "https://github.com/$($Source.Repo)/blob/$([Uri]::EscapeDataString($publicRef))/"
-    $changed = $false
-    foreach ($command in @($metadata.commands)) {
-        if ([string]::IsNullOrWhiteSpace($command.sourcePath)) { continue }
-        $sourcePath = (($command.sourcePath -replace '\\', '/') -split '/' |
-            ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
-        $sourceUrl = $sourcePrefix + 'PowerShell/PSWriteOffice/' + $sourcePath
-        if ([int] $command.sourceLine -gt 0) { $sourceUrl += "#L$($command.sourceLine)" }
-        if ($command.sourceUrl -cne $sourceUrl) {
-            $command.sourceUrl = $sourceUrl
-            $changed = $true
-        }
-    }
-    if ($changed) {
-        [IO.File]::WriteAllText($MetadataPath, ($metadata | ConvertTo-Json -Depth 40) + [Environment]::NewLine)
-    }
-    return $changed
-}
-
 $resolvedSiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 $resolvedRepoRoot = Resolve-RepoRoot -SiteRootPath $resolvedSiteRoot -RequestedRoot $PSWriteOfficeRoot
 $sourceHead = (& git -C $resolvedRepoRoot rev-parse --verify HEAD).Trim()
@@ -298,10 +254,6 @@ $summary.commandMetadataUpdated = $true
 $summary.fallbackUsed = $false
 $summary.apiSnapshotSource = 'current-source'
 
-$sourceLinksUpdated = Set-PSWriteOfficeSourceLinks -MetadataPath $targetCommandMetadataPath -Source $powerShellSource[0]
-if ($sourceLinksUpdated) { Update-ApiBundleMetadataEvidence -ApiRoot $targetRoot }
-$summary.commandMetadataUpdated = $summary.commandMetadataUpdated -or $sourceLinksUpdated
-
 if (-not $SkipExamples) {
     $sourceExamplesPath = Resolve-PSWriteOfficeExamplesSource -Candidates @(
         (Join-Path $resolvedRepoRoot 'Examples'), (Join-Path $websiteArtifactsRoot 'examples'))
@@ -329,9 +281,8 @@ if (-not $SkipDocumentation) {
         $summary.documentationSource = $targetDocumentationPath
         $summary.documentationCatalogSource = $targetCatalogPath
     }
-    $linkUpdates = Set-PSWriteOfficeDocumentationSnapshot -SiteRootPath $resolvedSiteRoot -Source $powerShellSource[0]
-    $summary.documentationCatalogUpdated = $summary.documentationCatalogUpdated -or $linkUpdates.CatalogUpdated
-    $summary.documentationUpdated = $summary.documentationUpdated -or $linkUpdates.DocumentationUpdated
+    $countsUpdated = Update-PSWriteOfficeCommandCounts -SiteRootPath $resolvedSiteRoot
+    $summary.documentationUpdated = $summary.documentationUpdated -or $countsUpdated
     Save-DocumentationCatalogEvidence -CatalogPath $targetCatalogPath -EvidencePath $catalogEvidencePath -SiteRootPath $resolvedSiteRoot -Evidence $catalogEvidence
 }
 

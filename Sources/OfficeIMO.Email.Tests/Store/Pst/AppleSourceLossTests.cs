@@ -12,14 +12,15 @@ public sealed class AppleSourceLossTests {
         document.Properties[property] = property == "Emlx:IsPartial" ? true : "opaque value";
         try {
             string accepted = Path.Combine(root, "accepted.pst");
-            using (var writer = EmailStorePstWriter.Create(accepted)) {
+            using (var writer = EmailStorePstWriter.Create(accepted,
+                new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report })) {
                 writer.AddItem(writer.AddFolder("Inbox"), document);
                 Assert.Contains(writer.Complete().Diagnostics, diagnostic => diagnostic.Code == code);
             }
             using (var session = EmailStoreSession.Open(accepted))
                 Assert.Equal(document.Subject, session.ReadSummary(Assert.Single(session.EnumerateItems())).Subject);
             string blocked = Path.Combine(root, "blocked.pst");
-            using (var writer = EmailStorePstWriter.Create(blocked, new EmailStorePstWriterOptions(failOnLoss: true))) {
+            using (var writer = EmailStorePstWriter.Create(blocked, new EmailStorePstWriterOptions())) {
                 writer.AddItem(writer.AddFolder("Inbox"), document);
                 Assert.Throws<InvalidOperationException>(() => writer.Complete());
                 Assert.False(File.Exists(blocked));

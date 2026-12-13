@@ -98,7 +98,7 @@ reopen, and final publication.
 
 The working-set measurement samples the migration process, so the reported
 peak is a lower bound. The generated inputs contain one 64 KiB attachment per
-eight messages. The `Warn` policy reported unrepresented MAPI properties and
+eight messages. The `Report` policy reported unrepresented MAPI properties and
 excluded virtual search folders. These results describe the sampled workloads
 on this host.
 

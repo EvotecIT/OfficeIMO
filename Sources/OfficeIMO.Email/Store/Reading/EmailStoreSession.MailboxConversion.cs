@@ -24,7 +24,7 @@ public sealed partial class EmailStoreSession {
             throw new ArgumentOutOfRangeException(nameof(format));
         }
         ThrowIfDisposed();
-        EmailStoreMailboxConversionOptions effective = options ?? new EmailStoreMailboxConversionOptions();
+        EmailStoreMailboxConversionOptions effective = EmailStoreMailboxConversionOptions.Snapshot(options);
         string destination = TrimTrailingSeparators(Path.GetFullPath(destinationDirectory));
         ThrowIfStoreSourceDestination(destination, "Mailbox conversion");
         var diagnostics = new List<EmailStoreDiagnostic>();
@@ -60,9 +60,9 @@ public sealed partial class EmailStoreSession {
                 destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
             int written = folders.Sum(static folder => folder.SucceededCount);
             int failed = folders.Sum(static folder => folder.FailedCount);
-            if (effective.LossPolicy == EmailConversionLossPolicy.Block && hasLoss) {
+            if (effective.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
-                    "The staged mailbox reported a loss and was discarded under the Block loss policy.",
+                    "The staged mailbox reported a loss and was discarded because LossPolicy is Fail.",
                     EmailStoreDiagnosticSeverity.Error, destination));
             } else if (written == 0 && failed > 0) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
@@ -72,6 +72,8 @@ public sealed partial class EmailStoreSession {
                 if (Directory.Exists(destination)) Directory.Delete(destination);
                 OfficeFileCommit.MoveDirectory(staging, destination);
                 committed = true;
+                effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, written + failed, written + failed,
+                    destinationPath: destination, completedBytes: folders.Sum(static folder => folder.BytesWritten)));
             }
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_COMMIT_FAILED",
@@ -99,6 +101,15 @@ public sealed partial class EmailStoreSession {
         var directories = new Dictionary<string, string>(StringComparer.Ordinal);
         var usedNames = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         int remaining = options.MaxItems;
+        int attempted = 0;
+        var budget = new EmailStoreExportBudget(options.MaxOutputBytes);
+        EmailStoreMboxExportOptions folderOptions = EmailStoreMboxExportOptions.Snapshot(new EmailStoreMboxExportOptions {
+            LossPolicy = options.LossPolicy,
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            ContinueOnError = options.ContinueOnError,
+            Variant = options.MboxVariant,
+            MessageOptions = options.CreateMessageOptions()
+        });
         bool truncated = false;
         foreach (EmailStoreFolderInfo folder in sourceFolders) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -116,11 +127,14 @@ public sealed partial class EmailStoreSession {
                     finalFile, 0, 0, 0, Array.Empty<EmailStoreDiagnostic>()));
                 continue;
             }
-            EmailStoreMboxExportReport report = ExportToMbox(stagedFile, new EmailStoreMboxExportOptions(
-                folderId: folder.Id, includeDescendants: false, overwriteExisting: false,
-                continueOnError: options.ContinueOnError, maxItems: remaining, writerOptions: new EmailMailboxWriterOptions(options.MessageOptions, options.MboxVariant)),
-                cancellationToken);
+            folderOptions.Selection.FolderId = folder.Id;
+            folderOptions.Selection.MaxItems = remaining;
+            // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
+            EmailStoreMboxExportReport report = ExportToMbox(stagedFile, folderOptions, budget, rejectLoss: false, cancellationToken);
             remaining -= report.Entries.Count;
+            if (budget.Exceeded) remaining = 0;
+            attempted += report.Entries.Count;
+            budget.ReportItem(options, attempted, destination);
             truncated |= report.WasTruncated;
             // A folder whose mbox file was not published wrote nothing, whatever its entries say.
             bool published = report.DestinationPath != null;
@@ -197,11 +211,16 @@ public sealed partial class EmailStoreSession {
     private bool ConvertToMaildirTree(string staging, string destination,
         EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        EmailStoreExportReport report = ExportToNativeDirectory(staging, new EmailStoreNativeDirectoryExportOptions(
-            EmailStoreNativeDirectoryFormat.Maildir, preserveFolderHierarchy: true, overwriteExisting: false,
-            continueOnError: options.ContinueOnError, writeManifest: options.WriteManifest,
-            maxItems: options.MaxItems, messageOptions: options.MessageOptions) { SkipSearchFolders = true },
-            cancellationToken);
+        EmailStoreExportReport report = ExportToNativeDirectory(staging, new EmailStoreNativeDirectoryExportOptions {
+            LossPolicy = options.LossPolicy,
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            MaxOutputBytes = options.MaxOutputBytes,
+            Progress = options.Progress,
+            Selection = { MaxItems = options.MaxItems },
+            Output = { ContinueOnError = options.ContinueOnError, WriteManifest = options.WriteMaildirManifest },
+            MessageOptions = options.CreateMessageOptions(),
+            SkipSearchFolders = true
+        }, cancellationToken);
         diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailStoreDiagnostic>(),
             staging, destination));
         bool truncated = report.WasTruncated;

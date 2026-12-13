@@ -32,7 +32,7 @@ public sealed class FastTransferMessageTests {
         string checkpoint = Path.Combine(directory, "transfer.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(checkpointPath: checkpoint, failOnLoss: true))) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
                 string folder = writer.AddFolder("Imported");
                 // A recognized message-class property ID with an incorrect integer type.
                 byte[] wrongType = { 0x03, 0x00, 0x0C, 0x40, 0x03, 0x00, 0x1A, 0x00,

@@ -12,10 +12,10 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
             EmailStoreRecoveryExportReport report = session.ExportRecoverableItemsToDirectory(
                 root,
-                new EmailStoreRecoveryExportOptions(
-                    format: EmailFileFormat.Eml,
-                    continueOnItemError: true,
-                    writeManifest: true));
+                new EmailStoreRecoveryExportOptions {
+                    Format = EmailFileFormat.Eml,
+                    Output = { ContinueOnError = true, WriteManifest = true }
+                });
 
             Assert.Equal(2, report.Discovery.RecoveredItems.Count);
             Assert.Equal(2, report.Entries.Count);

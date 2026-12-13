@@ -32,7 +32,7 @@ internal static class OfficeArchiveCmdletSupport {
 }
 
 /// <summary>Reports engine progress through Write-Progress on the pipeline thread.</summary>
-internal sealed class OfficeArchiveProgress : IProgress<ArchiveProgress> {
+internal sealed class OfficeArchiveProgress : IProgress<ArchiveProgress>, IProgress<OfficeProgress> {
     private readonly Cmdlet _cmdlet;
     private readonly string _activity;
 
@@ -46,6 +46,11 @@ internal sealed class OfficeArchiveProgress : IProgress<ArchiveProgress> {
         if (value.EntryCount is int count && count > 0) record.PercentComplete = (int)Math.Min(100, value.EntriesProcessed * 100L / count);
         else if (value.TotalBytes is long total && total > 0) record.PercentComplete = (int)Math.Min(100, value.BytesProcessed * 100 / total);
         _cmdlet.WriteProgress(record);
+    }
+
+    public void Report(OfficeProgress value) {
+        if (value.Stage != OfficeProgressStage.Completed)
+            _cmdlet.WriteProgress(new ProgressRecord(0, _activity, value.Name ?? (value.CompletedBytes + " bytes")));
     }
 
     internal void Complete() => _cmdlet.WriteProgress(new ProgressRecord(0, _activity, "Finished") { RecordType = ProgressRecordType.Completed });

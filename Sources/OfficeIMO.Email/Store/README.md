@@ -240,38 +240,37 @@ selected sequence completes:
 ```csharp
 EmailStoreExportReport files = session.ExportToDirectory(
     "exported-mail",
-    new EmailStoreExportOptions(
-        format: OfficeIMO.Email.EmailFileFormat.OutlookMsg,
-        maxItems: 50_000));
+    new EmailStoreExportOptions { Format = OfficeIMO.Email.EmailFileFormat.OutlookMsg, Selection = { MaxItems = 50_000 } });
 
 EmailStoreMboxExportReport mailbox = session.ExportToMbox(
     "exported-mail/archive.mbox",
-    new EmailStoreMboxExportOptions(
-        EmailStoreMboxExportFidelityPolicy.FailOnLoss,
-        maxItems: 50_000));
+    new EmailStoreMboxExportOptions { Selection = { MaxItems = 50_000 } });
 
 EmailStoreExportReport maildir = session.ExportToNativeDirectory(
     "exported-mail/maildir",
-    new EmailStoreNativeDirectoryExportOptions(
-        EmailStoreNativeDirectoryFormat.Maildir,
-        maxItems: 50_000));
+    new EmailStoreNativeDirectoryExportOptions {
+        Format = EmailStoreNativeDirectoryFormat.Maildir,
+        Selection = { MaxItems = 50_000 }
+    });
 
 EmailStoreExportReport appleMail = session.ExportToNativeDirectory(
     "exported-mail/apple-mail",
-    new EmailStoreNativeDirectoryExportOptions(
-        EmailStoreNativeDirectoryFormat.Emlx,
-        maxItems: 50_000));
+    new EmailStoreNativeDirectoryExportOptions {
+        Format = EmailStoreNativeDirectoryFormat.Emlx,
+        Selection = { MaxItems = 50_000 }
+    });
 ```
 
-Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. Existing destinations are not
-replaced by default. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
-creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags remain
-in the preservation manifest and the report contains a warning. `EmailStoreEmlxWriter` is also public for writing
+Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
+content is not written; set `LossPolicy` to `Report` to write it and keep each loss in the report. Existing files are
+replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
+failure handling, and `MaxOutputBytes` limits the whole export. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
+creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
+in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
 `OfficeConversionReport`; inspect `Diagnostics` or call `ThrowIfLoss()` to distinguish approximations,
-omissions, and failures. For a single mbox artifact, select
-`EmailStoreMboxExportFidelityPolicy.FailOnLoss` to evaluate that evidence while the mailbox is still staged and
-reject publication when the selected sequence is truncated or any entry is not preserved.
+omissions, and failures. A single mbox file is checked while it is
+still staged: under the default policy it is not published when the selected sequence is truncated or any entry is not preserved.
 
 ## Create a Unicode PST
 
@@ -284,7 +283,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStorePstWriter writer = EmailStorePstWriter.Create(
     "created.pst",
-    new EmailStorePstWriterOptions(displayName: "Project archive"));
+    new EmailStorePstWriterOptions { DisplayName = "Project archive" });
 
 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
 writer.AddItem(inbox, new EmailDocument {
@@ -302,7 +301,7 @@ journals, notes, and messages do not acquire a PST-only property model. `AddFold
 roles such as Inbox, Sent Items, Outbox, Calendar, Contacts, Tasks, Drafts, and view folders; the writer emits their
 store/default-folder EntryID properties so readers and Outlook do not have to guess from localized display names.
 
-Set `failOnLoss: true` when a warning should prevent the final commit. Examples include an attachment whose
+A fidelity warning prevents the final commit unless `LossPolicy` is `Report`. Examples include an attachment whose
 payload was not retained, structured-storage metadata without its original compound payload, or a named property
 whose source Name-to-ID mapping was unavailable. `Diagnostics` identifies the affected item or property without
 including message or attachment content.
@@ -316,9 +315,7 @@ const string checkpoint = "project-archive.pst.checkpoint";
 
 using (EmailStorePstWriter writer = EmailStorePstWriter.Create(
     "project-archive.pst",
-    new EmailStorePstWriterOptions(
-        checkpointPath: checkpoint,
-        checkpointIntervalItems: 1_000))) {
+    new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1_000 })) {
     // Add folders and items. Disposing an incomplete writer preserves its latest checkpoint.
 }
 
@@ -392,21 +389,32 @@ Conversion opens the source read-only and always writes a different destination:
 EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
     "mailbox.ost",
     "mailbox-converted.pst",
-    conversionOptions: new EmailStorePstConversionOptions(
-        includeAssociatedItems: true,
-        includeOrphanedItems: true,
-        failOnLoss: true,
-        checkpointPath: "mailbox-converted.pst.checkpoint",
-        checkpointIntervalItems: 1_000,
-        partialResultPolicy: EmailStorePartialResultPolicy.RetainResumableState));
+    conversionOptions: new EmailStorePstConversionOptions {
+        IncludeAssociatedItems = true,
+        IncludeOrphanedItems = true,
+        CheckpointPath = "mailbox-converted.pst.checkpoint",
+        CheckpointIntervalItems = 1_000,
+        PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState
+    });
 ```
 
 The same API accepts every format supported by `EmailStoreSession`. Search-folder results can be copied as static
 folders, but their dynamic query definitions are not regenerated. Content that was never cached in an OST cannot
 be recovered from the offline file. The report includes inspected, converted, and skipped item counts, together
 with reader, conversion, and writer diagnostics. `WasTruncated` means the item limit left more source references
-unprocessed. A run that exhausts the selection exactly at the limit is complete. `FailOnLoss` blocks publication
-when the limit truncates a conversion or source diagnostics identify unreadable content.
+unprocessed. A run that exhausts the selection exactly at the limit is complete. The default `LossPolicy` blocks
+publication when the limit truncates a conversion or source diagnostics identify unreadable content. Verification
+accepts values the PST writer has to create, such as a message class and recipient-table defaults, only where
+the source has none, so plain mbox, EMLX and Maildir messages convert with the default settings. Flagged,
+answered and forwarded messages keep that state as Outlook properties; a message both answered and forwarded keeps only
+the answer. Inline images stay linked to the HTML body, and an attached message is stored as an item. Source state a
+PST item cannot hold still stops the conversion: the deleted flag, the junk mark, unknown Apple Mail metadata, and an
+attached message that is signed, encrypted or does not match its source. Set `LossPolicy` to `Report` to convert those
+messages and get each loss in the report.
+
+Values Apple Mail keeps for its own use don't stop the conversion: `conversation-id`, `date-last-viewed`,
+`original-mailbox`, `remote-id`, the "not junk" mark and undocumented flag bits. The report lists them with
+their values as information. When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the
@@ -437,7 +445,7 @@ folders get empty mailbox files. The portable mbox and Maildir tree formats rema
 `ConvertMailbox`.
 
 ```csharp
-var options = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn);
+var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report);
 EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration("Outlook.pst", "ImportedMail", options);
 if (plan.CanMigrate) {
     EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", options);
@@ -445,12 +453,12 @@ if (plan.CanMigrate) {
 }
 ```
 
-The original PST is read-only. By default, `Block` keeps known conversion loss, missing source coverage, and
+The original PST is read-only. By default, `Fail` keeps known conversion loss, missing source coverage, and
 items beyond the selected budget from being published. The plan reports folder names that must change to fit
-Thunderbird's filename rules and checks whether the selected policy accepts that change. Use `Warn` to publish a
+Thunderbird's filename rules and checks whether the selected policy accepts that change. Use `Report` to publish a
 verified output with explicit loss diagnostics. Ordinary folder entries are the selection. Virtual Outlook search folders, folder-associated
 configuration, and orphan discovery are separate workflows. Native message metadata that has no portable
-representation is reported. With `Warn` or `Allow`, the migration keeps the message and attachments when a
+representation is reported. With `Report`, the migration keeps the message and attachments when a
 native address has no resolved SMTP mailbox. It reports the omitted envelope field and records the loss in
 the manifest. An archived message can therefore have incomplete originator information. The export can
 retain Bcc and is intended for private archives.
@@ -460,7 +468,7 @@ before that checkpoint exists and the destination is still absent, start a fresh
 checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
 
 ```csharp
-var resume = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: true);
+var resume = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: true);
 EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", resume);
 EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration("ImportedMail");
 ```

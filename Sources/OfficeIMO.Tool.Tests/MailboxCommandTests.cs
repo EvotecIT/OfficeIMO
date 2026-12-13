@@ -22,7 +22,7 @@ public sealed class MailboxCommandTests {
                 writer.Complete();
             }
 
-            var plan = await RunAsync(["plan", source, destination, "--loss-policy", "warn"]);
+            var plan = await RunAsync(["plan", source, destination, "--loss-policy", "report"]);
             Assert.Equal((int)OfficeImoToolExitCode.Success, plan.ExitCode);
             Assert.Empty(plan.Error);
             using JsonDocument planJson = JsonDocument.Parse(plan.Output);
@@ -32,7 +32,7 @@ public sealed class MailboxCommandTests {
             string checkpoint = Assert.IsType<string>(planned.GetProperty("checkpointDirectory").GetString());
             Assert.False(Directory.Exists(checkpoint));
 
-            string[] migrate = ["migrate", source, destination, "--loss-policy", "warn", "--checkpoint-interval", "1"];
+            string[] migrate = ["migrate", source, destination, "--loss-policy", "report", "--checkpoint-interval", "1"];
             var migration = await RunAsync(migrate);
             Assert.Equal((int)OfficeImoToolExitCode.Success, migration.ExitCode);
             Assert.Empty(migration.Error);

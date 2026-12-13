@@ -24,11 +24,12 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html` | 12 |
 | [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer` | 10 |
 | [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex` | 8 |
-| [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` | 13 |
-| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 9 |
+| [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` | 14 |
+| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 10 |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` | 11 |
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 8 |
-| [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 7 |
-| [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 32 |
+| [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 10 |
+| [Microsoft Project](project.md) | `OfficeIMO.Project` | 10 |
+| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 31 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
-| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 10 |
+| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 11 |

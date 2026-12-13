@@ -7,6 +7,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void Index(CancellationToken cancellationToken) {
         List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders);
         _catalogFolderPaths.UnionWith(folders);
+        Dictionary<string, string> manifestFlags = ReadMaildirManifestFlags(candidates, cancellationToken);
         var folderCounts = folders.ToDictionary(path => path, _ => 0, StringComparer.Ordinal);
         foreach (MailboxCandidate candidate in candidates.OrderBy(item => item.RelativePath, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -14,7 +15,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             string folderId = GetFolderId(candidate.FolderPath);
             string id = string.Concat("directory:item:", candidate.RelativePath);
             var file = new MailboxFile(id, folderId, candidate.Path, candidate.RelativePath,
-                candidate.IsEmlx, candidate.MaildirFlags);
+                candidate.IsEmlx, candidate.MaildirFlags ??
+                    (manifestFlags.TryGetValue(candidate.RelativePath, out string? flags) ? flags : null));
             _files.Add(file);
             if (candidate.IsAttachmentStorage) {
                 string directory = Path.GetDirectoryName(candidate.Path)!;

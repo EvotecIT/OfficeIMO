@@ -26,14 +26,15 @@ public sealed partial class EmailStorePstMutationTransaction {
             var itemMap = new Dictionary<string, string>(StringComparer.Ordinal);
             var verificationMappings = new List<VerificationMapping>();
             EmailStorePstWriteReport writeReport;
-            var writerOptions = new EmailStorePstWriterOptions(
-                _source!.DisplayName,
-                overwriteExisting: false,
-                failOnLoss: false,
-                maxFolderCount: _options.MaxFolderCount,
-                maxItemCount: _options.MaxItemCount,
-                maxNestedMessageDepth: _options.MaxNestedMessageDepth,
-                retainCheckpointOnDispose: false);
+            var writerOptions = new EmailStorePstWriterOptions {
+                DisplayName = _source!.DisplayName,
+                FileConflict = OfficeFileConflictPolicy.Fail,
+                LossPolicy = OfficeLossPolicy.Report,
+                MaxFolders = _options.MaxFolderCount,
+                MaxItems = _options.MaxItemCount,
+                MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
+                RetainCheckpointOnDispose = false
+            };
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(stagingPath, writerOptions)) {
                 if (!_folders.Values.Any(folder => !folder.Deleted && folder.IsMappedSystemFolder)) {
                     writer.SuppressWriterOwnedSpamSearchFolder();

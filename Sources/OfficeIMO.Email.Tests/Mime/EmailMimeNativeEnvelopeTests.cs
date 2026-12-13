@@ -21,7 +21,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
             .Where(item => item.Code == EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml)
             .Select(item => item.Location));
 
-        var permissive = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+        var permissive = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] regenerated = permissive.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult accepted);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
         Assert.DoesNotContain("room@example.test", Encoding.UTF8.GetString(regenerated), StringComparison.OrdinalIgnoreCase);
@@ -34,7 +34,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     public void EmlRequiresResolvedSmtpForNativeExchangeAddresses(string address, bool resolved) {
         var message = new EmailDocument { Subject = "Exchange message" };
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address) { AddressType = "EX" }));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
         Assert.Equal("EX", Assert.Single(read.Document.Recipients).Address.AddressType);
 
@@ -95,7 +95,10 @@ public sealed class EmailMimeNativeEnvelopeTests {
         message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
         message.Headers.Add(new EmailHeader("Cc", "Author@example.test"));
         message.Headers.Add(new EmailHeader("Bcc", "blind@example.test"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(includeBccHeader: true) { RequirePortableMailboxAddresses = true });
+        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+            IncludeBccHeader = true,
+            RequirePortableMailboxAddresses = true
+        });
 
         byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
 

@@ -210,7 +210,7 @@ public sealed class ContentLineCodecTests {
         document.Cards.Single().AddProperty("FN", "A contact name");
 
         Assert.Throws<InvalidDataException>(() => document.ToBytes(
-            new ContentLineWriterOptions(maxOutputBytes: 16)));
+            new ContentLineWriterOptions { MaxOutputBytes = 16 }));
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "abcdefghijklmnop");
         var encoding = new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
-        var options = new ContentLineWriterOptions(foldAtOctets: 12, encoding: encoding);
+        var options = new ContentLineWriterOptions { FoldAtOctets = 12, Encoding = encoding };
 
         string serialized = encoding.GetString(document.ToBytes(options));
         string[] lines = serialized.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
@@ -296,6 +296,6 @@ public sealed class ContentLineCodecTests {
         document.Cards.Single().AddProperty("FN", "😀");
 
         Assert.Throws<InvalidDataException>(() => document.Serialize(
-            new ContentLineWriterOptions(foldAtOctets: 4)));
+            new ContentLineWriterOptions { FoldAtOctets = 4 }));
     }
 }
