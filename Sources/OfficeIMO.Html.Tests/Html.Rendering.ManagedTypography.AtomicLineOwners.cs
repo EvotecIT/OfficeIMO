@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
             + "p{font:16px/28px AtomicTypography}table{border-spacing:0}td{padding:0;border:0}"
             + "ruby{ruby-align:start}</style><p>Cafe\u0301 " + atomic + " tail</p>");
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("AtomicTypography", data));
         options.Fonts.Add("AtomicTypography", data);

@@ -8,7 +8,7 @@ internal static partial class PdfWordConverter {
         var token = options.CancellationToken;
         token.ThrowIfCancellationRequested();
         PdfCore.PdfImageExportOptions renderOptions = options.PageImages.Clone();
-        renderOptions.PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector();
+        renderOptions.PageSelector = options.ReadOptions.PageSelection?.ToPageSelector();
         renderOptions.MaxOutputs = options.MaxPages;
         var pages = source.Render.Pages(renderOptions, token);
         if (pages.Count == 0) throw new InvalidOperationException("Select at least one PDF page for visual Word conversion.");

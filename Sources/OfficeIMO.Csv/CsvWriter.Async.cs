@@ -14,7 +14,7 @@ internal static partial class CsvWriter
         string delimiter = GetDelimiterText(options);
         var quoteFields = CreateQuoteFieldSet(options.QuoteFields);
         bool defaultFormatting = delimiter.Length == 1 && options.NullValue == null
-            && options.DateTimeFormat == null && !options.UseUtc
+            && options.DateTimeFormat == null && !options.ConvertToUtc
             && options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve
             && options.ResolvedQuoteMode == CsvQuoteMode.AsNeeded && quoteFields == null && !options.UsesCustomQuoting;
         var buffer = new StringBuilder();
@@ -59,13 +59,13 @@ internal static partial class CsvWriter
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (defaultFormatting)
-                AppendRecordDefault(buffer, row.Values, delimiter[0], options.NewLine, options.Culture);
+                AppendRecordDefault(buffer, row.Values, delimiter[0], options.NewLine, options.ValueCulture);
             else if (delimiter.Length == 1)
-                WriteRecord(recordTarget, row.Values, delimiter[0], options.NewLine, options.Culture,
-                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(recordTarget, row.Values, delimiter[0], options.NewLine, options.ValueCulture,
+                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             else
-                WriteRecord(recordTarget, row.Values, delimiter, options.NewLine, options.Culture,
-                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(recordTarget, row.Values, delimiter, options.NewLine, options.ValueCulture,
+                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             await EmitAsync().ConfigureAwait(false);
         }
 

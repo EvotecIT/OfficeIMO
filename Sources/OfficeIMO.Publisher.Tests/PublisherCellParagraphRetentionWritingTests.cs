@@ -34,7 +34,7 @@ public sealed class PublisherCellParagraphRetentionWritingTests {
             document.ReplaceTableCellParagraphs(table.Id, cell.RowIndex, cell.ColumnIndex, selected);
         }
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] bytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(bytes);
         foreach (PublisherTable before in originals) {
             PublisherTable after = saved.Pages.SelectMany(p => p.Tables).Single(t => t.Id == before.Id);
@@ -74,7 +74,7 @@ public sealed class PublisherCellParagraphRetentionWritingTests {
         OfficeRichTextParagraph paragraph = cell.Paragraphs[0];
         document.ReplaceTableCellParagraphs(table.Id, cell.RowIndex, cell.ColumnIndex,
             new[] { paragraph.WithTabStops(paragraph.TabStops), cell.Paragraphs[2] });
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
         Assert.Equal(3, cell.Paragraphs.Count);
     }

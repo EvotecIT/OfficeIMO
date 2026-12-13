@@ -19,7 +19,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300D / 96D), global::OfficeIMO.OfficeLength.Inches(100D / 96D)),
             Margins = HtmlRenderMargins.All(0), ViewportWidth = 300, ViewportHeight = 300,
-            HonorCssPageRules = false, AllowSystemFontFallback = false
+            HonorCssPageRules = false, SystemFontFallback = false
         };
         byte[] bytes = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
@@ -36,7 +36,7 @@ public sealed partial class HtmlRenderingTests {
     public void SnapshotProjectionPreservesTranslatedText(string content, int expectedPage) {
         string html = "<style>html,body{margin:0;height:300px}div{font:16px/20px Courier}</style>" + content;
         var options = new HtmlPdfExportOptions {PageSize=new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300d/96d),global::OfficeIMO.OfficeLength.Inches(100d/96d)), Margins=HtmlRenderMargins.All(0),
-            ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, AllowSystemFontFallback=false};
+            ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, SystemFontFallback=false};
         byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
         var read = PdfDocument.Load(new System.IO.MemoryStream(pdf));
@@ -54,7 +54,7 @@ public sealed partial class HtmlRenderingTests {
             "<div style='height:20px;overflow:hidden;"+(moveClip?transform:"")+"'><div style='"+
             (moveClip?"":transform)+"'>ClippedMarker</div></div>";
         var options = new HtmlPdfExportOptions { PageSize=new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300d/96d),global::OfficeIMO.OfficeLength.Inches(100d/96d)), Margins=HtmlRenderMargins.All(0),
-            ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, AllowSystemFontFallback=false };
+            ViewportWidth=300, ViewportHeight=300, HonorCssPageRules=false, SystemFontFallback=false };
         byte[] pdf = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options)).ToBytes();
         var read = PdfDocument.Load(new System.IO.MemoryStream(pdf));

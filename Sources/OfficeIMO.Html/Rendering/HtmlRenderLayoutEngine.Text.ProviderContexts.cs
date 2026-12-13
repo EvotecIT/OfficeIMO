@@ -190,6 +190,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out OfficePreparedTextShaping? prepared) {
         prepared = null;
         if (_options.TextShapingProvider == null && style.TextFeatureSettings.IsDefault && !OfficeManagedTextShaper.RequiresComplexLayout(text)
+                && (!resolvedDirectionalRun || style.UnicodeBidi == "normal")
             || style.LetterSpacing != 0D || style.WordSpacing != 0D
             || style.WritingMode != "horizontal-tb") return false;
         string logical = OfficeArabicTextShaper.ToLogicalText(text);

@@ -230,7 +230,7 @@ internal sealed class HtmlRenderingCorpusCase {
 
     internal HtmlRenderOptions CreateOptions() {
         var options = new HtmlRenderOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             Mode = Mode,
             ViewportWidth = 640D,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(8.27D), global::OfficeIMO.OfficeLength.Inches(11.69D)),

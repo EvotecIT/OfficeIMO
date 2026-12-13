@@ -68,10 +68,10 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
             HeightPoints = HeightPoints,
             MaxSvgElements = MaxSvgElements,
             MaxSvgViewportDimension = MaxSvgViewportDimension,
-            MaxSvgViewportPixels = MaxSvgViewportPixels
+            MaxSvgViewportPixels = MaxSvgViewportPixels,
+            Fonts = Fonts.Clone()
         };
         CopyOutputOptionsTo(clone);
-        clone.Fonts.AddRange(Fonts);
         return clone;
     }
 

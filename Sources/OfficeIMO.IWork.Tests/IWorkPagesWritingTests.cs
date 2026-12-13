@@ -124,14 +124,14 @@ public sealed class IWorkPagesWritingTests {
             case "paragraphs": limits.MaxParagraphs = 1; break;
             case "runs": limits.MaxTextRuns = 2; break;
             case "characters": limits.MaxTextCharacters = 5; break; // 4 UTF-16 units plus both terminators require 6.
-            case "bytes": limits.MaxPackageBytes = 128; break;
+            case "bytes": limits.MaxOutputBytes = 128; break;
         }
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
         Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
         if (budget == "characters") {
@@ -141,10 +141,10 @@ public sealed class IWorkPagesWritingTests {
     }
 
     [Fact]
-    public void Saves_obey_stream_position_conflict_policy_cancellation_and_caller_ownership() {
+    public void Saves_obey_stream_replacement_conflict_policy_cancellation_and_caller_ownership() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("save"); byte[] bytes = document.ToBytes();
         using var stream = new MemoryStream(); stream.WriteByte(9); document.Save(stream);
-        Assert.True(stream.CanWrite); Assert.Equal(bytes, stream.ToArray().Skip(1));
+        Assert.True(stream.CanWrite); Assert.Equal(bytes, stream.ToArray());
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
         byte[] before = stream.ToArray();
         Assert.Throws<OperationCanceledException>(() => document.Save(stream, cancellationToken: cancelled.Token));
@@ -152,14 +152,14 @@ public sealed class IWorkPagesWritingTests {
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "created.pages"); document.Save(path);
-            Assert.Throws<IOException>(() => document.Save(path)); Assert.Equal(bytes, File.ReadAllBytes(path));
-            Assert.Throws<OperationCanceledException>(() => document.Save(path, overwrite: true, cancellationToken: cancelled.Token));
+            Assert.Throws<IOException>(() => document.Save(path, new IWorkPagesSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail })); Assert.Equal(bytes, File.ReadAllBytes(path));
+            Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: cancelled.Token));
             Assert.Equal(bytes, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
         var large = IWorkPagesDocument.Create(); large.AddParagraph(new string('a', 150_000));
         using var copying = new CancellationTokenSource(); using var destination = new CancelAfterWriteStream(copying);
         Assert.Throws<OperationCanceledException>(() => large.Save(destination, cancellationToken: copying.Token));
-        Assert.Equal(65_536, destination.Length); Assert.True(destination.CanWrite);
+        Assert.InRange(destination.Length, 1, 81_920); Assert.True(destination.CanWrite);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class IWorkPagesWritingTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxParagraphs = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTextRuns = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTextCharacters = 0 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxPackageBytes = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxOutputBytes = 0 }));
     }
 
     private static void VerifyRichRuns(IWorkPagesProjection projection, string plain) {

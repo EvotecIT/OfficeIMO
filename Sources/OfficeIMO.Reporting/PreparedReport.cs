@@ -92,7 +92,8 @@ public sealed class PreparedReport {
                 token.ThrowIfCancellationRequested();
                 scope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters,
                     dataRefreshedAt: _dataRefreshedAt);
-                evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], scope, token));
+                bool includeGroupMetadata = (_outputs & (ReportOutputs.DataJson | ReportOutputs.DataXml)) != 0;
+                evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], scope, token, includeGroupMetadata));
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);

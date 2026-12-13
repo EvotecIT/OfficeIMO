@@ -188,6 +188,7 @@ The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-numeric-formats-
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 var source = IWorkSourceDocument.Load("source.pages");
@@ -207,7 +208,7 @@ var edit = keynote.BeginEdit();
 edit.MoveKeynoteImage(image.SourceIdentity!, leftPoints: 100, topPoints: 130);
 edit.ResizeKeynoteImage(image.SourceIdentity!, widthPoints: 420, heightPoints: 168);
 var report = edit.Save("edited.key", options: new IWorkNativeSaveOptions {
-    AllowUnassessedVisualCaches = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 ```
 
@@ -222,7 +223,7 @@ var cells = numbers.BeginEdit();
 cells.SetNumbersCellNumber(table.SourceIdentity!, row: 2, column: 2, value: 42.125);
 cells.SetNumbersCellBoolean(table.SourceIdentity!, row: 2, column: 3, value: false);
 cells.Save("edited.numbers", options: new IWorkNativeSaveOptions {
-    AllowUnassessedVisualCaches = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 ```
 
@@ -240,7 +241,7 @@ var body = pages.ReadPages().Body;
 var paragraphs = pages.BeginEdit();
 paragraphs.SetPagesBodyParagraphText(body.SourceIdentity!, paragraph: 1, text: "Edited paragraph layout");
 paragraphs.Save("edited.pages", options: new IWorkNativeSaveOptions {
-    AllowUnassessedVisualCaches = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 ```
 
@@ -261,7 +262,7 @@ var textEdit = deck.BeginEdit();
 textEdit.SetKeynoteTextBoxParagraphText(box.SourceIdentity!, paragraph: 1,
     text: "Edited PNG — image behind text");
 textEdit.Save("edited.key", options: new IWorkNativeSaveOptions {
-    AllowUnassessedVisualCaches = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 ```
 
@@ -271,11 +272,11 @@ The [Keynote paragraph-edit reference](../Sources/OfficeIMO.TestAssets/Documents
 
 The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-keynote-paragraph-editing-native-aot-macos-arm64-2026-10-11.json) records 36 passing native smoke profiles on each of .NET 8 and .NET 10, including Keynote paragraph replacement, native-edited readback, strict saved PPTX, cancellation, length rejection and original-byte restoration. PDF conversion has separate managed evidence.
 
-Edited saves require `AllowUnassessedVisualCaches` and report `IWORK_NATIVE_VISUAL_CACHES_UNASSESSED` with `Unassessed` fidelity. The operation retains existing native previews and visual caches without regenerating them or assessing wider application metadata. An unchanged save needs no cache acceptance. The [native preservation reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/native-preservation-macos.json) records independent raw-entry/envelope comparisons, unchanged native open in all three applications, Keynote 15.4 translation and subsequent native edit/save/reopen, and all-slide PDF inspection. It qualifies those fixtures; other application versions and visual-cache behavior require separate evidence.
+Edited saves require `LossPolicy = OfficeLossPolicy.Report` (the default `Fail` refuses them) and report `IWORK_NATIVE_VISUAL_CACHES_UNASSESSED` with `Unassessed` fidelity. The operation retains existing native previews and visual caches without regenerating them or assessing wider application metadata. An unchanged save needs no cache acceptance. The [native preservation reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/native-preservation-macos.json) records independent raw-entry/envelope comparisons, unchanged native open in all three applications, Keynote 15.4 translation and subsequent native edit/save/reopen, and all-slide PDF inspection. It qualifies those fixtures; other application versions and visual-cache behavior require separate evidence.
 
 The [image resizing reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-resized-v15.4.json) qualifies composed moves and resizes of opaque PNG, alpha PNG and JPEG images, including a subsequent native width edit and save/close/reopen in Keynote 15.4. Independent IWA, PPTX and PDF checks retain exact image resources and final frames; native and composed PDF inspection confirms transparency and stacking. Font metrics differ, and wider image states and native cache regeneration remain outside this profile.
 
-`IWorkNativeSaveOptions` independently bounds the sum of input file-entry bytes and encoded ZIP length, combined decompressed bytes of changed archives, and distinct edited records. `ToBytes(out IWorkNativeSaveReport report, options)` returns caller-owned package bytes and an operation-level report with normalized content hashes, physical entry/record counts and updated identities/entry paths. Counts do not establish semantic fidelity of opaque content. Encoding completes before writing. Stream saves start at the caller's current position, leave the stream open and can leave partial bytes on copying failure or cancellation. Path saves are atomic, require `overwrite: true` for existing files and reject output inside a captured directory source, including directory aliases. Sessions are not thread safe.
+`IWorkNativeSaveOptions` independently bounds the sum of input file-entry bytes and encoded ZIP length (both through `MaxOutputBytes`), combined decompressed bytes of changed archives, and distinct edited records. `ToBytes(out IWorkNativeSaveReport report, options)` returns caller-owned package bytes and an operation-level report with normalized content hashes, physical entry/record counts and updated identities/entry paths. Counts do not establish semantic fidelity of opaque content. Encoding completes before writing. Stream saves leave the stream open: a seekable stream has its whole contents replaced and is rewound, while a forward-only stream receives the package where it stands. Either can hold partial bytes after a copying failure or cancellation. Path saves are atomic and replace an existing file by default; set `FileConflict = OfficeFileConflictPolicy.Fail` to refuse one. They reject output inside a captured directory source, including directory aliases. Sessions are not thread safe.
 
 ## Read and inspect a source
 

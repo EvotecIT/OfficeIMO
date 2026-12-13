@@ -41,7 +41,7 @@ Console.WriteLine("PASS | Typed Markdown tables, shared options and generic dict
 var frontMatterSource = MarkdownDocument.Create()
     .FrontMatter(new PostHeader { Title = "NativeAOT", Enabled = "yes", Tags = new[] { "aot", "yaml" } })
     .H1("Post")
-    .ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+    .ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
 FrontMatterBlock header = MarkdownDocument.Parse(frontMatterSource).DocumentHeader
     ?? throw new InvalidOperationException("The front matter was not read back.");
 if (header.Select("Tags[1]")?.AsString() != "yaml" || header.FindEntry("Enabled")?.Value.AsString() != "yes"

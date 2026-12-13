@@ -5,6 +5,30 @@
 
 Run document jobs end to end in .NET: convert, print, assemble, protect, sign, redact and publish, with typed requests, limits, cancellation, conflict policies, atomic local output and validation of what was written. Writes through a storage provider can end `Unconfirmed` and can't guarantee atomic replacement or rollback. `OfficeIMO.Workflows` composes OfficeIMO's own engines and adds no document engine of its own, so Studio, the `officeimo` CLI, PSWriteOffice and your own services share the same job contract.
 
+## Inspect a report definition
+
+```csharp
+var report = OfficeIMO.Workflows.OfficeReportInspection.Inspect("RegionalSales.rdlc");
+Console.WriteLine(report.OutputCodes["Pdf"]);
+```
+
+This checks local RPT, RDL and RDLC inputs without running the report. Protected definitions return a finding. Use [OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md) for programmatic data binding.
+
+## Export a local report
+
+Supply a local RDL or RDLC and a UTF-8 JSON file with one row array per dataset. Use exact field names and scalar values. Include every field, using `null` for a missing value. Use plain decimal notation without exponents. Duplicate, unknown and missing fields are rejected.
+
+```json
+{"datasets":{"Sales":[{"Region":"North","Amount":37.5},{"Region":"South","Amount":7.5}]}}
+```
+
+```csharp
+var result = OfficeIMO.Workflows.OfficeReportExport.Export("RegionalSales.rdlc", "sales.json", "sales.pdf");
+Console.WriteLine(result.PageCount);
+```
+
+A new `.xlsx` destination produces a worksheet per page. Existing files are refused. The local workflow caps JSON at 8 MiB, input at 25,000 rows and 250,000 cells, execution at 1,000,000 work units and output at 250 pages. It never runs a query. Use `Prepare` and `SaveAsync` to export a prepared preview without reopening the data file.
+
 ## Install
 
 ```sh
@@ -115,15 +139,32 @@ Console.WriteLine(report.ItemsWritten);
 ```csharp
 using OfficeIMO.Workflows;
 
-var printers = new PdfPrinterService();
-OfficePrintResult printed = await printers.PrintAsync(new OfficePrintRequest {
-    Layout = new PdfPrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
+var printers = new PrintService();
+PrintResult printed = await printers.PrintAsync(new PrintRequest {
+    Layout = new PrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
     UsePrinterPaper = true,
-    Delivery = new PdfPrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PdfPrintDuplex.LongEdge }
+    Delivery = new PrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PrintDuplex.LongEdge }
 });
 ```
 
-A PDF prints directly; other formats are converted in memory first. The [print section of the guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#print-a-document) covers composing, previewing, job options, authentication and tracking jobs and printer state.
+For a caller-owned stream, choose the configured default printer and keep the acceptance receipt. A missing default returns `null`.
+
+```csharp
+var printer = await printers.GetDefaultPrinterAsync()
+    ?? throw new InvalidOperationException("Choose a printer.");
+using var input = File.OpenRead("invoice.pdf");
+var request = PrintRequest.FromPdf(input, printer.Name);
+request.Delivery.Duplex = PrintDuplex.LongEdge;
+var prepared = await printers.PrepareAsync(request);
+var check = await prepared.PreflightAsync();
+if (check.CanSubmit) {
+    var result = await prepared.SubmitAsync();
+    var state = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(2));
+    Console.WriteLine(state.State);
+}
+```
+
+Use `FromFile` for paths, `FromImage` for a PNG or JPEG stream, `FromText` for plain text and `FromDocument` for an open PDF, Word document, Excel workbook or PowerPoint presentation. For other document streams, pass the format explicitly, for example `PrintRequest.FromStream(input, OfficeDocumentFormat.Word, printer.Name)`. Each factory returns a configurable `PrintRequest`. The [print section of the guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#print-a-document) covers composing, previewing, job options, authentication and tracking jobs and printer state.
 
 ## Limits
 

@@ -4,6 +4,9 @@ This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [pack
 
 ## Cells, formulas and formatting
 
+Assigning `null` or `DBNull.Value` through a single cell's `Value(...)` clears its value and formula while keeping its formatting. Use `string.Empty` for an explicit empty string. The batch `SetValues(...)` overloads retain their empty-text behavior.
+
+For ISO date cells (`t="d"`), typed reads keep the written clock time even when the value ends in `Z` or a numeric offset. A time without a date reads as that time on December 30, 1899.
 
 `GetFormattedText()` applies the cell's stored number format; raw and typed reads keep the stored value. Formula calculations retain double precision in numeric caches and use fifteen significant digits when a function converts a number to text. Numeric overflow is cached as `#NUM!`. Calculated text containing XML control characters or isolated surrogate units remains deferred to the spreadsheet application.
 
@@ -147,7 +150,7 @@ using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, "Events.xls
 }
 ```
 
-Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `UseSharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `UseSharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
+Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `SharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `SharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
 
 In an editable workbook, `WriteData` with typed columns writes the same plain cells as `(header, selector)` columns, but keeps `int`, `long`, `double`, `DateTime` and `bool` values (and their nullable forms) unboxed until the workbook is saved. `decimal`, `float`, `ulong`, `char` and other values go through the same object path as a selector:
 
@@ -539,7 +542,7 @@ Automatic date and duration formatting uses the current named-style definition, 
 
 Header lookups and text searches share their cache state across wrappers for the same worksheet, including when `SheetCachingEnabled` is false. Header names follow the current number format and date-reading options; custom value converters run for each requested header read.
 
-`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.Validate` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `DisableFastPackageWriter = true` when the standard packaging path is preferred.
+`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.ValidatePackage` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `FastPackageWriter = false` when the standard packaging path is preferred.
 
 OfficeIMO.Excel is optimized for fast tabular reads and writes, but it is not
 only a streaming data pipe. The same first-party model authors and edits styles,
@@ -609,7 +612,7 @@ OfficeIMO throws a preflight error with the unsupported feature name so the
 caller can save as `.xlsx`, remove the feature, or choose a different workflow.
 `OfficeIMO.OfficeConverter.Convert(...)` uses those same load and save paths and blocks
 legacy sources with unsupported or preserve-only content by default. Set
-`AllowLoss = true` on `ExcelSaveOptions`
+`LossPolicy = OfficeLossPolicy.Report` on `ExcelSaveOptions`
 only after reviewing that loss. See
 [XLS and XLSX compatibility](../Docs/officeimo.excel.legacy-xls-compatibility.md) for
 the current capability matrix and safety contract. Use the
@@ -625,7 +628,7 @@ XF and FONT records retain font family, size, colour and face flags, horizontal 
 
 BIFF4 workbook import reads the named, embedded worksheets in source order. Chart sheets, embedded charts, Excel 4 macro sheets, executable objects, external workbook paths and unprojected records carry loss diagnostics. The importer keeps those records inert. Defined names and workbook links remain outside the supported editable profile.
 
-The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load retains its native `InvalidDataException`; a binding package ceiling, including a tie, retains `OfficePackageSecurityException` with the `PackageSize` rule. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.AllowLoss = true` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
+The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load retains its native `InvalidDataException`; a binding package ceiling, including a tie, retains `OfficePackageSecurityException` with the `PackageSize` rule. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.LossPolicy = OfficeLossPolicy.Report` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
 
 ### XML Spreadsheet 2003 data interchange
 
@@ -1308,7 +1311,7 @@ to use `Load`.
 
 ### Validation lists and typed reads
 
-Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+Inline lists allow up to 255 characters between the enclosing quotes, including commas. Editing a prompt preserves a longer imported source. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
 
 ```csharp
 sheet.UpdateDataValidations("E2:E500", rule => {
@@ -1404,6 +1407,9 @@ print margins and header/footer image sizes. For example:
 Use the shared chart contract for typed rows, selectors or `nameof` columns.
 `OfficeChartOptions` controls the title and physical size. Use `ExcelChartOptions`
 when the chart also needs a worksheet row and column; these anchors are one-based.
+`AddChart` also takes an A1 range or table name, or `ExcelChartSeriesRange` series when each
+series has its own ranges, as scatter and bubble charts usually do. Set
+`ExcelChartOptions.PivotTableName` to make the chart the pivot chart of a pivot table on the sheet.
 
 ```csharp
 using OfficeIMO;
@@ -1422,8 +1428,9 @@ record RevenueTrend(string Week, decimal Revenue);
 ```csharp
 sheet.PageSetup.Margins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
     OfficeLength.Inches(0.75), OfficeLength.Inches(0.75));
-ExcelChart styledChart = sheet.AddChartFromRange("A1:B5", row: 1, column: 5,
-    width: OfficeLength.Centimeters(16), height: OfficeLength.Centimeters(9), title: "Revenue");
+ExcelChart styledChart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B5", new ExcelChartOptions {
+    Title = "Revenue", Column = 5, Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
+});
 styledChart.TitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
     .ValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
 ```
@@ -1452,6 +1459,7 @@ references, and sources beyond the format-resolution work bounds report
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Reports;
 
@@ -1473,29 +1481,31 @@ sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTable
 sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue trend",
     width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(320));
 
-sheet.AddHistogramChart(new[] { 8d, 10d, 10d, 12d, 15d, 18d }, row: 18, column: 1, binCount: 3);
-sheet.AddParetoChart(
-    new[] { "Late", "Damaged", "Missing" },
-    new[] { 18d, 7d, 3d },
-    row: 18,
-    column: 10);
+sheet.AddChart(OfficeChartType.Histogram,
+    new OfficeChartData(new[] { "Durations" }, new[] { new OfficeSeries("Minutes", new[] { 8d, 10d, 10d, 12d, 15d, 18d }) }),
+    new ExcelChartOptions { Row = 18, Histogram = { BinCount = 3 } });
+sheet.AddChart(OfficeChartType.Pareto,
+    new OfficeChartData(new[] { "Late", "Damaged", "Missing" }, new[] { new OfficeSeries("Returns", new[] { 18d, 7d, 3d }) }),
+    new ExcelChartOptions { Row = 18, Column = 10 });
 
 document.Save();
 ```
 
-Histogram, Pareto, funnel, and waterfall helpers build compatible XLSX charts from raw values. Native ChartEx authoring is available separately for funnel, waterfall, box-and-whisker, treemap, and sunburst layouts:
+Histogram, Pareto, funnel and waterfall charts are calculated from one series of in-memory values and written as classic
+charts that every version of Excel can edit. A histogram counts the series values and ignores the categories. Their settings
+are on `ExcelChartOptions`: `Histogram.BinCount` or `BinWidth`, `Funnel.SortDescending`, and `Waterfall.IncludeTotal` and
+`TotalLabel`.
+
+Pass an `ExcelModernChartType` instead for the funnel, waterfall, box-and-whisker, treemap and sunburst charts introduced in
+Excel 2016, which earlier versions don't show. These calls return an `ExcelModernChart`:
 
 ```csharp
 var modernData = new ExcelChartData(
     new[] { "Qualified", "Proposal", "Won" },
     new[] { new ExcelChartSeries("Deals", new[] { 42d, 18d, 7d }) });
 
-var modernChart = sheet.AddModernChart(
-    modernData,
-    row: 18,
-    column: 10,
-    chartType: ExcelModernChartType.Funnel,
-    title: "Pipeline");
+var modernChart = sheet.AddChart(ExcelModernChartType.Funnel, modernData,
+    new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
 
 modernChart.Title("Current pipeline")
     .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
@@ -1533,8 +1543,8 @@ and cached amounts, and `ClearSeriesErrorBars` removes one direction or all of t
 
 ### Chart sheets
 
-Set `ExcelChartOptions.ChartSheetName` on any `AddChart` or `AddChartFromRanges` call to put
-the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
+Set `ExcelChartOptions.ChartSheetName` on any `AddChart` call that returns an `ExcelChart` to
+put the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
 `ChartN` name. The returned chart edits like any other, and its `ChartSheet` names the sheet:
 
 ```csharp
@@ -1929,8 +1939,7 @@ and signatures remain unevaluated and preserve existing caches. Results use
 floating-point math, so inverse functions need not return exact original values.
 
 `SIGN`, `TRUNC`, `ROUNDUP` and `ROUNDDOWN` also use scalar arguments with
-exact supported signatures. `TRUNC` defaults omitted digits to zero. Digit
-arguments are supported from −15 through 15; other values remain unevaluated.
+exact supported signatures. `TRUNC` defaults omitted digits to zero. Fractional digit arguments are truncated toward zero before applying the supported range of −15 through 15.
 Directional rounding uses the same decimal normalization as `ROUND`, so exact
 decimal boundaries such as `TRUNC(0.29,2)` and `ROUNDUP(0.07,2)` stay unchanged.
 Large integral values avoid unnecessary scaling, and nonfinite results produce
@@ -2126,7 +2135,9 @@ document.Calculate();
 document.Save();
 ```
 
-Use `SetDynamicArrayFormula` when the result shape may change:
+A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. A scalar outer call such as `SUM(UNIQUE(A1:A5))` stays scalar.
+
+Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 
 ```csharp
 using var document = ExcelDocument.Create("dynamic-report.xlsx");
@@ -2235,7 +2246,7 @@ preserved as input evidence rather than treated as a numeric cycle solution.
 
 For bounded row-memory XLSX exports, set `RequireStreaming = true` in
 `ExcelWriterOptions`. With `WriteDataReader`, also set
-`UseSharedStrings = false` and `AutoFit = false`; tables require headers.
+`SharedStrings = false` and `AutoFit = false`; tables require headers.
 With `WriteRows`, turn off tables and automatic sizing. Incompatible options
 are rejected before source rows are consumed or destination bytes are written.
 

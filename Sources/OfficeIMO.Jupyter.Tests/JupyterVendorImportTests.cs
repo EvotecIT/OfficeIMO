@@ -30,7 +30,7 @@ public sealed class JupyterVendorImportTests {
         OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(Vendor("deepnote-rich.snapshot.deepnote"), JupyterImportFormat.Deepnote);
         using JupyterDocument snapshot = imported.Value;
         Assert.Throws<OfficeConversionException>(() => snapshot.ToBytes());
-        using JupyterDocument saved = JupyterDocument.Load(snapshot.ToBytes(new JupyterSaveOptions { AllowLoss = true }));
+        using JupyterDocument saved = JupyterDocument.Load(snapshot.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("# Sales performance", saved.Cells[0].Source);
         JupyterCell table = Assert.Single(saved.Cells, cell => cell.ExecutionCount == 11);
         JupyterOutput result = Assert.Single(table.Outputs);
@@ -215,6 +215,16 @@ public sealed class JupyterVendorImportTests {
             new JupyterImportOptions { Limits = new JupyterLoadOptions { MaxOutputsPerCell = 1 } }));
         Assert.Throws<FormatException>(() => JupyterImporter.Load(Encoding.UTF8.GetBytes("{\"paragraphs\":[]}"),
             JupyterImportFormat.Zeppelin));
+    }
+
+    [Fact]
+    public void ZeppelinImagesUseStandardBase64WhenTheSourceHasUnusedBits() {
+        const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
+        byte[] input = VendorImageInput(JupyterImportFormat.Zeppelin, png.Replace("ggg==", "ggh=="));
+
+        using JupyterDocument notebook = JupyterImporter.Load(input, JupyterImportFormat.Zeppelin).Value;
+
+        Assert.Equal(png, Assert.Single(Assert.Single(notebook.Cells).Outputs).Data["image/png"].GetString());
     }
 
     private static byte[] VendorImageInput(JupyterImportFormat format, string uri) => Encoding.UTF8.GetBytes(

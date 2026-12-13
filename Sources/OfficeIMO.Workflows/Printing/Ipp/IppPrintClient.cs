@@ -100,7 +100,7 @@ internal sealed class IppPrintClient : IDisposable {
     /// <param name="cancellationToken">Cancels the submission.</param>
     /// <returns>The accepted job. Acceptance is not completion.</returns>
     /// <exception cref="IppException">The printer was unreachable or rejected the job before accepting any of it.</exception>
-    /// <exception cref="PdfPrintDeliveryException">The connection failed, timed out or was canceled after the document started streaming, or the acknowledgement was unusable; the job may print. Check the printer's jobs before retrying.</exception>
+    /// <exception cref="PrintDeliveryException">The connection failed, timed out or was canceled after the document started streaming, or the acknowledgement was unusable; the job may print. Check the printer's jobs before retrying.</exception>
     public Task<IppSubmission> PrintAsync(Stream document, string documentFormat, IppJobOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         if (!document.CanRead) throw new ArgumentException("The document stream must be readable.", nameof(document));
@@ -125,12 +125,12 @@ internal sealed class IppPrintClient : IDisposable {
         IppMessage response;
         try {
             response = await SendAsync(request, document, started, cancellationToken).ConfigureAwait(false);
-        } catch (Exception error) when (started.BodyStarted && (error is OperationCanceledException || error is IppException { IsDefinitiveRejection: false })) {
-            throw new PdfPrintDeliveryException(null, error);
+        } catch (Exception error) when (started.BodyStarted && error is not IppException { IsDefinitiveRejection: true }) {
+            throw new PrintDeliveryException(null, error);
         }
         IppAttributeGroup? job = response.FirstGroup(IppGroupTag.Job);
         if (job?["job-id"]?.First is not { Tag: IppValueTag.Integer } id) {
-            throw new PdfPrintDeliveryException(null, IppCodec.Malformed("the printer accepted the job without returning a job-id."));
+            throw new PrintDeliveryException(null, IppCodec.Malformed("the printer accepted the job without returning a job-id."));
         }
         return new IppSubmission(IppAttributeMapper.Job(job, id.Integer), IppAttributeMapper.UnsupportedNames(response));
     }
@@ -262,7 +262,7 @@ internal sealed class IppPrintClient : IDisposable {
             } catch (IppException error) when (error.AuthenticationRequired) {
                 // A 401 refuses the request before it is applied, so nothing streamed so far can print.
                 if (state is not null) state.BodyStarted = false;
-                string refusal = " Supply credentials through PdfPrinterServiceOptions.Credentials.";
+                string refusal = " Supply credentials through PrintServiceOptions.Credentials.";
                 if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, answered, out refusal)) {
                     authenticationAttempts++;
                     document?.Rewind();
@@ -339,7 +339,7 @@ internal static class IppAttributeMapper {
         int? maxCopies = printer["copies-supported"]?.Values.Where(v => v.Tag == IppValueTag.RangeOfInteger).Select(v => (int?)v.Second).FirstOrDefault();
         return new IppPrinterCapabilities {
             MakeAndModel = Text(printer["printer-make-and-model"]),
-            State = EnumValue<IppPrinterState>(printer["printer-state"]) ?? IppPrinterState.Idle,
+            State = EnumValue<IppPrinterState>(printer["printer-state"]) ?? IppPrinterState.Unknown,
             StateReasons = Strings(printer["printer-state-reasons"]).Where(reason => reason != "none").ToArray(),
             StateMessage = Text(printer["printer-state-message"]),
             DocumentFormats = Strings(printer["document-format-supported"]),
@@ -418,7 +418,7 @@ internal static class IppAttributeMapper {
 
     public static IppJobInfo Job(IppAttributeGroup job, int id) {
         int? state = job["job-state"]?.First is { Tag: IppValueTag.Enum } value ? value.Integer : null;
-        return new IppJobInfo(id, state is >= 3 and <= 9 ? (IppJobState)state.Value : IppJobState.Pending) {
+        return new IppJobInfo(id, state is >= 3 and <= 9 ? (IppJobState)state.Value : IppJobState.Unknown) {
             Uri = Text(job["job-uri"]),
             StateReasons = Strings(job["job-state-reasons"]).Where(reason => reason != "none").ToArray(),
             StateMessage = Text(job["job-state-message"]),

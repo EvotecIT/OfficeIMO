@@ -158,6 +158,16 @@ public sealed class ReaderOptions {
 
     /// <summary>Inspect container structure when classifying content during reads. Default: true.</summary>
     public bool DetectionInspectContainers { get; set; } = true;
+
+    // A plain copy for owners that clone without validating; NormalizeOptions adds the checks when a read starts.
+    internal ReaderOptions Copy() {
+        var copy = (ReaderOptions)MemberwiseClone();
+        copy.FolderOptions = FolderOptions?.Copy();
+        copy.ResourceLimits = ResourceLimits?.Copy();
+        copy.Inspection = Inspection?.Copy();
+        copy.TextEncoding = TextEncoding == null ? null : (System.Text.Encoding)TextEncoding.Clone();
+        return copy;
+    }
 }
 
 /// <summary>
@@ -203,4 +213,10 @@ public sealed class ReaderFolderOptions {
     /// When true, folder traversal is deterministic (ordinal path ordering). Default: true.
     /// </summary>
     public bool DeterministicOrder { get; set; } = true;
+
+    internal ReaderFolderOptions Copy() {
+        var copy = (ReaderFolderOptions)MemberwiseClone();
+        copy.Extensions = Extensions?.ToArray();
+        return copy;
+    }
 }

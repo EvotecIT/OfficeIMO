@@ -21,23 +21,33 @@ public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
     /// <remarks>Select notes pages to include speaker notes, or explicitly disable speaker notes to publish slide pages without them.</remarks>
     public PowerPointPdfExportOptions KeynotePdfOptions { get; set; } = new() { Content = PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides };
 
-    /// <summary>Validates and copies all mutable options for one request.</summary>
+    /// <summary>Copies all mutable options without checking them. The conversion checks them when it starts.</summary>
+    public IWorkWorkflowOptions Clone() => new IWorkWorkflowOptions {
+        ReadOptions = ReadOptions?.Clone()!,
+        ConversionOptions = ConversionOptions?.Clone()!,
+        PagesPdfOptions = PagesPdfOptions?.Clone()!,
+        NumbersPdfOptions = NumbersPdfOptions?.Clone()!,
+        KeynotePdfOptions = KeynotePdfOptions?.Clone()!
+    };
+
+    IOfficeConversionRouteOptions IOfficeConversionRouteOptions.Clone() => Clone();
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException">An option group is null.</exception>
     /// <exception cref="NotSupportedException">Registered PDF options request encryption. Use the PDF protection workflow after conversion.</exception>
-    public IWorkWorkflowOptions Clone() {
-        var snapshot = new IWorkWorkflowOptions {
-            ReadOptions = (ReadOptions ?? throw new ArgumentException("iWork read options cannot be null.")).Clone(),
-            ConversionOptions = (ConversionOptions ?? throw new ArgumentException("iWork conversion options cannot be null.")).Clone(),
-            PagesPdfOptions = (PagesPdfOptions ?? throw new ArgumentException("Pages PDF options cannot be null.")).Clone(),
-            NumbersPdfOptions = (NumbersPdfOptions ?? throw new ArgumentException("Numbers PDF options cannot be null.")).Clone(),
-            KeynotePdfOptions = (KeynotePdfOptions ?? throw new ArgumentException("Keynote PDF options cannot be null.")).Clone()
-        };
+    public IOfficeConversionRouteOptions Snapshot() {
+        if (ReadOptions == null) throw new ArgumentException("iWork read options cannot be null.");
+        if (ConversionOptions == null) throw new ArgumentException("iWork conversion options cannot be null.");
+        if (PagesPdfOptions == null) throw new ArgumentException("Pages PDF options cannot be null.");
+        if (NumbersPdfOptions == null) throw new ArgumentException("Numbers PDF options cannot be null.");
+        if (KeynotePdfOptions == null) throw new ArgumentException("Keynote PDF options cannot be null.");
+        IWorkWorkflowOptions snapshot = Clone();
+        snapshot.ReadOptions = ReadOptions.Snapshot();
+        snapshot.ConversionOptions = ConversionOptions.Snapshot();
         if (snapshot.PagesPdfOptions.PdfOptions?.Encryption != null
             || snapshot.NumbersPdfOptions.PdfOptions?.Encryption != null
             || snapshot.KeynotePdfOptions.PdfOptions?.Encryption != null)
             throw new NotSupportedException("Registered iWork PDF options do not support encryption. Use the PDF protection workflow after conversion.");
         return snapshot;
     }
-
-    /// <inheritdoc />
-    public IOfficeConversionRouteOptions Snapshot() => Clone();
 }

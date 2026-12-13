@@ -311,7 +311,7 @@ namespace OfficeIMO.Excel {
                     return TryResolveFormulaArgument(node.Text!, out value, allowScalarExpression: false);
                 case ScalarExpressionNodeKind.Unary:
                     if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
-                    value = ScalarFormulaParser.NumericUnary(value, node.Number);
+                    value = ScalarFormulaParser.NumericUnary(this, value, node.Number);
                     state.LastOperationWasAddition = false;
                     return true;
                 case ScalarExpressionNodeKind.Parentheses:
@@ -322,12 +322,12 @@ namespace OfficeIMO.Excel {
                     if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
                     foreach (ScalarExpressionStep step in node.Steps!) {
                         if (step.Right == null) {
-                            value = ScalarFormulaParser.NumericUnary(value, 0.01);
+                            value = ScalarFormulaParser.NumericUnary(this, value, 0.01);
                             state.LastOperationWasAddition = false;
                             continue;
                         }
                         if (!TryEvaluateScalarNode(step.Right, ref state, out FormulaArgumentValue right)
-                            || !ScalarFormulaParser.ApplyOperator(value, step.Operator, right, out value,
+                            || !ScalarFormulaParser.ApplyOperator(this, value, step.Operator, right, out value,
                                 ref state.LastOperationWasAddition, ref state.LastLeft, ref state.LastRight)) return false;
                     }
                     return true;

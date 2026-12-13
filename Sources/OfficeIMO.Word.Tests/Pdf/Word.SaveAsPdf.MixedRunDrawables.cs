@@ -23,7 +23,7 @@ public partial class Word {
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
         OfficeXmlNode drawableRun;
         if (kind == "chart") {
-            WordChart chart = document.AddChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
+            WordChart chart = document.AddEmptyChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
             chart.AddPie("One", 3);
             chart.AddPie("Two", 4);
             drawableRun = document.Paragraphs.Last().ParagraphNode.Child(WordXml.W, "r");

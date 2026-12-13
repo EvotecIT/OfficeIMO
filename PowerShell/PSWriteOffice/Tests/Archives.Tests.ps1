@@ -234,4 +234,31 @@ Describe 'Compressed data' {
         { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop } | Should -Throw
         { ConvertFrom-OfficeCompressedData -InputObject ([byte[]](1, 2, 3, 4)) -ErrorAction Stop } | Should -Throw
     }
+
+    It 'trains a Zstandard dictionary from sample files and compresses with it' {
+        $samples = Join-Path $TestDrive 'samples'
+        New-Item -ItemType Directory -Path $samples | Out-Null
+        foreach ($index in 1..200) {
+            $record = '{"id":' + $index + ',"status":"active","region":"region-' + ($index % 5) + '","notes":"customer requested an invoice copy"}'
+            Set-Content -LiteralPath (Join-Path $samples "$index.json") -Value $record -NoNewline
+        }
+        $saved = Join-Path $TestDrive 'records.dict'
+        $dictionary = New-OfficeZstandardDictionary -Path (Join-Path $samples '*.json') -MaxSize 4KB -Id 4242 -DestinationPath $saved -ErrorAction Stop
+        $dictionary.Id | Should -Be 4242
+        # The saved file is an RFC 8878 dictionary: its magic number, then the ID.
+        $file = [IO.File]::ReadAllBytes($saved)
+        [BitConverter]::ToUInt32($file, 0) | Should -Be 3962610743  # 0xEC30A437
+        [BitConverter]::ToUInt32($file, 4) | Should -Be 4242
+
+        $record = '{"id":9001,"status":"active","region":"region-3","notes":"customer requested an invoice copy"}'
+        $plain = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ErrorAction Stop
+        $small = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ZstandardDictionary $dictionary -ErrorAction Stop
+        $small.Length | Should -BeLessThan $plain.Length
+        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -ZstandardDictionary $dictionary -ErrorAction Stop |
+            Should -Be $record
+        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -ZstandardDictionary $saved -ErrorAction Stop | Should -Be $record
+        $fromFile = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ZstandardDictionary $saved -ErrorAction Stop
+        [Convert]::ToBase64String($fromFile) | Should -Be ([Convert]::ToBase64String($small))
+        { ConvertFrom-OfficeCompressedData -InputObject $small -ErrorAction Stop } | Should -Throw
+    }
 }

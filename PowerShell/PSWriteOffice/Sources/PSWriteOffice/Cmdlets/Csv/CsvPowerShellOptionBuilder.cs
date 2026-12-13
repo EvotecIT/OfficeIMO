@@ -50,7 +50,7 @@ internal static class CsvPowerShellOptionBuilder
     {
         options.NullValue = nullValue;
         options.DateTimeFormat = dateTimeFormat;
-        options.UseUtc = useUtc;
+        options.ConvertToUtc = useUtc;
         options.CompressionType = compressionType;
         options.CompressionLevel = compressionLevel;
     }

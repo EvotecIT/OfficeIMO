@@ -36,7 +36,7 @@ public sealed class PublisherKerningProjectionTests {
         var runs = merge ? new[] { Run(source.Runs[0], text.Substring(0, 2), 8), Run(source.Runs[0], text.Substring(2), 18) }
             : new[] { Run(source.Runs[0], text, 8) };
         Replace(document, table, storyId, Paragraph(source, runs));
-        var options = new PublisherSaveOptions { AllowLoss = true };
+        var options = new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         document = PublisherDocument.Load(document.ToBytes(options));
         table = cells ? document.Pages[0].Tables.Single() : null;
         OfficeRichTextParagraph retained = cells ? table!.Cells[0].Paragraphs[0]

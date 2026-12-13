@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
                 if (part.IsNone) throw new InvalidOperationException($"Table '{nameOrRange}' was not found on worksheet '{Name}'.");
                 OfficeXmlNode table = part.Root;
                 var columns = new List<string>();
-                foreach (OfficeXmlNode column in TableColumnsOf(table)) columns.Add(column.Attribute("name") ?? string.Empty);
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) columns.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
                 return TableReadLayout(nameOrRange, table.Attribute("ref"), columns.ToArray(),
                     ReadLayoutUInt32(table, "headerRowCount") ?? 1U, ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
             }, cancellationToken);

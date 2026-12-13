@@ -46,7 +46,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        int selectedPageCount = (options.ReadOptions ?? document.ReadOptions).PageSelection?.PageCount ??
+        int selectedPageCount = options.ReadOptions.PageSelection?.PageCount ??
             document.Inspect(options: null, cancellationToken).PageCount;
         cancellationToken.ThrowIfCancellationRequested();
         if (selectedPageCount > options.MaxPages) {
@@ -106,7 +106,7 @@ public static partial class PdfPowerPointConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfDocumentReadResult selected = applyPageSelection
             ? document.ProjectPages(
-                operation.ReadOptions?.PageSelection,
+                operation.ReadOptions.PageSelection,
                 nameof(PdfPowerPointExportOptions.ReadOptions),
                 cancellationToken)
             : document;
@@ -405,7 +405,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         PdfCore.PdfImageExportOptions renderOptions = options.PageImages.Clone();
-        renderOptions.PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector();
+        renderOptions.PageSelector = options.ReadOptions.PageSelection?.ToPageSelector();
         renderOptions.MaxOutputs = options.MaxPages;
         return document.Render.Pages(renderOptions, cancellationToken);
     }

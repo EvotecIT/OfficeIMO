@@ -15,7 +15,7 @@ public sealed class IWorkPagesDecimalTextNativeExportTests {
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 4, "Grandchild six");
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 12, "Updated grandchild six");
         Assert.Equal(File.ReadAllBytes(Corpus("pages-preserved-decimal-v15.4.pages")),
-            edit.ToBytes(new() { AllowUnassessedVisualCaches = true }));
+            edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report }));
         using var manifest = Manifest();
         foreach (JsonProperty artifact in manifest.RootElement.GetProperty("artifacts").EnumerateObject()) {
             byte[] bytes = File.ReadAllBytes(Corpus(artifact.Value.GetProperty("path").GetString()!));
@@ -41,7 +41,7 @@ public sealed class IWorkPagesDecimalTextNativeExportTests {
         IWorkPagesDecimalTextEditingTests.CheckWord(source);
         var edit = source.BeginEdit(); var id = projection.Body.SourceIdentity!;
         edit.SetPagesBodyParagraphText(id, 2, "Further edit");
-        Assert.Equal("Further edit", IWorkSourceDocument.Load(edit.ToBytes(new() { AllowUnassessedVisualCaches = true })).ReadPages().Paragraphs[1]);
+        Assert.Equal("Further edit", IWorkSourceDocument.Load(edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report })).ReadPages().Paragraphs[1]);
         edit.SetPagesBodyParagraphText(id, 2, projection.Paragraphs[1]);
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport1), Report: nativeReport1).Report.OutputPackageContentHash);
     }

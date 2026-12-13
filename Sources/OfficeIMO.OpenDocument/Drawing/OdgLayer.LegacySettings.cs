@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OpenDocument;
 
 // Older LibreOffice drawings store document-layer flags in their first saved view.
@@ -42,7 +44,7 @@ internal static class OdgLegacyLayerSettings {
     }
     private static byte[] Decode(XElement item) {
         if (item.Value.Length > 131072) throw new InvalidDataException("Legacy layer state exceeds the supported mask size.");
-        try { return Convert.FromBase64String(item.Value); }
+        try { return OfficeBase64.FromBase64String(item.Value); }
         catch (FormatException exception) { throw new InvalidDataException("Legacy layer state is not valid base64.", exception); }
     }
 }

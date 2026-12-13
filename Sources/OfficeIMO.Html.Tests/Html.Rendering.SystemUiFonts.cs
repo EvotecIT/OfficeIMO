@@ -22,7 +22,7 @@ public sealed class HtmlSystemUiFontTests {
         Assert.Equal(72.5625D, face!.Program.Measure("Animation", 16D), 9);
         Assert.False(face.CanEmbedAsStaticPdfFont);
         var reference = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() }
         };
         Assert.True(reference.Fonts.TryAdd(family, File.ReadAllBytes(MacFont)));
@@ -40,7 +40,7 @@ public sealed class HtmlSystemUiFontTests {
 
     [Fact]
     public void CallerSuppliedAliasAndDisabledSystemFallbackKeepTheirScopes() {
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         Assert.Empty(HtmlRenderEngine.Render(Source("system-ui"), options).Fonts.Faces);
         if (!File.Exists(MacFont)) return;
         options.Fonts.Add("system-ui", File.ReadAllBytes(MacFont));

@@ -176,7 +176,7 @@ namespace OfficeIMO.Excel {
                 ThrowIfOpenXmlValidationFails(temporaryPath, options, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
-                ReplaceTargetFile(temporaryPath, targetPath);
+                ReplaceTargetFile(temporaryPath, targetPath, options);
                 temporaryPath = string.Empty;
                 // The staged file includes the owned grid. The temporary stream the live package still uses does not.
                 _fileBackedPackageSnapshotIsStale |= worksheetGrids.Count != 0;

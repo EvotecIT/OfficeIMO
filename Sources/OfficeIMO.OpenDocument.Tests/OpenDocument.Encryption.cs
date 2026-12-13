@@ -106,6 +106,18 @@ public sealed class OpenDocumentEncryptionTests {
     }
 
     [Fact]
+    public void ValidateRejectsEncryptionSettingsThatEverySaveWouldReject() {
+        new OdfSaveOptions().Validate();
+        new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = "secret" } }.Validate();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = "secret", IterationCount = 0 } }.Validate());
+        Assert.Throws<ArgumentException>(() => new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = "" } }.Validate());
+        Assert.Throws<ArgumentException>(() => new OdfSaveOptions {
+            Encryption = new OdfEncryptionOptions { Password = "secret" }, EncryptionHandling = OdfEncryptionHandling.Remove
+        }.Validate());
+    }
+
+    [Fact]
     public void EncryptionUsesFreshSaltAndIvForEverySave() {
         OdtDocument source = OdtDocument.Create();
         source.AddParagraph("same content");

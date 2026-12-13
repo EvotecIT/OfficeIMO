@@ -28,6 +28,19 @@ public sealed class ReportRunOptions {
         _data[datasetName] = table;
     }
 
+    /// <summary>Binds each table by its exact table name, preserving unrelated existing bindings.</summary>
+    public void SetData(DataSet data) {
+        ArgumentNullException.ThrowIfNull(data);
+        var tables = data.Tables.Cast<DataTable>().ToArray();
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var table in tables) {
+            if (string.IsNullOrWhiteSpace(table.TableName) || !names.Add(table.TableName)) {
+                throw new ArgumentException("Supply unique, nonempty table names across namespaces.", nameof(data));
+            }
+        }
+        foreach (var table in tables) SetData(table.TableName, table);
+    }
+
     /// <summary>Removes the table bound to the specified dataset name.</summary>
     /// <returns><see langword="true"/> when a table was bound to the name.</returns>
     public bool RemoveData(string datasetName) {

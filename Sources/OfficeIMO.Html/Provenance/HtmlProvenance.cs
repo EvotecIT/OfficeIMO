@@ -827,7 +827,7 @@ public static partial class HtmlProvenance {
         if (!TryEstimateBase64DecodedByteCount(encoded, out long estimatedBytes) || estimatedBytes > maximumBytes) return false;
         ReserveExpandedBytes(ref expandedBytes, estimatedBytes, maximumExpandedBytes);
         try {
-            manifest = Convert.FromBase64String(encoded);
+            manifest = OfficeBase64.FromBase64String(encoded);
             if (manifest.LongLength > estimatedBytes) {
                 ReserveExpandedBytes(ref expandedBytes, manifest.LongLength - estimatedBytes, maximumExpandedBytes);
             }

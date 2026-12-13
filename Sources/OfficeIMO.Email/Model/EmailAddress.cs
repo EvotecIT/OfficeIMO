@@ -21,6 +21,13 @@ public sealed class EmailAddress {
     /// <summary>Source address type such as SMTP, EX, X400, or FAX.</summary>
     public string? AddressType { get; set; }
 
+    /// <summary>Checks an SMTP mailbox and returns its ordinal comparison key, preserving local-part case and mapping the domain to IDNA ASCII.</summary>
+    /// <remarks>Non-SMTP address types require resolution first. A valid key does not establish deliverability.</remarks>
+    public bool TryGetSmtpComparisonKey(out string? key) {
+        key = EmailSmtpAddress.ComparisonKey(this);
+        return key != null;
+    }
+
     /// <inheritdoc />
     public override string ToString() {
         if (!string.IsNullOrWhiteSpace(DisplayName) && !string.IsNullOrWhiteSpace(Address)) {

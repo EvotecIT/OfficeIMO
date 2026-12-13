@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<style>.icon::before{font-family:MissingIcon;content:'\\F42B'}</style>"
             + "<p class='icon'>Voyager Overview</p>";
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlRenderResult retained = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),

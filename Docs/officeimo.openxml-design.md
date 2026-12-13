@@ -142,3 +142,5 @@ An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares text replacement in th
 - **Opening the package.** When something needs the workbook model, the document opens its package over the bytes it holds, writes the recorded changes through the model in the order they were made, and works through the package from then on. `ExcelDocument.DeferredPackageOpenings` names the reason for each opening.
 
 A test checks that the assembly references neither the SDK nor `System.IO.Packaging`. An opt-in corpus check (`OFFICEIMO_XLSX_CORPUS`) compares the cells each workbook saves with deferred edits against a save that opened the package first.
+
+`VisioDocument` reads and writes its packages through `OfficeOpcEditablePackage` too, with no reference to `System.IO.Packaging`. Its model works on part streams, so a small internal wrapper exposes parts, relationships, and the title and creator. A load rejects repeated content types and relationship ids, and it caps the size of each XML part, relationship parts and the content-type catalog included.

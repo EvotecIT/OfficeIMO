@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.ContentSafety;
 
@@ -73,7 +74,7 @@ public static partial class OfficeContentInstructionDetector {
                 return;
             }
             try {
-                byte[] bytes = Convert.FromBase64String(scan.Substring(start, end - start));
+                byte[] bytes = OfficeBase64.FromBase64String(scan.Substring(start, end - start));
                 string decoded = StrictUtf8.GetString(bytes);
                 if (!budget.TryDecodedCharacters(decoded.Length)) return;
                 if (decoded.Any(value => char.IsControl(value) && value != '\n' && value != '\r' && value != '\t')) return;

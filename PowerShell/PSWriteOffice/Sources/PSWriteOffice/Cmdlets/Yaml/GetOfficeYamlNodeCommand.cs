@@ -33,7 +33,11 @@ public sealed class GetOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocument
             IReadOnlyList<YamlDocumentPart> parts = document.Documents;
             for (int i = 0; i < parts.Count; i++) {
                 string path = parts.Count == 1 ? "$" : "$[" + i.ToString(CultureInfo.InvariantCulture) + "]";
-                WriteObject(OfficeYamlDocuments.DescribeNode(parts[i].Root, path, AsHashtable.IsPresent));
+                try {
+                    WriteObject(OfficeYamlDocuments.DescribeNode(parts[i].Root, path, AsHashtable.IsPresent));
+                } catch (YamlKeyConversionException error) {
+                    WriteError(OfficeYamlDocuments.Error(error, path));
+                }
             }
             return;
         }

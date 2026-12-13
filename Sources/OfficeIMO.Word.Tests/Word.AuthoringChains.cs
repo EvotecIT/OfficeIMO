@@ -42,7 +42,7 @@ public sealed class WordAuthoringChainsTests {
     [InlineData("bar")]
     public void NumericSequencesAreReadOnceAndReturnAnAttachedSeries(string kind) {
         using var document = WordDocument.Create();
-        var chart = document.AddChart();
+        var chart = document.AddEmptyChart();
         bool readCategories = false;
         bool readValues = false;
         IEnumerable<string> Categories() {

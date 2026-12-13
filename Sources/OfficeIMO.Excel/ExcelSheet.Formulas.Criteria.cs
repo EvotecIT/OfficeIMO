@@ -285,8 +285,10 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryGetSupportedDecimalPlaces(double value, out int digits) {
-            digits = (int)Math.Round(value, MidpointRounding.AwayFromZero);
-            return Math.Abs(value - digits) < 0.0000001 && digits >= -15 && digits <= 15;
+            digits = 0;
+            if (!(value > -16 && value < 16)) return false;
+            digits = (int)Math.Truncate(value);
+            return true;
         }
 
         private static double RoundAtDigits(double value, int digits, MidpointRounding mode) {
@@ -304,7 +306,7 @@ namespace OfficeIMO.Excel {
             }
             if (digits >= 0) {
                 // Past decimal's range a double has no fractional digits left, and Math.Round accepts at most 15.
-                return digits > 15 ? value : Math.Round(value, digits, mode);
+                return digits > 15 ? value : OfficeRounding.Round(value, digits, mode);
             }
 
             double factor = Math.Pow(10, -digits);

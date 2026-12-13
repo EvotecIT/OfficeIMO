@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -98,6 +98,7 @@ internal static partial class PdfWriter {
             LayoutAnchor = layoutAnchor;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
+            ScriptLineBoxSize = scriptLineBoxSize;
             LineAlignmentRise = baselineShift;
         }
 
@@ -159,6 +160,8 @@ internal static partial class PdfWriter {
         /// <summary>The source run's own baseline offset, part of <see cref="LineAlignmentRise"/>.</summary>
         public double BaselineShift { get; private set; }
 
+        public double ScriptLineBoxSize { get; private set; }
+
         public double MeasuredWidth { get; private set; }
 
         public PdfTextShowCommand? KerningCommand { get; set; }
@@ -171,6 +174,7 @@ internal static partial class PdfWriter {
             IsLineBoxStrut = source.IsLineBoxStrut;
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
+            ScriptLineBoxSize = source.ScriptLineBoxSize;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
             LayoutAnchor = source.LayoutAnchor;

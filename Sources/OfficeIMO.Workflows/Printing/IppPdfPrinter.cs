@@ -71,39 +71,39 @@ internal sealed class IppPrinterEndpoint {
 internal static class IppPdfPrinter {
     internal const string PdfFormat = "application/pdf", PwgRasterFormat = "image/pwg-raster", UrfFormat = "image/urf", PclmFormat = "application/PCLm";
 
-    internal static async Task<PdfPrinterCapabilities> GetCapabilitiesAsync(IppPrinterEndpoint endpoint, PrinterCapabilityCache cache, CancellationToken token) {
+    internal static async Task<PrinterCapabilities> GetCapabilitiesAsync(IppPrinterEndpoint endpoint, PrinterCapabilityCache cache, CancellationToken token) {
         using IppPrintClient client = endpoint.CreateClient();
         IppPrinterCapabilities printer = await client.GetCapabilitiesAsync(token).ConfigureAwait(false);
         cache.Set(endpoint.PrinterName, printer);
         return MapCapabilities(endpoint.PrinterName, printer);
     }
 
-    internal static PdfPrinterCapabilities MapCapabilities(string printerName, IppPrinterCapabilities printer) {
-        var media = new List<PdfPrinterMedia>();
+    internal static PrinterCapabilities MapCapabilities(string printerName, IppPrinterCapabilities printer) {
+        var media = new List<PrinterMedia>();
         foreach (string keyword in printer.Media.Count > 0 ? printer.Media : printer.MediaSizes.Select(size => size.SizeName).OfType<string>()) {
             // custom_min_* and custom_max_* describe a custom-size range, not a selectable size.
             if (keyword.StartsWith("custom_", StringComparison.OrdinalIgnoreCase) || media.Any(item => item.Id == keyword)) continue;
             IppMedia? described = printer.MediaSizes.FirstOrDefault(size => size.SizeName == keyword);
-            media.Add(new PdfPrinterMedia(keyword, keyword, described is null ? PdfPrinterMediaNames.TryGetSize(keyword) : Size(described)));
+            media.Add(new PrinterMedia(keyword, keyword, described is null ? PdfPrinterMediaNames.TryGetSize(keyword) : Size(described)));
         }
         string? defaultName = printer.MediaDefault ?? printer.MediaColDefault?.SizeName;
-        PdfPrinterMedia? defaultMedia = media.FirstOrDefault(item => item.Id == defaultName);
+        PrinterMedia? defaultMedia = media.FirstOrDefault(item => item.Id == defaultName);
         if (defaultMedia is null && printer.MediaColDefault is { } colDefault)
-            defaultMedia = new PdfPrinterMedia(defaultName ?? "default", defaultName ?? "Printer default", Size(colDefault));
-        return new PdfPrinterCapabilities {
+            defaultMedia = new PrinterMedia(defaultName ?? "default", defaultName ?? "Printer default", Size(colDefault));
+        return new PrinterCapabilities {
             PrinterName = printerName,
             Media = media,
             DefaultMedia = defaultMedia,
-            PaperSources = printer.MediaSources.Where(source => source != "auto").Select(source => new PdfPaperSourceInfo(source, source)).ToArray(),
+            PaperSources = printer.MediaSources.Where(source => source != "auto").Select(source => new PrintPaperSourceInfo(source, source)).ToArray(),
             SupportsDuplex = printer.Sides.Count == 0 ? null : printer.Sides.Any(side => side.StartsWith("two-sided", StringComparison.Ordinal)),
             SupportsColor = printer.ColorModes.Count == 0 ? null : printer.ColorModes.Contains("color"),
             SupportsCollation = null,
             MaximumCopies = printer.MaxCopies,
             Resolutions = printer.Resolutions.Select(Dpi).Distinct().ToArray(),
-            Finishings = printer.Finishings.Where(value => OfficeRuntimeCompatibility.IsDefined((PdfPrintFinishing)value)).Select(value => (PdfPrintFinishing)value).ToArray(),
-            Qualities = printer.PrintQualities.Select(value => (PdfPrintQuality)value).OrderBy(value => value).ToArray(),
-            MediaTypes = printer.MediaTypes.Distinct(StringComparer.Ordinal).Select(type => new PdfPrinterMediaType(type, type)).ToArray(),
-            CustomMediaRanges = printer.MediaRanges.Select(range => new PdfPrinterCustomMediaRange(
+            Finishings = printer.Finishings.Where(value => OfficeRuntimeCompatibility.IsDefined((PrintFinishing)value)).Select(value => (PrintFinishing)value).ToArray(),
+            Qualities = printer.PrintQualities.Select(value => (PrintQuality)value).OrderBy(value => value).ToArray(),
+            MediaTypes = printer.MediaTypes.Distinct(StringComparer.Ordinal).Select(type => new PrinterMediaType(type, type)).ToArray(),
+            CustomMediaRanges = printer.MediaRanges.Select(range => new PrinterCustomMediaRange(
                 SizeOf(range.MinimumWidth, range.MinimumHeight), SizeOf(range.MaximumWidth, range.MaximumHeight), range.IsRoll)).ToArray(),
             SupportsBorderless = Borderless(printer),
             DocumentFormats = printer.DocumentFormats.ToArray()
@@ -120,7 +120,7 @@ internal static class IppPdfPrinter {
 
     private static PdfPageSize SizeOf(int width, int height) => new(OfficeLength.Points(width / 2540D * 72D), OfficeLength.Points(height / 2540D * 72D));
 
-    internal static async Task<PdfPrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, PdfPrintJob job, PdfPrintDeliveryOptions options,
+    internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, PrintJob job, PrintDeliveryOptions options,
         PrinterCapabilityCache cache, CancellationToken token) {
         using IppPrintClient client = endpoint.CreateClient();
         if (!cache.TryGet(endpoint.PrinterName, out IppPrinterCapabilities printer)) {
@@ -130,51 +130,60 @@ internal static class IppPdfPrinter {
         return await SubmitAsync(endpoint, client, printer, job, options, token).ConfigureAwait(false);
     }
 
-    internal static async Task<PdfPrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, IppPrintClient client, IppPrinterCapabilities printer,
-        PdfPrintJob job, PdfPrintDeliveryOptions options, CancellationToken token) {
+    internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, IppPrintClient client, IppPrinterCapabilities printer,
+        PrintJob job, PrintDeliveryOptions options, CancellationToken token) {
         if (!(options.OutputFilePath == null || string.IsNullOrWhiteSpace(options.OutputFilePath)))
             throw new NotSupportedException("IPP printers do not write local output files.");
         IppDeliveryPlan plan = Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, endpoint.PrinterName);
+        if (options.RequireExactSettings) {
+            plan.Ignored.AddRange(await client.ValidateJobAsync(plan.DocumentFormat, plan.JobOptions, token).ConfigureAwait(false));
+            if (plan.Ignored.Count > 0) throw new NotSupportedException("Unsupported printer settings: " + string.Join(", ", plan.Ignored));
+        }
         // PDF documents are rewound and PWG raster is encoded again if a busy printer asks for the job to be sent later.
         Func<Stream> openDocument;
-        if (plan.Kind == IppDocumentKind.VectorPdf || plan.Kind == IppDocumentKind.RasterPdf && job.ContentKind == PdfPrintContentKind.Raster && job.Plan.ColorMode != PdfPrintColorMode.Grayscale) {
+        if (plan.Kind == IppDocumentKind.VectorPdf || plan.Kind == IppDocumentKind.RasterPdf && job.ContentKind == PrintContentKind.Raster && job.Plan.ColorMode != PrintColorMode.Grayscale) {
             openDocument = job.OpenContent;
         } else if (plan.Kind == IppDocumentKind.RasterPdf) {
-            byte[] rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            byte[] rasterPdf;
+            try {
+                rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            } catch (InvalidOperationException error) {
+                throw new NotSupportedException("The raster PDF could not be prepared for this printer.", error);
+            }
             openDocument = () => new MemoryStream(rasterPdf, writable: false);
         } else {
             openDocument = () => new RasterJobStream(job, plan, token);
         }
         IppSubmission submission = await client.PrintAsync(openDocument, plan.DocumentFormat, plan.JobOptions, token).ConfigureAwait(false);
-        return new PdfPrintSubmission(endpoint.PrinterName, endpoint.FormatJobId(submission.Job.Id), job.Plan.Sheets.Count, options.Copies, null) {
+        return new PrintSubmission(endpoint.PrinterName, endpoint.FormatJobId(submission.Job.Id), job.Plan.Sheets.Count, options.Copies, null) {
             IgnoredAttributes = plan.Ignored.Concat(submission.UnsupportedAttributes).Distinct(StringComparer.Ordinal).ToArray()
         };
     }
 
-    internal static async Task<PdfPrinterStatus> GetPrinterStatusAsync(IppPrinterEndpoint endpoint, CancellationToken token) {
+    internal static async Task<PrinterStatus> GetPrinterStatusAsync(IppPrinterEndpoint endpoint, CancellationToken token) {
         using IppPrintClient client = endpoint.CreateClient();
         return MapPrinterStatus(endpoint.PrinterName, await client.GetStatusAsync(token).ConfigureAwait(false));
     }
 
-    internal static PdfPrinterStatus MapPrinterStatus(string printerName, IppPrinterCapabilities printer) =>
+    internal static PrinterStatus MapPrinterStatus(string printerName, IppPrinterCapabilities printer) =>
         new(printerName, printer.State switch {
-            IppPrinterState.Processing => PdfPrinterState.Processing, IppPrinterState.Stopped => PdfPrinterState.Stopped, _ => PdfPrinterState.Idle
+            IppPrinterState.Processing => PrinterState.Processing, IppPrinterState.Stopped => PrinterState.Stopped, IppPrinterState.Idle => PrinterState.Idle, _ => PrinterState.Unknown
         }) { StateReasons = printer.StateReasons, StateMessage = printer.StateMessage, IsAcceptingJobs = printer.IsAcceptingJobs };
 
-    internal static async Task<PdfPrintJobStatus> GetJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
+    internal static async Task<PrintJobSnapshot> GetJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
         int id = endpoint.ParseJobId(jobId);
         using IppPrintClient client = endpoint.CreateClient();
         return await ReadJobAsync(endpoint, client, id, jobId, token).ConfigureAwait(false);
     }
 
     /// <summary>Sends Cancel-Job, then reports the job. A job that already finished or is unknown is reported, not treated as an error.</summary>
-    internal static async Task<PdfPrintJobStatus> CancelJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
+    internal static async Task<PrintJobSnapshot> CancelJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
         int id = endpoint.ParseJobId(jobId);
         using IppPrintClient client = endpoint.CreateClient();
         try {
             await client.CancelJobAsync(id, token).ConfigureAwait(false);
         } catch (IppException error) when (error.StatusCode is StatusNotPossible or StatusGone or StatusNotFound) {
-            PdfPrintJobStatus current = await ReadJobAsync(endpoint, client, id, jobId, token).ConfigureAwait(false);
+            PrintJobSnapshot current = await ReadJobAsync(endpoint, client, id, jobId, token).ConfigureAwait(false);
             if (!current.IsTerminal) throw;
             return current;
         }
@@ -183,48 +192,57 @@ internal static class IppPdfPrinter {
 
     private const int StatusNotPossible = 0x0404, StatusNotFound = 0x0406, StatusGone = 0x0407;
 
-    private static async Task<PdfPrintJobStatus> ReadJobAsync(IppPrinterEndpoint endpoint, IppPrintClient client, int id, string jobId, CancellationToken token) {
+    private static async Task<PrintJobSnapshot> ReadJobAsync(IppPrinterEndpoint endpoint, IppPrintClient client, int id, string jobId, CancellationToken token) {
         IppJobInfo job;
         try {
             job = await client.GetJobAsync(id, token).ConfigureAwait(false);
         } catch (IppException error) when (error.StatusCode is StatusNotFound or StatusGone) {
-            return new PdfPrintJobStatus(endpoint.PrinterName, jobId, PdfPrintJobState.Removed);
+            return new PrintJobSnapshot(endpoint.PrinterName, jobId, PrintJobState.Removed);
         }
         return MapJob(endpoint.PrinterName, jobId, job);
     }
 
-    internal static PdfPrintJobStatus MapJob(string printerName, string jobId, IppJobInfo job) =>
+    internal static PrintJobSnapshot MapJob(string printerName, string jobId, IppJobInfo job) =>
         new(printerName, jobId, job.State switch {
-            IppJobState.Pending => PdfPrintJobState.Pending,
-            IppJobState.Held => PdfPrintJobState.Held,
-            IppJobState.Processing => PdfPrintJobState.Processing,
-            IppJobState.Stopped => PdfPrintJobState.Stopped,
-            IppJobState.Canceled => PdfPrintJobState.Canceled,
-            IppJobState.Aborted => PdfPrintJobState.Aborted,
-            _ => PdfPrintJobState.Completed
+            IppJobState.Pending => PrintJobState.Pending,
+            IppJobState.Held => PrintJobState.Held,
+            IppJobState.Processing => PrintJobState.Processing,
+            IppJobState.Stopped => PrintJobState.Stopped,
+            IppJobState.Canceled => PrintJobState.Canceled,
+            IppJobState.Aborted => PrintJobState.Aborted,
+            IppJobState.Completed => PrintJobState.Completed,
+            _ => PrintJobState.Unknown
         }) { StateReasons = job.StateReasons, StateMessage = job.StateMessage };
 
     /// <summary>Chooses the document format and job attributes for a printer, refusing options the printer does not report.</summary>
-    internal static IppDeliveryPlan Plan(PdfPrintPlan sheets, PdfPrintContentKind contentKind, long maximumPixels, PdfPrintDeliveryOptions options,
+    internal static IppDeliveryPlan Plan(PrintPlan sheets, PrintContentKind contentKind, long maximumPixels, PrintDeliveryOptions options,
         IppPrinterCapabilities printer, string printerName) {
-        bool grayscale = sheets.ColorMode == PdfPrintColorMode.Grayscale;
+        bool grayscale = sheets.ColorMode == PrintColorMode.Grayscale;
         bool acceptsPdf = Accepts(printer, PdfFormat);
         RasterFormat[] rasterFormats = RasterFormats(printer).ToArray();
         double largest = sheets.Sheets.Max(sheet => sheet.PaperSize.Width.ToPoints() / 72D * (sheet.PaperSize.Height.ToPoints() / 72D));
         double budget = Math.Floor(Math.Sqrt(maximumPixels / largest));
         // The preferred raster format that keeps the job's colors and renders within the pixel budget and the caller's resolution limit.
         // A printer that also takes PDF gets raster PDF rather than a format that would drop color or exceed either; one that does not gets
-        // the best format it can render, above the limit if it lists nothing lower.
-        bool Renders(RasterFormat format, bool withinLimit) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, withinLimit) is not null;
-        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format, withinLimit: true))
-            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(format => Renders(format, withinLimit: false)) ?? rasterFormats.FirstOrDefault());
+        // a compatible raster format or a failure before submission.
+        bool Fits(int device, int scale) {
+            double dpi = (double)device / scale;
+            return sheets.Sheets.All(sheet => {
+                double width = Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale;
+                double height = Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale;
+                return width <= RasterPage.MaximumDimension && height <= RasterPage.MaximumDimension && width * height <= maximumPixels;
+            });
+        }
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
+        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
+            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
         int maximumCopies = Math.Max(1, printer.MaxCopies);
         // A printer that converts PDF to monochrome itself, and can make the requested copies, is sent the vector PDF;
         // otherwise grayscale sheets are rasterized as the preview shows them, with copies repeated in the document when needed.
         bool printerConvertsGray = !options.RasterizeGrayscale && printer.ColorModes.Contains("monochrome") && options.Copies <= maximumCopies;
         var plan = new IppDeliveryPlan();
-        if (contentKind == PdfPrintContentKind.Vector && acceptsPdf && (!grayscale || printerConvertsGray)) plan.Kind = IppDocumentKind.VectorPdf;
+        if (contentKind == PrintContentKind.Vector && acceptsPdf && (!grayscale || printerConvertsGray)) plan.Kind = IppDocumentKind.VectorPdf;
         else if (raster is not null) plan.Kind = raster.Kind;
         else if (acceptsPdf) plan.Kind = IppDocumentKind.RasterPdf;
         else throw new NotSupportedException("The printer accepts none of application/pdf, PWG raster (sgray_8 or srgb_8), Apple raster (W8 or SRGB24) or PCLm. It lists: "
@@ -233,8 +251,8 @@ internal static class IppPdfPrinter {
             IppDocumentKind.PwgRaster => PwgRasterFormat, IppDocumentKind.UrfRaster => UrfFormat, IppDocumentKind.Pclm => PclmFormat, _ => PdfFormat
         };
 
-        PdfPrinterCapabilities mapped = MapCapabilities(printerName, printer);
-        var job = new IppJobOptions { JobName = JobName(options.DocumentName) };
+        PrinterCapabilities mapped = MapCapabilities(printerName, printer);
+        var job = new IppJobOptions { Copies = 1, JobName = JobName(options.DocumentName), AttributeFidelity = options.RequireExactSettings };
         plan.JobOptions = job;
 
         if (options.Copies > 1) {
@@ -246,9 +264,9 @@ internal static class IppPdfPrinter {
                 + (raster is not null ? "." : " and accepts no raster format."));
         }
 
-        if (options.Duplex != PdfPrintDuplex.PrinterDefault) {
+        if (options.Duplex != PrintDuplex.PrinterDefault) {
             string sides = options.Duplex switch {
-                PdfPrintDuplex.SingleSided => "one-sided", PdfPrintDuplex.LongEdge => "two-sided-long-edge", _ => "two-sided-short-edge"
+                PrintDuplex.SingleSided => "one-sided", PrintDuplex.LongEdge => "two-sided-long-edge", _ => "two-sided-short-edge"
             };
             if (printer.Sides.Count > 0 && !printer.Sides.Contains(sides)) plan.Ignored.Add("sides");
             else job.Sides = sides;
@@ -259,7 +277,7 @@ internal static class IppPdfPrinter {
         plan.Tumble = effectiveSides == "two-sided-short-edge";
 
         if (options.Finishings.Count > 0) {
-            foreach (PdfPrintFinishing finishing in options.Finishings)
+            foreach (PrintFinishing finishing in options.Finishings)
                 if (!mapped.Finishings.Contains(finishing))
                     throw new NotSupportedException($"The printer does not offer the {finishing} finishing." + Offered(mapped.Finishings.Select(item => item.ToString())));
             // Copies repeated in the raster stream reach the printer as one set, which it would staple, punch or fold as a single stack.
@@ -267,7 +285,7 @@ internal static class IppPdfPrinter {
                 throw new NotSupportedException($"The printer cannot make {options.Copies} finished copies of this document itself. Send one copy per job to finish each copy separately.");
             job.Finishings = options.Finishings.Select(finishing => (int)finishing).ToArray();
         }
-        if (options.Quality != PdfPrintQuality.PrinterDefault) {
+        if (options.Quality != PrintQuality.PrinterDefault) {
             if (!mapped.Qualities.Contains(options.Quality))
                 throw new NotSupportedException($"The printer does not offer {options.Quality} print quality." + Offered(mapped.Qualities.Select(item => item.ToString())));
             job.PrintQuality = (int)options.Quality;
@@ -276,7 +294,7 @@ internal static class IppPdfPrinter {
 
         PdfPageSize first = sheets.Sheets[0].PaperSize;
         bool uniform = sheets.Sheets.All(sheet => PdfPrinterMediaNames.SameSize(sheet.PaperSize, first));
-        PdfPrinterMedia?[] matches = sheets.Sheets.Select(sheet => PdfPrinterMediaNames.Match(mapped.Media, mapped.DefaultMedia, sheet.PaperSize)).ToArray();
+        PrinterMedia?[] matches = sheets.Sheets.Select(sheet => PdfPrinterMediaNames.Match(mapped.Media, mapped.DefaultMedia, sheet.PaperSize)).ToArray();
         plan.MediaNames = matches.Select(match => match?.Id).ToArray();
         if (mapped.CustomMediaRanges.Count > 0) {
             // A size the printer neither lists nor accepts as a custom or roll size would be substituted or refused by the printer.
@@ -306,7 +324,7 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi)
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits)
                 ?? throw new InvalidOperationException("The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
@@ -327,20 +345,19 @@ internal static class IppPdfPrinter {
     /// the largest resolution within the caller's limit and the pixel budget, otherwise the lowest one rendered at the largest whole fraction
     /// within the limit. A printer that lists only resolutions above the caller's limit, such as many lasers and CUPS queues at 600 dpi only,
     /// gets sheets rendered at that fraction with each pixel repeated, because four times the pixels would cost four times the time without
-    /// the detail the caller asked for. Sheets render at 36 to 600 dpi. With <paramref name="withinLimit"/>, a resolution no whole fraction brings
-    /// within the limit is refused instead of rendered directly.
+    /// the detail the caller asked for. Sheets render at 36 to 600 dpi. The device pixel budget applies before scaling.
     /// </summary>
-    internal static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi, bool withinLimit = false) {
-        int[] fitting = resolutions.Where(dpi => dpi <= maximumDpi && dpi <= budget).ToArray();
-        if (fitting.Length > 0) return (fitting[fitting.Length - 1], 1);
-        int device = resolutions[0];
-        if (device > budget) return null;
-        int scale = Math.Max(1, Enumerable.Range(2, 7).FirstOrDefault(candidate => device % candidate == 0 && device / candidate <= maximumDpi && device / candidate >= 36));
-        if (withinLimit && device / scale > maximumDpi) return null;
-        return device / scale <= MaximumRenderDpi ? (device, scale) : null;
+    private static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi, Func<int, int, bool> fits) {
+        foreach (int dpi in Enumerable.Reverse(resolutions))
+            if (dpi <= maximumDpi && dpi <= budget && fits(dpi, 1)) return (dpi, 1);
+        foreach (int device in resolutions) {
+            if (device > budget) continue;
+            for (int scale = 2; scale <= device / 36; scale++)
+                if (device % scale == 0 && device / scale <= maximumDpi && fits(device, scale)) return (device, scale);
+        }
+        return null;
     }
 
-    private const int MaximumRenderDpi = 600;
 
     /// <summary>A raster format the printer accepts, with what it reports for that format.</summary>
     internal sealed record RasterFormat(IppDocumentKind Kind, int[] Resolutions, bool Gray, bool Rgb, string? SheetBack, int StripHeight);
@@ -392,7 +409,7 @@ internal static class IppPdfPrinter {
         paper.Width.ToPoints() / 72D * 25.4D, paper.Height.ToPoints() / 72D * 25.4D);
 
     /// <summary>A media-col for the paper, using the printer's own dimensions for a matched size so they compare equal to its media database.</summary>
-    private static IppMedia MediaCol(PdfPageSize paper, PdfPrinterMedia? match, IReadOnlyList<PdfPrinterCustomMediaRange> ranges) {
+    private static IppMedia MediaCol(PdfPageSize paper, PrinterMedia? match, IReadOnlyList<PrinterCustomMediaRange> ranges) {
         if (match?.Size is { } size) paper = size;
         string? sizeName = match?.Id;
         double shortSide = Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), longSide = Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints());
@@ -406,7 +423,7 @@ internal static class IppPdfPrinter {
 
     private static PdfPageSize Size(IppMedia media) => PdfPrinterMediaNames.Portrait(media.Width / 2540D * 72D, media.Height / 2540D * 72D);
 
-    private static PdfPrinterResolution Dpi(IppResolution resolution) => resolution.Units == IppResolutionUnits.DotsPerInch
+    private static PrinterDpi Dpi(IppResolution resolution) => resolution.Units == IppResolutionUnits.DotsPerInch
         ? new(resolution.CrossFeed, resolution.Feed)
         : new((int)Math.Round(resolution.CrossFeed * 2.54), (int)Math.Round(resolution.Feed * 2.54));
 

@@ -8,11 +8,11 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class WindowsDirectRouteTests {
     [Theory]
-    [InlineData("http://printer.local:631/ipp/print", null, null, "ipp://printer.local:631/ipp/print")]
+    [InlineData("http://printer.local:631/ipp/print", null, null, "")]
     [InlineData("https://printer.local/ipp/print", null, null, "ipps://printer.local:443/ipp/print")]
     [InlineData("ipps://10.0.0.5/ipp/print", null, null, "ipps://10.0.0.5/ipp/print")]
-    [InlineData("WSD-8a01776e-86e6-46b3-b4a2-7eb4f12e5d7a", "http://192.168.1.20:3911/", null, "ipps://192.168.1.20/ipp/print ipp://192.168.1.20/ipp/print")]
-    [InlineData("IP_10.0.0.7", null, "10.0.0.7", "ipps://10.0.0.7/ipp/print ipp://10.0.0.7/ipp/print")]
+    [InlineData("WSD-8a01776e-86e6-46b3-b4a2-7eb4f12e5d7a", "http://192.168.1.20:3911/", null, "ipps://192.168.1.20/ipp/print")]
+    [InlineData("IP_10.0.0.7", null, "10.0.0.7", "ipps://10.0.0.7/ipp/print")]
     [InlineData("WSD-8a01776e", "Second floor", null, "")]
     [InlineData("USB001", null, null, "")]
     [InlineData("PORTPROMPT:", null, null, "")]
@@ -25,8 +25,6 @@ public sealed class WindowsDirectRouteTests {
         var asked = new List<string>();
         Func<HttpMessageHandler> handler = () => Printer(request => {
             asked.Add(request.RequestUri!.Scheme);
-            // The TLS address does not answer, as with a printer whose certificate is not trusted.
-            if (request.RequestUri.Scheme == "https") throw new HttpRequestException("The certificate is not trusted.");
             return "application/pdf";
         });
         int lookups = 0;
@@ -36,10 +34,10 @@ public sealed class WindowsDirectRouteTests {
         IppPrinterEndpoint? first = await route.FindAsync("Office", IppSecurity.None, capabilities, default);
         IppPrinterEndpoint? second = await route.FindAsync("Office", IppSecurity.None, capabilities, default);
 
-        Assert.Equal("ipp://192.168.1.20/ipp/print", first?.PrinterName);
+        Assert.Equal("ipps://192.168.1.20/ipp/print", first?.PrinterName);
         Assert.Equal(first!.PrinterName, second?.PrinterName);
         Assert.Null(first.RequestTimeout);
-        Assert.Equal(new[] { "https", "http" }, asked);
+        Assert.Equal(new[] { "https" }, asked);
         Assert.Equal(1, lookups);
         Assert.True(capabilities.TryGet(first.PrinterName, out IppPrinterCapabilities stored));
         Assert.Contains("application/pdf", stored.DocumentFormats);
@@ -49,9 +47,21 @@ public sealed class WindowsDirectRouteTests {
     }
 
     [Fact]
+    public async Task FailedTlsProbeNeverTriesPlaintext() {
+        var asked = new List<string>();
+        var route = new WindowsDirectRoute((_, _) => [new("ipps://printer/"), new("ipp://printer/")],
+            createHandler: () => Printer(request => {
+                asked.Add(request.RequestUri!.Scheme);
+                throw new HttpRequestException("Untrusted certificate");
+            }));
+        Assert.Null(await route.FindAsync("Office", IppSecurity.None, new PrinterCapabilityCache(), default));
+        Assert.Equal(new[] { "https" }, asked);
+    }
+
+    [Fact]
     public async Task PrintersThatDoNotTakePdfKeepTheQueue() {
         int asked = 0;
-        var route = new WindowsDirectRoute((_, _) => [new("ipp://192.168.1.21/ipp/print")],
+        var route = new WindowsDirectRoute((_, _) => [new("ipps://192.168.1.21/ipp/print")],
             createHandler: () => Printer(_ => { asked++; return "image/pwg-raster"; }));
 
         Assert.Null(await route.FindAsync("Raster", IppSecurity.None, new PrinterCapabilityCache(), default));
@@ -62,12 +72,17 @@ public sealed class WindowsDirectRouteTests {
 
     [Fact]
     public void QueueSpecificIdentifiersAndTheQueueRouteKeepTheDriver() {
-        Assert.True(WindowsDirectRoute.Applies(new PdfPrintDeliveryOptions { PrinterName = "Office", Duplex = PdfPrintDuplex.LongEdge }));
-        Assert.False(WindowsDirectRoute.Applies(new PdfPrintDeliveryOptions { PrinterName = "Office", Route = PdfPrintRoute.Queue }));
-        Assert.False(WindowsDirectRoute.Applies(new PdfPrintDeliveryOptions { PrinterName = "Office", PaperSourceId = "258" }));
-        Assert.False(WindowsDirectRoute.Applies(new PdfPrintDeliveryOptions { PrinterName = "Office", MediaTypeId = "261" }));
-        Assert.False(WindowsDirectRoute.Applies(new PdfPrintDeliveryOptions { PrinterName = "Office", OutputFilePath = "out.pdf" }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPrintDeliveryOptions { PrinterName = "Office", Route = (PdfPrintRoute)7 }.Snapshot());
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office" }));
+        Assert.True(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, Duplex = PrintDuplex.LongEdge }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Queue }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, PaperSourceId = "258" }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, MediaTypeId = "261" }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, OutputFilePath = "out.pdf" }));
+        var plain = new PrintDeliveryOptions { PrinterName = "ipp://printer/ipp/print" };
+        Assert.Equal(plain.PrinterName, plain.Snapshot().PrinterName);
+        plain.RequireEncryptedIpp = true;
+        Assert.Throws<InvalidOperationException>(() => plain.Snapshot());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PrintDeliveryOptions { PrinterName = "Office", Route = (PrintRoute)7 }.Snapshot());
     }
 
     [WindowsOnlyFact]
@@ -80,20 +95,23 @@ public sealed class WindowsDirectRouteTests {
             return Reply(message, 0, job => job.Add("job-id", IppValue.OfInteger(12)).Add("job-state", IppValue.OfEnum(3)));
         });
         string queue = "OfficeIMO direct route " + Guid.NewGuid().ToString("N");
-        var service = new PdfPrinterService(CupsScheduler.Local, null, new WindowsDirectRoute((_, _) => [new("ipp://192.168.1.22/ipp/print")], createHandler: handler));
-        PdfPrintJob job = PdfPrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))), new PdfPrintPlanRequest { InputPath = "direct.pdf" });
+        var service = new PrintService(CupsScheduler.Local, null, new WindowsDirectRoute((_, _) => [new("ipps://192.168.1.22/ipp/print")], createHandler: handler));
+        PrintJob job = PrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))), new PrintPlanRequest { InputPath = "direct.pdf" });
 
-        PdfPrintSubmission receipt = await service.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = queue });
+        PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic });
 
-        Assert.Equal(("ipp://192.168.1.22/ipp/print", "12"), (receipt.PrinterName, receipt.JobId));
+        Assert.Equal(("ipps://192.168.1.22/ipp/print", "12"), (receipt.PrinterName, receipt.JobId));
         using (var content = new MemoryStream()) {
             using (Stream source = job.OpenContent()) source.CopyTo(content);
             Assert.Equal(content.ToArray(), document);
         }
         // A refusal before the printer accepts the job hands it to the queue, which here does not exist.
         refuse = true;
-        var queueError = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = queue }));
+        var queueError = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic }));
         Assert.Contains("not installed", queueError.Message);
+        var preflightError = await Assert.ThrowsAsync<ArgumentException>(() => service.PreflightAsync(job,
+            new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic }));
+        Assert.Contains("not installed", preflightError.Message);
     }
 
     private static HttpMessageHandler Printer(Func<HttpRequestMessage, string> formats, Func<IppMessage, byte[], IppMessage>? print = null) =>

@@ -10,6 +10,7 @@ public sealed partial class OfficeWorkflowRunner {
         OfficeWorkflowRenderingOptions settings, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         PublisherLoadOptions read = settings.PublisherRead?.Clone() ?? new PublisherLoadOptions();
+        ArgumentNullException.ThrowIfNull(read.Limits);
         read.Limits.MaxInputBytes = (int)Math.Min(read.Limits.MaxInputBytes, request.Limits.MaximumInputBytes);
         PublisherDocument source = PublisherDocument.Load(input, read, token);
         var facts = new Dictionary<string, string> {

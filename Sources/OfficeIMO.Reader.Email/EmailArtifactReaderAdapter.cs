@@ -5,7 +5,6 @@ namespace OfficeIMO.Reader.Email;
 internal static partial class EmailArtifactReaderAdapter {
     internal static ReaderEmailOptions Clone(ReaderEmailOptions? source) {
         EmailConcealedTextPolicy concealedPolicy = source?.ConcealedTextPolicy ?? EmailConcealedTextPolicy.Preserve;
-        if (!Enum.IsDefined(typeof(EmailConcealedTextPolicy), concealedPolicy)) throw new ArgumentOutOfRangeException(nameof(source.ConcealedTextPolicy));
         EmailReaderOptions message = CloneMessage(source?.MessageOptions ?? EmailReaderOptions.Default,
             source?.IncludeAttachmentContent ?? true);
         EmailMailboxReaderOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxReaderOptions.Default;

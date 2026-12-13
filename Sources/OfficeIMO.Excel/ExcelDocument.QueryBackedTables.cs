@@ -604,7 +604,7 @@ namespace OfficeIMO.Excel {
                     : nextId++;
                 usedIds.Add(fieldId);
                 field.SetUInt32Attribute("id", fieldId);
-                field.SetAttribute("name", columnNames[index]);
+                field.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(columnNames[index]));
                 field.SetUInt32Attribute("tableColumnId", ReadQueryFieldId(columns[index], "id") ?? (uint)(index + 1));
                 columns[index].SetUInt32Attribute("queryTableFieldId", fieldId);
             }

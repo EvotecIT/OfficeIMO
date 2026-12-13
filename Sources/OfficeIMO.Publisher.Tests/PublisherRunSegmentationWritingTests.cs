@@ -30,7 +30,7 @@ public sealed class PublisherRunSegmentationWritingTests {
             var cell = table!.Cells[index];
             document.ReplaceTableCellParagraphs(table.Id, cell.RowIndex, cell.ColumnIndex, Request(cell.Paragraphs));
         } else document.ReplaceStoryParagraphs(story.Id, requested);
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         var actual = cells ? saved.Pages[page].Tables.Single().Cells[0].Paragraphs : saved.TextStories[page].Paragraphs;
         Assert.Equal(expected.Count, actual.Count);
@@ -79,7 +79,7 @@ public sealed class PublisherRunSegmentationWritingTests {
         var requested = finalOnly ? new[] { changed } : new[] { changed, before[2] };
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public sealed class PublisherRunSegmentationWritingTests {
         var changed = Copy(before[0], new[] { run });
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, new[] { changed, before[3] });
         else document.ReplaceStoryParagraphs(story.Id, new[] { changed, before[3] });
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     private static int SourcePage(int reference) => reference == 13 ? 12 : reference is >= 7 and <= 10 or 16 or 18 or 19 ? 6 : 0;

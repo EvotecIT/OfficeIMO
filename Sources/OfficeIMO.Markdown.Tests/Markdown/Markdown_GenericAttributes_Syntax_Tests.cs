@@ -1317,7 +1317,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
 
         Assert.Equal("plain", paragraphBlock.Attributes.ElementId);
         Assert.Equal(new[] { "wide" }, paragraphBlock.Attributes.Classes);
-        Assert.Equal("word{#plain .wide}", document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n'));
+        Assert.Equal("word{#plain .wide}", document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n'));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
         MarkdownInvariantAssert.SyntaxTreeIsWellFormed(result.FinalSyntaxTree);
@@ -1564,7 +1564,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.Equal(new MarkdownSourceSpan(3, 5, 3, 17), field.SourceSpan);
         Assert.Empty(native.EnumerateInlineMetadata("attributes"));
 
-        Assert.Equal("*[HTML]: Hyper Text Markup Language\n\nHTML{#abbr .wide}", result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n'));
+        Assert.Equal("*[HTML]: Hyper Text Markup Language\n\nHTML{#abbr .wide}", result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n'));
     }
 
     [Theory]
@@ -2021,7 +2021,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.DoesNotContain("{#fn .wide}", html, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"fn\" class=\"wide\"", html, StringComparison.Ordinal);
 
-        Assert.Equal("[^a]: note\n\ntext[^a]", result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n'));
+        Assert.Equal("[^a]: note\n\ntext[^a]", result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n'));
     }
 
     [Fact]
@@ -2352,7 +2352,7 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             ((IMarkdownBlock)list).RenderMarkdown().Replace("\r\n", "\n"));
         Assert.Equal(
             "- item  {#li .selected}\n",
-            document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }));
+            document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }));
     }
 
     [Fact]

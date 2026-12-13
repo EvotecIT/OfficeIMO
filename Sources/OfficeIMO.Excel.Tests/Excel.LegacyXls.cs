@@ -653,7 +653,7 @@ namespace OfficeIMO.Tests {
 
             using var output = new MemoryStream();
             result.Document.Save(output, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
             OpenXmlPart connectionPart = Assert.Single(
@@ -966,7 +966,7 @@ namespace OfficeIMO.Tests {
 
             using var output = new MemoryStream();
             result.Document.Save(output, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
             WorksheetPart worksheetPart = Assert.Single(spreadsheet.WorkbookPart!.WorksheetParts, part => part.DrawingsPart != null);

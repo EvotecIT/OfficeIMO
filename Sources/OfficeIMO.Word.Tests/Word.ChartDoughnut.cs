@@ -11,7 +11,7 @@ public sealed class WordChartDoughnutTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (WordDocument document = WordDocument.Create(path)) {
-                WordChart chart = document.AddChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
+                WordChart chart = document.AddEmptyChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
                 chart.AddDoughnut("Pass", 8).AddDoughnut("Unknown", 2);
                 chart.SetDataPointStyle(0, 0, new(fillColor: OfficeColor.Parse("#168A56")));
                 chart.SetDataPointStyle(0, 1, new(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Points(2)));
@@ -51,7 +51,7 @@ public sealed class WordChartDoughnutTests {
     [Fact]
     public void Doughnut_RejectsInvalidValuesBeforeChangingTheChart() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddDoughnut("Invalid", double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddDoughnut("Invalid", -1));
         chart.AddPie("Pass", 1);

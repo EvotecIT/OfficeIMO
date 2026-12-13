@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(400D / 96D), global::OfficeIMO.OfficeLength.Inches(400D / 96D)),
             Margins = HtmlRenderMargins.All(0D),
             HonorCssPageRules = false,
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(

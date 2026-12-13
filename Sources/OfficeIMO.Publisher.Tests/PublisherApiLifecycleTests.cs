@@ -34,8 +34,9 @@ public sealed class PublisherApiLifecycleTests {
             Assert.True(input.CanRead);
             Assert.Null(fromStream.FilePath);
             File.WriteAllBytes(occupiedPath, sentinel);
-            if (asynchronous) await Assert.ThrowsAsync<IOException>(() => document.SaveAsync(occupiedPath));
-            else Assert.Throws<IOException>(() => document.Save(occupiedPath));
+            var keep = new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+            if (asynchronous) await Assert.ThrowsAsync<IOException>(() => document.SaveAsync(occupiedPath, keep));
+            else Assert.Throws<IOException>(() => document.Save(occupiedPath, keep));
             Assert.Equal(sentinel, File.ReadAllBytes(occupiedPath));
             Assert.Equal(copyPath, document.FilePath);
             File.WriteAllBytes(copyPath, sentinel);

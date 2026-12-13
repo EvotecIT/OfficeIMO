@@ -88,6 +88,7 @@ namespace OfficeIMO.Excel {
                             case ExcelBufferedCellKind.Boolean:
                                 writer.Write(cell.Bits != 0L ? " t=\"b\"><v>1</v></c>" : " t=\"b\"><v>0</v></c>");
                                 break;
+                            case ExcelBufferedCellKind.Blank:
                             case ExcelBufferedCellKind.StyleOnly:
                                 writer.Write("/>");
                                 break;

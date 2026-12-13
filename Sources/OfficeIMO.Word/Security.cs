@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -82,8 +83,8 @@ namespace OfficeIMO.Word {
                 : FromAlgorithmSid(protection.WAttr("cryptAlgorithmSid"));
             byte[] expected, salt;
             try {
-                expected = Convert.FromBase64String(hashText ?? string.Empty);
-                salt = Convert.FromBase64String(saltText ?? string.Empty);
+                expected = OfficeBase64.FromBase64String(hashText ?? string.Empty);
+                salt = OfficeBase64.FromBase64String(saltText ?? string.Empty);
             } catch (FormatException) {
                 return false;
             }

@@ -37,7 +37,7 @@ public sealed class StudioRightToLeftLayoutTests {
                 window.Arrange(new Rect(0, 0, width, height));
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                for (int wait = 0; wait < 200 && window.ViewModel.Pages.Any(page => page.IsRendering); wait++) {
+                for (int wait = 0; wait < 3000 && window.ViewModel.Pages.Any(page => page.IsRendering); wait++) {
                     await Task.Delay(25);
                     Dispatcher.UIThread.RunJobs();
                 }

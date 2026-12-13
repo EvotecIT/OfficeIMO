@@ -31,6 +31,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
             if (sameDefaultParagraphStyle && sourceStyles.Exists && targetStyles.Exists) {
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
+                KeepInsertedListSpacing(sourceMain, targetMain, sourceDefaults, targetDefaults);
                 // An original without document defaults gives the redline none either, so nothing the edited document
                 // set as a default stays.
                 if (sourceDefaults.Exists) {
@@ -56,6 +57,9 @@ namespace OfficeIMO.Word {
             if (sourceTheme != null && targetTheme != null && sourceTheme.Root.Exists && targetTheme.Root.Exists &&
                 sourceTheme.Root.NamespaceUri == targetTheme.Root.NamespaceUri && sourceTheme.Root.LocalName == targetTheme.Root.LocalName) {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
+                if (sourceTheme.Relationships.Count > 0) {
+                    RedlineStories.CopyStoryRelationships(targetTheme.Root, sourceTheme, targetTheme);
+                }
             }
         }
 
@@ -83,6 +87,38 @@ namespace OfficeIMO.Word {
             WordSettingsXml.SetChild(paragraphProperties, spacing, ParagraphDefaultsOrder);
         }
 
+        // A list inserted into a document with looser defaults must keep its original single
+        // spacing. Leave explicit spacing on the paragraph, its style or its level in control.
+        private static void KeepInsertedListSpacing(WordPartView original, WordPartView main, OfficeXmlNode sourceDefaults, OfficeXmlNode targetDefaults) {
+            static OfficeXmlNode Spacing(OfficeXmlNode defaults) =>
+                defaults.Child(W, "pPrDefault").Child(W, "pPr").Child(W, "spacing");
+
+            OfficeXmlNode source = Spacing(sourceDefaults);
+            if (!source.Exists || Spacing(targetDefaults).Exists) return;
+            // Limit this to new lists. Existing lists can continue the original numbering
+            // and take their formatting from its levels.
+            if (BodyOf(original).Children(W, "p").ToList().Any(p => p.Child(W, "pPr").Child(W, "numPr").Exists)) return;
+            foreach (OfficeXmlNode paragraph in BodyOf(main).Children(W, "p")) {
+                OfficeXmlNode properties = paragraph.Child(W, "pPr");
+                if (!properties.Child(W, "numPr").Exists || properties.Child(W, "spacing").Exists ||
+                    !properties.Child(W, "rPr").Child(W, "ins").Exists) continue;
+
+                OfficeXmlNode level = GetEffectiveFormattingContext(main).NumberingLevel(paragraph);
+                if (level.IsNone || level.Child(W, "pPr").Child(W, "spacing").Exists) continue;
+                var inherited = new List<OfficeXmlNode>();
+                MergeStyleProperties(inherited, GetComparisonStyles(main), "paragraph", GetParagraphStyleId(paragraph),
+                    "pPr", node => node.Is(W, "spacing"), new HashSet<string>(StringComparer.Ordinal));
+                if (inherited.Count != 0) continue;
+
+                OfficeXmlNode spacing = properties.CreateElement(W, "spacing");
+                if (source.Attribute(W, "before") != null) spacing.SetAttribute(W, "before", "0");
+                spacing.SetAttribute(W, "after", "0");
+                spacing.SetAttribute(W, "line", "240");
+                spacing.SetAttribute(W, "lineRule", "auto");
+                properties.InsertOrdered(spacing, WPPrView.Order);
+            }
+        }
+
         private static readonly OfficeXmlChildOrder DocumentDefaultsOrder = WordXml.ChildOrder(W, "rPrDefault", "pPrDefault");
         private static readonly OfficeXmlChildOrder PropertiesOrder = WordXml.ChildOrder(W, "rPr", "pPr");
         private static readonly OfficeXmlChildOrder RunDefaultsOrder = WordXml.ChildOrder(W,
@@ -103,7 +139,20 @@ namespace OfficeIMO.Word {
             HaveSameDefaultParagraphStyle(StylesOf(sourceMain), StylesOf(targetMain));
 
         private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
-            return string.Equals(Markup(DefaultParagraphStyle(sourceStyles)), Markup(DefaultParagraphStyle(targetStyles)), StringComparison.Ordinal);
+            var original = DefaultParagraphStyle(sourceStyles);
+            var edited = DefaultParagraphStyle(targetStyles);
+            if (!string.Equals(Markup(original), Markup(edited), StringComparison.Ordinal)) return false;
+
+            // When matching across local IDs, don't replace a specified font size
+            // with an implicit one. Word can fail to paginate the resulting redline.
+            if (original.Attribute(W, "styleId") != edited.Attribute(W, "styleId")) {
+                var sourceRun = sourceStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
+                var targetRun = targetStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
+                if (sourceRun.Exists && (LosesSize("sz") || LosesSize("szCs"))) return false;
+
+                bool LosesSize(string name) => sourceRun.Child(W, name).IsNone && targetRun.Child(W, name).Exists;
+            }
+            return true;
 
             static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
                 .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
@@ -120,6 +169,9 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()
                                  .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
                                  .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
+                        // A style ID is local to its styles part. Localized copies of the
+                        // same default style can use different IDs for identical formatting.
+                        if (element == style && attribute.NamespaceUri == style.NamespaceUri && attribute.LocalName == "styleId") continue;
                         text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=')
                             .Append(element.NamespaceId == W && element.LocalName == "name" ? attribute.Value.ToLowerInvariant() : attribute.Value);
                     }

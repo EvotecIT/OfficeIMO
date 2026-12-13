@@ -416,8 +416,8 @@
           "detail": "Pages drawn by the same engine as the screen",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
-            "windows": "Print preview with pages per sheet, scaling and margins.",
-            "linux": "Print preview with pages per sheet, scaling and margins; printing through CUPS.",
+            "windows": "Navigate every side in a two-side preview, check driver settings and printable margins and review settings the printer changed.",
+            "linux": "Navigate every side in a two-side preview, check CUPS settings and available printable margins and review settings the printer changed.",
             "mac": "The system print panel.",
             "ipad": "The system print sheet.",
             "iphone": "The system print sheet."
@@ -578,6 +578,17 @@
           "title": "Publish books",
           "detail": "Build a reflowable EPUB from Word, Markdown or HTML, or edit an existing EPUB, saved as a book project",
           "support": { "windows": "available", "linux": "available", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" }
+        },
+        {
+          "id": "report-inspection",
+          "roadmap": "paginated-reports-and-crystal-reports",
+          "title": "Report definition inspection",
+          "detail": "Check local RPT, RDL and RDLC definitions for each output without running the report",
+          "support": { "windows": "partial", "linux": "planned", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
+          "notes": {
+            "windows": "Preview RDL and RDLC pages with local JSON data and export a new PDF or XLSX. Crystal inspection checks compilation only. Encrypted definitions stay blocked.",
+            "linux": "Desktop inspection, preview and report export need Linux qualification."
+          }
         },
         {
           "id": "invoice-workbench",

@@ -36,10 +36,6 @@ Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(dest
 
 Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` or `designer.CodeBehind(...)` on that type. Use `AccessMacro` for items in `document.Macros` and read `macro.Definition?.Actions`. Use the common `AccessApplicationObject` base for catalog identity and native streams. Recompile callers that use the typed collections. For table data macros, use `AccessDataMacroInfo.EventKind` to identify a recognized event and `NativePropertyName` for the exact stored key. `Event` now returns `BeforeChange` and `BeforeDelete` for the native keys `ValidateUpdate` and `ValidateDelete`.
 
-## Access conversion diagnostics
-
-If you filter `AssessSave` diagnostics by code, handle `access.conversion.loss.data-macro` for Jet and ACE 12 targets alongside `access.conversion.blocked.data-macro` for other profile changes. Count affected tables by `ObjectId`. Multiple events on one table produce one finding. Check the [target-specific codes for embedded macros and shared resources](../../../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) even when both files use the same extension.
-
 ## Access associated saves
 
 Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
@@ -163,3 +159,108 @@ Reader projection, or pass `--assets` to extract assets separately.
 - XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
 - Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
 - `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.
+
+## `JupyterSaveOptions`
+
+`JupyterSaveOptions` derives from `OfficeOutputOptions`. `LossPolicy` defaults to `Fail`; `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+
+| Before | After |
+| --- | --- |
+| `AllowLoss = true` | `LossPolicy = OfficeLossPolicy.Report` |
+
+## `EpubSaveOptions`
+
+`EpubSaveOptions` derives from `OfficeOutputOptions` and keeps its 128 MiB `MaxOutputBytes` default. `LossPolicy` stays at `Report` because the write report, returned with the output, records the caller's own removals; `LossPolicy = OfficeLossPolicy.Fail` makes any reported omission throw. Path saves honour `FileConflict` instead of always replacing the file, and `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+book.Save(path);
+
+// After
+book.Save(path, new EpubSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, LossPolicy = OfficeLossPolicy.Fail });
+```
+
+## `DocBookSaveOptions` and `OpmlSaveOptions`
+
+`DocBookSaveOptions` and `OpmlSaveOptions` derive from `OfficeOutputOptions`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Stream saves replace a seekable stream's previous contents and rewind it.
+
+## `ParquetWriteOptions`
+
+`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetDocument.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.
+
+| Before | After |
+| --- | --- |
+| `UseDictionary` | `DictionaryEncoding` |
+| `UseDeltaEncoding` | `DeltaEncoding` |
+
+## `BibliographyWriteOptions`
+
+`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+
+| Before | After |
+| --- | --- |
+| `LineEnding` | `NewLine` |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+
+## `Fa3InvoiceWriteOptions`
+
+`Fa3InvoiceWriteOptions` derives from `OfficeOutputOptions` and has a parameterless constructor: `Kind`, `CreatedAt` and `Annotations` are settable properties, and a write without `CreatedAt` fails validation. `Fa3InvoiceWriter.Write` gains path and stream overloads; path writes honour `FileConflict`, every write checks `MaxOutputBytes`, and `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+var options = new Fa3InvoiceWriteOptions(Fa3InvoiceKind.TaxInvoice, createdAt, new Fa3InvoiceAnnotations());
+
+// After
+var options = new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt };
+```
+
+## Copying DjVu render options
+
+`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before.
+
+## `OdfSaveOptions`
+
+`OdfSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()` that also copies `Encryption`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `Encryption` stays null unless the output should be encrypted.
+
+```csharp
+// Before
+document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
+
+// After
+document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13, FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## iWork save options
+
+`IWorkNativeSaveOptions`, `IWorkPagesSaveOptions`, `IWorkNumbersSaveOptions` and `IWorkKeynoteSaveOptions` derive from `OfficeOutputOptions` and have a public `Clone()`. The `overwrite` parameter of the path saves is gone: path saves honour `FileConflict`, which replaces an existing file by default, so `overwrite: false` becomes `FileConflict = OfficeFileConflictPolicy.Fail`. Stream saves replace a seekable stream's previous contents instead of writing at its current position. `Culture` and `Progress` are rejected.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `IWorkNativeSaveOptions.AllowUnassessedVisualCaches = true` | `LossPolicy = OfficeLossPolicy.Report` | Edited saves still keep native previews unrefreshed; the default `Fail` refuses them as before. |
+| `MaxPackageBytes` | `MaxOutputBytes` | Same 64 MiB default; values above `int.MaxValue` are rejected. |
+| `Save(path, overwrite: true, options)` | `Save(path, options)` |  |
+| `Save(path, overwrite: false, options)` | `options.FileConflict = OfficeFileConflictPolicy.Fail; Save(path, options)` |  |
+
+```csharp
+// Before
+edit.Save(path, overwrite: true, new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true });
+
+// After
+edit.Save(path, new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `PublisherSaveOptions`
+
+`PublisherSaveOptions` derives from `OfficeOutputOptions`, defaults to `LossPolicy = Fail` and has a public `Clone()`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. Path saves now replace an existing file by default, like every other save; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep it. `MaxOutputBytes` still defaults to 64 MiB, and `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+document.Save(path, new PublisherSaveOptions { AllowLoss = true });
+
+// After
+document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `OneNoteSaveOptions`
+
+`OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected.

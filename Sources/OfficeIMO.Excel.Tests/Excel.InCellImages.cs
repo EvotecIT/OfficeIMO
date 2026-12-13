@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("C3", image.CellReference);
                 Assert.Equal("Status badge", image.AltText);
                 Assert.Equal(TinyPng, image.Bytes);
-                document.Save(stream, new ExcelSaveOptions { Validate = true });
+                document.Save(stream, new ExcelSaveOptions { ValidatePackage = true });
             }
 
             stream.Position = 0;

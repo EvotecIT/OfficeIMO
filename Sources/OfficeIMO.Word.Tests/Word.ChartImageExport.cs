@@ -13,7 +13,7 @@ public sealed class WordChartImageExportTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-word-chart-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
-                var chart = document.AddChart("Title");
+                var chart = document.AddEmptyChart("Title");
                 chart.AddCategories(new List<string> { "a", "b" });
                 chart.AddBar("Series", new List<int> { 1, 2 }, OfficeColor.Parse("#4472C4"));
                 document.Save();
@@ -83,7 +83,7 @@ public sealed class WordChartImageExportTests {
     [Fact]
     public void FlattenedThreeDimensionalChartReportsTheApproximation() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Volume");
+        var chart = document.AddEmptyChart("Volume");
         chart.AddCategories(new List<string> { "a", "b" });
         chart.AddBar3D("Series", new List<int> { 1, 2 }, OfficeColor.Parse("#4472C4"));
 

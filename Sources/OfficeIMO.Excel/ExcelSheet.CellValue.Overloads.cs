@@ -7,6 +7,10 @@ namespace OfficeIMO.Excel {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
 #endif
         internal void CellValue(int row, int column, string value) {
+            if (value == null) {
+                CellValue(row, column, (object?)null);
+                return;
+            }
             if (TryDeferCellValue(row, column, value)) return;
             using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
             if (TrySetPendingDirectCell(row, column, ExcelBufferedCell.Text(value))) {
@@ -476,6 +480,16 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index.</param>
         /// <param name="formula">The formula expression.</param>
         internal void CellFormula(int row, int column, string formula) {
+            if (formula.IndexOf('(') >= 0
+                && ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out var call)
+                && GetArrayFunctionName(call!.Name) is "UNIQUE" or "SORT" or "SORTBY" or "FILTER" or "SEQUENCE" or "RANDARRAY"
+                    or "VSTACK" or "HSTACK" or "TEXTSPLIT" or "TAKE" or "DROP" or "CHOOSECOLS" or "CHOOSEROWS"
+                    or "MAP" or "SCAN" or "BYROW" or "BYCOL" or "MAKEARRAY" or "TOCOL" or "TOROW"
+                    or "WRAPROWS" or "WRAPCOLS" or "EXPAND" or "TRIMRANGE" or "GROUPBY" or "PIVOTBY") {
+                string address = ExcelA1.CellReference(row, column);
+                SetArrayFormulaCore(address + ":" + address, formula, dynamic: true, replaceAnchor: true);
+                return;
+            }
             if (TrySetPendingDirectCellFormula(row, column, formula)) {
                 return;
             }

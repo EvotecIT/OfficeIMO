@@ -22,7 +22,7 @@ public static partial class BookManuscriptImporter {
         if (extension is not ".docx" and not ".md" and not ".markdown" and not ".html" and not ".htm"
             and not ".txt" and not ".rtf" and not ".odt")
             throw new NotSupportedException("Manuscript import supports DOCX, Markdown, HTML, TXT, RTF and ODT files.");
-        var operation = (options ?? new EpubManuscriptOptions()).Clone();
+        var operation = (options ?? new EpubManuscriptOptions()).Snapshot();
         operation.ResourceResolver ??= OfficeHtmlResourceResolver.CreateResolver(fullPath, operation.MaxResourceBytes);
         var htmlOptions = new HtmlConversionDocumentOptions {
             BaseUri = new Uri(fullPath), ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
@@ -59,7 +59,7 @@ public static partial class BookManuscriptImporter {
             throw new ArgumentException("The manuscript reader requires a captured seekable input.", nameof(stream));
         if (stream.Length - stream.Position > MaximumManuscriptBytes) throw new InvalidDataException("The manuscript snapshot exceeds 64 MiB.");
         extension = "." + extension.TrimStart('.').ToLowerInvariant();
-        var operation = options.Clone();
+        var operation = options.Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         if (extension == ".docx") {
             var package = OfficePackageSecurityOptions.SecureDefaults;

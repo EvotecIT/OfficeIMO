@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
                     HorizontalCentered = options.BooleanAttribute("horizontalCentered"),
                     VerticalCentered = options.BooleanAttribute("verticalCentered")
                 };
-            });
+            }, readsCells: false);
 
         /// <summary>
         /// Sets worksheet print options. Null values leave the current option unchanged.

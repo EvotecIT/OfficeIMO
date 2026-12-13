@@ -69,6 +69,8 @@ internal static partial class PdfWriter {
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection);
+            if (run.ScriptLineBoxSize > 0D)
+                scaledRun.ScriptLineBoxSize = ScaleTableFontSizeForShrink(run.ScriptLineBoxSize, runFontSizeScale, minimumShrinkFontSize)!.Value;
             scaledRuns.Add(run.InlineElement is PdfInlineRule rule ? PdfTextRun.Inline(rule, scaledRun) : scaledRun);
         }
 

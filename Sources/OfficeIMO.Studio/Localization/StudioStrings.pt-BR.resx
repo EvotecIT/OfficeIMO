@@ -3322,7 +3322,7 @@
     <value>Cancelar impressão</value>
   </data>
   <data name="PrintPreview.DeliveryHint" xml:space="preserve">
-    <value>A impressora recebe os pixels das páginas revisadas. As margens físicas da impressora podem cortar as bordas do papel. A aceitação da tarefa não confirma a entrega física.</value>
+    <value>A visualização mostra o layout da página. As margens podem cortar as bordas. Verifique a conclusão na impressora.</value>
   </data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve">
     <value>Padrão da impressora</value>
@@ -3346,7 +3346,7 @@
     <value>Enviando as folhas revisadas à impressora…</value>
   </data>
   <data name="PrintPreview.Accepted" xml:space="preserve">
-    <value>A impressora aceitou a tarefa {0}: {1} folha(s), {2} cópia(s). Confira a conclusão na impressora.</value>
+    <value>A impressora aceitou o trabalho {0}. Faces por cópia – {1}. Cópias – {2}. Verifique a conclusão na impressora.</value>
   </data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve">
     <value>Impressão cancelada antes do envio.</value>
@@ -7466,5 +7466,83 @@ Opção 2</value>
   </data>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
     <value>Feche o banco de dados primeiro. Só é possível converter tabelas compatíveis. Objetos de aplicativo, proteção e risco de perda de dados impedem a conversão. Escolha um novo arquivo.</value>
+  </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>A visualização mostra as primeiras {0} de {1} faces. Todas as {1} serão impressas.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>A impressora ignorou ou alterou estas configurações: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Aceito pela impressora</value>
+  </data>
+  <data name="PrintPreview.Front" xml:space="preserve">
+    <value>Frente</value>
+  </data>
+  <data name="PrintPreview.Back" xml:space="preserve">
+    <value>Verso</value>
+  </data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve">
+    <value>Face {0}</value>
+  </data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve">
+    <value>Verificar impressora</value>
+  </data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve">
+    <value>Área imprimível</value>
+  </data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve">
+    <value>Folhas de papel</value>
+  </data>
+  <data name="PrintPreview.Side" xml:space="preserve">
+    <value>Face</value>
+  </data>
+  <data name="PrintPreview.Destination" xml:space="preserve">
+    <value>Destino</value>
+  </data>
+  <data name="PrintPreview.Requested" xml:space="preserve">
+    <value>Solicitado</value>
+  </data>
+  <data name="PrintPreview.Expected" xml:space="preserve">
+    <value>Previsto</value>
+  </data>
+  <data name="PrintPreview.Unknown" xml:space="preserve">
+    <value>Desconhecido</value>
+  </data>
+  <data name="PrintPreview.Clipped" xml:space="preserve">
+    <value>O conteúdo pode ser cortado</value>
+  </data>
+  <data name="PrintPreview.Counts" xml:space="preserve">
+    <value>Páginas: {0:N0} · Faces: {1:N0}</value>
+  </data>
+  <data name="Commands.InspectReport.Title" xml:space="preserve">
+    <value>Inspecionar relatório</value>
+  </data>
+  <data name="Commands.InspectReport.Description" xml:space="preserve">
+    <value>Verifique uma definição local RPT, RDL ou RDLC sem executar o relatório.</value>
+  </data>
+  <data name="Report.Compiled" xml:space="preserve">
+    <value>Definição compilada</value>
+  </data>
+  <data name="Report.Blocked" xml:space="preserve">
+    <value>Requer verificação</value>
+  </data>
+  <data name="Report.Protected" xml:space="preserve">
+    <value>O Studio não pode inspecionar uma definição criptografada do Crystal.</value>
+  </data>
+  <data name="Report.TabularXlsx" xml:space="preserve">
+    <value>XLSX tabular</value>
+  </data>
+  <data name="Report.LayoutXlsx" xml:space="preserve">
+    <value>XLSX com layout de página</value>
+  </data>
+  <data name="Report.FixedHtml" xml:space="preserve">
+    <value>HTML fixo</value>
+  </data>
+  <data name="Report.FlowHtml" xml:space="preserve">
+    <value>HTML responsivo</value>
+  </data>
+  <data name="Report.Bindings" xml:space="preserve">
+    <value>Conjuntos de dados: {0}  ·  Parâmetros: {1}</value>
   </data>
 </root>

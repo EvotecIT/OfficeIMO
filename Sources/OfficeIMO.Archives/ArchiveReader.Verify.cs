@@ -114,7 +114,7 @@ namespace OfficeIMO.Archives {
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }
             if (_tar != null)
-                return _tar.Checksummed ? structure | checksum : structure;
+                return _tar.Checksummed || _seekableFramesChecksummed ? structure | checksum : structure;
             if (_package != null)
                 return _package.HasChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_sevenZip != null)

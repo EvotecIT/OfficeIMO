@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>@page{size:480px 180px;margin:0}html,body,p{margin:0;padding:0}"
             + "p{font:16px/24px Typography}</style><p dir='ltr'>" + content + "</p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         options.Fonts.Add("Typography", fontData);
         return HtmlRenderEngine.Render(document, options);
     }

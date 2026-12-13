@@ -62,7 +62,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p>" + string.Join(" ", words) + "</p>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged, UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         });
         Assert.True(rendered.Pages.Count > 1);
         Assert.Equal(260D, rendered.Pages[1].Width, 4);

@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 101,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L101"
+      "sourceLine": 124,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L124"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 20,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L20"
+      "sourceLine": 25,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L25"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -2070,6 +2070,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Project/ExportOfficeProjectReportCommand.cs#L22"
     },
     {
+      "name": "Export-OfficeReport",
+      "kind": "Cmdlet",
+      "synopsis": "Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/ExportOfficeReportCommand.cs",
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ExportOfficeReportCommand.cs#L15"
+    },
+    {
       "name": "Export-OfficeToml",
       "kind": "Cmdlet",
       "synopsis": "Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml.",
@@ -2122,6 +2131,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/ExportOfficeYamlCommand.cs",
       "sourceLine": 19,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/ExportOfficeYamlCommand.cs#L19"
+    },
+    {
+      "name": "Find-OfficeEntity",
+      "kind": "Cmdlet",
+      "synopsis": "Finds identifiers in text or the extracted text of a supported document.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/FindOfficeEntityCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/FindOfficeEntityCommand.cs#L14"
     },
     {
       "name": "Find-OfficeExcel",
@@ -2239,6 +2257,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs",
       "sourceLine": 14,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs#L14"
+    },
+    {
+      "name": "Get-OfficeEntityScheme",
+      "kind": "Cmdlet",
+      "synopsis": "Lists registered identifier schemes and their validation rules.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/GetOfficeEntitySchemeCommand.cs",
+      "sourceLine": 10,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/GetOfficeEntitySchemeCommand.cs#L10"
     },
     {
       "name": "Get-OfficeEpubChapter",
@@ -2671,6 +2698,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Project/GetOfficeProjectViewCommand.cs",
       "sourceLine": 15,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Project/GetOfficeProjectViewCommand.cs#L15"
+    },
+    {
+      "name": "Get-OfficeReportInfo",
+      "kind": "Cmdlet",
+      "synopsis": "Checks report definitions and returns compilation codes without running queries or reading saved rows.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeReportInfoCommand.cs",
+      "sourceLine": 15,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeReportInfoCommand.cs#L15"
     },
     {
       "name": "Get-OfficeTomlNode",
@@ -3861,6 +3897,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs#L22"
     },
     {
+      "name": "New-OfficeZstandardDictionary",
+      "kind": "Cmdlet",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs",
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs#L20"
+    },
+    {
       "name": "Open-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Reads a native database without running queries, macros, or linked connections.",
@@ -4066,6 +4111,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/ProtectOfficeExcelSheetCommand.cs",
       "sourceLine": 39,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ProtectOfficeExcelSheetCommand.cs#L39"
+    },
+    {
+      "name": "Protect-OfficeText",
+      "kind": "Cmdlet",
+      "synopsis": "Masks recognized identifiers in each input string.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/ProtectOfficeTextCommand.cs",
+      "sourceLine": 10,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/ProtectOfficeTextCommand.cs#L10"
     },
     {
       "name": "Publish-OfficeConfluencePage",
@@ -5076,6 +5130,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/TestOfficeEmailMigrationCommand.cs#L14"
     },
     {
+      "name": "Test-OfficeEntity",
+      "kind": "Cmdlet",
+      "synopsis": "Checks an identifier against a local scheme and reports its validation status.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/TestOfficeEntityCommand.cs",
+      "sourceLine": 10,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/TestOfficeEntityCommand.cs#L10"
+    },
+    {
       "name": "Test-OfficeExcelTemplate",
       "kind": "Cmdlet",
       "synopsis": "Tests whether supplied values bind every template marker.",
@@ -5083,6 +5146,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs",
       "sourceLine": 30,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs#L30"
+    },
+    {
+      "name": "Test-OfficePrintJob",
+      "kind": "Cmdlet",
+      "synopsis": "Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
+      "sourceLine": 41,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L41"
     },
     {
       "name": "Test-OfficeToml",

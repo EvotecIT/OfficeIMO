@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
         private bool RequiresExtendedDataValidation(ExcelDataValidationInfo rule) =>
             RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
 
-        private static void ValidateDataValidationRule(ExcelDataValidationInfo rule) {
+        private static void ValidateDataValidationRule(ExcelDataValidationInfo rule, ExcelDataValidationInfo current) {
             if (Array.IndexOf(DataValidationTypeTokens, rule.Type) < 0) {
                 throw new ArgumentException($"'{rule.Type}' is not a data validation type. Use one of: {string.Join(", ", DataValidationTypeTokens)}.", nameof(rule));
             }
@@ -165,8 +165,13 @@ namespace OfficeIMO.Excel {
             if (rule.ErrorStyle != null && !ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.ErrorStyle, out ExcelDataValidationErrorStyle _)) {
                 throw new ArgumentException($"'{rule.ErrorStyle}' is not a data validation error style.", nameof(rule));
             }
-            if (rule.Formula1 != null && rule.Formula1.Length > MaximumDataValidationFormulaLength
-                || rule.Formula2 != null && rule.Formula2.Length > MaximumDataValidationFormulaLength) {
+            string? source = rule.Formula1;
+            int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
+            bool quoted = rule.Type == "list" && source != null && source.Length >= start + 2
+                && source[start] == '"' && source[source.Length - 1] == '"';
+            if ((rule.Type != current.Type || source != current.Formula1) && source != null
+                    && source.Length > MaximumDataValidationFormulaLength + (quoted ? start + 2 : 0)
+                || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaximumDataValidationFormulaLength) {
                 throw new ArgumentException($"A validation formula exceeds Excel's {MaximumDataValidationFormulaLength}-character limit.", nameof(rule));
             }
             if (rule.Type == "none") return;

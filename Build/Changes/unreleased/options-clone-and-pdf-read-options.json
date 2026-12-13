@@ -1,0 +1,33 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.ChartForgeX",
+    "OfficeIMO.Core",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Email.Image",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Epub.Image",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.IWork",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.Pdf.Ocr",
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Publisher",
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Workflows.IWork"
+  ],
+  "description": "`Clone()` on `OfficeConversionOptions` and `DjVuRenderOptions` copies without validating, as do the PDF, iWork, Publisher, EPUB manuscript, OCR, plain-text and Markdown to PowerPoint options nested in them; a conversion checks the values when it starts. `OfficeVisualConversionOptions.Clone()` keeps the font fallback families and font providers. PDF to Word, Excel and PowerPoint options always have `ReadOptions`, and HTML rendering's `AllowSystemFontFallback` is `SystemFontFallback`, also on the HTML to PDF, email image and EPUB image options.",
+  "pr": 4438,
+  "breaking": [
+    "html/html-system-font-fallback",
+    "pdf/pdf-to-office-read-options",
+    "conversion/conversion-options-clone",
+    "other-formats/djvu-render-options-clone"
+  ]
+}

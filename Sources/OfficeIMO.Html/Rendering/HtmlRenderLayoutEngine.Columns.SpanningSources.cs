@@ -137,8 +137,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Activates only the current immutable source selection for nested ordinary layout.</summary>
-    private IDisposable EnterColumnSourcePartition(MultiColumnSpanPartition partition) =>
-        new ColumnSourceProjectionScope(this, partition.Selection);
+    private bool _allowEmptyColumnBreaks;
+
+    private IDisposable EnterColumnSourcePartition(MultiColumnSpanPartition partition, int count) {
+        // Prefer existing sibling boundaries when they can populate the set.
+        bool needsInteriorBreaks = partition.Spanner != null
+            && partition.Nodes.OfType<IElement>().Take(count).Count() < count;
+        return new ColumnSourceProjectionScope(this, partition.Selection, needsInteriorBreaks);
+    }
 
     private IEnumerable<INode> SelectedColumnChildNodes(IElement element) =>
         TryGetColumnSourceFragment(element, out ColumnSourceFragment fragment)
@@ -253,10 +259,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed class ColumnSourceProjectionScope : IDisposable {
         private readonly HtmlRenderLayoutEngine _owner;
         private readonly IReadOnlyDictionary<IElement, ColumnSourceFragment>? _previous;
+        private readonly bool _previousEmptyBreaks;
         private bool _disposed;
 
         internal ColumnSourceProjectionScope(HtmlRenderLayoutEngine owner,
-            IReadOnlyDictionary<IElement, ColumnSourceFragment> selection) {
+            IReadOnlyDictionary<IElement, ColumnSourceFragment> selection, bool allowEmptyBreaks) {
+            _previousEmptyBreaks = owner._allowEmptyColumnBreaks;
+            owner._allowEmptyColumnBreaks = allowEmptyBreaks;
             _owner = owner;
             _previous = owner._columnSourceSelection;
             owner._columnSourceSelection = selection;
@@ -264,6 +273,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         public void Dispose() {
             if (_disposed) return;
+            _owner._allowEmptyColumnBreaks = _previousEmptyBreaks;
             _owner._columnSourceSelection = _previous;
             _disposed = true;
         }

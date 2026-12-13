@@ -10,6 +10,34 @@ using Color = DocumentFormat.OpenXml.Wordprocessing.Color;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareRedlineCopiesThePictureReferencedByTheSourceTheme() {
+            byte[] logo = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+            string source = CreateEffectiveFormattingDocument("theme_picture_source", main => {
+                ThemePart theme = main.ThemePart!;
+                ImagePart picture = theme.AddImagePart(ImagePartType.Png);
+                using (var stream = new MemoryStream(logo)) picture.FeedData(stream);
+                var fills = theme.Theme!.ThemeElements!.FormatScheme!.FillStyleList!;
+                fills.FirstChild!.Remove();
+                fills.PrependChild(new A.BlipFill(new A.Blip { Embed = theme.GetIdOfPart(picture) },
+                    new A.Stretch(new A.FillRectangle())));
+                theme.Theme.Save();
+            });
+            string target = CreateEffectiveFormattingDocument("theme_picture_target", _ => { });
+            string output = Path.Combine(_directoryWithFiles, "compare_theme_picture.docx");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var package = WordprocessingDocument.Open(output, false);
+            ThemePart result = package.MainDocumentPart!.ThemePart!;
+            A.Blip blip = Assert.Single(result.Theme!.Descendants<A.Blip>());
+            var copied = Assert.IsType<ImagePart>(result.GetPartById(blip.Embed!.Value!));
+            using var image = copied.GetStream(FileMode.Open, FileAccess.Read);
+            using var bytes = new MemoryStream();
+            image.CopyTo(bytes);
+            Assert.Equal(logo, bytes.ToArray());
+        }
+
+        [Fact]
         public void CompareResolvesThemeColorsInEffectiveFormatting() {
             string accent1 = CreateEffectiveFormattingDocument("theme_color_accent1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 }));
             string accent1Hex;

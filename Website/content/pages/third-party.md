@@ -25,7 +25,7 @@ OfficeIMO packages are published under the [MIT License](https://github.com/Evot
 | `OfficeIMO.Markdown.Html` | `AngleSharp` `1.5.2` and `AngleSharp.Css` `1.0.0-beta.216` through `OfficeIMO.Html` | Shared HTML and CSS parsing for Markdown conversion and bridge scenarios |
 | `OfficeIMO.Word.Pdf` | First-party `OfficeIMO.Word` and `OfficeIMO.Pdf` project references | Word-to-PDF conversion through the OfficeIMO PDF engine |
 | `OfficeIMO.Excel.Pdf` | First-party `OfficeIMO.Excel` and `OfficeIMO.Pdf` project references | Excel-to-PDF conversion through the OfficeIMO PDF engine |
-| `OfficeIMO.Visio` | `System.IO.Packaging` `10.0.8`; `Microsoft.Bcl.AsyncInterfaces` `10.0.9` on `net472` | OPC packaging support for `.vsdx` files and legacy async compatibility; colors and image metadata come from first-party `OfficeIMO.Core` and remain in the `OfficeIMO.Drawing` namespace |
+| `OfficeIMO.Visio` | `Microsoft.Bcl.AsyncInterfaces` `10.0.9` on `net472` | Legacy async compatibility; the diagram model and package layer are first-party; colors and image metadata come from first-party `OfficeIMO.Core` and remain in the `OfficeIMO.Drawing` namespace |
 | `OfficeIMO.Markdown` | No third-party runtime package references | Keeps its runtime surface self-contained |
 | `OfficeIMO.Csv` | `System.Buffers` `4.5.1` on legacy targets | Compatibility buffer primitives; shared document and data-mapping contracts come from first-party `OfficeIMO.Core` |
 | `OfficeIMO.Reader.Core`, selective `OfficeIMO.Reader.*` adapters, and `OfficeIMO.Reader.All` | Core uses `System.Text.Json` `[10.0.7, 11.0.0)` only on legacy targets; adapters compose their named first-party format packages | Core stays format-neutral, selective adapters add only their owning engines, and All deliberately composes every local managed adapter |
@@ -42,7 +42,6 @@ Additional Microsoft compatibility helpers may appear on older target frameworks
 | [AngleSharp.Css](https://www.nuget.org/packages/AngleSharp.Css/1.0.0-beta.216) | MIT | Html, Markdown.Html, Word.Html, Reader.Html | Adds CSS parsing on top of the shared HTML engine. |
 | [Microsoft.Bcl.AsyncInterfaces](https://www.nuget.org/packages/Microsoft.Bcl.AsyncInterfaces/10.0.9) | MIT | Word, Excel, PowerPoint, and Visio legacy targets | Provides async interface compatibility for older target frameworks. |
 | [System.Text.Json](https://www.nuget.org/packages/System.Text.Json/10.0.7) | MIT | Excel and Reader.Core legacy targets | Provides JSON support where it is not supplied by the target framework. |
-| [System.IO.Packaging](https://www.nuget.org/packages/System.IO.Packaging/10.0.8) | MIT | Visio | Microsoft packaging primitives for OPC-style containers. |
 | [System.Buffers](https://www.nuget.org/packages/System.Buffers/4.5.1) | MIT | CSV legacy targets | Provides buffer primitives for older target frameworks. |
 | [BouncyCastle.Cryptography](https://www.nuget.org/packages/BouncyCastle.Cryptography/2.6.2) | MIT | Security; transitively Email and PDF security workflows | Implements the neutral CMS/X.509 primitives behind the OfficeIMO-owned security contracts without exposing vendor types. |
 

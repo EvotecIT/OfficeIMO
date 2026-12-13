@@ -6,6 +6,24 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class SpreadsheetWorkbookSemanticsConversionTests {
+    [Theory]
+    [InlineData("=", 253)]
+    [InlineData("", 255)]
+    public void InlineListKeepsItsContentThroughOds(string prefix, int length) {
+        using ExcelDocument source = ExcelDocument.Create();
+        var sheet = source.AddSheet("Data");
+        sheet.Range("A1").Validation().List("one", "two");
+        string item = new string('x', length);
+        string formula = "\"" + item + "\"";
+        sheet.UpdateDataValidations("A1", rule => rule.Formula1 = prefix + formula);
+
+        var ods = OdsDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        Assert.Equal(item, Assert.Single(Assert.Single(ods.Validations).ParsedCondition!.ListValues));
+        using ExcelDocument converted = ods.ToExcel();
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(converted.ToBytes()));
+        Assert.Equal(formula, Assert.Single(saved.Sheets.Single().GetDataValidations()).Formula1);
+    }
+
     [Fact]
     public void ExcelBackslashDefinedNameIsPreservedExactlyInOds() {
         using ExcelDocument source = ExcelDocument.Create();

@@ -6,10 +6,27 @@ namespace OfficeIMO.Reporting.Model;
 internal static class ReportRecordAggregates {
     internal static object Evaluate(ReportRecordSummary summary, IReadOnlyList<DataRow> rows, ReportScope scope, CancellationToken token) {
         scope.SpendWork(rows.Count + 1L);
+        if (summary.CurrencyAggregate) return Currency(summary, rows, token);
         return summary.Operation switch {
             ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount => Count(summary, rows, token),
             _ => Numeric(summary, rows, scope, token)
         };
+    }
+
+    private static object Currency(ReportRecordSummary summary, IReadOnlyList<DataRow> rows, CancellationToken token) {
+        int count = 0;
+        decimal total = 0;
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            if (ReportScope.Field(row, summary.Field) is not { } value) continue;
+            if (value is not decimal amount || !ReportNumericSum.IsCurrency(amount)) {
+                throw new ReportException("REPORT_SUMMARY_TYPE", summary.Field, "The summary requires four-place Currency amounts.");
+            }
+            total += amount;
+            count++;
+        }
+        if (summary.Operation == ReportSummaryOperation.Count) return count;
+        return count == 0 ? DBNull.Value : total / count;
     }
 
     private static int Count(ReportRecordSummary summary, IReadOnlyList<DataRow> rows, CancellationToken token) {
@@ -18,8 +35,18 @@ internal static class ReportRecordAggregates {
         foreach (var row in rows) {
             token.ThrowIfCancellationRequested();
             if (ReportScope.Field(row, summary.Field) is not { } value) continue;
+            if (distinct is null && value is string) {
+                count++;
+                continue;
+            }
+            if (distinct is null && value is double number) {
+                RequireFinite(number, summary.Field);
+                count++;
+                continue;
+            }
             if (value is not int identifier) {
-                throw new ReportException("REPORT_SUMMARY_TYPE", summary.Field, "The count requires an Int32 field.");
+                throw new ReportException("REPORT_SUMMARY_TYPE", summary.Field, distinct is null
+                    ? "The count requires an Int32, Number or text field." : "The distinct count requires an Int32 field.");
             }
             if (distinct is null || distinct.Add(identifier)) count++;
         }

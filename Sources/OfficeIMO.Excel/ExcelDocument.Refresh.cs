@@ -42,15 +42,24 @@ namespace OfficeIMO.Excel {
                         connectionCount += count;
                     }
                 }
-                PivotXml.PivotCacheDefinition[] caches = pivotTables
-                    ? ReadBoundPivotCacheDefinitions().ToArray() : Array.Empty<PivotXml.PivotCacheDefinition>();
-                var rollback = new Stack<Action>(connectionChanges.Count + caches.Length);
+                var caches = new List<(ExcelPartRef Part, PivotXml.PivotCacheDefinition Definition)>();
+                if (pivotTables) {
+                    foreach (ExcelPartRef part in AllWorkbookPartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
+                        if (part.ReadPivotXml<PivotXml.PivotCacheDefinition>() is { } definition)
+                            caches.Add((part, definition));
+                    }
+                }
+                var rollback = new Stack<Action>(connectionChanges.Count + caches.Count);
                 try {
-                    foreach (PivotXml.PivotCacheDefinition pivot in caches) {
+                    foreach (var (_, pivot) in caches) {
                         bool? oldRefresh = pivot.RefreshOnLoad, oldSaveData = pivot.SaveData;
+                        string? oldId = pivot.Id;
+                        uint? oldCount = pivot.RecordCount;
                         rollback.Push(() => {
                             pivot.RefreshOnLoad = oldRefresh;
                             pivot.SaveData = oldSaveData;
+                            pivot.Id = oldId;
+                            pivot.RecordCount = oldCount;
                             pivot.Save();
                         });
                         SetPivotRefreshOptions(pivot, enabled, savePivotSourceData);
@@ -59,6 +68,12 @@ namespace OfficeIMO.Excel {
                     foreach (var part in connectionChanges) {
                         rollback.Push(part.Restore);
                         part.Part.FeedMetadata(part.Updated);
+                    }
+                    // Resolve all edges before committing any removals, after every fallible metadata write.
+                    if (savePivotSourceData == false) {
+                        var removals = caches.Select(cache => (cache.Part, Records: cache.Part.FirstPartOfKind(ExcelPartKind.PivotCacheRecords)))
+                            .Where(pair => pair.Records.Exists).ToArray();
+                        foreach (var (cache, records) in removals) cache.DeletePart(records);
                     }
                 } catch (Exception failure) {
                     var errors = new List<Exception> { failure };
@@ -72,8 +87,8 @@ namespace OfficeIMO.Excel {
                     if (errors.Count > 1) throw new AggregateException("Workbook refresh settings could not be restored.", errors);
                     throw;
                 }
-                if (caches.Length != 0 || connectionCount != 0) MarkPackageDirty();
-                return (PivotCaches: caches.Length, Connections: connectionCount);
+                if (caches.Count != 0 || connectionCount != 0) MarkPackageDirty();
+                return (PivotCaches: caches.Count, Connections: connectionCount);
             });
             return new ExcelRefreshOnOpenResult(enabled, counts.PivotCaches, counts.Connections);
         }
@@ -113,6 +128,8 @@ namespace OfficeIMO.Excel {
                     using var output = new MemoryStream();
                     pivot.Write(output);
                     package.ReplacePart(part, output.ToArray(), checked((int)output.Length));
+                    if (savePivotSourceData == false)
+                        ExcelPackage.DeleteRelatedParts(package, part, ExcelPartKind.PivotCacheRecords);
                     pivots++;
                 } else if (connections && (type == WorkbookConnectionRelationshipType
                     || package.GetContentType(part)?.IndexOf("connections", StringComparison.OrdinalIgnoreCase) >= 0)) {
@@ -137,6 +154,10 @@ namespace OfficeIMO.Excel {
         private static void SetPivotRefreshOptions(PivotXml.PivotCacheDefinition pivot, bool enabled, bool? saveData) {
             pivot.RefreshOnLoad = enabled;
             if (saveData.HasValue) pivot.SaveData = saveData.Value;
+            if (saveData == false) {
+                pivot.Id = null;
+                pivot.RecordCount = null;
+            }
         }
 
         private static (int Count, string? Markup) SetConnectionRefreshOptions(string markup, bool enabled) {

@@ -184,7 +184,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument nested = HtmlConversionDocument.Parse("<style>@page{@top-center{content:'';width:20px;height:12px;"
             + "background-image:url(https://example.test/not-prefetched.png)}}</style><p>Nested</p>");
 
-        HtmlRenderEngine.RenderEmbedded(nested, new HtmlRenderOptions { AllowSystemFontFallback = false },
+        HtmlRenderEngine.RenderEmbedded(nested, new HtmlRenderOptions { SystemFontFallback = false },
             parentResources, CancellationToken.None);
 
         Assert.Equal(0, calls);
@@ -192,7 +192,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static HtmlRenderOptions CreateGeneratedResourceOptions(Func<HtmlRenderResourceRequest, HtmlResolvedResource?> resolver) => new() {
-        AllowSystemFontFallback = false,
+        SystemFontFallback = false,
         ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile(),
         ResourceResolver = (request, _) => Task.FromResult(resolver(request)),
         SynchronousResourceResolver = (HtmlRenderResourceRequest request, CancellationToken _, out HtmlResolvedResource? resource) => {

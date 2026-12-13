@@ -159,26 +159,21 @@ public static partial class OfficeConverter {
             case "pdf-html": {
                 using PdfDocument document = PdfDocument.Load(input, (settings.PdfLoad ?? new()).Clone(settings.MaximumInputBytes, settings.PdfLoad?.Password ?? settings.SourcePassword), token);
                 if (id == "pdf-docx") {
-                    PdfWordExportOptions options = settings.PdfWord ?? new(); options.ReadOptions ??= settings.PdfLoad; if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfWordExportOptions options = settings.PdfWord ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else if (id == "pdf-xlsx") {
-                    PdfExcelExportOptions options = settings.PdfExcel ?? new(); options.ReadOptions ??= settings.PdfLoad; if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfExcelExportOptions options = settings.PdfExcel ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToExcelAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.ExcelSave, token)).ConfigureAwait(false);
                 } else if (id == "pdf-pptx") {
-                    PdfPowerPointExportOptions options = settings.PdfPowerPoint ?? new(); options.ReadOptions ??= settings.PdfLoad; if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfPowerPointExportOptions options = settings.PdfPowerPoint ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToPowerPointAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.PowerPointSave, token)).ConfigureAwait(false);
                 } else {
                     PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
                     // The load options carry the page selection unless the HTML options choose their own pages.
-                    if (settings.PdfLoad?.PageSelection != null && options.ReadOptions.PageSelection == null && options.PageRanges == null)
-                    {
-                        PdfLoadOptions read = options.ReadOptions.Clone();
-                        read.PageSelection = settings.PdfLoad.PageSelection;
-                        options.ReadOptions = read;
-                    }
+                    if (options.PageRanges == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
                     if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     options.MaxOutputCharacters = (int)Math.Min(options.MaxOutputCharacters ?? int.MaxValue, settings.MaximumOutputBytes);
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
@@ -278,6 +273,14 @@ public static partial class OfficeConverter {
         }
         return new OfficeConversionReport(settings.SourceName!, result.Target, itemsWritten: result.ItemsWritten,
             elapsed: timer.Elapsed, diagnostics: (sourceReport?.Diagnostics ?? Array.Empty<OfficeDiagnostic>()).Concat(result.Diagnostics));
+    }
+
+    // The load options carry the page selection unless the export options choose their own pages.
+    private static PdfLoadOptions WithLoadPageSelection(PdfLoadOptions read, PdfLoadOptions? load) {
+        if (load?.PageSelection == null || read.PageSelection != null) return read;
+        PdfLoadOptions selected = read.Clone();
+        selected.PageSelection = load.PageSelection;
+        return selected;
     }
 
     private static OfficeConversionCapability SelectRoute(OfficeConversionOptions settings) {

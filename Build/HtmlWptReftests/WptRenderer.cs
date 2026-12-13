@@ -33,6 +33,20 @@ internal sealed class WptRenderer(string root) {
         HtmlConversionDocument source = blank
             ? HtmlConversionDocument.Parse("<!doctype html>", sourceOptions)
             : HtmlConversionDocument.Load(RequireFile(path, uri.AbsolutePath), sourceOptions);
+        // The HTML parser treats XML CDATA delimiters as literal style text.
+        // Expose the enclosed CSS for XHTML tests and references alike.
+        if (Path.GetExtension(path).ToLowerInvariant() is ".xht" or ".xhtml") {
+            source = source.Edit(document => {
+                foreach (HtmlElement style in document.Descendants().OfType<HtmlElement>()
+                             .Where(element => element.LocalName == "style").ToArray()) {
+                    string text = style.TextContent.Trim();
+                    if (text.StartsWith("<![CDATA[", StringComparison.Ordinal)
+                        && text.IndexOf("]]>", StringComparison.Ordinal) == text.Length - 3) {
+                        style.TextContent = text[9..^3];
+                    }
+                }
+            });
+        }
         InspectSource(source, uri);
         if (source.BaseUri is Uri baseUri) LocalPath(baseUri);
         string? blocked = null;

@@ -20,8 +20,9 @@ namespace OfficeIMO.Word {
                 // Even an untracked deletion is absent from the target and cannot anchor a paragraph.
                 if (!inserted) allDeletedTables.Add(table);
                 if (!ShouldTrackFinding(finding, options)) continue;
-                // The outer table's text excludes its nested tables.
-                if (!HasTrackedText(finding) && (!options.TrackTextFindings || !HasDescendant(table, W, "tbl"))) continue;
+                // An inserted table needs row revisions even when no cell contains text.
+                // The outer table's text also excludes its nested tables.
+                if (!HasTrackedText(finding) && (!options.TrackTextFindings || (!inserted && !HasDescendant(table, W, "tbl")))) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
             }
             // A whole outer table carries its nested tables in their original cells.
@@ -52,8 +53,10 @@ namespace OfficeIMO.Word {
                 } else {
                     OfficeXmlNode table = sourceTables[tableIndex].Table;
                     if (CoveredByAncestor(table, deletedSourceTables) || RedlineStories.Active?.IsInDeletedBlockControl(table) == true) continue;
-                    InsertDeletedTable(targetDocument, sourceTables, targetTables, sourceTables[tableIndex], options,
-                        insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
+                    if (InsertDeletedTable(targetDocument, sourceTables, targetTables, sourceTables[tableIndex], options,
+                        insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors)) {
+                        trackedRows.UnionWith(TableRows(table));
+                    }
                 }
             }
         }
@@ -64,7 +67,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void InsertDeletedTable(
+        private static bool InsertDeletedTable(
             WordPackageView targetDocument,
             IReadOnlyList<RedlineTableEntry> sourceTables,
             IReadOnlyList<RedlineTableEntry> targetTables,
@@ -75,8 +78,8 @@ namespace OfficeIMO.Word {
             Dictionary<string, OfficeXmlNode> appendedDeletedTables,
             DeletedTableParagraphAnchors paragraphAnchors) {
             OfficeXmlNode deletedTable = PlaceDeletedTable(targetDocument, sourceTables, targetTables, sourceEntry, options,
-                insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
-            if (!deletedTable.Exists || !deletedTable.IsAttached) return;
+                insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors, out bool rebuilt);
+            if (!deletedTable.Exists || !deletedTable.IsAttached) return false;
 
             // A comment range that ends right after the table, between it and the next paragraph, ends after its copy, as
             // Word's compare keeps it; Word shows no balloon for a range that ends there.
@@ -87,6 +90,7 @@ namespace OfficeIMO.Word {
                 if (!CarryCommentMarker(copy, targetDocument.Main)) continue;
                 after = deletedTable.Parent.InsertBefore(copy, after.NextSibling);
             }
+            return rebuilt;
         }
 
         private static OfficeXmlNode PlaceDeletedTable(
@@ -98,12 +102,12 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors,
             Dictionary<string, OfficeXmlNode> appendedDeletedTables,
-            DeletedTableParagraphAnchors paragraphAnchors) {
+            DeletedTableParagraphAnchors paragraphAnchors, out bool rebuild) {
             OfficeXmlNode deletedTable = sourceEntry.Table.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceEntry.Table, deletedTable);
             // A table of plain rows is placed with empty cells and filled once it is in the target part, so the deleted
             // copies of its paragraphs can take their relationships and comments there.
-            bool rebuild = !IsNestedTable(sourceEntry.Table) && CanRebuildDeletedRows(sourceEntry.Table);
+            rebuild = !IsNestedTable(sourceEntry.Table) && CanRebuildDeletedRows(sourceEntry.Table);
             if (rebuild) {
                 foreach (OfficeXmlNode cell in TableRows(deletedTable).SelectMany(RowCells)) {
                     foreach (OfficeXmlNode child in cell.Children().ToList()) {
@@ -179,8 +183,8 @@ namespace OfficeIMO.Word {
             TableRows(table).All(CanRebuildDeletedRow);
 
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
-            row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt") &&
-            RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p") ||
+            row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
+            RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p" or "bookmarkStart" or "bookmarkEnd") ||
                 (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 
         /// <summary>
@@ -200,6 +204,14 @@ namespace OfficeIMO.Word {
                     }
                     if (cellIndex < sourceCells.Count) {
                         foreach (OfficeXmlNode block in sourceCells[cellIndex].Children()) {
+                            if (block.Is(W, "bookmarkStart") || block.Is(W, "bookmarkEnd")) {
+                                // A bookmark can enclose a whole cell paragraph, including a field and its stored result.
+                                OfficeXmlNode marker = ImportWordDiffElement(cell, block);
+                                if (CarryDeletedBookmark(marker, WordPackageView.OwnedPartContaining(block), WordPackageView.OwnedPartContaining(cell))) {
+                                    cell.Append(marker);
+                                }
+                                continue;
+                            }
                             if (block.Is(W, "tbl")) {
                                 OfficeXmlNode nested = InsertRedlineCopy(cell, block.Clone(preserveMarkup: true));
                                 RebuildDeletedRows(targetDocument, TableRows(nested), TableRows(block), options);

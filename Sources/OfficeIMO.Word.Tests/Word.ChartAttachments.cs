@@ -12,7 +12,7 @@ public sealed class WordChartAttachmentTests {
     [Fact]
     public void AddedLineSnapshotRetainsItsExistingSecondaryAxis() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Secondary series");
+        var chart = document.AddEmptyChart("Secondary series");
         chart.Data(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Primary", new[] { 100d, 200d }),
@@ -37,7 +37,7 @@ public sealed class WordChartAttachmentTests {
     [InlineData("area3d")]
     public void AddedSeriesRetainsItsNativeIdentityAndSupportsRenameAndRemoval(string family) {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Series");
+        var chart = document.AddEmptyChart("Series");
         var axis = chart.AddCategories(new[] { "One", "Two" });
         Assert.Same(chart, axis.Chart);
         var series = family switch {
@@ -68,7 +68,7 @@ public sealed class WordChartAttachmentTests {
     [Fact]
     public void CategorySettingsApplyToSubsequentSeriesAndLegendReplacementKeepsOneNativeLegend() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Categories");
+        var chart = document.AddEmptyChart("Categories");
         var axis = chart.AddCategories(new[] { "Before" });
         chart.AddBar("First", new[] { 1 }, OfficeColor.Blue);
         axis.Categories = new[] { "After" };

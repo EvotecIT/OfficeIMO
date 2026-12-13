@@ -22,7 +22,7 @@ public sealed class PublisherMultipleStoryWritingTests {
             document.ReplaceStoryParagraphs(stories[index].Id, Replace(stories[index], text, 18, true));
             expected[index] = string.Join("\n", text) + "\n";
         }
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.True(saveReport.HasLoss); Assert.False(saveReport.HasErrors);
         PublisherDocument reopened = PublisherDocument.Load(savedBytes);
         Assert.Equal(new uint[] { 2, 3, 4 }, reopened.TextStories.Select(story => story.Id));
@@ -43,13 +43,13 @@ public sealed class PublisherMultipleStoryWritingTests {
         Assert.True(Assert.Single(document.Pages[0].TextFrames).HasOverflow);
         string[] text = Enumerable.Range(1, 96).Select(index => shrink ? "P" + index : "Changed paragraph " + index + new string('i', 24)).ToArray();
         document.ReplaceStoryParagraphs(original.Id, Replace(original, text, 18, true));
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherTextStory saved = Assert.Single(PublisherDocument.Load(savedBytes).TextStories);
         Assert.Equal(string.Join("\n", text) + "\n", saved.Text);
         Assert.Equal(96, saved.Paragraphs.Count);
         Assert.All(saved.Paragraphs, paragraph => { Assert.Equal(18, paragraph.Runs[0].FontSize); Assert.True(paragraph.Runs[0].Bold); });
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true, MaxOutputBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 }));
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public sealed class PublisherMultipleStoryWritingTests {
         Assert.Equal(source, document.ToBytes());
         PublisherTextStory story = document.TextStories[0];
         document.ReplaceStoryParagraphs(story.Id, Replace(story, new[] { "Changed first story" }, 18, true));
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var report = Assert.IsType<PublisherSaveReport>(error.Report);
         Assert.True(report.HasErrors); Assert.Equal(0, report.OutputByteCount);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Location == "Quill" && diagnostic.Code == "PUB_NATIVE_EDIT_UNSUPPORTED");
@@ -75,7 +75,7 @@ public sealed class PublisherMultipleStoryWritingTests {
         PublisherTextStory source = Assert.Single(document.TextStories);
         var paragraphs = source.Paragraphs.Select((paragraph, index) => ReplaceParagraph(paragraph, paragraph.Runs[0].Text, 12 + index, true)).ToArray();
         document.ReplaceStoryParagraphs(source.Id, paragraphs);
-        byte[] bytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(bytes);
         Assert.Equal(source.Text, reopened.TextStories[0].Text);
         Assert.Equal(Enumerable.Range(12, 96).Select(size => (double)size), reopened.TextStories[0].Paragraphs.Select(paragraph => paragraph.Runs[0].FontSize));

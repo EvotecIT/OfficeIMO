@@ -6,11 +6,15 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int WorksheetMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
+        /// <summary>
+        /// Reads the worksheet markup. A read that never looks at cells passes <paramref name="readsCells"/> false, so a
+        /// stored worksheet is read without building its rows.
+        /// </summary>
         internal T ReadWorksheetObject<T>(Func<OfficeXmlNode, T> read, bool includePendingCells = false,
-            Func<ExcelWorksheetGrid, T>? readGrid = null) {
+            Func<ExcelWorksheetGrid, T>? readGrid = null, bool readsCells = true) {
             if (includePendingCells) MaterializePendingDirectCellValues();
             return _excelDocument.ExecuteReadWithoutMaterializing(() => {
-                if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetObject(entry, read, out T result, includePendingCells)) return result;
+                if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetObject(entry, read, out T result, includePendingCells, readsCells)) return result;
                 if (readGrid != null) return readGrid(GetOrCreateSheetData());
                 return read(ViewWorksheetRoot);
             });
@@ -47,14 +51,19 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelDocument {
-        internal bool TryReadWorksheetObject<T>(ExcelDeferredSheet sheet, Func<OfficeXmlNode, T> read, out T result, bool includePendingCells) {
+        /// <summary>Whether worksheet object reads go to the stored package rather than the live worksheet.</summary>
+        internal bool ReadsStoredWorksheetObjects =>
+            _deferredWorkbook != null && _directDataSetSaveCandidate == null && !HasPendingDirectCellValues;
+
+        internal bool TryReadWorksheetObject<T>(ExcelDeferredSheet sheet, Func<OfficeXmlNode, T> read, out T result, bool includePendingCells,
+            bool readsCells = true) {
             ThrowIfDisposed();
-            if (_deferredWorkbook == null || _directDataSetSaveCandidate != null || HasPendingDirectCellValues) {
+            if (!ReadsStoredWorksheetObjects) {
                 result = default!;
                 return false;
             }
 
-            if (!includePendingCells) return TryReadOwnedWorksheet(sheet, read, out result);
+            if (!includePendingCells) return TryReadOwnedWorksheet(sheet, read, out result, readsCells);
 
             byte[]? bytes = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
             if (bytes == null) {

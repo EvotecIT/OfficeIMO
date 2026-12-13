@@ -138,7 +138,11 @@ Decoration retains the semantic model. Native Visio reports `WatermarkNotProject
 
 Custom node surfaces become editable Visio geometry sections. Lines and cubic curves use coordinates relative to the shape so the outline scales with it. A Visio shape shares one fill and stroke across its sections. The conversion reports `nodeSurfacePaint` for differences such as mixed colors, partial opacity or dashes.
 
-For draw.io diagrams, use the prepared topology with `LayoutMode = OfficeVisioVisualLayoutMode.Preserve` to keep resolved routes. When the importer emits branch anchors and separate captions, Visio keeps the anchors invisible and the text editable. Moving a parent connector in Visio does not reposition these independent shapes.
+For draw.io diagrams, use the prepared topology with `LayoutMode = OfficeVisioVisualLayoutMode.Preserve` to keep resolved routes. When the importer emits branch anchors and separate captions, Visio keeps the anchors invisible and the text editable. The importer can supply `drawio.align` and `drawio.verticalAlign` on node extensions to place the editable text inside its shape. Topology connectors retain authored line widths at the configured pixels per inch and opaque label colors, including those from Mermaid. Moving a parent connector in Visio does not reposition these independent shapes.
+
+For Mermaid flowcharts and swimlanes, the renderer can supply `mermaid.captionAlignment` on rectangular, rounded and text nodes. The editable Visio bridge uses this extension when the draw.io alignment is absent. A renderer that does not supply the extension retains the ordinary Visio alignment.
+
+Topology shape and connector captions use the first authored font family, logical pixel size converted to points using `PixelsPerInch`, bold for weights of 600 and above, italics, and opaque text colors. Single and double underline and strikethrough are preserved. Other line patterns use a single line and produce a diagnostic. Font settings apply to the whole caption. Prepared connector label bounds take precedence over automatic text measurement.
 
 Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Visio diagrams.
 

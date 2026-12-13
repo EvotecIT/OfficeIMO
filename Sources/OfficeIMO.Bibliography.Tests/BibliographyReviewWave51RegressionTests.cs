@@ -9,7 +9,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
         item.Title = "After";
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB011" && diagnostic.Field == "author");
         Assert.Equal("Last, Jr, First, Extra", Assert.Single(item.NativeFields, field => field.Name == "author").Value);
@@ -73,7 +73,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV122" && diagnostic.Field == tag);
     }

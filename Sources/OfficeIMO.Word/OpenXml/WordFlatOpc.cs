@@ -1,6 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -73,7 +74,7 @@ internal static class WordFlatOpc {
             } else {
                 byte[] bytes;
                 try {
-                    bytes = Convert.FromBase64String(payload.Value);
+                    bytes = OfficeBase64.FromBase64String(payload.Value);
                 } catch (FormatException error) {
                     throw new InvalidDataException("Flat OPC contains an invalid base64 payload.", error);
                 }

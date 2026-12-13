@@ -1,8 +1,19 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation-level limits for template-free native Pages creation.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> (default 64 MiB) limits the encoded package and each intermediate archive.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. Creation either writes every authored element or throws, so
+/// <see cref="OfficeOutputOptions.LossPolicy"/> (default <see cref="OfficeLossPolicy.Fail"/>) has nothing to report.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class IWorkPagesSaveOptions {
+public sealed class IWorkPagesSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the 64 MiB package limit.</summary>
+    public IWorkPagesSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = 64L * 1024 * 1024;
+    }
+
     /// <summary>Gets or sets the maximum number of authored paragraphs, including headers/footers and image/table attachments.</summary>
     public int MaxParagraphs { get; set; } = 65_536;
     /// <summary>Gets or sets the maximum combined body and header/footer character runs, including attachment markers.</summary>
@@ -23,30 +34,43 @@ public sealed class IWorkPagesSaveOptions {
     public long MaxEncodedImageBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Gets or sets the maximum combined RGBA pixel bytes, counting each image instance.</summary>
     public long MaxDecodedImageBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Gets or sets the maximum encoded package and intermediate archive size.</summary>
-    public int MaxPackageBytes { get; set; } = 64 * 1024 * 1024;
 
-    internal IWorkPagesSaveOptions Snapshot() {
-        var copy = new IWorkPagesSaveOptions {
-            MaxParagraphs = MaxParagraphs, MaxTextRuns = MaxTextRuns,
-            MaxTextCharacters = MaxTextCharacters, MaxTabStops = MaxTabStops,
-            MaxNumberedLists = MaxNumberedLists,
-            MaxTables = MaxTables, MaxTableCells = MaxTableCells,
-            MaxImages = MaxImages, MaxEncodedImageBytes = MaxEncodedImageBytes,
-            MaxDecodedImageBytes = MaxDecodedImageBytes,
-            MaxPackageBytes = MaxPackageBytes
-        };
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxParagraphs, nameof(MaxParagraphs));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTextRuns, nameof(MaxTextRuns));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTextCharacters, nameof(MaxTextCharacters));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTabStops, nameof(MaxTabStops));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxNumberedLists, nameof(MaxNumberedLists));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTables, nameof(MaxTables));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTableCells, nameof(MaxTableCells));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxImages, nameof(MaxImages));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxEncodedImageBytes, nameof(MaxEncodedImageBytes));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxDecodedImageBytes, nameof(MaxDecodedImageBytes));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxPackageBytes, nameof(MaxPackageBytes));
+    /// <summary>Creates an independent copy.</summary>
+    public IWorkPagesSaveOptions Clone() => (IWorkPagesSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (IWorkPagesSaveOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
         return copy;
     }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Pages");
+        if (Progress != null) throw new ArgumentException("Pages saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes), "Pages packages are limited to 2 GiB.");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxParagraphs, nameof(MaxParagraphs));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTextRuns, nameof(MaxTextRuns));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTextCharacters, nameof(MaxTextCharacters));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTabStops, nameof(MaxTabStops));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxNumberedLists, nameof(MaxNumberedLists));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTables, nameof(MaxTables));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTableCells, nameof(MaxTableCells));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxImages, nameof(MaxImages));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEncodedImageBytes, nameof(MaxEncodedImageBytes));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedImageBytes, nameof(MaxDecodedImageBytes));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static IWorkPagesSaveOptions Snapshot(IWorkPagesSaveOptions? options) {
+        IWorkPagesSaveOptions copy = options?.Clone() ?? new IWorkPagesSaveOptions();
+        copy.Validate();
+        return copy;
+    }
+
+    internal int MaxPackageBytes => (int)MaxOutputBytes;
+
+    internal Core.Internal.OfficeFileCommit.ConflictPolicy ConflictPolicy() =>
+        Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
 }

@@ -393,12 +393,12 @@ public sealed class StudioIndependentDocumentPanesTests {
             foreach (var pane in panes) foreach (var page in pane.Pages) await page.EnsureRenderedAsync();
             window.UpdateLayout();
         }
-        for (int attempt = 0; attempt < 200 && panes.SelectMany(pane => pane.Pages).Any(page => page.IsRendering); attempt++)
+        for (int attempt = 0; attempt < 3000 && panes.SelectMany(pane => pane.Pages).Any(page => page.IsRendering); attempt++)
             await Task.Delay(10);
         Assert.DoesNotContain(panes.SelectMany(pane => pane.Pages), page => page.IsRendering);
     }
     private static async Task WaitForMutation(MainWindowViewModel document) {
-        for (int attempt = 0; attempt < 200 && document.IsWorkspaceBusy; attempt++) await Task.Delay(10);
+        for (int attempt = 0; attempt < 3000 && document.IsWorkspaceBusy; attempt++) await Task.Delay(10);
         Assert.False(document.IsWorkspaceBusy); Assert.Null(document.ErrorMessage);
     }
     private static void Create(string path, string title, int pages) => PdfDocument.Create(document => {

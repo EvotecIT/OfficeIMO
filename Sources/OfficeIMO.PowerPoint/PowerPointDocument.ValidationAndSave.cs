@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
@@ -39,14 +40,18 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Saves to a file with an explicit conversion-loss policy.</summary>
         public void Save(string filePath, PowerPointSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            OfficeFileCommit.WriteAllBytes(filePath, packageBytes);
+            CommitSavedBytes(filePath, packageBytes, options);
             _filePath = filePath;
             RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(filePath)));
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
 
@@ -56,11 +61,15 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Saves an independent copy with an explicit conversion-loss policy.</summary>
         public void SaveCopy(string filePath, PowerPointSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
-            OfficeFileCommit.WriteAllBytes(filePath, CreateUnifiedBytesForPath(filePath, options));
+            CommitSavedBytes(filePath, CreateUnifiedBytesForPath(filePath, options), options);
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
         /// <summary>Asynchronously saves an independent copy without changing the presentation's associated destination.</summary>
@@ -70,14 +79,17 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Asynchronously saves an independent copy with an explicit conversion-loss policy.</summary>
         public async Task SaveCopyAsync(string filePath, PowerPointSaveOptions? options,
             CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             cancellationToken.ThrowIfCancellationRequested();
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, packageBytes, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+            await CommitSavedBytesAsync(filePath, packageBytes, options, cancellationToken).ConfigureAwait(false);
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
         /// <summary>
@@ -109,9 +121,11 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Saves to a stream using an explicit physical PowerPoint format.</summary>
         internal void Save(Stream destination, PowerPointFileFormat format, PowerPointSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(destination);
-            OfficeStreamWriter.WriteAllBytes(destination, EncodeBytes(format, options));
+            OfficeStreamWriter.WriteAllBytes(destination, CheckOutputLimit(EncodeBytes(format, options), options));
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
         /// <summary>Asynchronously saves to the associated file or stream.</summary>
@@ -138,16 +152,19 @@ namespace OfficeIMO.PowerPoint {
             string filePath,
             PowerPointSaveOptions? options,
             CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             cancellationToken.ThrowIfCancellationRequested();
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, packageBytes,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            await CommitSavedBytesAsync(filePath, packageBytes, options, cancellationToken).ConfigureAwait(false);
             _filePath = filePath;
             RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(filePath)));
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
 
@@ -155,11 +172,13 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Asynchronously saves once to a stream using an explicit physical PowerPoint format.</summary>
         internal async Task SaveAsync(Stream destination, PowerPointFileFormat format,
             PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = EncodeBytes(format, options);
+            byte[] bytes = CheckOutputLimit(EncodeBytes(format, options), options);
             await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
             _discardChangesOnDispose = false;
+            signatures.Complete();
         }
 
         private byte[] CreatePackageBytesForSave(
@@ -359,6 +378,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="options">Binary conversion and RC4 key-size options.</param>
         internal void SaveEncrypted(string filePath, string password,
             PowerPointSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentNullException.ThrowIfNull(password);
@@ -371,7 +391,8 @@ namespace OfficeIMO.PowerPoint {
                 ? CreateEncryptedLegacyPptBytes(password, options)
                 : OfficeEncryption.EncryptPackage(CreateBytesForPath(
                     filePath, options), password);
-            OfficeFileCommit.WriteAllBytes(filePath, encryptedBytes);
+            CommitSavedBytes(filePath, encryptedBytes, options);
+            signatures.Complete();
         }
 
         /// <summary>
@@ -383,6 +404,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="destination">Writable stream receiving the encrypted presentation.</param>
         /// <param name="password">Password used to encrypt the presentation package.</param>
         internal void SaveEncrypted(Stream destination, string password) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(password);
@@ -392,6 +414,7 @@ namespace OfficeIMO.PowerPoint {
                 : OfficeEncryption.EncryptPackage(
                     CreatePackageBytesForSave(options: null), password);
             OfficeStreamWriter.WriteAllBytes(destination, encryptedBytes);
+            signatures.Complete();
         }
 
         /// <summary>Saves a password-encrypted presentation using an explicit physical format.</summary>
@@ -401,6 +424,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="options">Binary conversion and RC4 key-size options.</param>
         internal void SaveEncrypted(Stream destination, string password,
             PowerPointFileFormat format, PowerPointSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(password);
@@ -409,6 +433,7 @@ namespace OfficeIMO.PowerPoint {
                 : OfficeEncryption.EncryptPackage(EncodeBytes(format, options),
                     password);
             OfficeStreamWriter.WriteAllBytes(destination, encryptedBytes);
+            signatures.Complete();
         }
 
         /// <summary>Encodes a password-encrypted presentation in the requested physical format.</summary>
@@ -419,12 +444,15 @@ namespace OfficeIMO.PowerPoint {
         internal byte[] ToEncryptedBytes(string password,
             PowerPointFileFormat format = PowerPointFileFormat.Pptx,
             PowerPointSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(password);
-            return IsLegacyBinaryFormat(format)
+            byte[] output = IsLegacyBinaryFormat(format)
                 ? CreateEncryptedLegacyPptBytes(password, options)
                 : OfficeEncryption.EncryptPackage(EncodeBytes(format, options),
                     password);
+            signatures.Complete();
+            return output;
         }
 
         private byte[] CreateEncryptedLegacyPptBytes(string password,

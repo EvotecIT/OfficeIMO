@@ -143,6 +143,7 @@ namespace OfficeIMO.Excel {
                 totalsByHeader[entry.Key] = entry.Value;
             }
 
+            MaterializeDeferredDataSetImportIfNeeded();
             MaterializePendingDirectCellValues();
             int totalsRow = 0;
             int firstColumn = 0;
@@ -159,6 +160,7 @@ namespace OfficeIMO.Excel {
 
                     return;
                 }
+                _excelDocument.MarkPackageDirty();
                 OfficeXmlNode table = tablePart.Root;
 
                 if (!ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int firstRow, out firstColumn, out int lastRow, out lastColumn)) {
@@ -198,7 +200,7 @@ namespace OfficeIMO.Excel {
                 int column = firstColumn;
                 bool firstTableColumn = true;
                 foreach (OfficeXmlNode tc in tableColumns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                    string name = tc.Attribute("name") ?? string.Empty;
+                    string name = Utilities.ExcelSanitizer.DecodeXString(tc.Attribute("name") ?? string.Empty);
                     if (totalsByHeader.TryGetValue(name, out var fn)) {
                         // Generated cells follow the column's function; anything else the caller wrote is kept.
                         bool generated = HoldsGeneratedTotals(TryGetExistingCell(totalsRow, column), tc, tableName, name, fn);
@@ -604,7 +606,7 @@ namespace OfficeIMO.Excel {
                     hasHeader,
                     style,
                     includeAutoFilter,
-                    tableColumns.Children(spreadsheet, "tableColumn").ToList().Select(column => column.Attribute("name")!).ToArray());
+                    tableColumns.Children(spreadsheet, "tableColumn").ToList().Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty)).ToArray());
 
                 if (deferPartSave) {
                     if (promotedDirectSaveCandidate) {
@@ -679,7 +681,7 @@ namespace OfficeIMO.Excel {
         private static void AppendTableColumnMarkup(OfficeXmlNode tableColumns, uint id, string name) {
             OfficeXmlNode column = tableColumns.Append(tableColumns.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "tableColumn"));
             column.SetUInt32Attribute("id", id);
-            column.SetAttribute("name", name);
+            column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(name));
         }
 
         /// <summary>

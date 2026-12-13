@@ -31,14 +31,20 @@ public sealed class EpubManuscriptOptions {
     public long MaxTotalResourceBytes { get; set; } = 50L * 1024 * 1024;
     /// <summary>Maximum distinct resources accepted for one manuscript.</summary>
     public int MaxResourceCount { get; set; } = 256;
-    /// <summary>Creates an independent configuration snapshot for one publishing operation.</summary>
+    /// <summary>Copies these settings without checking them. The import checks them when it starts.</summary>
     public EpubManuscriptOptions Clone() => new EpubManuscriptOptions {
         Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel, ChapterStarts = ChapterStarts,
         IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
-        RetentionLimits = RetentionLimits == null ? throw new InvalidOperationException("Retention limits are required.") : new EpubPublicationLoadOptions {
+        RetentionLimits = RetentionLimits == null ? null! : new EpubPublicationLoadOptions {
             MaxInputBytes = RetentionLimits.MaxInputBytes, MaxExpandedBytes = RetentionLimits.MaxExpandedBytes,
             MaxEntryBytes = RetentionLimits.MaxEntryBytes, MaxMetadataBytes = RetentionLimits.MaxMetadataBytes, MaxEntries = RetentionLimits.MaxEntries
         }
     };
+
+    /// <summary>The checked copy one publishing operation works on.</summary>
+    internal EpubManuscriptOptions Snapshot() {
+        if (RetentionLimits == null) throw new InvalidOperationException("Retention limits are required.");
+        return Clone();
+    }
 }

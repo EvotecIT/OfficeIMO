@@ -18,7 +18,7 @@ public static partial class BookManuscriptImporter {
         bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
-        options = options.Clone();
+        options = options.Snapshot();
         options.Creator ??= document.Properties.Creator;
         if (fallbackTitle != null && !string.IsNullOrWhiteSpace(document.Properties.Title))
             options.Title ??= document.Properties.Title;
@@ -47,7 +47,7 @@ public static partial class BookManuscriptImporter {
         HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
-        options = options.Clone();
+        options = options.Snapshot();
         string? metadataTitle = MarkdownFrontMatterText.Get(document, "title");
         if (fallbackTitle == null || !string.IsNullOrWhiteSpace(metadataTitle)) options.Title ??= metadataTitle;
         options.Language ??= MarkdownFrontMatterText.Get(document, "language") ?? MarkdownFrontMatterText.Get(document, "lang");

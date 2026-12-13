@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "Matching vertical table borders stay connected where collapsed horizontal borders touch across an empty row.",
+  "pr": 4448
+}

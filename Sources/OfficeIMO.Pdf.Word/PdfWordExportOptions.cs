@@ -71,6 +71,7 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
         public const double DefaultPageImageScale = 1.5D;
 
+        private PdfCore.PdfLoadOptions _readOptions = new();
         private PdfCore.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
 
         /// <summary>Import strategy. Editable reconstruction remains the default.</summary>
@@ -111,11 +112,14 @@ namespace OfficeIMO.Pdf.Word {
         internal CancellationToken CancellationToken { get; set; }
 
         /// <summary>
-        /// Semantic-read settings, including the page selection, used when importing an opened <see cref="PdfCore.PdfDocument"/>.
-        /// Null reads with the document's own load settings, including the password it was opened with. This setting is
-        /// ignored when the source is already a <see cref="PdfCore.PdfDocumentReadResult"/>.
+        /// Semantic-read settings (page selection, pipeline and profile) used when importing an opened <see cref="PdfCore.PdfDocument"/>.
+        /// Pages are parsed with the settings the document was opened with. This setting is ignored when the source is already a
+        /// <see cref="PdfCore.PdfDocumentReadResult"/>.
         /// </summary>
-        public PdfCore.PdfLoadOptions? ReadOptions { get; set; }
+        public PdfCore.PdfLoadOptions ReadOptions {
+            get => _readOptions;
+            set => _readOptions = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Whether PDF Info dictionary metadata should be copied into Word built-in properties.</summary>
         public bool IncludeMetadata { get; set; } = true;
@@ -244,7 +248,7 @@ namespace OfficeIMO.Pdf.Word {
                 PageImages = PageImages.Clone(),
                 MaxPages = MaxPages,
                 MaxImageTextOverlapComparisons = MaxImageTextOverlapComparisons,
-                ReadOptions = ReadOptions?.Clone(),
+                ReadOptions = ReadOptions.Clone(),
                 IncludeMetadata = IncludeMetadata,
                 PreservePageBreaks = PreservePageBreaks,
                 PreserveSourcePageSize = PreserveSourcePageSize,

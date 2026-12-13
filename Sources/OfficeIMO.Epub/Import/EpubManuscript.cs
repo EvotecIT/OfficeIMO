@@ -28,7 +28,7 @@ public static partial class EpubManuscript {
         bool validatePackage, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(manuscript);
         options ??= new EpubManuscriptOptions();
-        options = options.Clone();
+        options = options.Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         if (options.ChapterHeadingLevel < 0 || options.ChapterHeadingLevel > 6) throw new ArgumentOutOfRangeException(nameof(options.ChapterHeadingLevel));
         string defaultCss = EpubTypography.CreateStylesheet(options.TypographyProfile);

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -36,12 +35,12 @@ namespace OfficeIMO.Visio {
         }
 
         private static void WriteCommentsPart(
-            PackagePart commentsPart,
+            VisioPackagePart commentsPart,
             IReadOnlyList<VisioPage> pages,
             IReadOnlyDictionary<VisioPage, Dictionary<string, VisioMaster>> effectivePageMasters) {
             string serializedComments = BuildCommentsXmlForSave(pages, effectivePageMasters);
 
-            using Stream stream = commentsPart.GetStream(FileMode.Create, FileAccess.Write);
+            using Stream stream = commentsPart.OpenWrite();
             using StreamWriter writer = new(stream, new UTF8Encoding(false));
             writer.Write(serializedComments);
         }

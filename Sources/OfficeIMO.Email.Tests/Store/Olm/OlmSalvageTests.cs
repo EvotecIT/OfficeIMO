@@ -556,9 +556,9 @@ public sealed class OlmSalvageTests {
 #if NET8_0_OR_GREATER
     [Fact]
     public void CreatesSalvageSpillsOnlyTheCurrentUserCanOpen() {
-        if (OperatingSystem.IsWindows()) return;
         DbxStoreReaderTests.WithDestination(destination => {
             Directory.CreateDirectory(destination);
+            if (OperatingSystem.IsWindows()) return;
             var writer = new EmailStoreSalvageWriter(destination, new EmailStoreSalvageOptions(), sourcePath: null);
             using FileStream spill = writer.CreateSpill(".olm", deleteOnClose: true, out string path);
 

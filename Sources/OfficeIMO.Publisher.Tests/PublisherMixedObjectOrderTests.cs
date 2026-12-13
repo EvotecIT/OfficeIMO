@@ -53,7 +53,7 @@ public sealed class PublisherMixedObjectOrderTests {
         byte[] image = Assert.Single(document.Images).GetBytes();
         document.ReplaceStoryParagraphs(first.Id, new[] { Replacement(first.Paragraphs.Single(), "Edited first: overlap order") });
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("Edited first: overlap order\n", reopened.TextStories.Single(story => story.Id == first.Id).Text);
         Assert.Equal(other, reopened.TextStories.Single(story => story.Id == 2).Text);
         Assert.Equal(image, Assert.Single(reopened.Images).GetBytes());
@@ -72,7 +72,7 @@ public sealed class PublisherMixedObjectOrderTests {
         document.ReplaceStoryParagraphs(story.Id, new[] { after });
         using var output = new MemoryStream();
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => document.Save(output,
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(failure.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
         Assert.Equal(0, output.Length);
         OfficeRichTextRun retained = document.TextStories.Single(item => item.Id == 1).Paragraphs.Single().Runs.Single();
@@ -94,14 +94,14 @@ public sealed class PublisherMixedObjectOrderTests {
         byte[] image = Assert.Single(document.Images).GetBytes();
         uint[][] order = document.Pages.Select(Order).ToArray();
         document.ReplaceStoryParagraphs(1, Content(false));
-        byte[] first = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] first = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.True(OfficeIMO.Core.Internal.OfficeCompoundFileReader.TryRead(first,
             out OfficeIMO.Core.Internal.OfficeCompoundFile? compound, out string? error), error);
         byte[] quill = compound!.Streams["Quill/QuillSub/CONTENTS"];
         Assert.True(BitConverter.ToUInt32(quill, 16) >= minimumDirectories * 512U);
         PublisherDocument reopened = PublisherDocument.Load(first);
         reopened.ReplaceStoryParagraphs(1, Content(true));
-        PublisherDocument final = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument final = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory current = final.TextStories.Single(story => story.Id == 1);
         Assert.Equal(paragraphs ? count : 1, current.Paragraphs.Count);
         Assert.Equal(paragraphs ? "B\n" + string.Concat(Enumerable.Repeat("A\n", count - 1)) : "B" + new string('A', count - 1) + "\n", current.Text);

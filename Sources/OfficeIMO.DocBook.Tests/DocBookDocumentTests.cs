@@ -75,6 +75,19 @@ public sealed class DocBookDocumentTests {
         Assert.Throws<OperationCanceledException>(() => DocBookDocument.Parse("<article><para>P</para></article>", cancellationToken: canceled.Token));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ToDocBookAppliesMaxOutputBytes(bool preserve) {
+        const string source = "<article><para>hello</para></article>";
+        DocBookDocument document = DocBookDocument.Parse(source);
+        var options = new DocBookSaveOptions { PreserveUnchangedSource = preserve, MaxOutputBytes = 1 };
+        Assert.Throws<IOException>(() => document.ToDocBook(options));
+        if (!preserve) return;
+        options.MaxOutputBytes = source.Length;
+        Assert.Equal(source, document.ToDocBook(options));
+    }
+
     [Fact]
     public void CommentsCannotBypassTheDocBookNodeBudget() {
         string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\">" +

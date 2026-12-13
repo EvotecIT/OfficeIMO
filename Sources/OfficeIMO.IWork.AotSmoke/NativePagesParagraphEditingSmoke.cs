@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -10,7 +11,7 @@ internal static class NativePagesParagraphEditingSmoke {
         edit.SetPagesBodyParagraphText(id, 1, "Edited paragraph layout");
         edit.SetPagesBodyParagraphText(id, 3, "Start\tLeft\tCenter\tRight\t234.56");
         edit.SetPagesBodyParagraphText(id, 7, "Updated reset Native layout edit.");
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] output = edit.ToBytes(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "87D6BB6FC288C3FA892553A49049DA0911EFA7ADD00FFFC88612591DD046B4D0"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[0].Text == "Native paragraph layout", "Paragraph edit differs from independent/native proof or immutable source.");

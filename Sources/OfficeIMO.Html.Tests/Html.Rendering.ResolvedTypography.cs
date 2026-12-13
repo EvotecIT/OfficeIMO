@@ -102,7 +102,7 @@ public sealed partial class HtmlRenderingTests {
 
     private static HtmlPdfExportOptions ResolvedTypographyOptions(byte[] data, bool bold = false) {
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Report,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, data));

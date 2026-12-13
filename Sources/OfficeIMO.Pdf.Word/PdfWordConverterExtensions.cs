@@ -16,7 +16,7 @@ namespace OfficeIMO.Pdf.Word {
             operation.CancellationToken = cancellationToken;
             // The page limit applies before any page is read or rendered, to the pages the read selects: the conversion's
             // own selection, or else the one the document was opened with.
-            int selectedPageCount = (operation.ReadOptions ?? document.ReadOptions).PageSelection?.PageCount ??
+            int selectedPageCount = operation.ReadOptions.PageSelection?.PageCount ??
                 document.Inspect(options: null, cancellationToken).PageCount;
             cancellationToken.ThrowIfCancellationRequested();
             EnsureWithinPageLimit(selectedPageCount, operation);

@@ -34,7 +34,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ChargeLayoutOperation("spanning column partition");
             MultiColumnSpanPartition partition = partitions[index];
             IReadOnlyList<HtmlRenderFlowBlock> children;
-            using (EnterColumnSourcePartition(partition)) {
+            using (EnterColumnSourcePartition(partition, requestedCount)) {
                 children = BuildMultiColumnChildBlocks(
                     element, partition.Nodes, columnWidth, style, depth,
                     includeGeneratedBefore: index == 0,

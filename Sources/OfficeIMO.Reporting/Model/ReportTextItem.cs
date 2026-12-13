@@ -66,6 +66,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool GregorianDate { get; init; }
     internal bool AppendTwelveHourClock { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
+    internal bool DeferToDetailPage { get; init; }
     internal bool Grows { get; init; }
     internal bool MustFitAuthoredHeight { get; init; }
     internal bool TruncateWrappedLines { get; init; }
@@ -84,10 +85,10 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool UsesPageCount => _runs.Any(run => run.DependsOnPageCount) || _conditions?.Suppress?.DependsOnPageCount == true
         || _conditions?.TextColor?.DependsOnPageCount == true || DisplayText?.DependsOnPageCount == true;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
-        || Hyperlink is not null || IsRepositorySnapshot;
+        || Hyperlink is not null || IsRepositorySnapshot || InterpretInlineHtml;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
         _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate, AppendTwelveHourClock);
@@ -97,7 +98,9 @@ internal sealed partial class ReportTextItem : ReportItem {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(InteractionWork);
         if (_conditions is { SuppressionUsesCurrentField: false } && IsSuppressed(scope, cancellationToken)) yield break;
-        int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
+        // Fixed detail counters occupy their authored rectangle before the page is known.
+        bool deferred = DeferToDetailPage && !scope.OmitPageFields && scope.PageCount is null;
+        int runCount = deferred || (_dependsOnPage && scope.OmitPageFields) ? _flowRunCount : _runs.Count;
         bool readsCurrentField = runCount > 0 && _conditions?.SuppressionUsesCurrentField == true;
         object? firstValue = null;
         if (readsCurrentField) {
@@ -130,8 +133,8 @@ internal sealed partial class ReportTextItem : ReportItem {
             string piece = DisplayText is { } display
                 ? (string?)display.Evaluate(scope.WithCurrentFieldValue(item), cancellationToken) ?? string.Empty
                 : scalarDisplaySuppressed ? string.Empty
-                : item is IFormattable formatted && runFormat.Pattern is not null
-                    ? FormatValue(formatted, runFormat, scope)
+                : item is IFormattable formatted && (runFormat.Pattern is not null || item is DateTime)
+                    ? FormatValue(formatted, runFormat, scope, _runs[i].Source)
                     : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
@@ -142,6 +145,11 @@ internal sealed partial class ReportTextItem : ReportItem {
             }
         }
         string value = string.Concat(pieces);
+        IReadOnlyList<PlacedReportTextRun>? inlineRuns = null;
+        if (InterpretInlineHtml) {
+            (value, inlineRuns) = InterpretField(value, appearance.TextRgb, scope, cancellationToken);
+            scalarValue = value;
+        }
         var (height, wrappedText) = Grows ? UsesSingleLineRichLayout
             ? (MeasureSingleLineRichText(pieces, scope, cancellationToken), null)
             : MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
@@ -167,14 +175,15 @@ internal sealed partial class ReportTextItem : ReportItem {
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
                 UsesInlineTabs = UsesInlineTabs,
-                StyledRuns = _runFormats?.Any(format => format.Bold.HasValue || format.TextRgb.HasValue) == true
+                StyledRuns = inlineRuns ?? (_runFormats?.Any(format => format.Bold.HasValue || format.TextRgb.HasValue) == true
                     ? pieces.Select((piece, index) => new PlacedReportTextRun(piece, _runFormats[index].Bold ?? _bold,
                         _runFormats[index].TextRgb ?? appearance.TextRgb)).ToArray()
-                    : null,
+                    : null),
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
                 IsFixedRightAlignedTitle = IsFixedRightAlignedTitle,
                 TruncateWrappedLines = TruncateWrappedLines,
+                DeferredDetailText = deferred ? this : null,
                 DependsOnPage = _dependsOnPage,
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
@@ -191,9 +200,10 @@ internal sealed partial class ReportTextItem : ReportItem {
             } });
     }
 
-    private static string FormatValue(IFormattable value, ReportTextRunFormat format, ReportScope scope) {
+    private static string FormatValue(IFormattable value, ReportTextRunFormat format, ReportScope scope, string location) {
         var culture = format.GregorianDate ? scope.GregorianCulture : format.Culture ?? scope.Culture;
-        string text = value.ToString(format.Pattern, culture);
+        string text = value is DateTime day ? ReportScope.FormatDate(day, format.Pattern, culture, location)
+            : value.ToString(format.Pattern, culture);
         if (format.AppendTwelveHourClock && value is DateTime date) {
             text += date.ToString("'  'h':'mm':'ss tt", CultureInfo.InvariantCulture);
         }

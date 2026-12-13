@@ -30,6 +30,18 @@ public sealed partial class ImageMetadataEvidenceTests {
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void ApplyWritesContinuousGifXmpWithoutSubBlockLengths(int characters) {
+        byte[] gif = ReviewGif();
+        byte[] xmp = ReviewXmp(new string('\u6587', characters));
+        var metadata = OfficeImageMetadata.Read(gif);
+        metadata.XmpProfile = xmp;
+        byte[] expected = ReviewGif(ReviewGifApplication("XMP DataXMP", xmp, rawXmp: true));
+        Assert.Equal(expected, OfficeImageMetadata.Apply(gif, metadata));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void DuplicateGifXmpCarriersAreLocatedAndNeverReportedComplete(bool rawXmp) {

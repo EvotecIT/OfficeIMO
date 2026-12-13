@@ -24,4 +24,22 @@ public sealed class ExcelChartOptions : OfficeChartOptions {
     /// Null, the default, anchors the chart on the worksheet.
     /// </summary>
     public string? ChartSheetName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pivot table on this worksheet that the chart belongs to, which makes it a pivot chart.
+    /// Null, the default, adds an ordinary chart.
+    /// </summary>
+    public string? PivotTableName { get; set; }
+
+    /// <summary>Gets or sets the pivot format id written with <see cref="PivotTableName"/>.</summary>
+    public uint PivotFormatId { get; set; }
+
+    /// <summary>Gets the settings used by <see cref="OfficeChartType.Histogram"/> charts.</summary>
+    public ExcelHistogramChartOptions Histogram { get; } = new ExcelHistogramChartOptions();
+
+    /// <summary>Gets the settings used by <see cref="OfficeChartType.Funnel"/> charts.</summary>
+    public ExcelFunnelChartOptions Funnel { get; } = new ExcelFunnelChartOptions();
+
+    /// <summary>Gets the settings used by <see cref="OfficeChartType.Waterfall"/> charts.</summary>
+    public ExcelWaterfallChartOptions Waterfall { get; } = new ExcelWaterfallChartOptions();
 }

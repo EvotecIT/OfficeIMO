@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4422,
+  "packages": ["OfficeIMO.OpenDocument"],
+  "description": "Draw projects partial ellipses, connected arcs and alternating quarter ellipses in custom shapes. Images can reflect vertically or on odd and even pages while retaining their crop margins."
+}

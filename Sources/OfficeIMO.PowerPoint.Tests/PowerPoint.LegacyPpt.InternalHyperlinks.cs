@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

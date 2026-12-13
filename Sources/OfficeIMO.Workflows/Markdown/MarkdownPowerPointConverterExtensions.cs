@@ -24,7 +24,7 @@ public static class MarkdownPowerPointConverterExtensions {
     public static async Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this MarkdownDocument document,
         MarkdownToPowerPointOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        MarkdownToPowerPointOptions settings = (options ?? new()).Clone();
+        MarkdownToPowerPointOptions settings = (options ?? new()).Snapshot();
         var findings = new List<OfficeDiagnostic>();
         OfficeMarkupDocument markup = MarkdownPowerPointProjection.Build(document, settings, findings, cancellationToken);
         if (findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error))

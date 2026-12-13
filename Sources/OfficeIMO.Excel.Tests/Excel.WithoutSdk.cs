@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 var originalDate = new DateTime(2022, 8, 1, 12, 0, 0, DateTimeKind.Utc);
                 document.Properties.Modified = originalDate;
                 sheet.Cell(2, 1).Value("Pending for copy");
-                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, Validate = validate });
+                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, ValidatePackage = validate });
                 sheet.Cell(2, 2).Value("Later edit");
 
                 Assert.Equal(originalDate, document.Properties.Modified);
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
             document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
-            document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            document.Save(output, new ExcelSaveOptions { FastPackageWriter = false });
 
             Assert.Single(document.DeferredPackageOpenings);
         }
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AnExistingRichTextItemIsReusedAndNewItemsGoBeforeTheExtensionList() {
+        public void PlainTextSkipsRichTextAndNewItemsGoBeforeTheExtensionList() {
             byte[] source = CreateWorkbook();
             XDocument table = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/sharedStrings.xml")));
             int existing = table.Root!.Elements(Main + "si").Count();
@@ -419,11 +419,13 @@ namespace OfficeIMO.Tests {
 
             Assert.True(owned);
             XElement root = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/sharedStrings.xml"))).Root!;
-            Assert.Equal(existing + 2, root.Elements(Main + "si").Count());
+            Assert.Equal("Alpha", root.Elements(Main + "si").ElementAt(existing).Element(Main + "r")!.Value);
+            Assert.Equal("Beta", root.Elements(Main + "si").Last().Element(Main + "t")!.Value);
             Assert.Equal(Main + "extLst", root.Elements().Last().Name);
             XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             XElement alpha = sheet.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "A6");
-            Assert.Equal(existing.ToString(CultureInfo.InvariantCulture), alpha.Element(Main + "v")!.Value);
+            int plain = (int)alpha.Element(Main + "v")!;
+            Assert.Equal("Alpha", root.Elements(Main + "si").ElementAt(plain).Element(Main + "t")!.Value);
         }
 
         [Fact]
@@ -496,6 +498,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void APackageLargerThanOneBufferChunkSavesWholeWhenCreatedAndWhenEdited() {
+            // Random text barely compresses, so the package passes the megabyte by which the in-memory package grows.
+            var random = new Random(7);
+            var bytes = new byte[24];
+            string Text() { random.NextBytes(bytes); return Convert.ToBase64String(bytes); }
+            var expected = new string[60_001];
+            using var created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Data");
+            for (int row = 1; row < expected.Length; row++) sheet.Cell(row, 1).Value(expected[row] = Text());
+            using var first = new MemoryStream();
+            created.Save(first);
+            Assert.True(first.Length > 2 * 1024 * 1024);
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(first.ToArray()));
+            loaded.Sheets[0].Cell(2, 1).Value(expected[2] = "Changed");
+            using var second = new MemoryStream();
+            loaded.Save(second);
+
+            using var reread = ExcelDocument.Load(new MemoryStream(second.ToArray()));
+            foreach (int row in new[] { 1, 2, 30_000, 60_000 })
+                Assert.Equal(expected[row], reread.Sheets[0].Cell(row, 1).GetValue().Value);
+        }
+
+        [Fact]
         public void AFailedDestinationDoesNotReportTheOwnedSave() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
             document.Sheets[0].Cell(2, 1).Value("Changed");
@@ -514,7 +540,7 @@ namespace OfficeIMO.Tests {
             const string editFormat = "0.00000";
             using var input = new MemoryStream();
             using (var writer = ExcelDocument.CreateWriter(input, new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 DocumentProperties = new Dictionary<string, object?> {
                     ["Modified"] = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
                 },

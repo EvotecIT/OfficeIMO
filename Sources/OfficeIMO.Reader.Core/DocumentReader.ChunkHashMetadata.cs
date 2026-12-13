@@ -3,19 +3,20 @@ using System.Globalization;
 namespace OfficeIMO.Reader;
 
 internal static partial class DocumentReaderEngine {
-    private static string BuildChunkMetadataHashInput(ReaderChunk chunk) {
-        if ((chunk.Tables?.Count ?? 0) == 0 && (chunk.Visuals?.Count ?? 0) == 0 &&
-            (chunk.FormFields?.Count ?? 0) == 0 && (chunk.Actions?.Count ?? 0) == 0 && chunk.Diagnostics == null) return string.Empty;
-        var builder = new StringBuilder();
+    private static bool HasChunkMetadataHashInput(ReaderChunk chunk) =>
+        (chunk.Tables?.Count ?? 0) != 0 || (chunk.Visuals?.Count ?? 0) != 0 ||
+        (chunk.FormFields?.Count ?? 0) != 0 || (chunk.Actions?.Count ?? 0) != 0 || chunk.Diagnostics != null;
+
+    // The metadata field is framed by its length, so it is written twice: once to count, once into the hash.
+    private static void AppendChunkMetadataHashInput(ChunkHashWriter builder, ReaderChunk chunk) {
         AppendTablesHashInput(builder, chunk.Tables);
         AppendVisualsHashInput(builder, chunk.Visuals);
         AppendFormFieldsHashInput(builder, chunk.FormFields);
         AppendActionsHashInput(builder, chunk.Actions);
         AppendDiagnosticsHashInput(builder, chunk.Diagnostics);
-        return builder.ToString();
     }
 
-    private static void AppendTablesHashInput(StringBuilder builder, IReadOnlyList<ReaderTable>? tables) {
+    private static void AppendTablesHashInput(ChunkHashWriter builder, IReadOnlyList<ReaderTable>? tables) {
         AppendHashValue(builder, "tables.count", tables?.Count ?? 0);
         if (tables is null) return;
 
@@ -28,12 +29,12 @@ internal static partial class DocumentReaderEngine {
             AppendHashValue(builder, "table.summary", table.Summary);
             AppendHashValue(builder, "table.payloadHash", table.PayloadHash);
             AppendLocationHashInput(builder, "table.location", table.Location);
-            AppendStringListHashInput(builder, "table.columns", table.Columns);
+            AppendStringListHashInput(builder, new HashName("table.columns"), table.Columns);
             AppendHashValue(builder, "table.totalRowCount", table.TotalRowCount);
             AppendHashValue(builder, "table.truncated", table.Truncated);
             AppendHashValue(builder, "table.rows.count", table.Rows.Count);
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
-                AppendStringListHashInput(builder, "table.row." + rowIndex.ToString(CultureInfo.InvariantCulture), table.Rows[rowIndex]);
+                AppendStringListHashInput(builder, new HashName("table.row.", rowIndex), table.Rows[rowIndex]);
             }
 
             AppendHashValue(builder, "table.columnProfiles.count", table.ColumnProfiles.Count);
@@ -69,7 +70,7 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static void AppendVisualsHashInput(StringBuilder builder, IReadOnlyList<ReaderVisual>? visuals) {
+    private static void AppendVisualsHashInput(ChunkHashWriter builder, IReadOnlyList<ReaderVisual>? visuals) {
         AppendHashValue(builder, "visuals.count", visuals?.Count ?? 0);
         if (visuals is null) return;
 
@@ -95,7 +96,7 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static void AppendFormFieldsHashInput(StringBuilder builder, IReadOnlyList<ReaderFormField>? fields) {
+    private static void AppendFormFieldsHashInput(ChunkHashWriter builder, IReadOnlyList<ReaderFormField>? fields) {
         AppendHashValue(builder, "formFields.count", fields?.Count ?? 0);
         if (fields is null) return;
 
@@ -109,9 +110,9 @@ internal static partial class DocumentReaderEngine {
             AppendHashValue(builder, "formField.fieldType", field.FieldType);
             AppendHashValue(builder, "formField.kind", field.Kind);
             AppendHashValue(builder, "formField.value", field.Value);
-            AppendStringListHashInput(builder, "formField.values", field.Values);
+            AppendStringListHashInput(builder, new HashName("formField.values"), field.Values);
             AppendHashValue(builder, "formField.defaultValue", field.DefaultValue);
-            AppendStringListHashInput(builder, "formField.defaultValues", field.DefaultValues);
+            AppendStringListHashInput(builder, new HashName("formField.defaultValues"), field.DefaultValues);
             AppendHashValue(builder, "formField.maxLength", field.MaxLength);
             AppendHashValue(builder, "formField.isReadOnly", field.IsReadOnly);
             AppendHashValue(builder, "formField.isRequired", field.IsRequired);
@@ -122,7 +123,7 @@ internal static partial class DocumentReaderEngine {
             AppendHashValue(builder, "formField.optionCount", field.OptionCount);
             AppendHashValue(builder, "formField.selectedOptionCount", field.SelectedOptionCount);
             AppendHashValue(builder, "formField.widgetCount", field.WidgetCount);
-            AppendIntListHashInput(builder, "formField.pageNumbers", field.PageNumbers);
+            AppendIntListHashInput(builder, new HashName("formField.pageNumbers"), field.PageNumbers);
             AppendHashValue(builder, "formField.widgets.count", field.Widgets.Count);
             for (int widgetIndex = 0; widgetIndex < field.Widgets.Count; widgetIndex++) {
                 ReaderFormWidget widget = field.Widgets[widgetIndex];
@@ -140,12 +141,12 @@ internal static partial class DocumentReaderEngine {
                 AppendHashValue(builder, "formWidget.isPrint", widget.IsPrint);
                 AppendHashValue(builder, "formWidget.isReadOnly", widget.IsReadOnly);
                 AppendHashValue(builder, "formWidget.normalAppearanceStateCount", widget.NormalAppearanceStateCount);
-                AppendStringListHashInput(builder, "formWidget.normalAppearanceStates", widget.NormalAppearanceStates);
+                AppendStringListHashInput(builder, new HashName("formWidget.normalAppearanceStates"), widget.NormalAppearanceStates);
             }
         }
     }
 
-    private static void AppendActionsHashInput(StringBuilder builder, IReadOnlyList<ReaderActionSummary>? actions) {
+    private static void AppendActionsHashInput(ChunkHashWriter builder, IReadOnlyList<ReaderActionSummary>? actions) {
         AppendHashValue(builder, "actions.count", actions?.Count ?? 0);
         if (actions is null) return;
 
@@ -170,7 +171,7 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static void AppendDiagnosticsHashInput(StringBuilder builder, ReaderChunkDiagnostics? diagnostics) {
+    private static void AppendDiagnosticsHashInput(ChunkHashWriter builder, ReaderChunkDiagnostics? diagnostics) {
         AppendHashValue(builder, "diagnostics.hasValue", diagnostics is not null);
         if (diagnostics is null) return;
 
@@ -231,53 +232,109 @@ internal static partial class DocumentReaderEngine {
         AppendHashValue(builder, "diagnostics.requiresAppendOnlyMutation", diagnostics.RequiresAppendOnlyMutation);
     }
 
-    private static void AppendLocationHashInput(StringBuilder builder, string prefix, ReaderLocation? location) {
-        AppendHashValue(builder, prefix + ".hasValue", location is not null);
+    private static void AppendLocationHashInput(ChunkHashWriter builder, string prefix, ReaderLocation? location) {
+        AppendHashValue(builder, new HashName(prefix, ".hasValue"), location is not null);
         if (location is null) return;
 
-        AppendHashValue(builder, prefix + ".path", location.Path);
-        AppendHashValue(builder, prefix + ".blockIndex", location.BlockIndex);
-        AppendHashValue(builder, prefix + ".sourceBlockIndex", location.SourceBlockIndex);
-        AppendHashValue(builder, prefix + ".startLine", location.StartLine);
-        AppendHashValue(builder, prefix + ".endLine", location.EndLine);
-        AppendHashValue(builder, prefix + ".normalizedStartLine", location.NormalizedStartLine);
-        AppendHashValue(builder, prefix + ".normalizedEndLine", location.NormalizedEndLine);
-        AppendHashValue(builder, prefix + ".headingPath", location.HeadingPath);
-        AppendHashValue(builder, prefix + ".headingSlug", location.HeadingSlug);
-        AppendHashValue(builder, prefix + ".sourceBlockKind", location.SourceBlockKind);
-        AppendHashValue(builder, prefix + ".blockAnchor", location.BlockAnchor);
-        AppendHashValue(builder, prefix + ".sheet", location.Sheet);
-        AppendHashValue(builder, prefix + ".a1Range", location.A1Range);
-        AppendHashValue(builder, prefix + ".slide", location.Slide);
-        AppendHashValue(builder, prefix + ".page", location.Page);
-        AppendHashValue(builder, prefix + ".tableIndex", location.TableIndex);
+        AppendHashValue(builder, new HashName(prefix, ".path"), location.Path);
+        AppendHashValue(builder, new HashName(prefix, ".blockIndex"), location.BlockIndex);
+        AppendHashValue(builder, new HashName(prefix, ".sourceBlockIndex"), location.SourceBlockIndex);
+        AppendHashValue(builder, new HashName(prefix, ".startLine"), location.StartLine);
+        AppendHashValue(builder, new HashName(prefix, ".endLine"), location.EndLine);
+        AppendHashValue(builder, new HashName(prefix, ".normalizedStartLine"), location.NormalizedStartLine);
+        AppendHashValue(builder, new HashName(prefix, ".normalizedEndLine"), location.NormalizedEndLine);
+        AppendHashValue(builder, new HashName(prefix, ".headingPath"), location.HeadingPath);
+        AppendHashValue(builder, new HashName(prefix, ".headingSlug"), location.HeadingSlug);
+        AppendHashValue(builder, new HashName(prefix, ".sourceBlockKind"), location.SourceBlockKind);
+        AppendHashValue(builder, new HashName(prefix, ".blockAnchor"), location.BlockAnchor);
+        AppendHashValue(builder, new HashName(prefix, ".sheet"), location.Sheet);
+        AppendHashValue(builder, new HashName(prefix, ".a1Range"), location.A1Range);
+        AppendHashValue(builder, new HashName(prefix, ".slide"), location.Slide);
+        AppendHashValue(builder, new HashName(prefix, ".page"), location.Page);
+        AppendHashValue(builder, new HashName(prefix, ".tableIndex"), location.TableIndex);
     }
 
-    private static void AppendStringListHashInput(StringBuilder builder, string name, IReadOnlyList<string>? values) {
-        AppendHashValue(builder, name + ".count", values?.Count ?? 0);
+    private static void AppendStringListHashInput(ChunkHashWriter builder, HashName name, IReadOnlyList<string>? values) {
+        AppendHashValue(builder, name.WithTail(".count"), values?.Count ?? 0);
         if (values is null) return;
 
         for (int i = 0; i < values.Count; i++) {
-            AppendHashValue(builder, name + "." + i.ToString(CultureInfo.InvariantCulture), values[i]);
+            AppendHashValue(builder, name.WithTail(".", i), values[i]);
         }
     }
 
-    private static void AppendIntListHashInput(StringBuilder builder, string name, IReadOnlyList<int>? values) {
-        AppendHashValue(builder, name + ".count", values?.Count ?? 0);
+    private static void AppendIntListHashInput(ChunkHashWriter builder, HashName name, IReadOnlyList<int>? values) {
+        AppendHashValue(builder, name.WithTail(".count"), values?.Count ?? 0);
         if (values is null) return;
 
         for (int i = 0; i < values.Count; i++) {
-            AppendHashValue(builder, name + "." + i.ToString(CultureInfo.InvariantCulture), values[i]);
+            AppendHashValue(builder, name.WithTail(".", i), values[i]);
         }
     }
 
-    private static void AppendHashValue(StringBuilder builder, string name, object? value) {
+    // Each value is framed as name length, ':', name, text length, ':', text, with numbers in invariant digits.
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, string? value) {
+        name.AppendFramed(builder);
+        builder.AppendFramed(value ?? string.Empty);
+    }
+
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, long value) {
+        name.AppendFramed(builder);
+        builder.AppendNumber(ChunkHashWriter.CountDigits(value));
+        builder.Append(':');
+        builder.AppendNumber(value);
+    }
+
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, long? value) {
+        if (value is long number) AppendHashValue(builder, name, number);
+        else AppendHashValue(builder, name, (string?)null);
+    }
+
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, bool value) =>
+        AppendHashValue(builder, name, value ? bool.TrueString : bool.FalseString);
+
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, bool? value) =>
+        AppendHashValue(builder, name, value is bool flag ? (flag ? bool.TrueString : bool.FalseString) : null);
+
+    private static void AppendHashValue(ChunkHashWriter builder, HashName name, object? value) {
         string text = value is double or float
             ? OfficeIMO.OfficeRoundTripNumberText.FormatObject(value, CultureInfo.InvariantCulture) ?? string.Empty
             : value is IFormattable formattable
             ? formattable.ToString(null, CultureInfo.InvariantCulture) ?? string.Empty
             : value?.ToString() ?? string.Empty;
-        builder.Append(name.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(name);
-        builder.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text);
+        AppendHashValue(builder, name, text);
+    }
+
+    /// <summary>A hash field name built from literal parts and numbers without allocating the joined string.</summary>
+    private readonly struct HashName {
+        private readonly string _head;
+        private readonly string? _middle;
+        private readonly int _number;
+        private readonly string? _tail;
+        private readonly int _tailNumber;
+
+        internal HashName(string head, string? middle = null) : this(head, middle, -1, null, -1) { }
+
+        internal HashName(string head, int number) : this(head, null, number, null, -1) { }
+
+        private HashName(string head, string? middle, int number, string? tail, int tailNumber) {
+            _head = head; _middle = middle; _number = number; _tail = tail; _tailNumber = tailNumber;
+        }
+
+        public static implicit operator HashName(string name) => new(name);
+
+        internal HashName WithTail(string tail, int tailNumber = -1) => new(_head, _middle, _number, tail, tailNumber);
+
+        internal void AppendFramed(ChunkHashWriter builder) {
+            int length = _head.Length + (_middle?.Length ?? 0) + (_tail?.Length ?? 0) +
+                (_number >= 0 ? ChunkHashWriter.CountDigits(_number) : 0) + (_tailNumber >= 0 ? ChunkHashWriter.CountDigits(_tailNumber) : 0);
+            builder.AppendNumber(length);
+            builder.Append(':');
+            builder.Append(_head);
+            if (_middle is not null) builder.Append(_middle);
+            if (_number >= 0) builder.AppendNumber(_number);
+            if (_tail is not null) builder.Append(_tail);
+            if (_tailNumber >= 0) builder.AppendNumber(_tailNumber);
+        }
     }
 }

@@ -316,7 +316,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_ArrayCalculation_FunctionCatalogReservesArrayNamesWithoutScalarSpilling() {
+        public void Test_ArrayCalculation_FunctionCatalogReservesArrayNamesAndBlockedSpillsKeepNeighbors() {
             using var document = ExcelDocument.Create();
             foreach (string function in new[] { "SEQUENCE", "FILTER", "SORT", "UNIQUE" }) {
                 Assert.Contains(function, ExcelFormulaCapabilities.Current.SupportedFunctions);
@@ -326,9 +326,11 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Arrays");
             sheet.Cell(1, 1).Formula("SEQUENCE(2)");
             sheet.Cell(2, 1).Value("neighbor");
-            Assert.Equal(0, document.Calculate());
-            Assert.False(Assert.Single(sheet.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
-            Assert.Equal("neighbor", sheet.Cell(2, 1).GetValue().Value);
+            document.Calculate();
+            using var saved = ExcelDocument.Load(new System.IO.MemoryStream(document.ToBytes()));
+            Assert.True(saved.Sheets[0].TryGetCachedFormulaValue(1, 1, out var error));
+            Assert.Equal("#SPILL!", error);
+            Assert.Equal("neighbor", saved.Sheets[0].Cell(2, 1).GetValue().Value);
         }
 
         [Theory]

@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel {
                                 ExcelPivotInteractionCacheKind.Slicer,
                                 view.Name ?? string.Empty,
                                 cacheName,
-                                definition?.SourceName ?? string.Empty,
+                                tableName == null ? definition?.SourceName ?? string.Empty : Utilities.ExcelSanitizer.DecodeXString(definition?.SourceName ?? string.Empty),
                                 pivot?.Name,
                                 sheet.Name,
                                 RequireRelationshipId(ExcelPartRef.Worksheet(sheet), part),

@@ -262,7 +262,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Paged,
             HonorCssPageRules = true,
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             DefaultFontFamily = "Typography",
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Typography", data));

@@ -3322,7 +3322,7 @@
     <value>Anuluj drukowanie</value>
   </data>
   <data name="PrintPreview.DeliveryHint" xml:space="preserve">
-    <value>Drukarka otrzymuje sprawdzone piksele stron. Sprzętowe marginesy drukarki mogą przyciąć krawędzie papieru. Przyjęcie zadania nie potwierdza fizycznego wydruku.</value>
+    <value>Podgląd pokazuje układ stron. Marginesy drukarki mogą przyciąć krawędzie. Sprawdź na drukarce, czy drukowanie zakończono.</value>
   </data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve">
     <value>Domyślne ustawienie drukarki</value>
@@ -3346,7 +3346,7 @@
     <value>Wysyłanie sprawdzonych arkuszy do drukarki…</value>
   </data>
   <data name="PrintPreview.Accepted" xml:space="preserve">
-    <value>Drukarka przyjęła zadanie {0}. Arkusze: {1}; kopie: {2}. Sprawdź zakończenie na drukarce.</value>
+    <value>Drukarka przyjęła zadanie {0}. Strony wydruku na kopię – {1}. Kopie – {2}. Sprawdź na drukarce, czy drukowanie zakończono.</value>
   </data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve">
     <value>Anulowano drukowanie przed wysłaniem.</value>
@@ -7466,5 +7466,83 @@ Opcja 2</value>
   </data>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
     <value>Najpierw zamknij bazę danych. Można konwertować tylko obsługiwane tabele. Obiekty aplikacji, zabezpieczenia i ryzyko utraty danych uniemożliwiają konwersję. Wybierz nowy plik.</value>
+  </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>Podgląd obejmuje pierwsze {0} z {1} stron wydruku. Wydrukowane zostaną wszystkie strony wydruku ({1}).</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>Drukarka pominęła lub zmieniła ustawienia: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Przyjęto przez drukarkę</value>
+  </data>
+  <data name="PrintPreview.Front" xml:space="preserve">
+    <value>Przód</value>
+  </data>
+  <data name="PrintPreview.Back" xml:space="preserve">
+    <value>Tył</value>
+  </data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve">
+    <value>Strona wydruku {0}</value>
+  </data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve">
+    <value>Sprawdź drukarkę</value>
+  </data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve">
+    <value>Obszar drukowania</value>
+  </data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve">
+    <value>Arkusze papieru</value>
+  </data>
+  <data name="PrintPreview.Side" xml:space="preserve">
+    <value>Strona wydruku</value>
+  </data>
+  <data name="PrintPreview.Destination" xml:space="preserve">
+    <value>Miejsce docelowe</value>
+  </data>
+  <data name="PrintPreview.Requested" xml:space="preserve">
+    <value>Wybrano</value>
+  </data>
+  <data name="PrintPreview.Expected" xml:space="preserve">
+    <value>Przewidywane</value>
+  </data>
+  <data name="PrintPreview.Unknown" xml:space="preserve">
+    <value>Brak danych</value>
+  </data>
+  <data name="PrintPreview.Clipped" xml:space="preserve">
+    <value>Treść może zostać przycięta</value>
+  </data>
+  <data name="PrintPreview.Counts" xml:space="preserve">
+    <value>Strony: {0:N0} · Strony wydruku: {1:N0}</value>
+  </data>
+  <data name="Commands.InspectReport.Title" xml:space="preserve">
+    <value>Sprawdź raport</value>
+  </data>
+  <data name="Commands.InspectReport.Description" xml:space="preserve">
+    <value>Sprawdź lokalną definicję RPT, RDL lub RDLC bez uruchamiania raportu.</value>
+  </data>
+  <data name="Report.Compiled" xml:space="preserve">
+    <value>Definicja skompilowana</value>
+  </data>
+  <data name="Report.Blocked" xml:space="preserve">
+    <value>Wymaga sprawdzenia</value>
+  </data>
+  <data name="Report.Protected" xml:space="preserve">
+    <value>Studio nie może sprawdzić zaszyfrowanej definicji Crystal.</value>
+  </data>
+  <data name="Report.TabularXlsx" xml:space="preserve">
+    <value>XLSX z tabelami</value>
+  </data>
+  <data name="Report.LayoutXlsx" xml:space="preserve">
+    <value>XLSX z układem strony</value>
+  </data>
+  <data name="Report.FixedHtml" xml:space="preserve">
+    <value>HTML o stałym układzie</value>
+  </data>
+  <data name="Report.FlowHtml" xml:space="preserve">
+    <value>Responsywny HTML</value>
+  </data>
+  <data name="Report.Bindings" xml:space="preserve">
+    <value>Zestawy danych: {0}  ·  Parametry: {1}</value>
   </data>
 </root>

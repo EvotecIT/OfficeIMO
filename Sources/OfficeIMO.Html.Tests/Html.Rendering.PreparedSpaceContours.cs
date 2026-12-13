@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         const string text = "אבג";
         const string uri = "https://example.test/empty-glyphs";
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider(),
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
@@ -38,7 +38,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlDirectionalProvider_EmptySpaceContoursRetainLogicalTextWithoutPdfLoss() {
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Report,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider(),
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }

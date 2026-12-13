@@ -23,6 +23,21 @@ table.Cell(1, 1).Text = "42";
 document.Save("summary.odt");
 ```
 
+Use the same numbering controls on a top-level list or on a list returned by `OdtListItem.AddList`.
+
+```csharp
+var steps = document.AddList(true);
+steps.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
+steps.AddItem("First").StartValue = 4;
+document.AddParagraph("Between");
+var next = document.AddList(true);
+next.ContinueFrom(steps);
+next.AddItem("Second");
+next.AddItem("Restart").StartValue = 9;
+```
+
+The labels are `(IV)`, `(V)` and `(IX)`. Numbering supports decimal, upper- and lowercase letters and Roman numerals. A tab, a space or no separator follows the suffix. `ContinueFrom` shares the preceding style and references its XML identifier. `SetNumbering` assigns a private style to the edited list. To compare the printed labels in ODT and DOCX, set `OFFICEIMO_TEST_SOFFICE` to the executable path and run `WordOdtListLevelTests` on .NET 10 with `pdftotext` on PATH.
+
 Add a native ODT field in paragraph order with the value currently shown in the document:
 
 ```csharp
@@ -719,7 +734,7 @@ image.Mirror = OdfImageMirror.Horizontal;
 
 `Mirror` stores native `style:mirror` without changing image bytes. It uses the same inherited graphic styles and copy-on-write rules as cropping. Assign `null` to remove the local override or `OdfImageMirror.None` to disable inherited mirroring. Vertical mirroring may be combined with one horizontal mode; conflicting horizontal modes and undefined flags fail before modifying styles.
 
-The shared Drawing projection applies raster crop windows, negative margins, horizontal mirroring, image opacity, and shape transforms. Mirroring reflects both the cropped source pixels and blank margins around the original frame center. An empty intersection with source pixels remains empty. Invalid crop syntax, collapsed intrinsic dimensions, and cropped vector images produce explicit unsupported mappings with an uncropped image fallback. Vertical, combined, and page-dependent mirror modes remain unsupported and use an unmirrored fallback that retains supported cropping. `ThrowOnSkippedOrUnsupported` rejects these fallbacks. Native comparisons cover PNG crop regions, resized frames, negative margins, horizontal mirroring, transparency, rotation, nonuniform scale, shear, and transformed group children. The tested LibreOffice build ignores vertical and page-dependent `style:mirror` modes and rewrites them as `none`; OfficeIMO retains their declared values. Resaving equal-pixel PNGs with different resolution metadata can remove that metadata and change the visible crop region. OfficeIMO package and flat saves retain the original bytes; broader native producer and image-format qualification remains open.
+The shared Drawing projection applies raster crop windows, negative margins, horizontal and vertical mirroring, image opacity, and shape transforms. Mirroring reflects both the cropped source pixels and blank margins around the original frame center. An empty intersection with source pixels remains empty. Invalid crop syntax, collapsed intrinsic dimensions, and cropped vector images produce explicit unsupported mappings with an uncropped image fallback. Odd and even horizontal modes use the current one-based page position, including for shared master images. Vertical reflection is independent of page parity. Invalid mirror declarations retain the supported crop without reflection. `ThrowOnSkippedOrUnsupported` rejects these fallbacks. Native comparisons cover PNG crop regions, resized frames, negative margins, horizontal mirroring, transparency, rotation, nonuniform scale, shear, and transformed group children. The tested LibreOffice build ignores vertical and page-dependent `style:mirror` modes and rewrites them as `none`; OfficeIMO retains their declared values. Resaving equal-pixel PNGs with different resolution metadata can remove that metadata and change the visible crop region. OfficeIMO package and flat saves retain the original bytes; broader native producer and image-format qualification remains open.
 
 Create a named dash definition, then reference it from a shape:
 
@@ -817,11 +832,15 @@ Ellipsoid, square and rectangular fields, fixed bands, extended/SVG gradient def
 
 ### Draw enhanced geometry
 
-Imported `draw:custom-shape` elements project an explicit literal `draw:enhanced-path` with `M`, `L`, `C`, `Q` and `Z` commands in one paint set terminated by `N`. Multiple subpaths in that set use even-odd fill. One full `U` ellipse is supported, optionally closed, with positive radii and start/end angles exactly one turn apart. Its starting angle is a radial vector; the full ellipse draws clockwise. Named `draw:type` values do not replace missing or unsupported paths. These rules follow the [ODF enhanced-path contract](https://docs.oasis-open.org/office/OpenDocument/v1.4/os/part3-schema/OpenDocument-v1.4-os-part3-schema.html).
+Imported `draw:custom-shape` elements project an explicit literal `draw:enhanced-path` with `M`, `L`, `C`, `Q` and `Z` commands in one paint set terminated by `N`. Multiple subpaths in that set use even-odd fill.
+
+Use `X` or `Y` to draw a quarter ellipse from the current point to an endpoint. The first tangent is horizontal for `X` and vertical for `Y`. Each additional coordinate pair switches the starting tangent, whether the same command letter is repeated or omitted. For example, `M0 0 X100 50 0 100 N` draws the right half of an ellipse. Each quarter needs a nonzero change in both coordinates.
+
+Use `U` to start a new elliptical arc or `T` to connect the current point to its start. Each six-number group supplies center, positive radii and two radial angles in degrees. The arc runs clockwise across zero if needed. Angles one turn apart describe a full ellipse. Equal angles and differences greater than a turn are unsupported. LibreOffice 26.8.3.1 retained the commands for a 270° to 90° arc and a connected arc on a 200 by 100 canvas when saving FODG as ODG. This check covers path retention only. Named `draw:type` values do not replace missing or unsupported paths. These rules follow the [ODF enhanced-path contract](https://docs.oasis-open.org/office/OpenDocument/v1.4/os/part3-schema/OpenDocument-v1.4-os-part3-schema.html).
 
 The explicit integer `svg:viewBox` supplies the local canvas. Geometry scales to the existing `Bounds`; `draw:mirror-horizontal` and `draw:mirror-vertical` reflect it within those bounds. Imported page shapes retain their enhanced XML when their bounds, paint or ordinary text properties are edited and saved as ODG or FODG. Projection uses the same profile for supported master shapes.
 
-Coordinates and curve controls must fit the view box for shared SVG, raster and PDF export. Paths retain the limits of 1 MiB of text and 20,000 normalized commands. Equations/modifier references, partial arcs, other commands, multiple independently painted sets, stretch points and extrusion remain preserved with omission diagnostics. Enhanced text areas, text rotation and text-on-path declarations remain reported as unsupported; supported captions use the ordinary shape frame. There is no public enhanced-path authoring API.
+Coordinates and curve controls must fit the view box for shared SVG, raster and PDF export. Paths retain the limits of 1 MiB of text and 20,000 normalized commands. Equations/modifier references, other commands, multiple independently painted sets, stretch points and extrusion remain preserved with omission diagnostics. Enhanced text areas, text rotation and text-on-path declarations remain reported as unsupported; supported captions use the ordinary shape frame. There is no public enhanced-path authoring API.
 
 ### Draw line and connector labels
 

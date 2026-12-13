@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] converted = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 });
             using var input = new MemoryStream(converted, writable: false);
             using PowerPointDocument reopened =

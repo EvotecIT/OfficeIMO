@@ -412,8 +412,8 @@ namespace OfficeIMO.Excel {
                 int index = 0;
                 foreach (OfficeXmlNode column in columns.Children(ns, "tableColumn")) {
                     if (index >= names.Length) return false;
-                    if (!string.Equals(column.Attribute("name"), names[index], StringComparison.Ordinal)) {
-                        column.SetAttribute("name", names[index]);
+                    if (!string.Equals(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty), names[index], StringComparison.Ordinal)) {
+                        column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(names[index]));
                     }
                     index++;
                 }

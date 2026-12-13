@@ -32,7 +32,7 @@ public sealed class PublisherFormattingTopologyWritingTests {
                 var cell = table!.Cells[n]; document.ReplaceTableCellParagraphs(table.Id, cell.RowIndex, cell.ColumnIndex, Select(cell.Paragraphs));
             }
         } else document.ReplaceStoryParagraphs(story.Id, Select(story.Paragraphs));
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         if (operation == "resource-growth") {
             Assert.Contains("Consolas", saved.SourceStyleCatalog.Fonts);
@@ -90,7 +90,7 @@ public sealed class PublisherFormattingTopologyWritingTests {
         var requested = finalOnly ? new[] { replacement } : new[] { replacement, values[2] };
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
     }
 

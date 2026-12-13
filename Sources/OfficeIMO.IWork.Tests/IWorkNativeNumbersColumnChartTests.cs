@@ -101,7 +101,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkPreservingWireEdit.ReplaceBytesRange(payload, new[] { (10000, -1) }, offset, new byte[] { replacement }, new(), default);
         byte[] bytes = IWorkPreservationPackageWriter.Write(source,
             new Dictionary<IWorkArchiveRecord, byte[]> { [chart] = payload },
-            new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true }, default).Bytes;
+            new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
         using var unsupported = IWorkSourceDocument.Load(bytes);
         Assert.Throws<InvalidDataException>(() => unsupported.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));

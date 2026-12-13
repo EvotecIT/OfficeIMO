@@ -46,6 +46,14 @@ The runner does not download corpora or enable Outlook automation. Select extern
 lanes only after their prerequisites are configured. Outlook tests may launch the
 installed application and use its configured profile. Corpus provenance and licenses
 are described in [the producer catalog](../../Sources/OfficeIMO.Email.Tests/Corpora/producer-corpora.json).
+For MSGReader and MimeKit, check out the exact catalog revisions with Git.
+Keep the sample directories complete and clean, including ignored files. Use
+`core.autocrlf=false` when cloning to retain the original message bytes. The
+runner checks the revision and compares each tracked sample with its original
+Git blob before checking the listed SHA-256 values. The test host receives the
+absolute path to the verified corpus root. A verified input revision in `coverage.json` identifies
+the checkout even if the subsequent semantic tests fail.
+
 The scan-only lanes write the scanner versions, logs, and SHA-256 values before
 and after each scan under the lane's output directory. Generated PSTs and scan
 copies are temporary. Both lanes run without opening an Outlook profile.
@@ -64,6 +72,13 @@ or partially selected external lane fails qualification even when `dotnet test`
 returns success. Unrequested lanes appear as `disabled` in `qualification.json`.
 The report records source commit, modified-source status, SDK, framework, filters,
 counts and timing. TRX files live in each lane's subdirectory.
+
+For a host coverage summary, use `coverage.json`. It records the operating system
+and version, target framework, source revision, working copy modification flag
+and each test group's outcome (`passed`, `failed` or `disabled`). It omits paths,
+diagnostics and individual test output. A pass records execution on that host.
+Producer qualification also needs the fixture revision, hashes, expected results
+and producer version. Keep `qualification.json` and TRX files local.
 
 A successful managed lane does not qualify disabled external producers. The report
 describes the selected operation and host; it does not claim coverage of every mail

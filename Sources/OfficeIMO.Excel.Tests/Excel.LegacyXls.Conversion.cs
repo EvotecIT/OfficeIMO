@@ -524,7 +524,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(File.Exists(blockedPath));
 
                 document.Save(allowedPath, new ExcelSaveOptions {
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 });
 
                 using ExcelDocument saved = ExcelDocument.Load(allowedPath);

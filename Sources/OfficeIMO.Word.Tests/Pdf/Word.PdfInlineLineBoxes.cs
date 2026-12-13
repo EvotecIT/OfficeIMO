@@ -53,6 +53,75 @@ public partial class Word {
         Assert.Equal(offset, shifted.StartBaseLine.Y - body.StartBaseLine.Y, 3);
     }
 
+    // A line set only in raised text keeps the plain-text baseline, so only its glyphs move up.
+    [Theory]
+    [InlineData(false, 3.5D)]
+    [InlineData(true, 3D)]
+    public void SaveAsPdf_LineOfOnlyRaisedTextKeepsTheParagraphBaseline(bool fontScriptMetrics, double offset) {
+        using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
+        // The raised text ends its paragraph, so no break run lends the line a plain-text ascent.
+        paragraph.AddText("Beta").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        WordParagraph next = document.AddParagraph("Delta");
+        next.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
+        next.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
+        if (fontScriptMetrics)
+            ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
+
+        double[] baselines = ReadInlineLineBoxBaselines(document, font);
+
+        Assert.Equal(InlineLineBoxPitch - offset, baselines[0] - baselines[1], 3);
+        Assert.Equal(InlineLineBoxPitch + offset, baselines[1] - baselines[2], 3);
+    }
+
+    // A larger line set only in raised text, resized from the font's script metrics, still advances by the line
+    // box of its stated size, so the next line clears it: 15.6 pt for the 10 pt line plus 37.44 pt
+    // (1.3 x 24 pt x 1.2) for the raised line.
+    [Fact]
+    public void SaveAsPdf_LargerLineOfOnlyRaisedTextAdvancesByItsStatedSize() {
+        using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
+        paragraph.AddText("Beta").FontSize(global::OfficeIMO.OfficeLength.Points(24)).VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        WordParagraph next = document.AddParagraph("Delta");
+        next.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
+        next.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
+        ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
+
+        double[] baselines = ReadInlineLineBoxBaselines(document, font);
+
+        Assert.Equal(InlineLineBoxPitch + 37.44D, baselines[0] - baselines[2], 2);
+    }
+
+    // A paragraph that continues in a column of another width is wrapped again there; raised text keeps the
+    // line box of its stated size, so the lines of both columns stay level.
+    [Fact]
+    public void SaveAsPdf_RaisedTextContinuedInAWiderColumnStaysLevel() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
+        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.AddText(string.Join(" ", Enumerable.Repeat("Raised", 100)))
+            .FontSize(global::OfficeIMO.OfficeLength.Points(24)).VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        WordPartXml.EditBody(document, body => {
+            var section = body.Elements<DocumentFormat.OpenXml.Wordprocessing.SectionProperties>().Single();
+            section.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.Columns>();
+            section.AddChild(new DocumentFormat.OpenXml.Wordprocessing.Columns(
+                new DocumentFormat.OpenXml.Wordprocessing.Column { Width = "3000", Space = "500" },
+                new DocumentFormat.OpenXml.Wordprocessing.Column { Width = "5000" }) { EqualWidth = false, ColumnCount = 2 });
+        });
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
+        ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
+
+        using var pdf = PdfPigDocument.Open(RenderInlineLineBoxes(document, font));
+
+        double left = pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X);
+        double[][] columns = pdf.GetPage(1).Letters.GroupBy(letter => letter.StartBaseLine.X < left + 160D)
+            .Select(column => column.Select(letter => Math.Round(letter.StartBaseLine.Y, 2)).Distinct().OrderByDescending(y => y).Take(3).ToArray())
+            .ToArray();
+        Assert.Equal(2, columns.Length);
+        Assert.Equal(columns[0], columns[1]);
+    }
+
     // A taller inline picture raises its line; multiple spacing keeps its leading below the baseline.
     // Word also lays the picture out with the bottom effect extent it records, here 0.5 pt.
     [Theory]
@@ -88,9 +157,9 @@ public partial class Word {
         return document;
     }
 
-    private static double[] ReadInlineLineBoxBaselines(WordDocument document) {
+    private static double[] ReadInlineLineBoxBaselines(WordDocument document, byte[]? font = null) {
         using var pdf = PdfPigDocument.Open(RenderInlineLineBoxes(document,
-            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray())));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray())));
         double[] baselines = pdf.GetPage(1).GetWords().Where(word => word.Text is "Alpha" or "Beta" or "Delta")
             .Select(word => word.Letters[0].StartBaseLine.Y).OrderByDescending(y => y).ToArray();
         Assert.Equal(3, baselines.Length);

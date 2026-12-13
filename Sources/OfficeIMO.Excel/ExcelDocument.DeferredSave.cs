@@ -247,8 +247,8 @@ namespace OfficeIMO.Excel {
             _deferredWorkbook != null
             && (!_customDocumentPropertiesDirty || SourceFormat == ExcelFileFormat.Xlsx)
             && !HasCalculationSaveWork(options)
-            && (options == null || !options.Validate && !options.SafeRepairDefinedNames && !options.SafePreflight
-                && !options.DisableFastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
+            && (options == null || !options.ValidatePackage && !options.SafeRepairDefinedNames && !options.SafePreflight
+                && options.FastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
 
         /// <summary>
         /// Builds the saved package under the workbook gate. A regular save adopts the result before writing to the
@@ -296,7 +296,7 @@ namespace OfficeIMO.Excel {
                         && (copy || TryRebindDeferredSheets(built));
                     if (!tabular) {
                         var edits = copy ? CopyTabularEdits(taken) : taken;
-                        if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy)) {
+                        if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy, options)) {
                             declined = reason ?? "the owned save declined";
                             return false;
                         }
@@ -353,6 +353,7 @@ namespace OfficeIMO.Excel {
         private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options) {
             if (!TryPrepareDeferredSave(options, null, CancellationToken.None, out byte[] bytes, out int save)) return false;
             try {
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 destination.Write(bytes, 0, bytes.Length);
                 try { destination.Flush(); } catch (NotSupportedException) { }
@@ -370,6 +371,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
                 try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
@@ -386,7 +388,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitPreparedPackageToFile(path, bytes);
+                CommitPreparedPackageToFile(path, bytes, options);
             } catch {
                 MarkPackageDirty();
                 throw;
@@ -443,9 +445,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Builds the saved package, or returns false when something needs the model.</summary>
         private bool TryCreateDeferredPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
-            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner) {
+            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner, ExcelSaveOptions? options) {
             _deferredSaveDeclineReason = null;
-            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner);
+            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner, options: options);
             reason = _deferredSaveDeclineReason;
             return created;
         }
@@ -459,7 +461,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
             out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
-            bool includePendingCustomProperties = false) {
+            bool includePendingCustomProperties = false, ExcelSaveOptions? options = null) {
             bytes = Array.Empty<byte>();
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
 
@@ -493,7 +495,11 @@ namespace OfficeIMO.Excel {
                 using var output = new LimitedMemoryStream((int)Math.Min(capacity, limit ?? capacity), limit);
                 editable.Save(output);
                 bytes = output.ToArray();
-                if (commitToOwner) transaction.Commit();
+                // A refused save leaves the workbook as it was, including the package type a path extension selects.
+                if (commitToOwner) {
+                    EnsureWithinOutputLimit(bytes.LongLength, options);
+                    transaction.Commit();
+                }
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException
                 && !exception.Data.Contains(PackageMaterializationLimitMarker)) {
@@ -576,18 +582,22 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// A seekable in-memory stream that grows through the shared array pool and refuses to grow past the in-memory
-        /// save limit. Only <see cref="ToArray"/> allocates, once, at the package's size.
+        /// A seekable in-memory stream that refuses to grow past the in-memory save limit. It grows by adding chunks
+        /// rather than copying into ever larger arrays, so building a package keeps no doubling series alive and leaves
+        /// nothing large in a shared pool. Only <see cref="ToArray"/> allocates at the package's size.
         /// </summary>
         private sealed class LimitedMemoryStream : Stream {
+            private const int ChunkSize = 1024 * 1024;
             private readonly long? _limit;
-            private byte[] _buffer;
+            private readonly int _firstChunk;
+            private readonly List<byte[]> _chunks = new();
             private int _length;
             private int _position;
 
             internal LimitedMemoryStream(int capacity, long? limit) {
                 _limit = limit;
-                _buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(capacity, 4096));
+                _firstChunk = Math.Min(Math.Max(capacity, 4096), ChunkSize);
+                _chunks.Add(System.Buffers.ArrayPool<byte>.Shared.Rent(_firstChunk));
             }
 
             public override bool CanRead => true;
@@ -600,38 +610,65 @@ namespace OfficeIMO.Excel {
                 set => Seek(value, SeekOrigin.Begin);
             }
 
+            private long Capacity => _firstChunk + (long)(_chunks.Count - 1) * ChunkSize;
+
             private void Reserve(long count) {
                 long needed = _position + count;
                 if (_limit is long limit && needed > limit) {
                     throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {limit}-byte in-memory save limit.");
                 }
                 if (needed > int.MaxValue) throw CreatePackageMaterializationLimitException("The Excel package is too large to materialize as one byte array.");
-                if (needed <= _buffer.Length) return;
-                long grown = Math.Max(needed, Math.Min(int.MaxValue, 2L * _buffer.Length));
-                if (_limit is long cap) grown = Math.Min(grown, cap);
-                byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent((int)grown);
-                Buffer.BlockCopy(_buffer, 0, larger, 0, _length);
-                System.Buffers.ArrayPool<byte>.Shared.Return(_buffer);
-                _buffer = larger;
+                while (Capacity < needed) _chunks.Add(System.Buffers.ArrayPool<byte>.Shared.Rent(ChunkSize));
+            }
+
+            /// <summary>The chunk holding <paramref name="position"/>, the offset in it and the bytes it has from there.</summary>
+            private byte[] ChunkAt(int position, out int offset, out int available) {
+                if (position < _firstChunk) {
+                    offset = position;
+                    available = _firstChunk - position;
+                    return _chunks[0];
+                }
+                int rest = position - _firstChunk;
+                offset = rest % ChunkSize;
+                available = ChunkSize - offset;
+                return _chunks[1 + rest / ChunkSize];
+            }
+
+            private void CopyIn(ReadOnlySpan<byte> source) {
+                while (!source.IsEmpty) {
+                    byte[] chunk = ChunkAt(_position, out int offset, out int available);
+                    int count = Math.Min(source.Length, available);
+                    source.Slice(0, count).CopyTo(chunk.AsSpan(offset));
+                    source = source.Slice(count);
+                    Advance(count);
+                }
+            }
+
+            private void ClearRange(int start, int end) {
+                while (start < end) {
+                    byte[] chunk = ChunkAt(start, out int offset, out int available);
+                    int count = Math.Min(end - start, available);
+                    Array.Clear(chunk, offset, count);
+                    start += count;
+                }
             }
 
             public override void Write(byte[] buffer, int offset, int count) {
                 Reserve(count);
-                Buffer.BlockCopy(buffer, offset, _buffer, _position, count);
-                Advance(count);
+                CopyIn(buffer.AsSpan(offset, count));
             }
 
             public override void WriteByte(byte value) {
                 Reserve(1);
-                _buffer[_position] = value;
+                byte[] chunk = ChunkAt(_position, out int offset, out _);
+                chunk[offset] = value;
                 Advance(1);
             }
 
 #if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER
             public override void Write(ReadOnlySpan<byte> buffer) {
                 Reserve(buffer.Length);
-                buffer.CopyTo(_buffer.AsSpan(_position));
-                Advance(buffer.Length);
+                CopyIn(buffer);
             }
 #endif
 
@@ -641,10 +678,16 @@ namespace OfficeIMO.Excel {
             }
 
             public override int Read(byte[] buffer, int offset, int count) {
-                int available = Math.Max(0, Math.Min(count, _length - _position));
-                Buffer.BlockCopy(_buffer, _position, buffer, offset, available);
-                _position += available;
-                return available;
+                int total = Math.Max(0, Math.Min(count, _length - _position));
+                for (int remaining = total; remaining > 0;) {
+                    byte[] chunk = ChunkAt(_position, out int start, out int available);
+                    int step = Math.Min(remaining, available);
+                    Buffer.BlockCopy(chunk, start, buffer, offset, step);
+                    offset += step;
+                    remaining -= step;
+                    _position += step;
+                }
+                return total;
             }
 
             public override long Seek(long offset, SeekOrigin origin) {
@@ -657,7 +700,7 @@ namespace OfficeIMO.Excel {
                 if (target > _length) {
                     _position = _length;
                     Reserve(target - _length);
-                    Array.Clear(_buffer, _length, (int)target - _length);
+                    ClearRange(_length, (int)target);
                     _length = (int)target;
                 }
                 _position = (int)target;
@@ -670,7 +713,7 @@ namespace OfficeIMO.Excel {
                     int position = _position;
                     _position = _length;
                     Reserve(value - _length);
-                    Array.Clear(_buffer, _length, (int)value - _length);
+                    ClearRange(_length, (int)value);
                     _position = position;
                 }
                 _length = (int)value;
@@ -682,14 +725,19 @@ namespace OfficeIMO.Excel {
 
             internal byte[] ToArray() {
                 byte[] bytes = new byte[_length];
-                Buffer.BlockCopy(_buffer, 0, bytes, 0, _length);
+                for (int copied = 0; copied < _length;) {
+                    byte[] chunk = ChunkAt(copied, out int offset, out int available);
+                    int count = Math.Min(_length - copied, available);
+                    Buffer.BlockCopy(chunk, offset, bytes, copied, count);
+                    copied += count;
+                }
                 return bytes;
             }
 
             protected override void Dispose(bool disposing) {
-                if (disposing && _buffer.Length > 0) {
-                    System.Buffers.ArrayPool<byte>.Shared.Return(_buffer);
-                    _buffer = Array.Empty<byte>();
+                if (disposing) {
+                    foreach (byte[] chunk in _chunks) System.Buffers.ArrayPool<byte>.Shared.Return(chunk);
+                    _chunks.Clear();
                 }
                 base.Dispose(disposing);
             }

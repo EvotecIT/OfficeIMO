@@ -16,9 +16,9 @@ public sealed partial class IWorkNativeEditSession : IDisposable {
     /// <summary>Gets the last successful output path, falling back to the captured source file.</summary>
     public string? FilePath { get => _filePath ?? Source.FilePath; private set => _filePath = value; }
 
-    /// <summary>Saves to the associated path, preserving explicit overwrite and source-directory containment rules.</summary>
-    public IWorkNativeSaveReport Save(bool overwrite = false, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The edit session has no associated path. Save to a path first."), overwrite, options, cancellationToken);
+    /// <summary>Saves to the associated path, honouring <see cref="OfficeOutputOptions.FileConflict"/> and source-directory containment rules.</summary>
+    public IWorkNativeSaveReport Save(IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The edit session has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Completes the managed editing lifetime without disposing its independently owned source snapshot.</summary>
     public void Dispose() { }

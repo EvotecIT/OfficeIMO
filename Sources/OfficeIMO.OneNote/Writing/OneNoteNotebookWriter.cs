@@ -24,7 +24,7 @@ public static class OneNoteNotebookWriter {
             existingIdentity = OfficePathIdentity.GetMetadata(destination, allowOpenedNameFallback: true).Identity;
         }
 
-        OneNoteSaveOptions effective = options ?? new OneNoteSaveOptions();
+        OneNoteSaveOptions effective = OneNoteSaveOptions.Snapshot(options);
         OneNoteNotebookSerializationPlan plan = OneNoteNotebookSerializationPlan.Create(notebook, effective);
         if (existingIdentity.HasValue) {
             PopulateExistingDirectory(plan, destination, existingIdentity.Value);

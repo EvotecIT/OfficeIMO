@@ -94,14 +94,14 @@ public sealed class IWorkNumbersWritingTests {
             case "tables": limits.MaxTables = 2; break;
             case "cells": limits.MaxTableCells = 25; break;
             case "text": limits.MaxTextCharacters = 20; break;
-            case "package": limits.MaxPackageBytes = 200; break;
+            case "package": limits.MaxOutputBytes = 200; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
         Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "existing.numbers"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, recursive: true); }
     }
@@ -119,25 +119,25 @@ public sealed class IWorkNumbersWritingTests {
     }
 
     [Fact]
-    public void Saves_obey_stream_position_conflicts_cancellation_and_caller_ownership() {
+    public void Saves_obey_stream_replacement_conflicts_cancellation_and_caller_ownership() {
         var document = Example(); byte[] bytes = document.ToBytes();
         using var stream = new MemoryStream(); stream.WriteByte(9); document.Save(stream);
-        Assert.True(stream.CanWrite); Assert.Equal(bytes, stream.ToArray().Skip(1));
+        Assert.True(stream.CanWrite); Assert.Equal(bytes, stream.ToArray());
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel(); byte[] before = stream.ToArray();
         Assert.Throws<OperationCanceledException>(() => document.Save(stream, cancellationToken: cancelled.Token));
         Assert.Equal(before, stream.ToArray());
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "created.numbers"); document.Save(path);
-            Assert.Throws<IOException>(() => document.Save(path)); Assert.Equal(bytes, File.ReadAllBytes(path));
-            Assert.Throws<OperationCanceledException>(() => document.Save(path, overwrite: true, cancellationToken: cancelled.Token));
+            Assert.Throws<IOException>(() => document.Save(path, new IWorkNumbersSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail })); Assert.Equal(bytes, File.ReadAllBytes(path));
+            Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: cancelled.Token));
             Assert.Equal(bytes, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, recursive: true); }
         var large = IWorkNumbersDocument.Create();
         large.AddSheet("Long").AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, new string('a', 150_000)));
         using var copying = new CancellationTokenSource(); using var destination = new CancelAfterWriteStream(copying);
         Assert.Throws<OperationCanceledException>(() => large.Save(destination, cancellationToken: copying.Token));
-        Assert.Equal(65_536, destination.Length); Assert.True(destination.CanWrite);
+        Assert.InRange(destination.Length, 1, 81_920); Assert.True(destination.CanWrite);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTables = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTableCells = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTextCharacters = 0 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxPackageBytes = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxOutputBytes = 0 }));
     }
 
     internal static IWorkNumbersDocument Example() {

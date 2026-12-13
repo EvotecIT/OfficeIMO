@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
                 using Stream stream = sharedStringTablePart.OpenWrite();
                 ExcelXmlPartWriter.WritePreservingLineEndings(stream, writer => ExcelPartRef.WriteMarkup(sharedStringTable, writer));
                 _sharedStringCache.Clear();
-                _sharedStringTableCount = itemCount;
+                _sharedStringTableCount = -1;
             }
         }
 

@@ -25,7 +25,7 @@ public sealed class PublisherTableFillVisibilityTests {
                 new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily) },
                     template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray());
         }
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Escher/EscherStm",
             textEdited ? new[] { "Quill/QuillSub/CONTENTS" } : Array.Empty<string>());
         Assert.Equal(Compound(expected).Streams["Escher/EscherStm"], Compound(savedBytes).Streams["Escher/EscherStm"]);
@@ -68,7 +68,7 @@ public sealed class PublisherTableFillVisibilityTests {
         Assert.Equal(OfficeColor.FromRgb(255, 224, 160), document.Pages[0].Tables[0].Cells[0].FillColor);
         Assert.Equal(input, document.ToBytes());
         document.SetTableCellFillColor(id, 0, 0, null);
-        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
     }
 

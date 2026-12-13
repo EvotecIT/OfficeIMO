@@ -101,7 +101,7 @@ public sealed class HtmlSvgImageViewportTests {
             ViewportHeight = 120D,
             Margins = HtmlRenderMargins.All(0D),
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         }).Pages);
 
     private static HtmlRenderShape FollowingVisual(HtmlRenderPage page) => Assert.Single(

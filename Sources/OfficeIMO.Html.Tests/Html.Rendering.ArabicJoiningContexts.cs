@@ -125,7 +125,7 @@ public sealed partial class HtmlRenderingTests {
         IOfficeTextShapingProvider? provider = null, byte[]? fontData = null) {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D, ViewportHeight = 200D,
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false,
+            Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false,
             DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName, TextShapingProvider = provider
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, fontData ?? ArabicContextFont());

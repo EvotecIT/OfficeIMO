@@ -62,7 +62,7 @@ PublisherSaveReport copyReport = publication.Save("flyer-copy.pub");
 
 // After supported edits, accept and inspect the operation's unassessed fidelity.
 var settings = new PublisherSaveOptions {
-    AllowLoss = true,
+    LossPolicy = OfficeLossPolicy.Report,
     MaxOutputBytes = 64L * 1024 * 1024
 };
 PublisherSaveReport report = await publication.SaveAsync("flyer-edited.pub", settings);
@@ -186,7 +186,7 @@ collection prepares one native empty CR paragraph using the source final
 paragraph definition and CR typing. The public model keeps zero paragraphs;
 reloading the native file exposes one styled empty paragraph. The save report
 includes `PUB_NATIVE_EMPTY_STORY_PARAGRAPH` as `Approximation`, requiring explicit
-`AllowLoss = true` even when an already-empty source can be copied exactly.
+`LossPolicy = OfficeLossPolicy.Report` even when an already-empty source can be copied exactly.
 Paragraph edits include alignment, before/after spacing, margins, first-line or
 hanging indents, explicit absolute/multiple line spacing, and ordinary left tabs.
 For native center/right paragraphs, use tab settings with
@@ -207,17 +207,16 @@ and leaves its master content out of that page's drawing; the definition and its
 stories remain available in `MasterPages` and `TextStories`. Unqualified reference
 or display tokens reject assignment edits; other unsupported topology remains refused.
 
-The default loss policy is `Block`, including unassessed fidelity. Edited native
-output requires explicit `AllowLoss = true`; this policy still refuses unsupported edits and
+The default loss policy is `Fail`, including unassessed fidelity. Edited native
+output requires explicit `LossPolicy = OfficeLossPolicy.Report`; this policy still refuses unsupported edits and
 unsafe source carriers. `OfficeConversionException.Report` carries a
 `PublisherSaveReport` for policy or preparation refusal. Its diagnostics describe
 this save operation; `SourceReadReport` separately retains the original decoding
 evidence. `IsExactSourceCopy` does not reassess native validity, signatures or
 repair. Saving leaves the original source baseline unchanged.
 
-File destinations require a `.pub` extension and default to `OfficeFileConflictPolicy.Fail`.
-Select `FileConflict = OfficeFileConflictPolicy.Replace` for
-atomic replacement. The complete output is prepared and its policy checked before
+File destinations require a `.pub` extension and are replaced atomically by default.
+Select `FileConflict = OfficeFileConflictPolicy.Fail` to keep an existing file. The complete output is prepared and its policy checked before
 publication; preparation, limits and pre-publication cancellation preserve an
 existing destination. An unavailable atomic replacement fails explicitly.
 
@@ -364,7 +363,7 @@ using var publication = PublisherDocument.Load("flyer.pub");
 var page = publication.Pages[0];
 publication.SetPageObjectOrder(page.Id, page.ObjectIds.Reverse().ToArray());
 
-var report = publication.Save("flyer-reordered.pub", new PublisherSaveOptions { AllowLoss = true });
+var report = publication.Save("flyer-reordered.pub", new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 File.WriteAllBytes("flyer-reordered.svg", publication.ToImages(new PublisherImageExportOptions {
     Format = OfficeImageExportFormat.Svg,
     PageSelector = OfficePageSelector.Parse("1")
@@ -380,7 +379,7 @@ or removing foreground obstacles. Ordinary rectangular native defaults are also
 supported. Grouped artwork and unqualified side, outline or master wrapping
 remain outside this profile. The save report includes
 `PUB_NATIVE_OBJECT_ORDER_UNQUALIFIED` and, when exclusions change,
-`PUB_NATIVE_WRAP_REFERENCES_UNQUALIFIED`, requiring explicit `AllowLoss = true`. See the
+`PUB_NATIVE_WRAP_REFERENCES_UNQUALIFIED`, requiring explicit `LossPolicy = OfficeLossPolicy.Report`. See the
 [qualified ordering contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md#existing-page-object-ordering).
 
 ### Edit text and layout
@@ -671,7 +670,7 @@ Unsupported paint is reported rather than presented as an observed empty style.
 
 Fill visibility changes compose with supported cell-paragraph growth. Native
 source saving refuses ambiguous visibility ownership and unsupported complex or
-BLIP-role boolean fields, including under `AllowLoss = true`. See the [qualified fill and
+BLIP-role boolean fields, including under `LossPolicy = OfficeLossPolicy.Report`. See the [qualified fill and
 shared-border profiles](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md#native-cell-fills-and-shared-borders) for exact limits.
 
 ```csharp
@@ -775,7 +774,7 @@ that agree with the laid-out tracks. Expanded rows can move with their track
 records retained, but resizing them is refused. Supported moves rebuild native
 rectangular wrap references; unqualified wrap relationships refuse saving.
 Edited output reports `PUB_NATIVE_TABLE_BOUNDS_UNQUALIFIED` and requires explicit
-`AllowLoss = true`. Native opening can reflow a table, so stored bounds do not promise a
+`LossPolicy = OfficeLossPolicy.Report`. Native opening can reflow a table, so stored bounds do not promise a
 fixed rendered height. See the [qualified source profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md#native-table-placement-and-fixed-track-resizing).
 
 `AddTable` copies positive finite column widths and row heights, appends an empty,

@@ -2,6 +2,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>IPP job states (RFC 8011 section 5.3.7).</summary>
 internal enum IppJobState {
+    Unknown = 0,
     /// <summary>Waiting to be processed.</summary>
     Pending = 3,
     /// <summary>Held and not yet eligible for processing.</summary>
@@ -20,6 +21,7 @@ internal enum IppJobState {
 
 /// <summary>IPP printer states (RFC 8011 section 5.4.11).</summary>
 internal enum IppPrinterState {
+    Unknown = 0,
     /// <summary>Ready for new jobs.</summary>
     Idle = 3,
     /// <summary>Processing a job.</summary>
@@ -95,7 +97,7 @@ internal sealed class IppPrinterCapabilities {
     /// <summary>printer-make-and-model.</summary>
     public string? MakeAndModel { get; init; }
     /// <summary>printer-state.</summary>
-    public IppPrinterState State { get; init; } = IppPrinterState.Idle;
+    public IppPrinterState State { get; init; } = IppPrinterState.Unknown;
     /// <summary>printer-state-reasons, such as media-empty-error, excluding "none".</summary>
     public IReadOnlyList<string> StateReasons { get; init; } = Array.Empty<string>();
     /// <summary>printer-state-message.</summary>

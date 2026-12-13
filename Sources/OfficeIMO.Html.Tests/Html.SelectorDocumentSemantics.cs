@@ -53,7 +53,7 @@ public sealed class HtmlSelectorDocumentSemanticsTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 100,
             Margins = HtmlRenderMargins.All(0),
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(quirky ? OfficeColor.Red : OfficeColor.White, raster.GetPixel(20, 25));

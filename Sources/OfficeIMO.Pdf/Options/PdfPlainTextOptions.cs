@@ -14,15 +14,18 @@ public sealed class PdfTextImportOptions {
     /// <summary>Maximum generated pages, including explicit form-feed page breaks.</summary>
     public int MaxPages { get; set; } = 10_000;
 
-    /// <summary>Creates independent validated settings.</summary>
-    public PdfTextImportOptions Clone() {
+    /// <summary>Copies these settings without checking them. The import checks them when it starts.</summary>
+    public PdfTextImportOptions Clone() => new PdfTextImportOptions {
+        PdfOptions = PdfOptions?.Clone()!, EncodingName = EncodingName, TabSize = TabSize,
+        MaxCharacters = MaxCharacters, MaxPages = MaxPages
+    };
+
+    /// <summary>The checked copy one import works on.</summary>
+    internal PdfTextImportOptions Snapshot() {
         if (PdfOptions == null) throw new ArgumentException("PDF settings are required.", nameof(PdfOptions));
         if (TabSize < 1 || TabSize > 32) throw new ArgumentOutOfRangeException(nameof(TabSize));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxCharacters, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
-        return new PdfTextImportOptions {
-            PdfOptions = PdfOptions.Clone(), EncodingName = EncodingName, TabSize = TabSize,
-            MaxCharacters = MaxCharacters, MaxPages = MaxPages
-        };
+        return Clone();
     }
 }

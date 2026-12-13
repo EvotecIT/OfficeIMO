@@ -39,7 +39,7 @@ public sealed class PublisherMasterCreationTests {
                         paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)
                 });
             }
-            byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+            byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
             Assert.False(saveReport.HasErrors);
             PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS", "Escher/EscherStm");
             PublisherDocument reopened = PublisherDocument.Load(savedBytes);

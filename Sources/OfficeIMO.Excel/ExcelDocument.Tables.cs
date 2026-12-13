@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
                 attributes.Clear();
                 column.CollectAttributes(attributes);
                 string? totals = Attribute("totalsRowFunction");
-                columns.Add(new ExcelTableColumnInfo(columns.Count + 1, Attribute("name") ?? string.Empty,
+                columns.Add(new ExcelTableColumnInfo(columns.Count + 1, Utilities.ExcelSanitizer.DecodeXString(Attribute("name") ?? string.Empty),
                     string.IsNullOrWhiteSpace(totals) ? null : totals, column.ChildText(spreadsheet, "calculatedColumnFormula")));
             }
 

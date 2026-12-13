@@ -16,7 +16,7 @@ public sealed class PublisherTableBorderTopologyTests {
         PublisherDocument document = PublisherDocument.Load(source);
         PublisherTable original = document.Pages[0].Tables[0];
         Apply(document, variant);
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Escher/EscherStm",
             variant == "TableBorderTopologyTextFill" ? new[] { "Quill/QuillSub/CONTENTS" } : Array.Empty<string>());
         PublisherTable actual = PublisherDocument.Load(savedBytes).Pages[0].Tables[0];
@@ -36,7 +36,7 @@ public sealed class PublisherTableBorderTopologyTests {
         PublisherTable original = PublisherDocument.Load(source).Pages[0].Tables[0];
         PublisherDocument document = PublisherDocument.Load(source);
         Apply(document, "TableBordersCleared");
-        byte[] cleared = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] cleared = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var before = Allocation(source); var deleted = Allocation(cleared);
         Assert.Equal(before.Cursor, deleted.Cursor);
         Assert.Equal(before.Used, deleted.Used);
@@ -44,7 +44,7 @@ public sealed class PublisherTableBorderTopologyTests {
         Assert.Equal(before.Count - 6, deleted.Count);
         document = PublisherDocument.Load(cleared);
         foreach (var edge in original.BorderSegments) document.SetTableBorderStyle(original.Id, edge.FirstRow, edge.FirstColumn, edge.LastRow, edge.LastColumn, edge.Side);
-        byte[] restored = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] restored = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var added = Allocation(restored);
         Assert.Equal(before.Count, added.Count);
         Assert.Equal(before.Cursor + 6, added.Cursor);
@@ -75,7 +75,7 @@ public sealed class PublisherTableBorderTopologyTests {
         PublisherDocument document = PublisherDocument.Load(input);
         Assert.Equal(input, document.ToBytes());
         Apply(document, "TableBorderTopology");
-        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
         void Write(int offset, uint value) => Buffer.BlockCopy(BitConverter.GetBytes(value), 0, art, offset, 4);
     }
@@ -95,7 +95,7 @@ public sealed class PublisherTableBorderTopologyTests {
         PublisherDocument document = PublisherDocument.Load(input);
         Assert.Equal(input, document.ToBytes());
         Apply(document, "TableBorderTopology");
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var before = Allocation(input); var after = Allocation(saved);
         uint[] added = after.Ids.Except(before.Ids).ToArray();
         Assert.NotEmpty(added); Assert.All(added, id => Assert.Equal(nextCluster, id >> 10));
@@ -116,7 +116,7 @@ public sealed class PublisherTableBorderTopologyTests {
         Assert.Contains("#FFFFFF", document.ToSvg());
         Assert.Equal(source, document.ToBytes());
         document.SetTableCellFillColor(table.Id, 1, 0, OfficeColor.FromRgb(224, 192, 255));
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(OfficeColor.FromRgb(224, 192, 255), PublisherDocument.Load(saved).Pages[0].Tables[0].Cells[2].FillColor);
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Escher/EscherStm");
     }

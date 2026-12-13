@@ -17,27 +17,27 @@ internal static class WindowsPrintTicket {
     private static readonly string[] StapleFeatures = ["JobStapleAllDocuments", "DocumentStaple"];
     private static readonly string[] PunchFeatures = ["JobHolePunch", "DocumentHolePunch"];
     private const string BorderlessFeature = "PageBorderless", QualityFeature = "PageOutputQuality";
-    private static readonly (PdfPrintQuality Quality, string Option)[] QualityOptions = [
-        (PdfPrintQuality.Draft, "Draft"), (PdfPrintQuality.Normal, "Normal"), (PdfPrintQuality.High, "High")
+    private static readonly (PrintQuality Quality, string Option)[] QualityOptions = [
+        (PrintQuality.Draft, "Draft"), (PrintQuality.Normal, "Normal"), (PrintQuality.High, "High")
     ];
     // Print Schema hole-punch options name only the edge, so they map to the printer's default punch; the left edge is preferred.
     private static readonly string[] PunchEdges = ["LeftEdge", "TopEdge", "RightEdge", "BottomEdge"];
 
-    private static readonly (PdfPrintFinishing Finishing, string Option)[] StapleOptions = [
-        (PdfPrintFinishing.StapleTopLeft, "StapleTopLeft"), (PdfPrintFinishing.StapleTopRight, "StapleTopRight"),
-        (PdfPrintFinishing.StapleBottomLeft, "StapleBottomLeft"), (PdfPrintFinishing.StapleBottomRight, "StapleBottomRight"),
-        (PdfPrintFinishing.StapleDualLeft, "StapleDualLeft"), (PdfPrintFinishing.StapleDualRight, "StapleDualRight"),
-        (PdfPrintFinishing.StapleDualTop, "StapleDualTop"), (PdfPrintFinishing.StapleDualBottom, "StapleDualBottom"),
-        (PdfPrintFinishing.SaddleStitch, "SaddleStitch")
+    private static readonly (PrintFinishing Finishing, string Option)[] StapleOptions = [
+        (PrintFinishing.StapleTopLeft, "StapleTopLeft"), (PrintFinishing.StapleTopRight, "StapleTopRight"),
+        (PrintFinishing.StapleBottomLeft, "StapleBottomLeft"), (PrintFinishing.StapleBottomRight, "StapleBottomRight"),
+        (PrintFinishing.StapleDualLeft, "StapleDualLeft"), (PrintFinishing.StapleDualRight, "StapleDualRight"),
+        (PrintFinishing.StapleDualTop, "StapleDualTop"), (PrintFinishing.StapleDualBottom, "StapleDualBottom"),
+        (PrintFinishing.SaddleStitch, "SaddleStitch")
     ];
 
     /// <summary>
     /// What a queue's PrintCapabilities offer: finishings, borderless printing (null when the driver does not describe it) and the print
     /// qualities of <c>PageOutputQuality</c> (empty when the driver keeps quality only in DEVMODE).
     /// </summary>
-    internal sealed record Support(IReadOnlyList<PdfPrintFinishing> Finishings, bool? Borderless) {
+    internal sealed record Support(IReadOnlyList<PrintFinishing> Finishings, bool? Borderless) {
         internal static readonly Support None = new([], null);
-        internal IReadOnlyList<PdfPrintQuality> Qualities { get; init; } = [];
+        internal IReadOnlyList<PrintQuality> Qualities { get; init; } = [];
     }
 
     /// <summary>One Print Schema feature and option to set, named by their keywords.</summary>
@@ -45,11 +45,11 @@ internal static class WindowsPrintTicket {
 
     internal static Support ReadSupport(byte[] capabilities) {
         XElement root = Load(capabilities);
-        var finishings = new List<PdfPrintFinishing>();
+        var finishings = new List<PrintFinishing>();
         IReadOnlyList<string> staples = Options(root, StapleFeatures).Options;
-        foreach ((PdfPrintFinishing finishing, string option) in StapleOptions)
+        foreach ((PrintFinishing finishing, string option) in StapleOptions)
             if (staples.Contains(option, StringComparer.Ordinal)) finishings.Add(finishing);
-        if (Options(root, PunchFeatures).Options.Any(option => PunchEdges.Contains(option, StringComparer.Ordinal))) finishings.Add(PdfPrintFinishing.Punch);
+        if (Options(root, PunchFeatures).Options.Any(option => PunchEdges.Contains(option, StringComparer.Ordinal))) finishings.Add(PrintFinishing.Punch);
         (string? borderlessFeature, IReadOnlyList<string> borderless) = Options(root, [BorderlessFeature]);
         IReadOnlyList<string> qualities = Options(root, [QualityFeature]).Options;
         return new(finishings, borderlessFeature is null ? null : borderless.Contains("Borderless", StringComparer.Ordinal)) {
@@ -62,18 +62,18 @@ internal static class WindowsPrintTicket {
     /// a job exists. A print quality is selected only when the driver lists it under <c>PageOutputQuality</c>; otherwise it stays with
     /// DEVMODE. Returns no selections when nothing is requested.
     /// </summary>
-    internal static IReadOnlyList<Selection> Select(IReadOnlyList<PdfPrintFinishing> finishings, bool borderless, byte[] capabilities,
-        PdfPrintQuality quality = PdfPrintQuality.PrinterDefault) {
-        if (finishings.Count == 0 && !borderless && quality == PdfPrintQuality.PrinterDefault) return [];
+    internal static IReadOnlyList<Selection> Select(IReadOnlyList<PrintFinishing> finishings, bool borderless, byte[] capabilities,
+        PrintQuality quality = PrintQuality.PrinterDefault) {
+        if (finishings.Count == 0 && !borderless && quality == PrintQuality.PrinterDefault) return [];
         XElement root = Load(capabilities);
         var selections = new List<Selection>();
         string? stapleFeature = Options(root, StapleFeatures).Feature;
         (string? punchFeature, IReadOnlyList<string> punches) = Options(root, PunchFeatures);
         Support offered = ReadSupport(capabilities);
-        foreach (PdfPrintFinishing finishing in finishings) {
+        foreach (PrintFinishing finishing in finishings) {
             if (!offered.Finishings.Contains(finishing))
                 throw new NotSupportedException($"The printer does not offer the {finishing} finishing." + Offered(offered.Finishings));
-            if (finishing == PdfPrintFinishing.Punch) {
+            if (finishing == PrintFinishing.Punch) {
                 selections.Add(new(punchFeature!, PunchEdges.First(edge => punches.Contains(edge, StringComparer.Ordinal))));
             } else {
                 string option = StapleOptions.First(item => item.Finishing == finishing).Option;
@@ -120,7 +120,7 @@ internal static class WindowsPrintTicket {
         : selection.Feature == QualityFeature ? "print quality"
         : PunchFeatures.Contains(selection.Feature, StringComparer.Ordinal) ? "hole punching" : selection.Option + " finishing";
 
-    private static string Offered(IReadOnlyList<PdfPrintFinishing> finishings) =>
+    private static string Offered(IReadOnlyList<PrintFinishing> finishings) =>
         finishings.Count == 0 ? " It offers none." : " It offers: " + string.Join(", ", finishings) + ".";
 
     private static (string? Feature, IReadOnlyList<string> Options) Options(XElement root, IReadOnlyList<string> names) {

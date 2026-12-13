@@ -6,8 +6,8 @@ internal static class IWorkPreservationPackageWriter {
         IWorkNativeSaveOptions limits, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (edits.Count > limits.MaxEditedRecords) throw new InvalidDataException("The edited-record limit was exceeded.");
-        if (edits.Count > 0 && !limits.AllowUnassessedVisualCaches)
-            throw new InvalidOperationException("Edited saves retain native visual caches without refreshing them. Set AllowUnassessedVisualCaches to explicitly accept this reported boundary.");
+        if (edits.Count > 0 && limits.LossPolicy == OfficeLossPolicy.Fail)
+            throw new InvalidOperationException("Edited saves retain native visual caches without refreshing them. Set LossPolicy to Report to accept this reported boundary.");
         var entries = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         long inputLength = 0;
         foreach (IWorkPackageEntry entry in source.ContainerEntries) {

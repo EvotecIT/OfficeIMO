@@ -62,7 +62,7 @@ public sealed partial class HtmlRenderingTests {
             + Convert.ToBase64String(font) + ")}</style><p style='font:16px Late'>A</p>";
         string html = "<p id='parent' style='font:16px Late'>AAAA</p><iframe srcdoc=\""
             + WebUtility.HtmlEncode(child) + "\"></iframe>";
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
 
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);
         HtmlRenderText parent = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))

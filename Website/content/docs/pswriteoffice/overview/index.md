@@ -26,15 +26,15 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 - **Excel — 104 commands:** authoring, reading, charts, pivots, validation, comments, templates, comparison, repair, accessibility, streaming, visual placement, and image export.
 - **Word — 79 commands:** sections, paragraphs, lists, tables, fields, content controls, review, mail merge, visual placement, and conversion settings. Merging and protecting whole documents are cross-format operations (`Merge-OfficeDocument`, `Protect-OfficeDocument`).
 - **PDF — 74 commands:** composition, structured reading, explicit Word/Excel/PowerPoint/Markdown/RTF export, editable Office reconstruction, text and image extraction, searchable OCR output, merge/split, pages, forms, annotations, attachments, signatures, compliance, redaction, optimization, visual placement, and diagnostics.
-- **Printing — 5 commands:** print any document OfficeIMO can turn into PDF on a named queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.
+- **Printing — 6 commands:** print any document OfficeIMO can turn into PDF on a named queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.
 - **PowerPoint — 54 commands:** slides, sections, shapes, charts, tables, notes, themes, layouts, transitions, visual placement, import, inspection, and HTML review.
-- **Cross-format operations — 14 commands:** inspect, compare, validate, repair, protect, combine, split, convert, and render documents to images with limits and reports. See [Choose a conversion route](/docs/pswriteoffice/conversion-routes/).
+- **Cross-format operations — 16 commands:** inspect, compare, validate, repair, protect, combine, split, convert, and render documents to images with limits and reports. See [Choose a conversion route](/docs/pswriteoffice/conversion-routes/).
 - **Notebooks — 14 commands:** open and edit Jupyter notebooks, run PowerShell cells, inspect saved results, and export documents and charts offline. See the [notebook workflow](/docs/pswriteoffice/automation-patterns/#run-powershell-notebook-cells).
-- **Before sharing — 4 commands:** list and remove comments, authors, hidden content, image metadata and AI labels, and inspect Content Credentials. Accessibility checks run through `Test-OfficeDocument -Check Accessibility`. See [Clean files before sharing](/docs/pswriteoffice/before-sharing/).
+- **Before sharing — 8 commands:** list and remove comments, authors, hidden content, image metadata and AI labels, and inspect Content Credentials. Accessibility checks run through `Test-OfficeDocument -Check Accessibility`. See [Clean files before sharing](/docs/pswriteoffice/before-sharing/).
 - **YAML — 13 commands:** edit files without losing comments or layout, merge overlays, validate, and convert to and from objects. See [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/).
 - **TOML — 13 commands:** edit files without losing comments or layout, and read and write settings and lock files as PowerShell objects. See [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/).
 - **CSV — 4 commands:** import and export delimited data with explicit quoting, encoding, and formula-injection rules.
-- **Archives — 11 commands:** create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams. See [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives).
+- **Archives — 12 commands:** create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams. See [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives).
 - **Project — 20 commands:** create and schedule tasks, resources and assignments; exchange mapped tables; save native MPP or Project XML and export reports. See [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/).
 - **Access — 11 commands:** inspect native MDB/ACCDB schemas and rows, and create inert table databases from PowerShell objects.
 - **EPUB — 8 commands:** build publications from chapters, resources and metadata, then inspect and save the package.
@@ -45,6 +45,6 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 
 ## How the documentation fits together
 
-Conceptual guides answer which workflow to choose and how objects move through a script. The generated [command reference](/api/powershell/) owns parameter sets, accepted values, pipeline behavior, and source links. The [example gallery](https://github.com/EvotecIT/OfficeIMO/tree/957e6e074fce9eeb2cf313f657024099f1d6ca94/PowerShell/PSWriteOffice/Examples) provides copyable end-to-end scripts.
+Conceptual guides answer which workflow to choose and how objects move through a script. The generated [command reference](/api/powershell/) owns parameter sets, accepted values, pipeline behavior, and source links. The [example gallery](https://github.com/EvotecIT/OfficeIMO/tree/aff72dc68e172470abec48b806e48b8676a8427e/PowerShell/PSWriteOffice/Examples) provides copyable end-to-end scripts.
 
 When a guide and command page appear to disagree, use the current command reference and report the guide mismatch. The catalog validation prevents command totals from drifting, while examples and help remain the executable source for exact syntax.

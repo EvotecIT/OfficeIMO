@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -23,7 +24,7 @@ internal static class NativePagesNineLevelSmoke {
             int number = body.Paragraphs.ToList().FindIndex(p => p.Text == text) + 1;
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text.ToUpperInvariant());
         }
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] pending = edit.ToBytes(out var report, options);
         Require(Hash(pending) == "F104BE006883B9C741AA3B56E77BD826650A47392E10FD5B657BC5361222BC8B"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[9].Text == "Level eight",

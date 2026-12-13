@@ -115,10 +115,9 @@ public class PdfOfficeDocumentScalingBenchmarks {
             }
 
             if (page % 10 == 5) {
-                WordChart chart = document.AddChart("Quarterly values", false,
-                    global::OfficeIMO.OfficeLength.Pixels(400), global::OfficeIMO.OfficeLength.Pixels(220));
-                chart.AddCategories(new List<string> { "Q1", "Q2", "Q3", "Q4" });
-                chart.AddBar("Values", new List<int> { 1 + page % 7, 5, 9, 3 }, OfficeColor.Blue);
+                WordChart chart = document.AddChart(OfficeChartType.Bar,
+                    new OfficeChartData(new List<string> { "Q1", "Q2", "Q3", "Q4" }, new[] { new OfficeSeries("Values", new double[] { 1 + page % 7, 5, 9, 3 }, null, OfficeColor.Blue) }),
+                    new OfficeChartOptions { Title = "Quarterly values", Width = global::OfficeIMO.OfficeLength.Pixels(400), Height = global::OfficeIMO.OfficeLength.Pixels(220) });
             }
 
             document.AddParagraph("Closing paragraph. " + string.Concat(Enumerable.Repeat("More text to lay out. ", 8)));

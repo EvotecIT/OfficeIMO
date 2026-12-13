@@ -6,6 +6,20 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfDocumentPreflight {
     private readonly PdfDocumentInfo? _documentInfo;
     private readonly Exception? _readFailure;
+    private bool _omitContent;
+
+    internal PdfDocumentPreflight WithoutDocumentContent() {
+        var copy = (PdfDocumentPreflight)MemberwiseClone();
+        copy._omitContent = true;
+        copy.Probe = Probe.WithoutSourceContent();
+        copy.Diagnostics = Array.Empty<string>();
+        // Recompute any cached diagnostics against the value-free probe.
+        copy._securityDiagnostics = null;
+        copy._signatureMutationDiagnostics = null;
+        copy._appendOnlyMutationDiagnostics = null;
+        copy._appendOnlyMutationReport = null;
+        return copy;
+    }
 
     /// <summary>Redaction can trust the classic graph or the independently checked compressed-object selection.</summary>
     internal bool CanNormalizeRedactionObjectGraph => RedactionObjectGraphProof?.Value == true;
@@ -23,8 +37,12 @@ public sealed partial class PdfDocumentPreflight {
     internal Lazy<bool>? RedactionNavigationProof { get; set; }
     internal bool CanPreserveRedactionNavigation => RedactionNavigationProof?.Value == true;
 
-    /// <summary>Actual typed streams, including escaped type names, rather than raw marker spellings.</summary>
-    internal bool HasCompressedRedactionStructures { get; set; }
+    /// <summary>
+    /// Redaction-only proof of actual typed streams, including escaped type names, rather than raw marker spellings.
+    /// Lazy because the check reads every object, which other operations do not need.
+    /// </summary>
+    internal Lazy<bool>? CompressedRedactionStructuresProof { get; set; }
+    internal bool HasCompressedRedactionStructures => CompressedRedactionStructuresProof?.Value == true;
 
     internal PdfDocumentPreflight(
         PdfDocumentProbe probe,
@@ -55,10 +73,10 @@ public sealed partial class PdfDocumentPreflight {
     }
 
     /// <summary>Lightweight PDF markers read before full parsing.</summary>
-    public PdfDocumentProbe Probe { get; }
+    public PdfDocumentProbe Probe { get; private set; }
 
     /// <summary>Parsed document information when content extraction is authorized; otherwise <see langword="null"/>.</summary>
-    public PdfDocumentInfo? DocumentInfo => PdfPermissionAuthorization.CanExtractContent(Probe.Security, PermissionPolicy)
+    public PdfDocumentInfo? DocumentInfo => !_omitContent && PdfPermissionAuthorization.CanExtractContent(Probe.Security, PermissionPolicy)
         ? _documentInfo
         : null;
 
@@ -107,7 +125,7 @@ public sealed partial class PdfDocumentPreflight {
     public bool CanFillAndFlattenSimpleFormFields => CanFillSimpleFormFields && CanFlattenSimpleFormFields;
 
     /// <summary>Human-readable diagnostics explaining blocked or risky operations.</summary>
-    public IReadOnlyList<string> Diagnostics { get; }
+    public IReadOnlyList<string> Diagnostics { get; private set; }
 
     /// <summary>Structured reasons why read-oriented operations are blocked.</summary>
     public IReadOnlyList<PdfReadBlocker> ReadBlockers { get; }

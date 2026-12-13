@@ -29,7 +29,7 @@ public sealed partial class PublisherNativeComparisonTests {
             }
         }
         Assert.Equal(12, checkedFrames);
-        Assert.Equal(source, document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Equal(source, document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         // Font substitution is deliberate here: these wide exact-line frames
         // establish allocation/transport, not native font-baseline agreement.
         PublisherPage shortPage = document.Pages[4];

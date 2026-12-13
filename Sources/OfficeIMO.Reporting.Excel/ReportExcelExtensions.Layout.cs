@@ -157,7 +157,12 @@ public static partial class ReportExcelExtensions {
     /// <summary>Finds the worksheet paper size with the page's dimensions in its printed orientation.</summary>
     private static ExcelPaperSize? MatchPaper(ReportPage page) {
         bool landscape = page.Width > page.Height;
-        foreach (ExcelPaperSize paper in Enum.GetValues(typeof(ExcelPaperSize))) {
+#if NET5_0_OR_GREATER
+        var sizes = Enum.GetValues<ExcelPaperSize>();
+#else
+        var sizes = (ExcelPaperSize[])Enum.GetValues(typeof(ExcelPaperSize));
+#endif
+        foreach (var paper in sizes) {
             if (!ExcelSheetPageSetup.TryGetPageSize(paper, out var dimensions)) continue;
             dimensions = landscape ? dimensions.Landscape() : dimensions.Portrait();
             if (Math.Abs(dimensions.Width.ToPoints() - page.Width) < .75

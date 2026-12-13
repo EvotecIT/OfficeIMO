@@ -1,8 +1,19 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation-level limits for native Keynote creation.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> (default 64 MiB) limits the encoded package and each intermediate archive.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. Creation either writes every authored element or throws, so
+/// <see cref="OfficeOutputOptions.LossPolicy"/> (default <see cref="OfficeLossPolicy.Fail"/>) has nothing to report.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class IWorkKeynoteSaveOptions {
+public sealed class IWorkKeynoteSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the 64 MiB package limit.</summary>
+    public IWorkKeynoteSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = 64L * 1024 * 1024;
+    }
+
     /// <summary>Gets or sets the maximum number of slides in one output.</summary>
     public int MaxSlides { get; set; } = 4096;
     /// <summary>Gets or sets the maximum number of text boxes across the presentation.</summary>
@@ -21,28 +32,42 @@ public sealed class IWorkKeynoteSaveOptions {
     public long MaxEncodedImageBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Gets or sets the maximum combined RGBA pixel bytes, counting each image instance.</summary>
     public long MaxDecodedImageBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Gets or sets the maximum size of both the encoded package and an intermediate object archive.</summary>
-    public int MaxPackageBytes { get; set; } = 64 * 1024 * 1024;
 
-    internal IWorkKeynoteSaveOptions Snapshot() {
-        var copy = new IWorkKeynoteSaveOptions {
-            MaxSlides = MaxSlides, MaxTextBoxes = MaxTextBoxes,
-            MaxTextRuns = MaxTextRuns,
-            MaxImages = MaxImages, MaxEncodedImageBytes = MaxEncodedImageBytes,
-            MaxTables = MaxTables, MaxTableCells = MaxTableCells,
-            MaxDecodedImageBytes = MaxDecodedImageBytes,
-            MaxTextCharacters = MaxTextCharacters, MaxPackageBytes = MaxPackageBytes
-        };
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxSlides, nameof(MaxSlides));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTextBoxes, nameof(MaxTextBoxes));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTextRuns, nameof(MaxTextRuns));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTextCharacters, nameof(MaxTextCharacters));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxImages, nameof(MaxImages));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTables, nameof(MaxTables));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxTableCells, nameof(MaxTableCells));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxEncodedImageBytes, nameof(MaxEncodedImageBytes));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxDecodedImageBytes, nameof(MaxDecodedImageBytes));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxPackageBytes, nameof(MaxPackageBytes));
+    /// <summary>Creates an independent copy.</summary>
+    public IWorkKeynoteSaveOptions Clone() => (IWorkKeynoteSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (IWorkKeynoteSaveOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
         return copy;
     }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Keynote");
+        if (Progress != null) throw new ArgumentException("Keynote saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes), "Keynote packages are limited to 2 GiB.");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxSlides, nameof(MaxSlides));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTextBoxes, nameof(MaxTextBoxes));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTextRuns, nameof(MaxTextRuns));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTextCharacters, nameof(MaxTextCharacters));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxImages, nameof(MaxImages));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTables, nameof(MaxTables));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTableCells, nameof(MaxTableCells));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEncodedImageBytes, nameof(MaxEncodedImageBytes));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedImageBytes, nameof(MaxDecodedImageBytes));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static IWorkKeynoteSaveOptions Snapshot(IWorkKeynoteSaveOptions? options) {
+        IWorkKeynoteSaveOptions copy = options?.Clone() ?? new IWorkKeynoteSaveOptions();
+        copy.Validate();
+        return copy;
+    }
+
+    internal int MaxPackageBytes => (int)MaxOutputBytes;
+
+    internal Core.Internal.OfficeFileCommit.ConflictPolicy ConflictPolicy() =>
+        Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
 }

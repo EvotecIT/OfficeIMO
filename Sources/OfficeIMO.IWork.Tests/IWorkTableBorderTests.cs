@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions { MaxTableBorderEntries = 3 });
         var error = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
         Assert.Contains("stroke declarations", error.Message);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxTableBorderEntries = 0 }.Clone());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxTableBorderEntries = 0 }.Snapshot());
     }
 
     [Fact]

@@ -5,7 +5,10 @@ public sealed partial class PdfTextRun {
     /// Opaque marker whose laid-out rectangles each page records in unscaled page coordinates,
     /// so a host can connect page decorations, such as comment balloons, to the text.
     /// </summary>
-    internal string? LayoutAnchor { get; private set; }
+    internal string? LayoutAnchor {
+        get => _rare?.LayoutAnchor;
+        private set { if (_rare != null || value != null) EditRare().LayoutAnchor = value; }
+    }
 
     /// <summary>Returns a copy of this run that records its laid-out rectangles under <paramref name="anchor"/>.</summary>
     internal PdfTextRun WithLayoutAnchor(string? anchor) {
@@ -21,6 +24,7 @@ public sealed partial class PdfTextRun {
         copy.FontSize = global::OfficeIMO.OfficeLength.Points((FontSize ?? fallbackFontSize).ToPoints() * factor);
         copy.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(CharacterSpacing.ToPoints() * factor);
         copy.BaselineShift = BaselineShift * factor;
+        copy.ScriptLineBoxSize = ScriptLineBoxSize * factor;
         return copy;
     }
 }

@@ -38,6 +38,15 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
 
     /// <inheritdoc />
     public IOfficeConversionRouteOptions Snapshot() {
+        var copy = (OfficeWorkflowRouteOptions)Clone();
+        copy.EpubManuscript = EpubManuscript?.Snapshot();
+        copy.WebArticleEpub = WebArticleEpub?.Snapshot();
+        copy.MarkdownPowerPoint = MarkdownPowerPoint?.Snapshot();
+        return copy;
+    }
+
+    /// <inheritdoc />
+    public IOfficeConversionRouteOptions Clone() {
         OfficeWorkflowRenderingOptions copy = Capture(false);
         return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
             PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf, Xps = copy.Xps,

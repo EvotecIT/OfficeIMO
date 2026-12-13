@@ -51,7 +51,7 @@ public sealed class HtmlMathOperatorDiagnosticRowTests {
             DefaultFontFamily = "SpacingMath",
             DefaultFontSize = 20D,
             Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         };
         options.Fonts.Add("SpacingMath", ManagedTextShapingTestAssets.CreateFont(' ', '+', '1', '2', '√'));
         string html = "<!doctype html><html lang='en'><body style='margin:0'><math xmlns='http://www.w3.org/1998/Math/MathML' "

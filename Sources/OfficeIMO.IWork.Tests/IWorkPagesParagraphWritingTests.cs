@@ -109,13 +109,13 @@ public sealed class IWorkPagesParagraphWritingTests {
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
             limits.MaxTabStops = 8;
             var projection = IWorkSourceDocument.Load(new MemoryStream(document.ToBytes(limits))).ReadPages();
             Assert.All(projection.Body.Paragraphs.Take(2), paragraph => Assert.Equal(4, paragraph.Style.TabStops!.Count));
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
-            Assert.Throws<OperationCanceledException>(() => document.Save(path, overwrite: true, options: limits, cancellationToken: cancelled.Token));
+            Assert.Throws<OperationCanceledException>(() => document.Save(path, options: limits, cancellationToken: cancelled.Token));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path));
         } finally { Directory.Delete(folder, recursive: true); }
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToBytes(new() { MaxTabStops = 0 }));

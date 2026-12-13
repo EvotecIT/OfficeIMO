@@ -27,6 +27,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         entryRelayout = null;
         interiorGap = null;
         IElement? root = _document.Body ?? _document.DocumentElement;
+        if (depth > 0 && ReferenceEquals(element, root) && ReferenceEquals(element, _surfaceRootElement)) {
+            style = RootBoxStyle(element, style);
+        }
         bool tracksPageViewport = _options.Mode == HtmlRenderMode.Paged
             && depth == 1
             && ReferenceEquals(element.ParentElement, root);
@@ -456,10 +459,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
+        double positionedHeight = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
+        // Restore the consumed part of an auto-height containing block before
+        // resolving bottom and percentage insets in document coordinates.
+        if (IsAbsoluteDocumentRoot(element)) {
+            if (!continuesThisBox) _absoluteRootPositionedHeight = positionedHeight;
+            else if (style.ExplicitHeight.HasValue) positionedHeight = _absoluteRootPositionedHeight;
+            else positionedHeight += _absoluteRootConsumedHeight;
+        }
         AppendBlockPositionedVisuals(
             element,
             Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+            positionedHeight,
             style.MarginLeft + style.BorderLeftWidth,
             style.MarginTop + style.BorderTopWidth,
             PositionedPaintBand.Negative,
@@ -476,7 +487,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AppendBlockPositionedVisuals(
                 element,
                 Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+                positionedHeight,
                 style.MarginLeft + style.BorderLeftWidth,
                 style.MarginTop + style.BorderTopWidth,
                 PositionedPaintBand.NonNegative,
@@ -525,6 +536,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
+            // An empty block has no line or child boundaries. Its content area
+            // can still fragment when balancing the columns before a spanner.
+            if (_allowEmptyColumnBreaks && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
+                && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
+                && !element.HasChildNodes && boxHeight > style.VerticalInsets) {
+                contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
+            }
             columnOverflowExtent = Math.Max(columnOverflowExtent, ResolveColumnStaticPositionPaintExtent(visuals));
             if (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue)
                 columnOverflowExtent = Math.Max(columnOverflowExtent, contentYForBreaks + contentHeight);
@@ -542,6 +560,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Math.Max(contentHeight, sourceContentHeight ?? 0D),
             outerHeight, contentYForBreaks, contentBreakOffsets, continuationBreakProgress);
         if (trailingBoxKeep.HasValue) contentAvoidBreakRanges.Add(trailingBoxKeep.Value);
+        // The positioned body paints from the root padding edge. Convert its
+        // breaks to content coordinates before the root adds its own offset.
+        if (IsAbsoluteDocumentRoot(element) && style.OverflowY == "visible" && _positionedBodyLayer is { } bodyLayer) {
+            HtmlRenderFlowBlock body = bodyLayer.Block;
+            double dy = bodyLayer.Y - contentYForBreaks;
+            double dx = bodyLayer.X - contentX;
+            contentBreakOffsets.AddRange(body.BreakOffsets.Where(offset => offset > 0D).Select(offset => offset + dy));
+            forcedBreaks.AddRange(body.ForcedBreaks.Select(item => item.Translate(dy)));
+            lineBreakGroups.AddRange(body.LineBreakGroups.Select(group => group.Translate(dy)));
+            contentSafeBreakRanges.AddRange(body.SafeBreakRanges.Select(range => range.Translate(dy)));
+            contentAvoidBreakRanges.AddRange(body.AvoidBreakRanges.Select(range => range.Translate(dy)));
+            if (body.AvoidBreakInsideScope != HtmlFragmentationScope.None)
+                contentAvoidBreakRanges.Add(new HtmlRenderAvoidBreakRange(dy + body.PagedSourceEntryGap,
+                    dy + body.Height, Scope: body.AvoidBreakInsideScope));
+            continuationGroups.AddRange(body.ContinuationGroups.Select(group => group.Translate(dx, dy)));
+            trailingGroups.AddRange(body.TrailingGroups.Select(group => group.Translate(dx, dy)));
+            // Keep the remaining page available beyond the root box. Atomic
+            // paint is excluded from these opportunities below.
+            double bottom = bodyLayer.Y + body.PagedPaintExtent;
+            if (bottom > pagedPaintExtent + 0.0001D) {
+                contentSafeBreakRanges.Add(new HtmlRenderBreakRange(pagedPaintExtent - contentYForBreaks, bottom - contentYForBreaks));
+                pagedPaintExtent = bottom;
+            }
+        }
         IEnumerable<double> breakOffsets = contentBreakOffsets.Select(offset => contentYForBreaks + offset)
             .Concat(new[] { outerHeight });
         IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Select(range => range.Translate(contentYForBreaks));

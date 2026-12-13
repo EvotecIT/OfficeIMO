@@ -140,6 +140,8 @@ internal sealed class ZstandardSeekableStream : Stream {
     private readonly long _maximumWindow;
     private readonly CancellationToken _token;
     private bool _emptyFramesChecked;
+    private bool _decodedContent;
+    private bool _framesChecksummed = true;
     private byte[] _frame = Array.Empty<byte>();
     private int _frameIndex = -1;
     private long _position;
@@ -164,6 +166,12 @@ internal sealed class ZstandardSeekableStream : Stream {
         _maximumWindow = limits.Window;
         _token = token;
     }
+
+    /// <summary>Work this stream's own decoding has charged, as <see cref="ZstandardSeekableWork"/> counts every stream's.</summary>
+    internal long ChargedWork { get; private set; }
+
+    /// <summary>Whether a content checksum covered every nonempty frame this stream has decoded, and there was one.</summary>
+    internal bool FramesChecksummed => _decodedContent && _framesChecksummed;
 
     public override bool CanRead => !_disposed;
     public override bool CanSeek => !_disposed;
@@ -265,6 +273,8 @@ internal sealed class ZstandardSeekableStream : Stream {
         } catch (ArchiveCorruptionException error) when (error.Offset is long at) {
             // Report the offset in the whole stream rather than within the frame.
             throw new ArchiveCorruptionException(ZstandardDecoder.FormatName, start + at, error.Expected ?? "valid frame content");
+        } finally {
+            ChargedWork += budget.Work;
         }
         if (result.Frames + result.SkippableFrames != 1)
             throw ZstandardDecoder.Corrupt(start, "exactly one frame where the seek table lists one");
@@ -272,6 +282,10 @@ internal sealed class ZstandardSeekableStream : Stream {
             throw ZstandardDecoder.Corrupt(start, $"a frame of {size} decompressed bytes, as the seek table lists");
         if (_table.Checksum(frame) is uint expected && unchecked((uint)XxHash64.Compute(_frame, 0, size)) != expected)
             throw ZstandardDecoder.Corrupt(start, "frame content that matches its seek table checksum");
+        if (size > 0) {
+            _decodedContent = true;
+            _framesChecksummed &= result.Checksummed;
+        }
         _frameIndex = frame;
     }
 

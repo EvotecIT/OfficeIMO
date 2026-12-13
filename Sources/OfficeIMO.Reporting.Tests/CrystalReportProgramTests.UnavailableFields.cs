@@ -84,7 +84,7 @@ public sealed partial class CrystalReportProgramTests {
         if (type == CrystalSavedFieldType.String) {
             var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
             Assert.StartsWith("Interest", failure.Location);
-            Assert.Contains("requires a Number operand", failure.Message);
+            Assert.Contains("requires a Number or Date operand", failure.Message);
             return;
         }
 

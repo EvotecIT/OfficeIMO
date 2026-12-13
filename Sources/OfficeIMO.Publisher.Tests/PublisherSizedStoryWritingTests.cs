@@ -33,7 +33,7 @@ public sealed class PublisherSizedStoryWritingTests {
         replacement = replacement.WithAutomaticHyphenationSuppressed(paragraph.SuppressAutomaticHyphenation!.Value);
         document.ReplaceStoryParagraphs(selected.Id, new[] { replacement });
 
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument restored = PublisherDocument.Load(saved);
         Assert.Equal(before.Id, QualifiedBody(restored, 'N').Id);
         CompareStories(original, restored, before.Id);

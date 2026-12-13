@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                 if (reader.Transcoded) return false;
                 string? text = null;
                 StringBuilder? runs = null;
-                bool inItem = false, inRun = false, root = false, compatibility = false, split = false;
+                bool inItem = false, inRun = false, formatted = false, root = false, compatibility = false, split = false;
                 while (reader.Read()) {
                     int depth = reader.Depth;
                     if (reader.NodeKind == OfficeXmlNodeKind.StartElement) {
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
                             root = true;
                         } else if (depth == 2 && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "si")) {
                             inItem = true;
-                            compatibility = split = false;
+                            formatted = compatibility = split = false;
                             text = null;
                             runs = null;
                         } else if (depth == 2 && !reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "extLst")) {
@@ -148,7 +148,9 @@ namespace OfficeIMO.Excel {
                                 // The item's own text wins over its runs, as the model reads it.
                                 text ??= ReadElementText(reader, ref split);
                             } else if (reader.LocalNameEquals("r")) {
-                                inRun = true;
+                                formatted = inRun = true;
+                            } else if (reader.LocalNameEquals("rPh")) {
+                                formatted = true;
                             }
                         } else if (inRun && depth == 4 && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "t")) {
                             (runs ??= new StringBuilder()).Append(Utilities.ExcelSanitizer.DecodeXString(ReadElementText(reader, ref split)));
@@ -159,7 +161,7 @@ namespace OfficeIMO.Excel {
                             inItem = false;
                             string value = text != null ? Utilities.ExcelSanitizer.DecodeXString(text) : runs?.ToString() ?? string.Empty;
                             // An item whose text depends on compatibility markup keeps its index but is never reused.
-                            if (!compatibility) table._indexes[value] = table._count;
+                            if (!compatibility && !formatted && text != null) table._indexes[value] = table._count;
                             // Text in runs or split across nodes, as by a CDATA section, can read differently in the model.
                             texts?.Add(compatibility || split || runs != null ? null : value);
                             if (table._count++ == lastItem) return root;

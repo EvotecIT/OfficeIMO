@@ -205,6 +205,7 @@ public static partial class InvoiceModelValidator {
             PartyIdentifiers(party, path);
         }
         internal void PartyIdentifiers(InvoiceParty party, string path) {
+            CheckRegistrations(party, path, _diagnostics);
             foreach (InvoiceTaxRegistration registration in party.TaxRegistrations) {
                 if (registration == null) { Error("INV-NULL", "Tax registration is null.", path + ".TaxRegistrations"); continue; }
                 Required(registration.Identifier, path + ".TaxRegistrations.Identifier");
@@ -255,6 +256,7 @@ public static partial class InvoiceModelValidator {
         }
         internal void Payment(InvoicePayment? payment, string path) {
             if (payment == null) { Error("INV-NULL", "Payment instruction is null.", path); return; }
+            CheckProvider(payment, path, _diagnostics);
             Code(payment.MeansCode, path + ".MeansCode", "^[0-9]{1,3}\\z");
             if ((payment.MeansCode == "30" || payment.MeansCode == "58") &&
                 string.IsNullOrWhiteSpace(payment.Account?.Identifier))

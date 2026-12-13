@@ -38,6 +38,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("saved parameter value or its scalar markers", refusal.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SavedDisplayCaptureAllowsAbsentValuesAndRejectsAmbiguousStreams(bool duplicate) {
+        byte[] contents = [
+            .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
+            .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
+            .. LanguageParameter("Position", 0, compactScalar: true), .. TextParameter("Label", 1, false, []),
+            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
+            .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
+                [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
+        ];
+        OfficeCompoundStream[] captures = duplicate
+            ? [new("ReportParametersStream 0l", [0]), new("ReportParametersStream 1l", [0])] : [];
+        using var native = BlankSectionReport(contents, [.. IndependentCachedRows("", IndependentParentBatch), .. captures]);
+        if (duplicate) {
+            var refusal = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, new byte[16], true, 360));
+            Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", refusal.Code);
+            return;
+        }
+        var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], true, 360);
+        using var saved = Assert.IsType<DataTable>(data);
+        Assert.Equal(2, saved.Rows.Count);
+        Assert.All(definition.Parameters, prompt => Assert.Null(prompt.SavedValue));
+    }
+
     private static MemoryStream SavedNumericCommandReport(double captured) {
         byte[] contents = [
             .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),

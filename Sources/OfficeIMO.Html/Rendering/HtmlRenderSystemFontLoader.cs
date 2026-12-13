@@ -18,7 +18,7 @@ internal static partial class HtmlRenderSystemFontLoader {
         var printOptions = options as IHtmlPrintRenderOptions;
         IReadOnlyList<string> configuredDefaults = printOptions?.RetainConfiguredDefaultFonts(
             fonts, resources, diagnostics, cancellationToken) ?? Array.Empty<string>();
-        if (!options.AllowSystemFontFallback) return;
+        if (!options.SystemFontFallback) return;
         bool allowDocumentFamilies = printOptions?.AllowsDocumentSystemFontFamilies == true;
         // Every element gets an inherited font and a visibility entry; size those maps once.
         IElement[] elements = document.QuerySelectorAll("*").ToArray();

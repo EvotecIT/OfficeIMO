@@ -31,7 +31,7 @@ public sealed class PublisherLinkedStoryWritingTests {
             document.ReplaceStoryParagraphs(2, new[] { Paragraph(title, "Updated newsletter title", title.Runs[0].FontSize, title.Runs[0].Bold) });
         }
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.False(saveReport.HasErrors); Assert.True(saveReport.HasLoss);
         PublisherDocument reopened = PublisherDocument.Load(savedBytes);
         Assert.Equal(document.TextStories.Select(story => story.Text), reopened.TextStories.Select(story => story.Text));
@@ -63,7 +63,7 @@ public sealed class PublisherLinkedStoryWritingTests {
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_TEXT_CHAIN_UNRESOLVED");
         OfficeRichTextParagraph template = document.TextStories.Single(story => story.Id == 3).Paragraphs[0];
         document.ReplaceStoryParagraphs(3, new[] { Paragraph(template, "Changed unresolved story", template.Runs[0].FontSize, template.Runs[0].Bold) });
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(Assert.IsType<PublisherSaveReport>(error.Report).Diagnostics,
             item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
         Assert.Equal("Changed unresolved story\n", document.TextStories.Single(story => story.Id == 3).Text);

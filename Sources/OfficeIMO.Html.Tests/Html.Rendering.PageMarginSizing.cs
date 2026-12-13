@@ -167,7 +167,7 @@ public sealed partial class HtmlRenderingTests {
         string family = ManagedTextShapingTestAssets.FamilyName;
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged, HonorCssPageRules = true,
-            AllowSystemFontFallback = false, DefaultFontFamily = family,
+            SystemFontFallback = false, DefaultFontFamily = family,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
         };
         options.Fonts.Add(family, ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(

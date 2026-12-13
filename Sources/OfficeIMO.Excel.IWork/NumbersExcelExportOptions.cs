@@ -11,5 +11,5 @@ public sealed class NumbersExcelExportOptions {
     public bool FailOnLoss { get; set; }
 
     /// <summary>Creates a copy of these settings; the projection settings are shared.</summary>
-    public NumbersExcelExportOptions Clone() => new NumbersExcelExportOptions { ConversionOptions = ConversionOptions, FailOnLoss = FailOnLoss };
+    public NumbersExcelExportOptions Clone() => new NumbersExcelExportOptions { ConversionOptions = ConversionOptions?.Clone(), FailOnLoss = FailOnLoss };
 }

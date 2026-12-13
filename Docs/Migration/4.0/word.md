@@ -42,6 +42,25 @@ Properties and methods that returned `List<T>`, `Dictionary<TKey, TValue>` or `H
 
 Use `WordFieldType.Hyperlink` for `HYPERLINK` fields; `WordFieldType.If` is new for `IF` fields. `HyperlinkIf` wrote a field code Word doesn't recognize. In PowerShell, pass `-Type Hyperlink` to `Add-OfficeWordField`.
 
+## Word charts through `AddChart`
+
+The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `Data(type, data)`: `AddPie`, `AddPie3D` and `AddDoughnut` append only to charts without workbook data.
+
+```csharp
+// Before
+WordChart chart = document.AddComboChart("Sales");
+chart.AddCategories(new List<string> { "Q1", "Q2" });
+chart.AddBar("Revenue", new List<int> { 10, 35 }, OfficeColor.Brown);
+chart.AddLine("Trend", new List<int> { 12, 30 }, OfficeColor.Blue);
+
+// After
+var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
+    new OfficeSeries("Revenue", new[] { 10d, 35d }, null, OfficeColor.Brown),
+    new OfficeSeries("Trend", new[] { 12d, 30d }, null, OfficeColor.Blue, null, showMarkers: true, renderKind: OfficeChartType.Line)
+});
+WordChart chart = document.AddChart(OfficeChartType.Column, data, new WordChartOptions { Title = "Sales" });
+```
+
 ## Word comparison
 
 `WordDocumentComparer.Compare` is the one comparison method: it returns a `WordComparisonResult` and, given an output path, also writes the difference document. Effective formatting now resolves theme fonts and colours, conditional table styles and numbering levels, so those diagnostic codes no longer appear in `Limitations`; a formatting change inside a table cell is reported as a `Table cell formatting changed.` finding, and turning off `CompareRunFormatting` and `CompareEffectiveFormatting` compares cell text only.
@@ -327,3 +346,24 @@ document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = "Arial", Title 
 // After
 document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = "Arial", Metadata = { Title = "Report" } } });
 ```
+
+## `WordSaveOptions` and `WordWriterOptions`
+
+- `WordSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. `WordSaveOptions.Default` is gone; pass `null` or `new WordSaveOptions()`.
+- Path saves honour `FileConflict` (`Fail` refuses an existing file), and every save checks `MaxOutputBytes`. `Culture` and `Progress` are rejected.
+- `WordWriterOptions` derives from `OfficeOutputOptions`: `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`, `MaximumResources` → `MaxResources`. The writer stops once the package passes `MaxOutputBytes`.
+- Both types have a public `Clone()`.
+
+```csharp
+// Before
+document.Save(path, new WordSaveOptions { AllowLoss = true });
+using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { NoClobber = true });
+
+// After
+document.Save(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## `GoogleDocsSaveOptions`
+
+`GoogleDocsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.

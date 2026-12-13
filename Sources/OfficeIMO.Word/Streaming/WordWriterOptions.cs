@@ -3,16 +3,44 @@ using System.IO.Compression;
 namespace OfficeIMO.Word;
 
 /// <summary>Controls resource limits and publication for a forward-only DOCX writer.</summary>
-public sealed class WordWriterOptions {
+/// <remarks>
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to the path overload (<see cref="OfficeFileConflictPolicy.Rename"/> is
+/// not supported) and <see cref="OfficeOutputOptions.MaxOutputBytes"/> stops the package while it is written. The writer reports
+/// no loss, no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.LossPolicy"/> has no effect and
+/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
+public sealed class WordWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the ZIP compression level. The default favors throughput.</summary>
     public CompressionLevel CompressionLevel { get; set; } = CompressionLevel.Fastest;
 
-    /// <summary>Gets or sets whether to reject an existing destination file.</summary>
-    public bool NoClobber { get; set; }
-
     /// <summary>Gets or sets the maximum combined number of declarations, images and running stories.</summary>
     /// <remarks>Paragraphs, runs, table rows and uses of the same image do not consume this budget.</remarks>
-    public int MaximumResources { get; set; } = 4096;
+    public int MaxResources { get; set; } = 4096;
+
+    /// <summary>Creates an independent copy.</summary>
+    public WordWriterOptions Clone() => (WordWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new WordWriterOptions { CompressionLevel = CompressionLevel, MaxResources = MaxResources };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Word writer");
+        if (Progress != null) throw new ArgumentException("The Word writer reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxResources <= 0) throw new ArgumentOutOfRangeException(nameof(MaxResources));
+        if (!Enum.IsDefined(typeof(CompressionLevel), CompressionLevel)) throw new ArgumentOutOfRangeException(nameof(CompressionLevel));
+    }
+
+    /// <summary>The validated copy one writer works on.</summary>
+    internal static WordWriterOptions CreateEffective(WordWriterOptions? options) {
+        WordWriterOptions effective = options?.Clone() ?? new WordWriterOptions();
+        effective.Validate();
+        return effective;
+    }
 }
 
 /// <summary>Identifies the style and numbering of a single streamed paragraph.</summary>

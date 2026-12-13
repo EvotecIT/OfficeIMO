@@ -154,7 +154,7 @@ public sealed class IWorkKeynoteImageWritingTests {
             case "count": limits.MaxImages = 1; break;
             case "encoded": limits.MaxEncodedImageBytes = payload.Length; break;
             case "decoded": limits.MaxDecodedImageBytes = 24 * 16 * 4; break;
-            case "package": limits.MaxPackageBytes = payload.Length; break;
+            case "package": limits.MaxOutputBytes = payload.Length; break;
         }
         byte[] sentinel = { 9, 8, 7 };
         using var stream = new MemoryStream(); stream.Write(sentinel);
@@ -163,7 +163,7 @@ public sealed class IWorkKeynoteImageWritingTests {
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.key"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
     }

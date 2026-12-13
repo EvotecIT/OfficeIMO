@@ -31,7 +31,7 @@ Use this skill for OfficeIMO build, package, release, website, and downstream va
    - Each user-visible PR adds `Build/Changes/unreleased/<short-name>.json`; breaking changes also add API map entries and list them under `breaking`, then regenerate `Docs/Migration` with `Build/ApiMap/New-MigrationGuide.ps1 -Version <major.minor>`.
    - Before pushing, run `Build/Changes/Update-Changelog.ps1` and `Build/Changes/Test-PullRequestChanges.ps1 -Base origin/master`.
    - A publish run of `Build/Build-Release.ps1` validates these files, folds `unreleased/` into `<version>.json` and rewrites the GitHub release notes. Commit the folded `Build/Changes` files with the release.
-   - Don't write release notes by hand or add changelog files elsewhere.
+   - Don't write release notes or upgrade notes by hand: not in `MIGRATION.md`, `Docs/Migration` or anywhere else. `MIGRATION.md` only gains a row when a new version starts.
 
 ## Useful Checks
 

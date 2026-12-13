@@ -24,7 +24,7 @@ namespace OfficeIMO.Drawing {
             ArgumentNullException.ThrowIfNull(encodedBytes);
             ValidateEncodingCeiling(maximumEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeRasterEncodingOptions? effectiveOptions = options?.Clone();
+            OfficeRasterEncodingOptions? effectiveOptions = options?.Snapshot();
             CheckEncodingCeiling(encodedBytes.LongLength, maximumEncodedBytes);
             if (!OfficeImageReader.TryIdentifyByContent(encodedBytes, null, cancellationToken, out OfficeImageInfo info)) throw new FormatException("The encoded raster container is malformed or unsupported.");
             OfficeImageMetadata requested = Clone();

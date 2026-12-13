@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
             var host = new DeferredQueryHost();
             Task<ExcelQueryRefreshResult> refresh = document.RefreshQueryAsync("Results", host,
                 new ExcelQueryExecutionPolicy { AllowExecution = true });
-            document.Save(storage, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            document.Save(storage, new ExcelSaveOptions { FastPackageWriter = false });
             host.Result.SetResult(new ExcelQueryExecutionResult(new[] { "Value" },
                 new IReadOnlyList<object?>[] { new object?[] { "Fresh" } }));
 

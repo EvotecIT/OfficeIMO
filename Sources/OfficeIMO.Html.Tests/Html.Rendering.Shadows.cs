@@ -129,7 +129,7 @@ public sealed partial class HtmlRenderingTests {
                 ViewportWidth = 240D, ViewportHeight = 180D,
                 Margins = HtmlRenderMargins.All(0D),
                 UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-                AllowSystemFontFallback = false
+                SystemFontFallback = false
             }).Pages);
 
     [Fact]

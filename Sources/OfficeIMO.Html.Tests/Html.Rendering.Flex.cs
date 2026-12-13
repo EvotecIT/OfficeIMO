@@ -594,10 +594,12 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
-    [Fact]
-    public void HtmlFlexRow_PaginatesColumnsAtTheirOwnSafeBreaks() {
+    [Theory]
+    [InlineData("")]
+    [InlineData("html{position:absolute;left:0;top:0;width:192px}")]
+    public void HtmlFlexRow_PaginatesColumnsAtTheirOwnSafeBreaks(string rootRule) {
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
-        string html = "<style>body,p{margin:0}</style><div style='height:20px'>Before</div>"
+        string html = "<style>" + rootRule + "body,p{margin:0}</style><div style='height:20px'>Before</div>"
             + "<div style='display:flex;width:180px;align-items:flex-start'>"
             + "<div style='width:90px;line-height:26px;orphans:1;widows:1'>First<br>Second<br>Third<br>Fourth</div>"
             + "<div style='width:90px'>"

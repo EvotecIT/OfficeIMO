@@ -34,27 +34,28 @@ public sealed partial class IWorkKeynoteDocument {
     /// <summary>Encodes a deterministic native single-file Keynote package without a template or native application.</summary>
     /// <remarks>At least one slide is required. Bounds apply before output is returned; no font files are embedded.</remarks>
     public byte[] ToBytes(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        IWorkKeynotePackageWriter.Write(this, (options ?? new IWorkKeynoteSaveOptions()).Snapshot(), cancellationToken);
+        IWorkKeynotePackageWriter.Write(this, IWorkKeynoteSaveOptions.Snapshot(options), cancellationToken);
 
-    /// <summary>Writes a completed package at the stream's current position and leaves the stream open.</summary>
+    /// <summary>Writes a completed package and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
     /// <remarks>Encoding finishes before the first write. Cancellation or an I/O failure during copying can leave partial stream data.</remarks>
     public void Save(Stream destination, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
         byte[] bytes = ToBytes(options, cancellationToken);
-        IWorkNativePackageWriter.Copy(bytes, destination, cancellationToken);
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
     }
 
-    /// <summary>Atomically saves a native Keynote package, rejecting an existing path unless overwrite is enabled.</summary>
+    /// <summary>Atomically saves a native Keynote package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
     /// <remarks>Validation and encoding finish before staging. Cancellation and failed staging preserve the existing destination.</remarks>
-    public void Save(string path, bool overwrite = false, IWorkKeynoteSaveOptions? options = null,
+    public void Save(string path, IWorkKeynoteSaveOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        byte[] bytes = ToBytes(options, cancellationToken);
+        IWorkKeynoteSaveOptions settings = IWorkKeynoteSaveOptions.Snapshot(options);
+        byte[] bytes = ToBytes(settings, cancellationToken);
         OfficeFileCommit.WriteAtomically(fullPath, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken), cancellationToken,
-            overwrite ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            settings.ConflictPolicy());
         FilePath = fullPath;
     }
 

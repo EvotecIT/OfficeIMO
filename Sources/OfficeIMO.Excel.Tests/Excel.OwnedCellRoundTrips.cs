@@ -459,7 +459,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
 
             int current = 1;
             using var done = new CancellationTokenSource();
-            Task writer = Task.Run(() => {
+            Task writer = OnOwnThread(() => {
                 try {
                     for (int row = 1; row <= rows; row++) {
                         Volatile.Write(ref current, row);
@@ -473,7 +473,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
                     done.Cancel();
                 }
             });
-            Task autoFit = Task.Run(() => {
+            Task autoFit = OnOwnThread(() => {
                 // Runs at least once, so the widths are set even when the writer finishes first.
                 bool sequential = true;
                 do {
@@ -481,7 +481,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
                     sequential = !sequential;
                 } while (!done.IsCancellationRequested);
             });
-            Task[] readers = Enumerable.Range(0, 4).Select(reader => Task.Run(() => {
+            Task[] readers = Enumerable.Range(0, 4).Select(reader => OnOwnThread(() => {
                 int index = reader;
                 while (!done.IsCancellationRequested) {
                     int row = Volatile.Read(ref current);
@@ -517,6 +517,11 @@ public sealed class ExcelOwnedCellRoundTripTests {
             Assert.Equal(widths, ColumnWidths(saved));
         }
     }
+
+    // The readers and the auto-fit repeat until the writer is done, so the writer must not wait for a pool thread. While
+    // the parallel auto-fit repeats, the pool counts its work items as progress and adds no thread, however many wait.
+    private static Task OnOwnThread(Action action) =>
+        Task.Factory.StartNew(action, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static readonly int[] AutoFitted = [1, 2, 3, 4];
 

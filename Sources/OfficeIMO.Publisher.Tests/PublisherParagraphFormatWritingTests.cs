@@ -38,7 +38,7 @@ public sealed class PublisherParagraphFormatWritingTests {
             variant == "per-paragraph" ? new[] { "center", "exact", "hanging" }[index] : variant, index)).ToArray();
         document.ReplaceStoryParagraphs(id, requested);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.False(saveReport.HasErrors); Assert.True(saveReport.HasLoss);
         PublisherDocument saved = PublisherDocument.Load(savedBytes);
         Assert.Equal(document.TextStories.Select(item => item.Text), saved.TextStories.Select(item => item.Text));
@@ -74,7 +74,7 @@ public sealed class PublisherParagraphFormatWritingTests {
             variant == "non-native-unit" ? new OfficeTextPadding(0, 1D / 3, 0, 0) : source.Margins,
             variant == "two-indents" ? new OfficeTextParagraphIndent(12, 18) : source.Indent, source.LineHeightFactor).WithTabStops(stops);
         document.ReplaceStoryParagraphs(2, new[] { paragraph });
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(paragraph.Margins, document.TextStories[0].Paragraphs[0].Margins);
     }
 

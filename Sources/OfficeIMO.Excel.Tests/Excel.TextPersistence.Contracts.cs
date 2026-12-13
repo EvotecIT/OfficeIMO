@@ -58,7 +58,7 @@ public class ExcelTextPersistenceContractTests {
         var sheet = document.Sheets[0];
         for (int index = 0; index < values.Length; index++) sheet.Cell(index + 1, 1).Value(values[index]);
         using var saved = new MemoryStream();
-        document.Save(saved, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+        document.Save(saved, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
         saved.Position = 0;
         using var zip = new ZipArchive(saved, ZipArchiveMode.Read);
         using var xmlStream = zip.GetEntry("xl/sharedStrings.xml")!.Open();

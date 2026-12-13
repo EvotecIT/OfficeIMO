@@ -23,7 +23,7 @@ public sealed class PublisherObjectOrderWritingTests {
             Assert.Equal(reversed ? normal[i].AsEnumerable().Reverse() : normal[i], snapshots[i].ObjectIds);
         }
         Assert.Throws<OfficeConversionException>(() => d.ToBytes());
-        byte[] savedBytes = d.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.False(saveReport.HasErrors); Assert.False(saveReport.IsExactSourceCopy);
         Assert.Contains(saveReport.Diagnostics, x => x.Code == "PUB_NATIVE_OBJECT_ORDER_UNQUALIFIED");
         var loaded = PublisherDocument.Load(savedBytes);
@@ -34,7 +34,7 @@ public sealed class PublisherObjectOrderWritingTests {
         Assert.Equal(original.Keys.OrderBy(id => id), saved.Keys.OrderBy(id => id));
         foreach (var item in original) Assert.Equal(item.Value, saved[item.Key]);
         Assert.Equal(savedBytes, loaded.ToBytes());
-        Assert.Equal(savedBytes, d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Equal(savedBytes, d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class PublisherObjectOrderWritingTests {
         PublisherTextFrame frame = page.TextFrames.Single(f => f.Id == 302);
         d.SetTextFrameLayout(frame.Id, 2, OfficeLength.Points(12), new OfficeTextPadding(4, 5, 6, 7), OfficeTextVerticalAlignment.Center);
         d.SetPageObjectOrder(page.Id, order);
-        var loaded = PublisherDocument.Load(d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var loaded = PublisherDocument.Load(d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(order, loaded.Pages[0].ObjectIds);
         var current = loaded.Pages[0].TextFrames.Single(f => f.Id == frame.Id);
         Assert.Equal(2, current.ColumnCount); Assert.Equal(12, current.ColumnSpacing);
@@ -64,7 +64,7 @@ public sealed class PublisherObjectOrderWritingTests {
         d.SetPageObjectOrder(master.Id, order);
         Assert.Equal(before, master.ObjectIds);
         Assert.Equal(order, PublisherMixedObjectOrderTests.Order(d.MasterPages.Single(p => p.Id == master.Id)));
-        byte[] bytes = d.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] bytes = d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var loaded = PublisherDocument.Load(bytes);
         Assert.Equal(order, loaded.MasterPages.Single(p => p.Id == master.Id).ObjectIds);
         foreach (var page in pages) {
@@ -124,7 +124,7 @@ public sealed class PublisherObjectOrderWritingTests {
         uint[] before = page.ObjectIds.ToArray(), desired = before.AsEnumerable().Reverse().ToArray();
         Assert.All(page.TextFrames, frame => Assert.Empty(frame.WrapObjectIds));
         d.SetPageObjectOrder(page.Id, desired);
-        var loaded = PublisherDocument.Load(d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var loaded = PublisherDocument.Load(d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(desired, loaded.Pages[0].ObjectIds);
         Assert.All(loaded.Pages[0].TextFrames, frame => Assert.Empty(frame.WrapObjectIds));
         Assert.Equal(before, page.ObjectIds);
@@ -141,7 +141,7 @@ public sealed class PublisherObjectOrderWritingTests {
         Assert.Equal(new[] { b, a }, d.Pages[0].ObjectIds);
         Assert.Equal(new[] { b, a }, PublisherMixedObjectOrderTests.Order(d.Pages[0]));
         Assert.Equal(new[] { a, b }, PublisherMixedObjectOrderTests.Order(snapshot));
-        Assert.Throws<OfficeConversionException>(() => d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     private static byte[] Source(bool reversed) => File.ReadAllBytes(PublisherNativeTests.Fixture(reversed

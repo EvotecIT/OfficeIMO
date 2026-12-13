@@ -129,6 +129,10 @@ foreach (OfficeHiddenDataFinding finding in info.HiddenData!.Findings) Console.W
 OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Review.docx", "Review-shared.docx");
 ```
 
+Use `OfficeDocument.InspectEntities(path)` to check a file before sharing it. Pass `OfficeIMO.Entities.EntityFinderOptions` to filter schemes or set a minimum confidence. Each finding gives the kind, scheme, confidence and a zero-based chunk index into `OfficeDocument.Inspect(path).Content.Chunks`. Start and length use UTF-16 units within that chunk. Page, slide and block numbers are included when available. The report omits matched values, file paths and source labels.
+
+Check `Truncated` for reader errors or limits reached during reading or recognition. The search covers projected text within each chunk. An empty report cannot rule out identifiers in images, hidden data or text split across chunks.
+
 `OfficeDocument.InspectHiddenData(path)` and `InspectHiddenData(bytes, fileName)` run only the format's hidden-data inspection, without loading the general readers, for JPEG, PNG, WebP, GIF, TIFF and PDF too. `IncludeHiddenData` reports what would leave with a Word, Excel, PowerPoint, Visio, OpenDocument or EPUB file: properties, comments, tracked changes, hidden content, image metadata and provenance such as Content Credentials. `RemoveHiddenData` writes a cleaned copy and never changes the input; provenance is kept unless `OfficeHiddenDataKind.Provenance` is selected, and a signed document is refused unless you pass `OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures`. `OfficeInspectOptions.Provenance` reports provenance alone without loading the document. See the [hidden data matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.hidden-data-support-matrix.md).
 
 `OfficeIMO.Workflows` and `OfficeIMO.Workflows.IWork` add further routes, such as Apple iWork files, through `RegisterConversions()`.

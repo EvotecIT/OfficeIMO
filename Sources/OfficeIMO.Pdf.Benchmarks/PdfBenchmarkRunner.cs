@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 internal static class PdfBenchmarkRunner {
@@ -164,9 +165,9 @@ internal static class PdfBenchmarkRunner {
             corpus,
             "1-12",
             12,
-            new PdfPageRenderOptions {
+            new PdfImageExportOptions {
                 Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
-                MaxPages = 12,
+                MaxOutputs = 12,
                 ContinueOnError = false
             });
 
@@ -175,11 +176,12 @@ internal static class PdfBenchmarkRunner {
             corpus,
             "1-4",
             4,
-            new PdfPageRenderOptions {
+            new PdfImageExportOptions {
                 Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                ThumbnailMaxDimension = 512,
-                MaxPages = 4,
-                MaxPixelsPerPage = 512L * 512L,
+                MaxOutputWidth = 512,
+                MaxOutputHeight = 512,
+                MaxOutputs = 4,
+                MaxRasterPixels = 512L * 512L,
                 ContinueOnError = false
             });
 
@@ -187,11 +189,12 @@ internal static class PdfBenchmarkRunner {
         byte[] corpus,
         string pageRanges,
         int expectedPages,
-        PdfPageRenderOptions options) {
+        PdfImageExportOptions options) {
+        options.PageSelector = OfficePageSelector.Parse(pageRanges);
         IReadOnlyList<PdfPageRenderResult> results = PdfDocument
             .Load(corpus)
             .Render
-            .Pages(pageRanges, options);
+            .Pages(options);
         if (results.Count != expectedPages ||
             results.Any(result => !result.Succeeded || result.Bytes is null || result.Bytes.Length == 0)) {
             throw new InvalidOperationException(

@@ -139,14 +139,14 @@ public sealed class IWorkPagesImageWritingTests {
             case "characters": limits.MaxTextCharacters = 9; break;
             case "paragraphs": limits.MaxParagraphs = 1; break;
             case "runs": limits.MaxTextRuns = 1; break;
-            case "package": limits.MaxPackageBytes = 64; break;
+            case "package": limits.MaxOutputBytes = 64; break;
         }
         byte[] sentinel = [9, 8, 7]; using var output = new MemoryStream(); output.Write(sentinel);
         Assert.Throws<InvalidDataException>(() => document.Save(output, limits)); Assert.Equal(sentinel, output.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-PagesImages-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
     }

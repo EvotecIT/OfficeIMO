@@ -2,7 +2,7 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>Native image mirroring stored in graphic styles.</summary>
 /// <remarks>Combine vertical mirroring with at most one horizontal mode.
-/// Draw projection supports unconditional horizontal mirroring; other modes remain explicit losses.</remarks>
+/// Draw projects vertical mirroring and horizontal mirroring on all, odd or even pages.</remarks>
 [Flags]
 public enum OdfImageMirror {
     /// <summary>Disables inherited mirroring.</summary>

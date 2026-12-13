@@ -23,7 +23,7 @@ public sealed class IppPrinterDeliveryTests {
 
     [Fact]
     public void CapabilitiesMapMediaSourcesAndFeaturesAndSkipCustomRanges() {
-        PdfPrinterCapabilities capabilities = IppPdfPrinter.MapCapabilities("ipp://printer/ipp/print", PdfAndRaster);
+        PrinterCapabilities capabilities = IppPdfPrinter.MapCapabilities("ipp://printer/ipp/print", PdfAndRaster);
 
         Assert.Equal(["na_letter_8.5x11in", "iso_a4_210x297mm"], capabilities.Media.Select(media => media.Id));
         Assert.Equal(612, capabilities.DefaultMedia!.Size!.Value.Width.ToPoints(), 1);
@@ -31,17 +31,19 @@ public sealed class IppPrinterDeliveryTests {
         Assert.True(capabilities.SupportsDuplex);
         Assert.True(capabilities.SupportsColor);
         Assert.Equal(99, capabilities.MaximumCopies);
-        Assert.Equal(new PdfPrinterResolution(300, 300), Assert.Single(capabilities.Resolutions));
+        Assert.Equal(new PrinterDpi(300, 300), Assert.Single(capabilities.Resolutions));
     }
 
-    [Fact]
-    public void ColorVectorJobsSendPdfWithMediaAndNoScaling() {
-        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 2), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 3, Duplex = PdfPrintDuplex.LongEdge }, PdfAndRaster);
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ColorVectorJobsSendPdfWithMediaAndNoScaling(int copies) {
+        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 2), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Copies = copies, Duplex = PrintDuplex.LongEdge }, PdfAndRaster);
 
         Assert.Equal(IppDocumentKind.VectorPdf, plan.Kind);
         Assert.Equal("application/pdf", plan.DocumentFormat);
-        Assert.Equal(3, plan.JobOptions.Copies);
+        Assert.Equal(copies, plan.JobOptions.Copies);
         Assert.Equal("two-sided-long-edge", plan.JobOptions.Sides);
         Assert.Equal("iso_a4_210x297mm", plan.JobOptions.Media);
         Assert.Null(plan.JobOptions.Orientation); // the composed PDF pages carry their own orientation
@@ -51,13 +53,13 @@ public sealed class IppPrinterDeliveryTests {
     }
 
     [Theory]
-    [InlineData(PdfPrintContentKind.Vector, PdfPrintColorMode.Grayscale, true, 99)]
-    [InlineData(PdfPrintContentKind.Raster, PdfPrintColorMode.Color, false, 99)]
+    [InlineData(PrintContentKind.Vector, PrintColorMode.Grayscale, true, 99)]
+    [InlineData(PrintContentKind.Raster, PrintColorMode.Color, false, 99)]
     // A monochrome PDF printer that cannot make the copies itself keeps the raster path and its document copies.
-    [InlineData(PdfPrintContentKind.Vector, PdfPrintColorMode.Grayscale, false, 1)]
-    public void RasterizedGrayscaleAndRasterJobsUsePwgRaster(PdfPrintContentKind kind, PdfPrintColorMode color, bool rasterizeGrayscale, int maxCopies) {
+    [InlineData(PrintContentKind.Vector, PrintColorMode.Grayscale, false, 1)]
+    public void RasterizedGrayscaleAndRasterJobsUsePwgRaster(PrintContentKind kind, PrintColorMode color, bool rasterizeGrayscale, int maxCopies) {
         IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, color), kind,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 2, MaximumRasterDpi = 400, RasterizeGrayscale = rasterizeGrayscale },
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 2, MaximumRasterDpi = 400, RasterizeGrayscale = rasterizeGrayscale },
             new IppPrinterCapabilities {
                 DocumentFormats = PdfAndRaster.DocumentFormats, Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, ColorModes = PdfAndRaster.ColorModes,
                 MaxCopies = maxCopies, PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes
@@ -66,10 +68,10 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(IppDocumentKind.PwgRaster, plan.Kind);
         Assert.Equal("image/pwg-raster", plan.DocumentFormat);
         Assert.Equal(300, plan.RasterDpi);
-        Assert.Equal(color == PdfPrintColorMode.Grayscale ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8, plan.ColorSpace);
-        Assert.Equal(color == PdfPrintColorMode.Grayscale ? "monochrome" : "color", plan.JobOptions.ColorMode);
+        Assert.Equal(color == PrintColorMode.Grayscale ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8, plan.ColorSpace);
+        Assert.Equal(color == PrintColorMode.Grayscale ? "monochrome" : "color", plan.JobOptions.ColorMode);
         // Multi-sheet raster copies are repeated in the document so they stay collated.
-        Assert.Null(plan.JobOptions.Copies);
+        Assert.Equal(1, plan.JobOptions.Copies);
         Assert.Equal(2, plan.SoftwareCopies);
         Assert.Null(plan.JobOptions.Orientation);
         Assert.Equal(["iso_a4_210x297mm", "iso_a4_210x297mm", "iso_a4_210x297mm"], plan.MediaNames);
@@ -78,39 +80,39 @@ public sealed class IppPrinterDeliveryTests {
     [Fact]
     public void PrintersWithoutPwgRasterReceiveRasterPdfAndThoseWithNeitherFormatAreRefused() {
         var pdfOnly = new IppPrinterCapabilities { DocumentFormats = ["application/pdf"], MaxCopies = 1 };
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale),
-            PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p" }, pdfOnly).Kind);
-        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 2 }, pdfOnly));
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PrintColorMode.Grayscale),
+            PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p" }, pdfOnly).Kind);
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 2 }, pdfOnly));
         // Without media keywords or media-col support, the paper size cannot be requested and is reported.
-        Assert.Equal(["media"], Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p" }, pdfOnly).Ignored);
+        Assert.Equal(["media"], Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p" }, pdfOnly).Ignored);
         var urfOnly = new IppPrinterCapabilities { DocumentFormats = ["image/urf"] };
-        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p" }, urfOnly));
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p" }, urfOnly));
     }
 
     [Fact]
     public void RasterFormatsArePreferredPwgThenAppleRasterThenPclmThenRasterPdf() {
-        PdfPrintPlan gray = Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale);
-        var options = new PdfPrintDeliveryOptions { PrinterName = "p", RasterizeGrayscale = true, Duplex = PdfPrintDuplex.LongEdge };
+        PrintPlan gray = Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PrintColorMode.Grayscale);
+        var options = new PrintDeliveryOptions { PrinterName = "p", RasterizeGrayscale = true, Duplex = PrintDuplex.LongEdge };
         var urf = new IppPrinterCapabilities {
             DocumentFormats = ["image/urf", "application/PCLm", "application/pdf"], UrfSupported = ["CP1", "W8", "SRGB24", "RS300-600", "DM3"],
             PclmResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)], PclmStripHeight = 32, Sides = ["one-sided", "two-sided-long-edge"]
         };
-        IppDeliveryPlan apple = Plan(gray, PdfPrintContentKind.Vector, options, urf);
+        IppDeliveryPlan apple = Plan(gray, PrintContentKind.Vector, options, urf);
         Assert.Equal((IppDocumentKind.UrfRaster, "image/urf", 300, "rotated"), (apple.Kind, apple.DocumentFormat, apple.RasterDpi, apple.SheetBack));
 
         var pclm = new IppPrinterCapabilities {
             DocumentFormats = ["application/PCLm", "application/pdf"], PclmResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)],
             PclmStripHeight = 32, PclmBackSide = "flipped", Sides = ["one-sided", "two-sided-long-edge"]
         };
-        IppDeliveryPlan strips = Plan(gray, PdfPrintContentKind.Vector, options, pclm);
+        IppDeliveryPlan strips = Plan(gray, PrintContentKind.Vector, options, pclm);
         Assert.Equal((IppDocumentKind.Pclm, "application/PCLm", 32, "flipped"), (strips.Kind, strips.DocumentFormat, strips.StripHeight, strips.SheetBack));
 
         // Apple raster without a usable color space or resolution counts as not accepted.
         var unusable = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["CP1", "RS300"] };
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(gray, PdfPrintContentKind.Vector, options, unusable).Kind);
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(gray, PrintContentKind.Vector, options, unusable).Kind);
     }
 
     [Fact]
@@ -120,21 +122,21 @@ public sealed class IppPrinterDeliveryTests {
             MediaSizes = [new IppMedia(21000, 29700) { SizeName = "iso_a4_210x297mm" }],
             MediaRanges = [new IppMediaRange(5080, 21590, 7620, 2540000, IsRoll: true)]
         };
-        PdfPrinterCapabilities capabilities = IppPdfPrinter.MapCapabilities("ipp://printer/ipp/print", roll);
-        PdfPrinterCustomMediaRange range = Assert.Single(capabilities.CustomMediaRanges);
+        PrinterCapabilities capabilities = IppPdfPrinter.MapCapabilities("ipp://printer/ipp/print", roll);
+        PrinterCustomMediaRange range = Assert.Single(capabilities.CustomMediaRanges);
         Assert.True(range.IsRoll);
 
-        var options = new PdfPrintDeliveryOptions { PrinterName = "p" };
+        var options = new PrintDeliveryOptions { PrinterName = "p" };
         // A 4 x 40 inch banner fits the roll; a 10 inch wide sheet does not.
-        Assert.Empty(Plan(Sheets(OfficeLength.Points(288), OfficeLength.Points(2880), 1), PdfPrintContentKind.Vector, options, roll).Ignored);
-        Assert.Throws<NotSupportedException>(() => Plan(Sheets(OfficeLength.Points(720), OfficeLength.Points(720), 1), PdfPrintContentKind.Vector, options, roll));
+        Assert.Empty(Plan(Sheets(OfficeLength.Points(288), OfficeLength.Points(2880), 1), PrintContentKind.Vector, options, roll).Ignored);
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(OfficeLength.Points(720), OfficeLength.Points(720), 1), PrintContentKind.Vector, options, roll));
 
         // A fixed 8.5 inch roll cuts a 4 inch sheet only with 8.5 inches across the feed, so that orientation is requested.
         var fixedWidth = new IppPrinterCapabilities {
             DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MediaSizes = roll.MediaSizes,
             MediaRanges = [new IppMediaRange(21590, 21590, 7620, 2540000, IsRoll: true)]
         };
-        IppDeliveryPlan cut = Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PdfPrintContentKind.Vector, options, fixedWidth);
+        IppDeliveryPlan cut = Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PrintContentKind.Vector, options, fixedWidth);
         Assert.Equal(new IppMedia(21590, 10160), cut.JobOptions.MediaCol);
 
         // Rendered as raster, the same cut is sent landscape so the pixels match the requested media.
@@ -142,48 +144,48 @@ public sealed class IppPrinterDeliveryTests {
             DocumentFormats = ["image/pwg-raster"], Media = fixedWidth.Media, MediaSizes = fixedWidth.MediaSizes, MediaRanges = fixedWidth.MediaRanges,
             PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes
         };
-        Assert.True(Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PdfPrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
-        Assert.False(Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
+        Assert.True(Plan(Sheets(OfficeLength.Points(612), OfficeLength.Points(288), 1), PrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
+        Assert.False(Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Raster, options, rasterRoll).LandscapeFeed);
     }
 
     [Fact]
     public void ColorAndOversizedJobsFallBackToRasterPdfInsteadOfAGrayOrTooDenseFormat() {
         var grayUrf = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS300"], MaxCopies = 99 };
-        var options = new PdfPrintDeliveryOptions { PrinterName = "p" };
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Raster, options, grayUrf).Kind);
+        var options = new PrintDeliveryOptions { PrinterName = "p" };
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Raster, options, grayUrf).Kind);
         Assert.Equal(IppDocumentKind.UrfRaster,
-            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, grayUrf).Kind);
+            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PrintColorMode.Grayscale), PrintContentKind.Raster, options, grayUrf).Kind);
 
         // 600 dpi A3 needs about 70 million pixels, past the 36 million budget; A4 fits.
         var dense = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
         var a3 = new PdfPageSize(OfficeLength.Points(842), OfficeLength.Points(1191));
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(a3.Width, a3.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(Sheets(a3.Width, a3.Height, 1, PrintColorMode.Grayscale), PrintContentKind.Raster, options, dense).Kind);
         Assert.Equal(IppDocumentKind.UrfRaster,
-            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
+            Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PrintColorMode.Grayscale), PrintContentKind.Raster, options, dense).Kind);
 
-        // A 1200 dpi printer renders at 300 dpi with each pixel repeated four times, but no whole fraction reaches a 72 dpi limit.
+        // A 1200 dpi printer renders at 300 dpi with each pixel repeated four times, or 60 dpi under a 72 dpi limit.
         var fine = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS1200"], MaxCopies = 99 };
-        PdfPrintPlan card = Sheets(OfficeLength.Points(144), OfficeLength.Points(216), 1, PdfPrintColorMode.Grayscale);
-        IppDeliveryPlan scaled = Plan(card, PdfPrintContentKind.Raster, options, fine);
+        PrintPlan card = Sheets(OfficeLength.Points(144), OfficeLength.Points(216), 1, PrintColorMode.Grayscale);
+        IppDeliveryPlan scaled = Plan(card, PrintContentKind.Raster, options, fine);
         Assert.Equal((IppDocumentKind.UrfRaster, 1200, 4), (scaled.Kind, scaled.RasterDpi, scaled.RasterScale));
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
-        // A 600 dpi printer that also takes PDF gets raster PDF at a 72 dpi limit rather than 600 dpi rendering.
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
+        // A 600 dpi printer that also takes PDF can expand rows from a 60 dpi render.
         var laser = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
     }
 
     [Fact]
     public void FinishingsAreRefusedWhenCopiesAreRepeatedInTheDocument() {
         var stapler = new IppPrinterCapabilities {
             DocumentFormats = PdfAndRaster.DocumentFormats, Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, MaxCopies = 99,
-            PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes, Finishings = [(int)PdfPrintFinishing.Staple]
+            PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes, Finishings = [(int)PrintFinishing.Staple]
         };
-        var options = new PdfPrintDeliveryOptions { PrinterName = "p", Finishings = { PdfPrintFinishing.Staple } };
-        Assert.Equal([(int)PdfPrintFinishing.Staple], Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PdfPrintContentKind.Raster, options, stapler).JobOptions.Finishings);
+        var options = new PrintDeliveryOptions { PrinterName = "p", Finishings = { PrintFinishing.Staple } };
+        Assert.Equal([(int)PrintFinishing.Staple], Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PrintContentKind.Raster, options, stapler).JobOptions.Finishings);
 
         // Two copies of a three-sheet raster job travel as one six-sheet set, which the printer would staple together.
         options.Copies = 2;
-        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PdfPrintContentKind.Raster, options, stapler));
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3), PrintContentKind.Raster, options, stapler));
     }
 
     [Fact]
@@ -191,25 +193,25 @@ public sealed class IppPrinterDeliveryTests {
         var simplex = new IppPrinterCapabilities {
             DocumentFormats = ["application/pdf"], Sides = ["one-sided"], MediaSources = ["main"], Media = ["iso_a4_210x297mm"]
         };
-        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Height, PdfPageSizes.A4.Width, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Duplex = PdfPrintDuplex.ShortEdge, PaperSourceId = "main" }, simplex);
+        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Height, PdfPageSizes.A4.Width, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Duplex = PrintDuplex.ShortEdge, PaperSourceId = "main" }, simplex);
 
         Assert.Equal(["sides"], plan.Ignored);
         Assert.Null(plan.JobOptions.Sides);
         Assert.Null(plan.JobOptions.Media);
         Assert.Equal(new IppMedia(21000, 29700) { SizeName = "iso_a4_210x297mm", Source = "main" }, plan.JobOptions.MediaCol);
-        Assert.Throws<ArgumentException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", PaperSourceId = "by-pass-tray" }, simplex));
+        Assert.Throws<ArgumentException>(() => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", PaperSourceId = "by-pass-tray" }, simplex));
     }
 
     [Fact]
     public void UnlistedSizesAreRequestedByDimensionsAndMixedSizesLeaveMediaToEachPage() {
         var custom = new PdfPageSize(OfficeLength.Points(250), OfficeLength.Points(400));
-        IppDeliveryPlan plan = Plan(Sheets(custom.Width, custom.Height, 1), PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p" }, PdfAndRaster);
+        IppDeliveryPlan plan = Plan(Sheets(custom.Width, custom.Height, 1), PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p" }, PdfAndRaster);
         Assert.Equal(new IppMedia(8819, 14111), plan.JobOptions.MediaCol);
 
-        var mixed = new PdfPrintPlan(2, [1, 2], [new PdfPrintSheet(1, PdfPageSizes.A4, []), new PdfPrintSheet(2, PdfPageSizes.Letter, [])]);
-        plan = Plan(mixed, PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p" }, PdfAndRaster);
+        var mixed = new PrintPlan(2, [1, 2], [new PrintSheet(1, PdfPageSizes.A4, []), new PrintSheet(2, PdfPageSizes.Letter, [])]);
+        plan = Plan(mixed, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p" }, PdfAndRaster);
         Assert.Null(plan.JobOptions.Media);
         Assert.Null(plan.JobOptions.MediaCol);
         Assert.Equal(["iso_a4_210x297mm", "na_letter_8.5x11in"], plan.MediaNames);
@@ -222,8 +224,8 @@ public sealed class IppPrinterDeliveryTests {
             Sides = PdfAndRaster.Sides, SidesDefault = "two-sided-short-edge",
             PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes
         };
-        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 2 }, duplexDefault);
+        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, PrintColorMode.Grayscale), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 2 }, duplexDefault);
 
         Assert.Null(plan.JobOptions.Sides);
         Assert.Equal(2, plan.SoftwareCopies);
@@ -232,8 +234,8 @@ public sealed class IppPrinterDeliveryTests {
         // The second copy starts on a fresh sheet rather than the back of the first copy's last sheet.
         Assert.Equal(new int?[] { 0, 1, 2, null, 0, 1, 2 }, RasterJobStream.PageSequence(3, plan.SoftwareCopies, plan.Duplex));
 
-        plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 2, Duplex = PdfPrintDuplex.SingleSided }, duplexDefault);
+        plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, PrintColorMode.Grayscale), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 2, Duplex = PrintDuplex.SingleSided }, duplexDefault);
         Assert.Equal("one-sided", plan.JobOptions.Sides);
         Assert.False(plan.Duplex);
     }
@@ -254,7 +256,7 @@ public sealed class IppPrinterDeliveryTests {
             foreach (string label in new[] { "One", "Two", "Three" })
                 c.Page(p => p.Size(OfficeLength.Points(144), OfficeLength.Points(216)).Content(content => content.Paragraph(label)));
         });
-        PdfPrintJob job = PdfPrintJob.Create(document, new() { InputPath = "copies.pdf", ColorMode = PdfPrintColorMode.Grayscale });
+        PrintJob job = PrintJob.Create(document, new() { InputPath = "copies.pdf", ColorMode = PrintColorMode.Grayscale });
         var plan = new IppDeliveryPlan {
             Kind = IppDocumentKind.PwgRaster, SoftwareCopies = 2, Duplex = true, SheetBack = "rotated", RasterDpi = 72, ColorSpace = RasterColorSpace.Gray8
         };
@@ -282,50 +284,84 @@ public sealed class IppPrinterDeliveryTests {
         raster.SetPixel(0, 0, OfficeColor.Red);
         raster.SetPixel(2, 0, OfficeColor.Blue);
 
-        byte[] rgb = RasterJobStream.DevicePixels(raster, 3, false, false, 1, out int width, out int height, default);
+        byte[] rgb = RasterJobStream.DevicePixels(raster, 3, false, false, out int width, out int height, default);
 
         Assert.Equal((2, 3), (width, height));
         Assert.Equal(new byte[] { 0, 0, 255 }, rgb.Take(3)); // top-left now holds the top-right corner
         Assert.Equal(new byte[] { 255, 0, 0 }, rgb.Skip((2 * width + 0) * 3).Take(3)); // bottom-left holds the top-left corner
-        byte[] mirrored = RasterJobStream.DevicePixels(raster, 1, true, true, 1, out _, out _, default);
+        byte[] mirrored = RasterJobStream.DevicePixels(raster, 1, true, true, out _, out _, default);
         Assert.Equal((byte)((0 * 77 + 0 * 150 + 255 * 29 + 128) >> 8), mirrored[(2 * width + 1)]); // rotated 180 degrees
 
-        // Rendered at half the printer resolution, every device pixel is repeated twice along both edges.
-        byte[] doubled = RasterJobStream.DevicePixels(raster, 3, false, false, 2, out int doubledWidth, out int doubledHeight, default);
-        Assert.Equal((4, 6), (doubledWidth, doubledHeight));
-        foreach ((int x, int y) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) }) Assert.Equal(new byte[] { 0, 0, 255 }, doubled.Skip((y * doubledWidth + x) * 3).Take(3));
-        Assert.Equal(new byte[] { 255, 0, 0 }, doubled.Skip((5 * doubledWidth + 1) * 3).Take(3));
+        var page = new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 600);
+        var row = new byte[page.Width * 3];
+        page.CopyRow(9, row, 0);
+        Assert.Equal(Enumerable.Repeat(new byte[] { 0, 0, 255 }, 10).SelectMany(pixel => pixel), row.Take(30));
+        page.CopyRow(29, row, 0);
+        Assert.Equal(new byte[] { 255, 0, 0 }, row.Take(3));
+        Assert.Throws<InvalidOperationException>(() => new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 599));
 
         // Media fed long edge first keeps landscape sheets as they are and turns portrait ones.
-        RasterJobStream.DevicePixels(raster, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        RasterJobStream.DevicePixels(raster, 3, false, false, out width, out height, default, landscapeFeed: true);
         Assert.Equal((3, 2), (width, height));
         var portrait = new OfficeRasterImage(2, 3);
-        RasterJobStream.DevicePixels(portrait, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        RasterJobStream.DevicePixels(portrait, 3, false, false, out width, out height, default, landscapeFeed: true);
         Assert.Equal((3, 2), (width, height));
+    }
+
+    [Fact]
+    public void ScaledRowsMatchDevicePixelsAcrossStripBoundaries() {
+        var scaled = new RasterPage(2, 2, 600, 600, RasterColorSpace.Gray8, [1, 2, 3, 4], 10);
+        byte[] expected = Enumerable.Range(0, 400).Select(i => (byte)(1 + i / 200 * 2 + i % 20 / 10)).ToArray();
+        var device = new RasterPage(20, 20, 600, 600, RasterColorSpace.Gray8, expected);
+        foreach (RasterDocumentWriter writer in new RasterDocumentWriter[] {
+            new PwgRasterWriter(Stream.Null, 1), new UrfRasterWriter(Stream.Null, 1), new PclmRasterWriter(Stream.Null, 7)
+        }) Assert.Equal(writer.EncodePage(device), writer.EncodePage(scaled));
     }
 
     [Theory]
     [InlineData(300, 600, 2)]  // The default limit on a 600 dpi-only laser renders at 300 dpi.
     [InlineData(250, 600, 3)]  // The largest whole fraction within the limit.
     [InlineData(600, 600, 1)]  // A caller asking for 600 dpi gets true 600 dpi.
-    [InlineData(72, 600, 1)]   // No fraction up to an eighth fits, so the printer resolution is rendered directly.
+    [InlineData(72, 600, 10)]  // Expand a 60 dpi source row tenfold.
     public void PrintersListingOnlyHigherResolutionsRenderAtAFractionWithinTheLimit(double maximumDpi, int printerDpi, int expectedScale) {
         IppPrinterCapabilities printer = new() {
             DocumentFormats = ["image/pwg-raster"], Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, MaxCopies = 99,
             Sides = PdfAndRaster.Sides, PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
             PwgRasterResolutions = [new(printerDpi, printerDpi, IppResolutionUnits.DotsPerInch)]
         };
-        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PdfPrintContentKind.Vector,
-            new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = maximumDpi }, printer);
+        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = maximumDpi }, printer);
 
         Assert.Equal(printerDpi, plan.RasterDpi);
         Assert.Equal(expectedScale, plan.RasterScale);
     }
 
-    private static IppDeliveryPlan Plan(PdfPrintPlan sheets, PdfPrintContentKind kind, PdfPrintDeliveryOptions options, IppPrinterCapabilities printer) =>
+    [Fact]
+    public void OversizeDeviceSideUsesPdfEvenWhenPixelCountFits() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster", "application/pdf"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PrintColorMode.Grayscale);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
+        Assert.Equal(IppDocumentKind.RasterPdf, plan.Kind);
+    }
+
+    [Fact]
+    public void ExpandedRasterAccountsForBothRoundedDimensionsBeforeSubmission() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(601), OfficeLength.Points(862), 1);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 150 }, printer);
+        Assert.Equal(5, plan.RasterScale);
+    }
+
+    private static IppDeliveryPlan Plan(PrintPlan sheets, PrintContentKind kind, PrintDeliveryOptions options, IppPrinterCapabilities printer) =>
         IppPdfPrinter.Plan(sheets, kind, 36_000_000, options, printer, "p");
 
-    private static PdfPrintPlan Sheets(OfficeLength width, OfficeLength height, int count, PdfPrintColorMode color = PdfPrintColorMode.Color) =>
+    private static PrintPlan Sheets(OfficeLength width, OfficeLength height, int count, PrintColorMode color = PrintColorMode.Color) =>
         new(count, Enumerable.Range(1, count).ToArray(),
-            Enumerable.Range(1, count).Select(number => new PdfPrintSheet(number, new PdfPageSize(width, height), [])).ToArray(), color);
+            Enumerable.Range(1, count).Select(number => new PrintSheet(number, new PdfPageSize(width, height), [])).ToArray(), color);
 }

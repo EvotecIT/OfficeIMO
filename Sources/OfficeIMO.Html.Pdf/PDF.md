@@ -361,7 +361,7 @@ do not interrupt reading. Record failures and untested tasks explicitly.
 
 PDF and image export require glyph coverage in the selected embedded fonts. Missing glyphs produce a structured encoding failure, including under `AllowDiagnosedLoss`. Supply complete font files through `Fonts`, fallback packs or `@font-face`; use `TextShapingProvider` and `TextShapingLanguage` for scripts outside the managed shaping subset. Installed-font fallback depends on the host. Synthetic provider tests establish the API seam, while native script appearance needs separate rendered evidence.
 
-Explicit target font registrations retain their selected bytes in shared layout before painting, including named and standard-slot defaults. Supplied CSS faces keep their family ownership. Retention shares decoded-resource limits and is atomic: a rejected family cannot leave measurement using a program that paint did not retain. Disabling `AllowSystemFontFallback` prevents implicit host discovery; explicitly supplied target bytes remain available.
+Explicit target font registrations retain their selected bytes in shared layout before painting, including named and standard-slot defaults. Supplied CSS faces keep their family ownership. Retention shares decoded-resource limits and is atomic: a rejected family cannot leave measurement using a program that paint did not retain. Disabling `SystemFontFallback` prevents implicit host discovery; explicitly supplied target bytes remain available.
 
 Library-selected default fonts account for visible flow and referenced page-margin strings and running elements before authoritative pagination. Absolute and fixed sources use the same preparation. Unreferenced running-string assignments do not force a different font choice. Explicit font registrations and resource-policy restrictions retain their existing ownership; font discovery shares the layout operation budget and cancellation.
 
@@ -414,7 +414,7 @@ Font-directed Latin reversed by an explicit bidi override, device-dependent or v
 
 Shaping uses `TextShapingLanguage` when set, otherwise the computed element language. Measurement and retained painting share that effective language. Eligible horizontal LTR combining-mark runs retain accepted managed glyph positions through painting. Mixed paragraphs retain their separately resolved LTR and RTL slices with the paragraph's direction, selected font and complete source clusters. This directional paint-retention path requires zero letter spacing and word spacing, and its glyph advance must agree with the retained layout width. A CSS bidi override whose pair-positioning context changes that width keeps diagnosed fallback; it cannot claim complete retained shaping. Ineligible complex spacing and non-horizontal paint remain outside that retained-glyph subset; an approximation is reported when the complete provider result cannot be retained, and strict mode rejects it.
 
-Layout-only requests retain the configured default face when `AllowSystemFontFallback` and the resource policy permit it. Visible text measured without a selected program reports `HtmlRenderFontMetricsEstimated`, and `ThrowIfLoss()` rejects that approximation. Register the same covering font bytes and disable `AllowSystemFontFallback` when comparing geometry across hosts or routes.
+Layout-only requests retain the configured default face when `SystemFontFallback` and the resource policy permit it. Visible text measured without a selected program reports `HtmlRenderFontMetricsEstimated`, and `ThrowIfLoss()` rejects that approximation. Register the same covering font bytes and disable `SystemFontFallback` when comparing geometry across hosts or routes.
 
 Register the actual bold face when bold appearance matters. If a requested bold style has only a regular face available, font matching can select that nearest regular face; it does not reproduce the browser's synthetic bold weight. Compare native appearance with the same available faces and synthesis policy.
 
@@ -548,7 +548,7 @@ Under the default policy, MathML can use the renderer's fixed mathematical font
 families when a supported installed face is available. CSS cannot use that fallback
 list to select another named host font. `AllowDocumentFontEmbedding` still gates
 document-selected host families and installed system-UI lists. Disable
-`AllowSystemFontEmbedding` or `AllowSystemFontFallback` to prevent installed math
+`AllowSystemFontEmbedding` or `SystemFontFallback` to prevent installed math
 font loading, or supply an in-memory `math` face for portable output. Font loading
 retains the shared source-byte, decoded-byte and cancellation limits.
 

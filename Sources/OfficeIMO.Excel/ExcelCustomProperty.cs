@@ -242,13 +242,13 @@ namespace OfficeIMO.Excel {
         private static byte[] ParseBinaryProperty(string? text) {
             return string.IsNullOrEmpty(text)
                 ? Array.Empty<byte>()
-                : Convert.FromBase64String(text);
+                : OfficeBase64.FromBase64String(text!);
         }
 
         private byte[] GetBinaryValue() {
             return Value is byte[] bytes
                 ? bytes
-                : Convert.FromBase64String(Convert.ToString(Value, CultureInfo.InvariantCulture) ?? string.Empty);
+                : OfficeBase64.FromBase64String(Convert.ToString(Value, CultureInfo.InvariantCulture) ?? string.Empty);
         }
 
         private void MarkChanged() {

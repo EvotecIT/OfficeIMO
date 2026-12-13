@@ -44,6 +44,19 @@ public sealed class Base64CodecTests {
         Assert.Empty(OfficeBase64.FromBase64String("prefix: \t\r\n", 7));
     }
 
+    // Word writes pictures whose last symbol has unused bits set; Convert rejects them from .NET 11.
+    [Theory]
+    [InlineData("AQIDBP==", new byte[] { 1, 2, 3, 4 })]
+    [InlineData("AQIDBA\r\nV=\r\n", new byte[] { 1, 2, 3, 4, 5 })]
+    public void DocumentTextIgnoresUnusedBitsInTheLastSymbol(string value, byte[] expected) {
+        Assert.Equal(expected, OfficeBase64.FromBase64String("prefix:" + value, 7));
+#if NET8_0_OR_GREATER
+        var output = new byte[expected.Length];
+        Assert.True(OfficeBase64.TryFromBase64Chars(value, output, out int written));
+        Assert.Equal(expected, output.Take(written));
+#endif
+    }
+
     [Theory]
     [InlineData("AA")]
     [InlineData("AA=")]

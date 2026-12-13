@@ -101,7 +101,7 @@ public sealed partial class HtmlRenderingTests {
                     + "<div>BODY" + marker + "</div>";
                 var options = new HtmlRenderOptions {
                     ViewportWidth = 400D, Margins = HtmlRenderMargins.All(0D),
-                    UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, AllowSystemFontFallback = false
+                    UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, SystemFontFallback = false
                 };
                 HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
                     HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, options: options)).Document;

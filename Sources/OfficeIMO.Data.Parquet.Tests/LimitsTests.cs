@@ -98,7 +98,7 @@ public sealed class LimitsTests {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64, false) };
         using var file = new MemoryStream();
         using (var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions {
-                   UseDictionary = false, MaxPageBytes = 24, Compression = ParquetCompression.Uncompressed }))
+                   DictionaryEncoding = false, MaxPageBytes = 24, Compression = ParquetCompression.Uncompressed }))
             writer.WriteColumn(new long[2000]);
         byte[] bytes = file.ToArray();
         int pages = Patch(bytes, new byte[] { 0x80, 0x01, 0x04, 0x01, 0x00 }, (data, at) => data[at + 1] = 0x7F);

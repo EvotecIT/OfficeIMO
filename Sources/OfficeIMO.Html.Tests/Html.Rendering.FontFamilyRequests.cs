@@ -20,7 +20,7 @@ public sealed partial class HtmlRenderingTests {
             + ";font-size:20px;line-height:24px}</style><p>BB</p><div style='margin-left:3ch'>B</div>";
         var options = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Continuous,
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };

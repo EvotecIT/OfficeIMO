@@ -306,7 +306,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 360D,
             ViewportHeight = 200D,
             Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             DefaultFontSize = defaultFontSize
         };
         if (browser) options.UseBrowserUserAgentStyles();

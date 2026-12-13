@@ -3,6 +3,14 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOpenDocumentConversionExtensions {
+    private static System.Text.RegularExpressions.Match? SingleCounter(string pattern, int level) {
+        var token = System.Text.RegularExpressions.Regex.Match(pattern, "%CurrentLevel|%([0-9]+)");
+        if (!token.Success || token.NextMatch().Success) return null;
+        if (token.Value == "%CurrentLevel") return token;
+        return int.TryParse(token.Groups[1].Value, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out int reference) && reference == level + 1 ? token : null;
+    }
+
     /// <summary>
     /// Writes consecutive Word list paragraphs as ODT lists, nesting a deeper item inside the item before it. A
     /// change between bullets and numbers at a level, or an ordered counter that starts again, begins a new list, which
@@ -13,7 +21,10 @@ public static partial class WordOpenDocumentConversionExtensions {
         private readonly OdtDocument _target;
         private readonly List<OpenList> _open = new();
 
-        internal OdtNestedLists(OdtDocument target) {
+        private readonly OdfConversionReport _report;
+
+        internal OdtNestedLists(OdtDocument target, OdfConversionReport report) {
+            _report = report;
             _target = target;
         }
 
@@ -30,7 +41,9 @@ public static partial class WordOpenDocumentConversionExtensions {
                 OpenList current = _open[_open.Count - 1];
                 bool restarted = ordered && paragraph.ListIndex.HasValue && current.LastIndex.HasValue &&
                     paragraph.ListIndex.Value != current.LastIndex.Value + 1;
-                if (current.Ordered != ordered || restarted) _open.RemoveAt(_open.Count - 1);
+                bool changedLabel = ordered && (current.Format != paragraph.CounterFormat ||
+                    current.Pattern != paragraph.CounterPattern || current.Separator != paragraph.CounterSeparator);
+                if (current.Ordered != ordered || restarted || changedLabel) _open.RemoveAt(_open.Count - 1);
             }
 
             bool opensList = _open.Count == 0 || _open[_open.Count - 1].Level < level;
@@ -41,8 +54,9 @@ public static partial class WordOpenDocumentConversionExtensions {
                 OdtList list = _open.Count == 0
                     ? _target.AddList(ordered)
                     : _open[_open.Count - 1].LastItem!.AddList(ordered);
+                if (ordered) ApplyNumbering(list, paragraph, sourceLevel);
                 if (_open.Count == 0) lists++;
-                _open.Add(new OpenList(level, ordered, list));
+                _open.Add(new OpenList(level, ordered, list, paragraph));
             }
 
             OpenList owner = _open[_open.Count - 1];
@@ -54,13 +68,45 @@ public static partial class WordOpenDocumentConversionExtensions {
             return item;
         }
 
+        private void ApplyNumbering(OdtList list, WordParagraphInfo paragraph, int level) {
+            OdtNumberFormat? format = paragraph.CounterFormat switch {
+                WordNumberFormat.Decimal => OdtNumberFormat.Decimal,
+                WordNumberFormat.UpperLetter => OdtNumberFormat.UpperLetter,
+                WordNumberFormat.LowerLetter => OdtNumberFormat.LowerLetter,
+                WordNumberFormat.UpperRoman => OdtNumberFormat.UpperRoman,
+                WordNumberFormat.LowerRoman => OdtNumberFormat.LowerRoman,
+                _ => null
+            };
+            string pattern = paragraph.CounterPattern ?? string.Empty;
+            string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (pattern.Length == 0) pattern = marker + ".";
+            var token = SingleCounter(pattern, level);
+            if (format == null || token == null) {
+                _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
+                    "The Word counter format or composite pattern was replaced with decimal numbering.");
+                return;
+            }
+            list.SetNumbering(format.Value, pattern.Substring(0, token.Index), pattern.Substring(token.Index + token.Length),
+                paragraph.CounterSeparator switch {
+                    WordListLevelSuffix.Space => OdtLabelSpacing.Space,
+                    WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,
+                    _ => OdtLabelSpacing.Tab
+                });
+        }
+
         private sealed class OpenList {
-            internal OpenList(int level, bool ordered, OdtList list) {
+            internal OpenList(int level, bool ordered, OdtList list, WordParagraphInfo paragraph) {
+                Format = paragraph.CounterFormat;
+                Pattern = paragraph.CounterPattern;
+                Separator = paragraph.CounterSeparator;
                 Level = level;
                 Ordered = ordered;
                 List = list;
             }
 
+            internal WordNumberFormat? Format { get; }
+            internal string? Pattern { get; }
+            internal WordListLevelSuffix? Separator { get; }
             internal int Level { get; }
 
             internal bool Ordered { get; }

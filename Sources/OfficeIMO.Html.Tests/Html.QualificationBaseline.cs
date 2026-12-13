@@ -30,7 +30,7 @@ public sealed class HtmlQualificationBaselineTests {
             var resolved = new HashSet<string>(StringComparer.Ordinal);
             var options = new HtmlRenderOptions {
                 DefaultFontFamily = "OfficeIMO Qualification",
-                AllowSystemFontFallback = false,
+                SystemFontFallback = false,
                 Mode = profile.Mode == "paged" ? HtmlRenderMode.Paged : HtmlRenderMode.Continuous,
                 ViewportWidth = profile.ViewportWidth,
                 ViewportHeight = profile.ViewportHeight,

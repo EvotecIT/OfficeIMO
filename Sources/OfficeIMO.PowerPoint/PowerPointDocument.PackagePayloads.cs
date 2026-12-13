@@ -26,34 +26,12 @@ public sealed partial class PowerPointDocument {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(new MemoryStream(bytes, writable: false));
         try {
-            AssemblePackagePieces(package, cancellationToken);
+            package.AssembleInterleavedParts(cancellationToken);
             return package;
         } catch {
             package.Dispose();
             throw;
         }
-    }
-
-    private static void AssemblePackagePieces(OfficeOpcEditablePackage package, CancellationToken cancellationToken) {
-        string[] pieces = package.PartNames.Where(OfficeOpcPieceAssembler.HasPieceSuffix).ToArray();
-        if (pieces.Length == 0) return;
-        var policy = new OfficePackageSecurityOptions();
-        long remaining = policy.MaxTotalUncompressedBytes;
-        var physical = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (string piece in pieces) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!package.TryGetStoredLength(piece, out long length) || length > Math.Min(remaining, policy.MaxPartUncompressedBytes)) {
-                throw new InvalidDataException("Interleaved presentation content exceeds the package size limit.");
-            }
-            physical.Add(piece, package.ReadPartBytes(piece));
-            remaining -= length;
-        }
-        Dictionary<string, byte[]> logical = OfficeOpcPieceAssembler.Assemble(physical, checked((int)policy.MaxPartUncompressedBytes), cancellationToken);
-        foreach (string name in logical.Keys) {
-            if (package.PartExists(name)) throw new InvalidDataException("OPC part has both atomic and interleaved storage.");
-        }
-        foreach (var part in logical) package.CreateBinaryPart(part.Key, null, part.Value);
-        foreach (string piece in pieces) package.DeletePart(piece);
     }
 
     /// <summary>Inspects attached VBA metadata without executing code, within an explicit decoded-size limit.</summary>

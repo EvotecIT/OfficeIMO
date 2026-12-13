@@ -11,5 +11,5 @@ public sealed class KeynotePowerPointExportOptions {
     public bool FailOnLoss { get; set; }
 
     /// <summary>Creates a copy of these settings; the projection settings are shared.</summary>
-    public KeynotePowerPointExportOptions Clone() => new KeynotePowerPointExportOptions { ConversionOptions = ConversionOptions, FailOnLoss = FailOnLoss };
+    public KeynotePowerPointExportOptions Clone() => new KeynotePowerPointExportOptions { ConversionOptions = ConversionOptions?.Clone(), FailOnLoss = FailOnLoss };
 }

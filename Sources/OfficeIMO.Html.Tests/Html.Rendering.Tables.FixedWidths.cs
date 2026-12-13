@@ -238,7 +238,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = paged ? HtmlRenderMode.Paged : HtmlRenderMode.Continuous,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
             ViewportWidth = 300D, ViewportHeight = 100D, Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false, LossPolicy = OfficeLossPolicy.Fail
+            SystemFontFallback = false, LossPolicy = OfficeLossPolicy.Fail
         });
         rendered.ThrowIfLoss();
         Assert.Empty(rendered.Text);

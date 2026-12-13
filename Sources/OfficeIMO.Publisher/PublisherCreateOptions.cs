@@ -34,5 +34,5 @@ public sealed class PublisherCreateOptions {
         MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
         ImageCodec = ImageCodec, Fonts = Fonts, MaxRasterPixels = MaxRasterPixels,
         MaxImageProcessingPixels = MaxImageProcessingPixels
-    }.Clone();
+    }.Snapshot();
 }

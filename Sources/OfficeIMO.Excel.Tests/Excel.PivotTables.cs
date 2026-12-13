@@ -1264,7 +1264,7 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_AddPivotChartFromRange_WritesPivotSource()
+        public void Test_AddChart_WithPivotTableName_WritesPivotSource()
         {
             var filePath = Path.Combine(_directoryWithFiles, "ExcelPivotChart.xlsx");
             using (var document = ExcelDocument.Create(filePath))
@@ -1283,7 +1283,11 @@ namespace OfficeIMO.Tests
                 sheet.Cell(4, 2).Value("B");
                 sheet.Cell(4, 3).Value(7);
                 sheet.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, ColumnFields = new[] { "Product" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Total Sales") } });
-                var chart = sheet.AddPivotChartFromRange("SalesPivot", "A1:C4", row: 7, column: 1, title: "Sales Pivot");
+                Assert.Throws<InvalidOperationException>(() => sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4",
+                    new ExcelChartOptions { PivotTableName = "Missing" }));
+                Assert.Empty(sheet.Charts);
+                var chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4",
+                    new ExcelChartOptions { PivotTableName = "salespivot", Row = 7, Title = "Sales Pivot" });
                 Assert.True(chart.IsPivotChart);
                 Assert.Equal("SalesPivot", chart.PivotTableName);
                 document.Save();

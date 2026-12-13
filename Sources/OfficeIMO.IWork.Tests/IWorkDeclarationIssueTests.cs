@@ -148,7 +148,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Declaration_options_are_positive_and_clone_preserves_the_limit() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxSourceDeclarationIssues = 0 }.Clone());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxSourceDeclarationIssues = 0 }.Snapshot());
         Assert.Equal(7, new IWorkLoadOptions { MaxSourceDeclarationIssues = 7 }.Clone().MaxSourceDeclarationIssues);
     }
 

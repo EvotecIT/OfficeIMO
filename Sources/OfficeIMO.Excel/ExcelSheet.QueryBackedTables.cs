@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
                 }
                 List<OfficeXmlNode> existing = columns.Children(QueryTableMarkup, "tableColumn").ToList();
                 string[] removedNames = existing.Skip(columnNames.Count)
-                    .Select(column => column.Attribute("name") ?? string.Empty)
+                    .Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty))
                     .Where(name => name.Length > 0)
                     .ToArray();
                 var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode column;
                     if (index < existing.Count) {
                         column = existing[index];
-                        string oldName = column.Attribute("name") ?? string.Empty;
+                        string oldName = Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty);
                         if (oldName.Length > 0 && !string.Equals(oldName, columnNames[index], StringComparison.Ordinal)) {
                             renames[oldName] = columnNames[index];
                         }
@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
                         column = columns.Append(columns.CreateElement(QueryTableMarkup, "tableColumn"));
                         column.SetUInt32Attribute("id", nextId++);
                     }
-                    column.SetAttribute("name", columnNames[index]);
+                    column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(columnNames[index]));
                 }
                 for (int index = existing.Count - 1; index >= columnNames.Count; index--) existing[index].Remove();
                 columns.SetUInt32Attribute("count", (uint)columnNames.Count);

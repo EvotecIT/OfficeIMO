@@ -14,19 +14,33 @@ public class OpenDocumentOdgImageMirrorTests {
     [InlineData(OdfImageMirror.HorizontalOnEvenPages)]
     [InlineData(OdfImageMirror.HorizontalOnOddPages | OdfImageMirror.Vertical)]
     [InlineData(OdfImageMirror.HorizontalOnEvenPages | OdfImageMirror.Vertical)]
-    public void LegalNativeModesSurviveBothContainersAndUnsupportedProjectionIsExplicit(OdfImageMirror mirror) {
-        var (document, page, image, bytes) = Scene(); image.Mirror = mirror;
-        foreach (OdgDocument read in RoundTrips(document)) {
-            var shape = read.Pages[0].Shapes[0]; Assert.Equal(mirror, shape.Mirror); Assert.Equal(bytes, shape.GetImageBytes());
-            var result = read.Pages[0].ToDrawing();
-            bool supported = mirror is OdfImageMirror.None or OdfImageMirror.Horizontal;
-            Assert.Equal(mirror == OdfImageMirror.Horizontal, Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>()).Projection.FlipHorizontal);
-            if (supported) read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
-            else {
-                Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":image-mirror") && m.Status == OdfConversionMappingStatus.Unsupported);
-                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+    public void NativeMirrorUsesTheCurrentPageAfterCloningAndReopening(OdfImageMirror mirror) {
+        var (document, _, image, bytes) = Scene();
+        image.Mirror = mirror;
+        document.ClonePage(0, "Even");
+        foreach (var read in RoundTrips(document)) {
+            for (int i = 0; i < 2; i++) {
+                var page = read.Pages[i];
+                Assert.Equal(mirror, page.Shapes[0].Mirror);
+                Assert.Equal(bytes, page.Shapes[0].GetImageBytes());
+                var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+                var projection = Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>()).Projection;
+                var parity = i == 0 ? OdfImageMirror.HorizontalOnOddPages : OdfImageMirror.HorizontalOnEvenPages;
+                Assert.Equal((mirror & (OdfImageMirror.Horizontal | parity)) != 0, projection.FlipHorizontal);
+                Assert.Equal((mirror & OdfImageMirror.Vertical) != 0, projection.FlipVertical);
             }
         }
+    }
+
+    [Fact]
+    public void VerticalReflectionMovesTheEmptyCropMarginBelowTheImage() {
+        var (_, page, image, _) = Scene();
+        image.Crop = Insets(-30, 0, 0, 0);
+        image.Mirror = OdfImageMirror.Vertical;
+        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var raster = OfficeDrawingRasterRenderer.Render(drawing);
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), raster.GetPixel(45, 45));
+        Assert.Equal(0, raster.GetPixel(45, 95).A);
     }
 
     [Fact]

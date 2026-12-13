@@ -48,6 +48,17 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
+        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.Layout.KeepOnFirstPage)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "This matrix requires a first-page grid followed by per-record detail spacing.");
+        }
+        if (dataset.Execution?.Group?.ParentIdField is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "A recursive ID hierarchy requires a recursive tablix group.");
+        }
+        if (dataset.Execution?.Group?.Child is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "Nested Crystal group bands require nested tablix members.");
+        }
+        _diagnostics.AddRange(section.PresentationDiagnostics);
         if (section.HasDetailColumns) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DETAIL_COLUMNS", OfficeDiagnosticSeverity.Warning,
                 "Editable RDL keeps the detail records in a single column and omits the original column and gutter settings.",

@@ -43,7 +43,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(false, false)]
     [InlineData(true, false)]
     public void HtmlMathMlPdf_DisabledSystemEmbeddingOrFallbackDoesNotLoadMath(bool systemFonts, bool fallback) {
-        var options = new HtmlPdfExportOptions { AllowSystemFontFallback = fallback };
+        var options = new HtmlPdfExportOptions { SystemFontFallback = fallback };
         options.ResourcePolicy.AllowSystemFontEmbedding = systemFonts;
         HtmlPdfRenderResult result = HtmlPdfRenderedConverter.Convert(
             HtmlConversionDocument.Parse("<math><mtext>MATH-POLICY</mtext></math>"), options);

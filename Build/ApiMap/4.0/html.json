@@ -151,6 +151,18 @@
         "PdfCreateOptions.RegisterNamedFontFamily"
       ],
       "replacement": "- `HtmlPdfExportOptions` reads fonts, the resource policy, text fallbacks and shaping from `PdfOptions`; its own `ResourcePolicy` and embedded `FontFamily` are removed. Register an embedded family with `PdfOptions.RegisterNamedFontFamily` and select it with `PdfOptions.FontFamily`.\n- The default resource policy is `PdfResourcePolicy.CreateDefault()`, which lets installed fonts named in the page's CSS be embedded.\n- `PdfHtmlExportOptions` drops its document output forwarders; `MaxOutputCharacters`, `MaxAnnotationMatchWork` and `SharedPageReadingOrder` replace the old names."
+    },
+    {
+      "id": "html-system-font-fallback",
+      "title": "System font fallback setting",
+      "action": "rename",
+      "old": [
+        "HtmlRenderOptions.AllowSystemFontFallback"
+      ],
+      "new": [
+        "HtmlRenderOptions.SystemFontFallback"
+      ],
+      "replacement": "`AllowSystemFontFallback` → `SystemFontFallback`. The setting is inherited, so the same rename applies to `HtmlPdfExportOptions`, `EmailImageExportOptions` and `EpubImageExportOptions`, and the generated fluent method follows the property name."
     }
   ]
 }

@@ -31,7 +31,7 @@ public sealed class PublisherMultiParagraphWritingTests {
             ? replacement.WithAutomaticHyphenationSuppressed(suppressed) : replacement;
         document.ReplaceStoryParagraphs(story.Id, paragraphs);
 
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument restored = PublisherDocument.Load(saved);
         Assert.Equal(first.Runs.Select(item => item.Text.Length),
             Assert.Single(restored.TextStories).Paragraphs[0].Runs.Select(item => item.Text.Length));

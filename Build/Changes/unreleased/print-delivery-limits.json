@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Workflows", "OfficeIMO Studio"],
+  "pr": 4461,
+  "description": "Windows printer discovery uses encrypted IPP only. Raster delivery respects the rendering DPI and device pixel limits. Studio prints beyond the preview limit and reports settings the printer changed."
+}

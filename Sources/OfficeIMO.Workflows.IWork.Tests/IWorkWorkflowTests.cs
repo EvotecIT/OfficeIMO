@@ -481,6 +481,7 @@ public sealed partial class IWorkWorkflowTests {
     }
 
     private sealed class OtherSettings : IOfficeConversionRouteOptions {
+        public IOfficeConversionRouteOptions Clone() => new OtherSettings();
         public IOfficeConversionRouteOptions Snapshot() => new OtherSettings();
     }
 

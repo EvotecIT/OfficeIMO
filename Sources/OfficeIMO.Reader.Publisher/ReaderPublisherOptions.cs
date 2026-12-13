@@ -10,7 +10,7 @@ public sealed class ReaderPublisherOptions {
     public bool IncludeImagePayloads { get; set; }
 
     internal ReaderPublisherOptions Clone() => new() {
-        ReadOptions = (ReadOptions ?? new PublisherLoadOptions()).Clone(),
+        ReadOptions = (ReadOptions ?? new PublisherLoadOptions()).Snapshot(),
         IncludeImagePayloads = IncludeImagePayloads
     };
 }

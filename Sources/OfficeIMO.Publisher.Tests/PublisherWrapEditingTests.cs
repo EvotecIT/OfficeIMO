@@ -101,7 +101,7 @@ public sealed class PublisherWrapEditingTests {
     }
 
     private static PublisherTextFrame Frame(PublisherDocument d) => d.Pages[0].TextFrames.Single(f => f.Id == 293);
-    private static PublisherSaveOptions Allow() => new() { AllowLoss = true };
+    private static PublisherSaveOptions Allow() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static byte[] Source(string control) => File.ReadAllBytes(PublisherNativeTests.Fixture(
         "NativeComparison/" + control + "/native-" + control.ToLowerInvariant() + ".pub"));
 

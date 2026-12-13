@@ -29,6 +29,18 @@ namespace OfficeIMO.Core.Internal {
             _ => throw new ArgumentOutOfRangeException(parameterName, policy, "File conflict policy is not supported.")
         };
 
+        /// <summary>
+        /// Maps the policy and rejects a destination that already exists under <see cref="OfficeFileConflictPolicy.Fail"/>. Preparing a
+        /// save can change the open document, such as removing invalidated signatures, so a save calls this first. The commit still
+        /// refuses a file another writer creates in between.
+        /// </summary>
+        public static ConflictPolicy ForSave(OfficeFileConflictPolicy policy, string parameterName, string targetPath) {
+            ConflictPolicy conflict = ForSave(policy, parameterName);
+            if (conflict == ConflictPolicy.FailIfExists && File.Exists(targetPath))
+                throw new IOException($"Destination file '{Path.GetFullPath(targetPath)}' already exists.");
+            return conflict;
+        }
+
         /// <summary>Produces a file in the destination directory and atomically commits it.</summary>
         public static void Write(string targetPath, Action<Stream> writer, ConflictPolicy conflictPolicy = ConflictPolicy.Replace) =>
             Write(targetPath, writer, CancellationToken.None, conflictPolicy);

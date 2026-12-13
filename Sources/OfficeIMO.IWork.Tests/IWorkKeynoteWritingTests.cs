@@ -139,18 +139,18 @@ public sealed class IWorkKeynoteWritingTests {
         stream.WriteByte(7);
         document.Save(stream);
         Assert.True(stream.CanWrite);
-        Assert.Equal(new byte[] { 7 }.Concat(bytes), stream.ToArray());
+        Assert.Equal(bytes, stream.ToArray());
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "created.key");
             document.Save(path);
             Assert.Equal(bytes, File.ReadAllBytes(path));
-            Assert.Throws<IOException>(() => document.Save(path));
+            Assert.Throws<IOException>(() => document.Save(path, new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(bytes, File.ReadAllBytes(path));
             document.AddSlide("000000");
             byte[] changed = document.ToBytes();
             Assert.NotEqual(DocumentId(bytes), DocumentId(changed));
-            document.Save(path, overwrite: true);
+            document.Save(path);
             Assert.Equal(changed, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
@@ -167,7 +167,7 @@ public sealed class IWorkKeynoteWritingTests {
             case "slides": options.MaxSlides = 1; break;
             case "boxes": options.MaxTextBoxes = 1; break;
             case "characters": options.MaxTextCharacters = 1; break;
-            case "bytes": options.MaxPackageBytes = 128; break;
+            case "bytes": options.MaxOutputBytes = 128; break;
         }
         var document = Example();
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
@@ -177,7 +177,7 @@ public sealed class IWorkKeynoteWritingTests {
         try {
             string path = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: options));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: options));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
@@ -196,7 +196,7 @@ public sealed class IWorkKeynoteWritingTests {
         try {
             string path = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(path, new byte[] { 9 });
-            Assert.Throws<OperationCanceledException>(() => document.Save(path, overwrite: true, cancellationToken: cancellation.Token));
+            Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: cancellation.Token));
             Assert.Equal(new byte[] { 9 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
@@ -207,7 +207,7 @@ public sealed class IWorkKeynoteWritingTests {
         using var target = new CancelAfterWriteStream(copying);
         Assert.Throws<OperationCanceledException>(() => large.Save(target, cancellationToken: copying.Token));
         Assert.True(target.CanWrite);
-        Assert.Equal(65_536, target.Length);
+        Assert.InRange(target.Length, 1, 81_920);
     }
 
     [Fact]

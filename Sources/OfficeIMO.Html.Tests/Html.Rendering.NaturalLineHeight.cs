@@ -133,7 +133,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 800D, ViewportHeight = 900D,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(800D / 96D), global::OfficeIMO.OfficeLength.Inches(900D / 96D)),
             Margins = HtmlRenderMargins.All(0D), HonorCssPageRules = false,
-            UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, AllowSystemFontFallback = false
+            UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, SystemFontFallback = false
         };
         string fonts = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts");
         options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Regular.ttf")));

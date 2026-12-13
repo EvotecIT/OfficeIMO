@@ -442,7 +442,7 @@ namespace OfficeIMO.Excel {
             }
 
             ExcelBufferedCell cell = GetCell(cellIndex);
-            return cell.Kind == ExcelBufferedCellKind.Blank ? string.Empty : cell.ToValue();
+            return cell.ToValue();
         }
 
         internal bool Contains(int row, int column) => FindCell(row, column) >= 0;

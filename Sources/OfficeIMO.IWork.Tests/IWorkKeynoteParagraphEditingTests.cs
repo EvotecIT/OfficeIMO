@@ -167,6 +167,6 @@ public sealed class IWorkKeynoteParagraphEditingTests {
         model.AddSlide().AddText("Final slide", 60, 60, 600, 120);
         return IWorkSourceDocument.Load(model.ToBytes());
     }
-    private static IWorkNativeSaveOptions AcceptCaches() => new() { AllowUnassessedVisualCaches = true };
+    private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports", name);
 }

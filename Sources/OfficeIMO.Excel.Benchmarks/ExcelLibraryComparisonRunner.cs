@@ -42,7 +42,7 @@ internal static partial class ExcelLibraryComparisonRunner {
     private static readonly string[] PowerShellMixedRegions = ["NA", "EU", "APAC", "LATAM"];
     private static readonly ExcelWriterOptions CompactTabularWriteOptions = new() {
         IncludeCellReferences = false,
-        UseSharedStrings = false
+        SharedStrings = false
     };
     private static readonly XlsxStyle LargeXlsxDateTimeStyle = XlsxStyle.Default.With(new XlsxNumberFormat("yyyy-mm-dd hh:mm"));
     private static IReadOnlySet<string>? _libraryFilter;
@@ -1724,7 +1724,7 @@ internal static partial class ExcelLibraryComparisonRunner {
                 TableName = "SalesData",
                 TableStyle = ExcelTableStyle.TableStyleMedium2,
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
@@ -1770,7 +1770,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         var destination2 = stream;
 
         var writeOptions2 = new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 
@@ -1792,7 +1792,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         var destination3 = stream;
 
         var writeOptions3 = CompactTabularWriteOptions ?? new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 
@@ -1888,7 +1888,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         var destination4 = stream;
 
         var writeOptions4 = new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 
@@ -1909,7 +1909,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         var destination5 = stream;
 
         var writeOptions5 = CompactTabularWriteOptions ?? new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 
@@ -1979,7 +1979,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         var destination6 = stream;
 
         var writeOptions6 = new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 

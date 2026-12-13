@@ -26,16 +26,20 @@ async function local(operation, run) {
   finally { handler.dispose(); port1.close(); port2.close(); }
 }
 
-test("worker execution preserves portable typed cells, display, presentation and links through real workers", { timeout: 15000 }, async () => {
-  for (const format of ["csv", "xlsx", "pdf"]) {
+for (const format of ["csv", "xlsx", "pdf"]) {
+  test(`real ${format} worker preserves portable typed cells and format-specific presentation`, { timeout: 15000 }, async () => {
     const { port1, port2 } = new MessageChannel(), endpoint = observed(port1);
     const worker = new Worker(new URL("./execution-worker.mjs", import.meta.url), { workerData: { port: port2 }, transferList: [port2] });
-    const sink = new BlobByteSink(), sourceBytes = fontBytes.slice(), values = [new ExportCell(12.5, { text: "12.50 USD", presentation: { bold: true, background: "E2F0D9" }, link: { target: "https://example.com/12" } }), new Date("2026-10-19T12:00:00Z"), "Łódź"];
+    const sink = new BlobByteSink(), sourceBytes = format === "pdf" ? fontBytes.slice() : undefined;
+    const values = [new ExportCell(12.5, { text: "12.50 USD", presentation: { bold: true, background: "E2F0D9" }, link: { target: "https://example.com/12" } }), new Date("2026-10-19T12:00:00Z"), "Łódź"];
     try {
       const completed = await executeWorkerExport(endpoint, [values], sink, { input: { format, columns: [{ header: "Amount" }, { header: "Date" }, { header: "City" }], fontBytes: sourceBytes }, maxChunkBytes: 257, batchRows: 2 });
       assert.equal(completed.rows, 1); assert.equal(completed.columns, 3); assert.ok(completed.bytes > 0);
-      assert.equal(sourceBytes.byteLength, fontBytes.byteLength, "Font input remains caller-owned and attached");
-      assert.deepEqual(sourceBytes, fontBytes); assert.equal(endpoint.listenerCount, 0);
+      if (format === "pdf") {
+        assert.equal(sourceBytes.byteLength, fontBytes.byteLength, "Font input remains caller-owned and attached");
+        assert.deepEqual(sourceBytes, fontBytes);
+      }
+      assert.equal(endpoint.listenerCount, 0);
       assert.ok(endpoint.incoming.filter(data => data.kind === "output").every(data => data.bytes.length <= 257 && data.bytes.buffer.byteLength <= 257));
       const blob = sink.toBlob(); assert.equal(blob.size, completed.bytes);
       if (format === "csv") assert.match(await blob.text(), /12\.5,2026-10-19T12:00:00\.000Z,Łódź/);
@@ -46,8 +50,8 @@ test("worker execution preserves portable typed cells, display, presentation and
       }
       if (format === "pdf") assert.match((await inspectPdf(blob)).text, /12\.50 USD/);
     } finally { port1.close(); await worker.terminate(); }
-  }
-});
+  });
+}
 
 test("worker rows and destination acknowledgements bound production and preserve source ownership", { timeout: 5000 }, async () => {
   let produced = 0, release, began;

@@ -34,7 +34,7 @@ public sealed class PublisherTableCellStyleTests {
             new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily)
         }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray();
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, paragraphs);
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Quill/QuillSub/CONTENTS");
         PublisherDocument reopened = PublisherDocument.Load(saved);
         Check(reopened, edited);
@@ -74,7 +74,7 @@ public sealed class PublisherTableCellStyleTests {
         Assert.Equal(input, document.ToBytes());
         document.SetTableCellFillColor(table.Id, 0, 0, OfficeColor.FromRgb(20, 40, 60));
         Assert.Throws<OfficeIMO.OfficeConversionException>(() => document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]

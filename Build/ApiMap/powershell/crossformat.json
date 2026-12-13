@@ -2367,6 +2367,114 @@
       ]
     },
     {
+      "name": "Export-OfficeReport",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Render a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.",
+      "outputType": "OfficeReportExportResult",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "LiteralPath",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "No queries are run. The JSON file supplies named datasets. Existing destinations are refused.",
+      "examples": [
+        {
+          "title": "Save a paginated report",
+          "description": "Render local sales data into a PDF.",
+          "code": "Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeReportInfo",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Check RPT, RDL and RDLC definition readiness by output without running the report.",
+      "outputType": "OfficeReportInspection",
+      "shouldProcess": false,
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value",
+              "wildcards": true
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Maximum simultaneous file operations."
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Maximum simultaneous file operations."
+            }
+          ]
+        }
+      ],
+      "notes": "Each inspection includes its source Path. Protected Crystal definitions return a blocked finding.",
+      "examples": [
+        {
+          "title": "Check report definitions",
+          "description": "Inspect reports and their PDF compilation codes.",
+          "code": "Get-OfficeReportInfo -Path ./Reports/*.rdlc | Select-Object Path, OutputCodes"
+        }
+      ]
+    },
+    {
       "name": "Get-OfficeDocumentInfo",
       "alias": null,
       "status": "new",
@@ -9225,6 +9333,10 @@
               "type": "switch"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Encoding",
               "type": "string"
             }
@@ -9266,6 +9378,10 @@
             {
               "name": "SeekTable",
               "type": "switch"
+            },
+            {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
             }
           ]
         }
@@ -9290,6 +9406,11 @@
           "title": "Compress to seekable Zstandard",
           "description": "Writes 1 MB frames and a seek table, so readers can decompress any range on its own.",
           "code": "ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable"
+        },
+        {
+          "title": "Compress with a trained dictionary",
+          "description": "Compresses a small record against a dictionary from New-OfficeZstandardDictionary or its saved file.",
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary ./records.dict"
         }
       ]
     },
@@ -9329,6 +9450,10 @@
               "type": "string"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Options",
               "type": "ArchiveDecompressionOptions"
             }
@@ -9356,6 +9481,10 @@
               "type": "ArchiveCompression"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Options",
               "type": "ArchiveDecompressionOptions"
             }
@@ -9372,6 +9501,60 @@
           "title": "Decompress a file",
           "description": "Write the decoded file after verifying it.",
           "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json"
+        },
+        {
+          "title": "Decompress with a dictionary",
+          "description": "Reads Zstandard data that was compressed against a dictionary.",
+          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeZstandardDictionary",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "outputType": "ZstandardDictionary",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValueAndPropertyName"
+            },
+            {
+              "name": "MaxSize",
+              "type": "int"
+            },
+            {
+              "name": "Id",
+              "type": "UInt32"
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string"
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Train a dictionary",
+          "description": "Trains on sample records and keeps the dictionary in a variable.",
+          "code": "$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json"
+        },
+        {
+          "title": "Train and save a dictionary",
+          "description": "Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.",
+          "code": "New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -DestinationPath ./records.dict -Force"
         }
       ]
     },
@@ -9731,11 +9914,11 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists printers, or the paper sources or current state of one printer, for printing documents.",
-      "outputType": "PdfPrinterInfo",
+      "outputType": "PrinterInfo",
       "outputTypes": [
-        "PdfPrinterInfo",
+        "PrinterInfo",
         "PdfPaperSourceInfo",
-        "PdfPrinterStatus"
+        "PrinterStatus"
       ],
       "shouldProcess": false,
       "parameterSets": [
@@ -9824,7 +10007,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer.",
-      "outputType": "PdfPrinterCapabilities",
+      "outputType": "PrinterCapabilities",
       "shouldProcess": false,
       "notes": "Requires PowerShell 7.6+. -Name takes an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.",
       "examples": [
@@ -9869,7 +10052,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes.",
-      "outputType": "PdfPrintJobStatus",
+      "outputType": "PrintJobSnapshot",
       "shouldProcess": false,
       "notes": "Requires PowerShell 7.6+. States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed.",
       "examples": [
@@ -9933,7 +10116,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards.",
-      "outputType": "PdfPrintJobStatus",
+      "outputType": "PrintJobSnapshot",
       "shouldProcess": true,
       "notes": "Requires PowerShell 7.6+. A job that has already finished is reported unchanged.",
       "examples": [
@@ -9985,7 +10168,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Prints a PDF or any document OfficeIMO converts to PDF on a named printer queue or IPP printer.",
-      "outputType": "PdfPrintSubmission",
+      "outputType": "PrintSubmission",
       "parameterSets": [
         {
           "name": "Path",
@@ -10121,6 +10304,24 @@
             },
             {
               "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10287,6 +10488,24 @@
               "pipeline": "none"
             },
             {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -10326,6 +10545,381 @@
           "title": "Print a Word document to an IPP printer",
           "description": "Converts the document in memory, prints it in grayscale and waits until the printer finishes.",
           "code": "Send-OfficePrinter -Path .\\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' -Grayscale | Get-OfficePrintJob -Wait"
+        }
+      ]
+    },
+    {
+      "name": "Test-OfficePrintJob",
+      "alias": null,
+      "status": "existing",
+      "synopsis": "Checks printer settings and estimates physical sheets without submitting the document.",
+      "outputType": "PrintPreflight",
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true,
+              "note": "A PDF or any format OfficeIMO converts to PDF."
+            },
+            {
+              "name": "PrinterName",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Page",
+              "type": "OfficePageSelector",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Replaces -Pages.",
+              "note": "Preserves the native print selection grammar, including last, odd, even and exclusions."
+            },
+            {
+              "name": "PagesPerSheet",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PageSubset",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Grayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RasterizeGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Copies",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Duplex",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSourceId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Print-to-file target; replaces -OutputFilePath."
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Margin",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Orientation",
+              "type": "OfficePageOrientation",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ScaleMode",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSize",
+              "type": "OfficePageSize",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UsePrintQueue",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ],
+              "note": "A PDF or any format OfficeIMO converts to PDF."
+            },
+            {
+              "name": "PrinterName",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Page",
+              "type": "OfficePageSelector",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Preserves the native print selection grammar, including last, odd, even and exclusions."
+            },
+            {
+              "name": "PagesPerSheet",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PageSubset",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Grayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RasterizeGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Copies",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Duplex",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSourceId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Margin",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Orientation",
+              "type": "OfficePageOrientation",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ScaleMode",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSize",
+              "type": "OfficePageSize",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UsePrintQueue",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            }
+          ]
+        }
+      ],
+      "shouldProcess": false,
+      "notes": "Requires PowerShell 7.6+. Uses the same layout and delivery options as Send-OfficePrinter.",
+      "examples": [
+        {
+          "title": "Check duplex printing",
+          "description": "Checks the requested settings without sending the job.",
+          "code": "Test-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP' -Duplex LongEdge"
         }
       ]
     },
@@ -10393,6 +10987,252 @@
           "title": "Publish nightly with a service account",
           "description": "Signs in without a browser by impersonating a reporting user and uploads the sales workbook to Google Sheets.",
           "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Subject 'reports@example.com' -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -FailOnLoss"
+        }
+      ]
+    },
+    {
+      "name": "Test-OfficeEntity",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Checks a field against a registered scheme.",
+      "outputType": "PSObject",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Scheme",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Value",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Check a tax number",
+          "description": "Report the local validation status.",
+          "code": "Test-OfficeEntity -Scheme PL.NIP -Value '5260001246'"
+        },
+        {
+          "title": "Show normalized values",
+          "description": "Include the supplied and normalized values.",
+          "code": "$values | Test-OfficeEntity -Scheme EMAIL -IncludeValue"
+        }
+      ]
+    },
+    {
+      "name": "Find-OfficeEntity",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Finds identifiers in document text or strings.",
+      "outputType": "PSObject",
+      "parameterSets": [
+        {
+          "name": "Text",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        },
+        {
+          "name": "Path",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "wildcards": true
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "aliases": [
+                "FullName"
+              ]
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Inspect a contract",
+          "description": "Report offsets without the matched values.",
+          "code": "Find-OfficeEntity -Path ./contract.docx -Entity NationalId"
+        },
+        {
+          "title": "Find email addresses",
+          "description": "Include matched values in the result.",
+          "code": "$text | Find-OfficeEntity -Entity Email -IncludeValue"
+        }
+      ]
+    },
+    {
+      "name": "Protect-OfficeText",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Masks recognized identifiers in a string.",
+      "outputType": "string",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "MaskStyle",
+              "type": "EntityMaskStyle"
+            },
+            {
+              "name": "PseudonymKey",
+              "type": "byte[]"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Mask tax numbers",
+          "description": "Replace recognized Polish tax numbers with labels.",
+          "code": "$text | Protect-OfficeText -Entity PL.NIP"
+        },
+        {
+          "title": "Mask addresses",
+          "description": "Use a fixed character for the whole address.",
+          "code": "Protect-OfficeText -Text $text -Entity Email -MaskStyle Fixed"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeEntityScheme",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists registered identifier schemes.",
+      "outputType": "EntityScheme",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Scheme",
+              "type": "string",
+              "position": 0
+            },
+            {
+              "name": "Country",
+              "type": "string"
+            },
+            {
+              "name": "Kind",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "List Polish schemes",
+          "description": "Filter schemes by country.",
+          "code": "Get-OfficeEntityScheme -Country PL"
+        },
+        {
+          "title": "Inspect the IBAN scheme",
+          "description": "Look up a scheme by identifier.",
+          "code": "Get-OfficeEntityScheme -Scheme IBAN"
         }
       ]
     }

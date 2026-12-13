@@ -14,10 +14,10 @@ internal sealed class ReportHorizontalRule : ReportItem {
     internal double Thickness { get; }
     internal int StrokeRgb { get; }
     internal OfficeStrokeDashStyle DashStyle { get; }
-    internal bool CenteredOnBandTop { get; init; }
+    internal double AllowedTopOverlap { get; init; }
 
     internal bool FitsBandHeight(double remainingBandHeight) =>
-        (Rectangle.Top + .001 >= Thickness / 2 || CenteredOnBandTop && Rectangle.Top == 0)
+        Rectangle.Top + AllowedTopOverlap + .001 >= Thickness / 2
         && remainingBandHeight + .001 >= Thickness / 2;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,

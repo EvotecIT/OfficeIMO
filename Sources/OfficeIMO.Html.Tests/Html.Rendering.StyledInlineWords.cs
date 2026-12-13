@@ -592,7 +592,7 @@ public sealed partial class HtmlRenderingTests {
     private static HtmlRenderOptions StyledWordOptions() {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous, ViewportWidth = 256D, ViewportHeight = 160D,
-            Margins = HtmlRenderMargins.All(0D), DefaultFontFamily = "Styled Word Fixture", AllowSystemFontFallback = false
+            Margins = HtmlRenderMargins.All(0D), DefaultFontFamily = "Styled Word Fixture", SystemFontFallback = false
         };
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "SourceSerif4-Regular.otf"));
         // The same supplied bytes isolate fitting and carrier geometry, not independent italic-font fidelity.

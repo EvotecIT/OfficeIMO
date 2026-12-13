@@ -177,7 +177,7 @@ public sealed partial class HtmlRenderingTests {
             + "</style><p>" + emoji + "\u05D0" + emoji + "</p>";
 
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);

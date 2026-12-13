@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("font-family:revert;font-weight:revert;font-style:revert", "math", OfficeFontStyle.Regular)]
     public void HtmlMathMl_DefaultFontResetsAmbientStyleAndPreservesExplicitOverrides(string css, string family, OfficeFontStyle style) {
         var options = new HtmlRenderOptions {
-            AllowSystemFontFallback = false, Margins = HtmlRenderMargins.All(0D)
+            SystemFontFallback = false, Margins = HtmlRenderMargins.All(0D)
         };
         foreach (string name in new[] { "math", "serif", "Surrounding", "Authored" })
             options.Fonts.Add(name, ManagedTextShapingTestAssets.CreateFont('x'));
@@ -33,7 +33,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlMathMl_GenericMathUsesSuppliedMathematicalFaceWithoutInstalledFonts() {
         var options = new HtmlRenderOptions {
-            AllowSystemFontFallback = false, Margins = HtmlRenderMargins.All(0D)
+            SystemFontFallback = false, Margins = HtmlRenderMargins.All(0D)
         };
         options.Fonts.Add("STIX Two Math", ManagedTextShapingTestAssets.CreateFont('x'));
         HtmlRenderDrawing math = Assert.Single(HtmlRenderTestDriver.Render("<math><mtext>x</mtext></math>", options)

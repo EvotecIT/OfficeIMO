@@ -169,7 +169,7 @@ public sealed class IWorkKeynoteRichTextWritingTests {
         try {
             string destination = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(destination, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(destination, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(destination, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(destination));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }

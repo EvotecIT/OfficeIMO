@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div id='tail' style='height:20px'>TAIL</div></section>";
         HtmlRenderOptions options = TableIntrinsicOptions();
         options.Mode = mode;
-        options.AllowSystemFontFallback = false;
+        options.SystemFontFallback = false;
         options.ViewportWidth = 320D;
         options.ViewportHeight = 100D;
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(320D / HtmlRenderOptions.CssPixelsPerInch),

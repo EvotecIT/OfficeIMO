@@ -61,7 +61,7 @@ internal sealed class IppHttpTransport : IDisposable {
             using HttpResponseMessage response = await _client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             if (status is >= 300 and < 400) {
-                throw new IppException($"The printer at {HttpUri} redirected the request to '{response.Headers.Location}'. Redirects are refused; use the printer's own URI.", definitive: true);
+                throw new IppException($"The printer at {HttpUri} redirected the request to '{response.Headers.Location}'. Redirects are refused; use the printer's own URI.", definitive: false);
             }
             if (response.RequestMessage?.RequestUri is { } answered && answered != HttpUri) {
                 // A caller-supplied handler followed a redirect; the answer is not from the requested printer.
@@ -91,7 +91,7 @@ internal sealed class IppHttpTransport : IDisposable {
             }
             if (_certificates?.RefusedFingerprint is { } fingerprint) {
                 throw new IppException($"The printer at {HttpUri} presented a certificate this system does not trust (SHA-256 {fingerprint}). "
-                    + "If it is the printer's own certificate, add that fingerprint to PdfPrinterServiceOptions.TrustedCertificateFingerprints.", null, error);
+                    + "If it is the printer's own certificate, add that fingerprint to PrintServiceOptions.TrustedCertificateFingerprints.", null, error);
             }
             throw new IppException($"Could not communicate with the printer at {HttpUri}: {error.Message}", null, error);
         }

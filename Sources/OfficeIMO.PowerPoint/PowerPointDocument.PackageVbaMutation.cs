@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
             bool preserveNonSignatureParts = false) {
             plan = null;
             try {
-                AssemblePackagePieces(package, default);
+                package.AssembleInterleavedParts(default);
                 if (preserveNonSignatureParts && !HasUniqueContentTypeEntries(package.ContentTypes)) return false;
                 string? main = FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _);
                 if (main == null || package.GetPartName(main) is not { } mainPart) return false;

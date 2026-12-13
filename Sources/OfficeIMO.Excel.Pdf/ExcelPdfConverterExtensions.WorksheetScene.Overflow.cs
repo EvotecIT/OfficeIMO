@@ -243,7 +243,7 @@ namespace OfficeIMO.Excel.Pdf {
                 int integerDigits = magnitude >= 1D ? (int)Math.Floor(Math.Log10(magnitude)) + 1 : 1;
                 int decimals = maximumCharacters - sign - integerDigits - 1;
                 if (decimals >= 0 || maximumCharacters - sign >= integerDigits) {
-                    string text = Math.Round(value, Math.Max(0, decimals), MidpointRounding.AwayFromZero)
+                    string text = OfficeRounding.Round(value, Math.Max(0, decimals), MidpointRounding.AwayFromZero)
                         .ToString("0." + new string('#', Math.Max(0, decimals)), CultureInfo.InvariantCulture);
                     if (text.Length <= maximumCharacters && text != "0" && text != "-0") return text;
                 }

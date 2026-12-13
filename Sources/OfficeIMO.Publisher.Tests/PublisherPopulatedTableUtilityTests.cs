@@ -201,7 +201,7 @@ public sealed class PublisherPopulatedTableUtilityTests {
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Escher/EscherStm");
     }
 
-    private static PublisherSaveOptions Allow() => new() { AllowLoss = true };
+    private static PublisherSaveOptions Allow() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static PublisherTable[] Tables(PublisherDocument document) => document.Pages[0].Tables.OrderBy(table => table.Y).ToArray();
     private static PublisherDocument Control(string variant) => PublisherDocument.Load(PublisherNativeTests.Fixture(
         "NativeComparison/TableUtilityPair" + variant + "/native-tableutilitypair" + variant.ToLowerInvariant() + ".pub"));

@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
             + "p{font:20px 'OfficeIMO Shaping Test'}</style>"
             + "<p dir='rtl'><span>עברית </span><span style='color:red'>" + logical + "</span></p>";
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         byte[] fontData = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(

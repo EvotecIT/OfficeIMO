@@ -1,28 +1,26 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Visio {
     // Load core and parse helpers for VisioDocument.
     public partial class VisioDocument {
-        private static VisioDocument LoadCore(Package package, string? filePath, CancellationToken cancellationToken = default,
+        private static VisioDocument LoadCore(VisioPackage package, string? filePath, CancellationToken cancellationToken = default,
             long maxPackageXmlCharacters = MaxPackageXmlCharacters) {
             cancellationToken.ThrowIfCancellationRequested();
             VisioDocument document = new() { _filePath = filePath };
             Dictionary<int, string> faceNamesById = new();
 
-            document.Properties.Title = package.PackageProperties.Title;
-            document.Properties.Author = package.PackageProperties.Creator;
+            (document.Properties.Title, document.Properties.Author) = package.ReadCoreProperties(cancellationToken);
 
-            PackageRelationship documentRel = GetRequiredSingleRelationship(
-                package.GetRelationshipsByType(DocumentRelationshipType),
+            OfficeOpcRelationship documentRel = GetRequiredSingleRelationship(
+                package.GetRelationships(null, DocumentRelationshipType),
                 "package document");
-            Uri documentUri = PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), documentRel.TargetUri);
-            if (!package.PartExists(documentUri)) {
-                throw new InvalidDataException($"Document relationship points to missing part '{documentUri}'.");
+            string documentName = VisioPackage.GetTargetName(documentRel);
+            if (!package.PartExists(documentName)) {
+                throw new InvalidDataException($"Document relationship points to missing part '{documentName}'.");
             }
-            PackagePart documentPart = package.GetPart(documentUri);
+            VisioPackagePart documentPart = package.GetPart(documentName);
             if (!VisioPackageFormat.TryFromContentType(documentPart.ContentType,
                     out VisioPackageType packageType)) {
                 throw new InvalidDataException($"Unexpected Visio document content type: {documentPart.ContentType}");
@@ -38,10 +36,9 @@ namespace OfficeIMO.Visio {
                 PreserveDocumentMetadata(document, documentRoot, faceNamesById, cancellationToken);
             }
 
-            PackageRelationship? themeRel = documentPart.GetRelationshipsByType(ThemeRelationshipType).FirstOrDefault();
+            OfficeOpcRelationship? themeRel = documentPart.GetRelationships(ThemeRelationshipType).FirstOrDefault();
             if (themeRel != null) {
-                Uri themeUri = PackUriHelper.ResolvePartUri(documentPart.Uri, themeRel.TargetUri);
-                PackagePart themePart = package.GetPart(themeUri);
+                VisioPackagePart themePart = package.GetTargetPart(themeRel);
                 XDocument themeDoc = LoadPackageXml(themePart, "Visio theme XML part", cancellationToken, maxPackageXmlCharacters);
                 document.PackageTheme = new VisioPackageTheme {
                     Name = themeDoc.Root?.Attribute("name")?.Value,
@@ -49,9 +46,9 @@ namespace OfficeIMO.Visio {
                 };
             }
 
-            PackageRelationship[] pageRelationships = documentPart
-                .GetRelationshipsByType(PagesRelationshipType).ToArray();
-            PackagePart? pagesPart = null;
+            OfficeOpcRelationship[] pageRelationships = documentPart
+                .GetRelationships(PagesRelationshipType).ToArray();
+            VisioPackagePart? pagesPart = null;
             if (pageRelationships.Length == 0) {
                 if (!document.IsStencil) {
                     throw new InvalidDataException("Required relationship 'document pages' is missing.");
@@ -60,12 +57,12 @@ namespace OfficeIMO.Visio {
                 if (pageRelationships.Length != 1) {
                     throw new InvalidDataException("Relationship 'document pages' must occur exactly once.");
                 }
-                PackageRelationship pagesRel = pageRelationships[0];
-                Uri pagesUri = PackUriHelper.ResolvePartUri(documentPart.Uri, pagesRel.TargetUri);
-                if (!package.PartExists(pagesUri)) {
-                    throw new InvalidDataException($"Pages relationship points to missing part '{pagesUri}'.");
+                OfficeOpcRelationship pagesRel = pageRelationships[0];
+                string pagesName = VisioPackage.GetTargetName(pagesRel);
+                if (!package.PartExists(pagesName)) {
+                    throw new InvalidDataException($"Pages relationship points to missing part '{pagesName}'.");
                 }
-                pagesPart = package.GetPart(pagesUri);
+                pagesPart = package.GetPart(pagesName);
             }
 
             var nativeCells = VisioNativeCellMetadata.Read(document.PreservedDocumentElements);
@@ -73,9 +70,8 @@ namespace OfficeIMO.Visio {
 
             // Load masters (if exist) to populate references on shapes
             Dictionary<string, VisioMaster> masters = new();
-            if (documentPart.GetRelationshipsByType(MastersRelationshipType).FirstOrDefault() is PackageRelationship mastersRel) {
-                Uri mastersUri = PackUriHelper.ResolvePartUri(documentPart.Uri, mastersRel.TargetUri);
-                PackagePart mastersPart = package.GetPart(mastersUri);
+            if (documentPart.GetRelationships(MastersRelationshipType).FirstOrDefault() is OfficeOpcRelationship mastersRel) {
+                VisioPackagePart mastersPart = package.GetTargetPart(mastersRel);
                 XDocument mastersDoc = LoadPackageXml(mastersPart, "Visio masters XML part", cancellationToken, maxPackageXmlCharacters);
                 if (mastersDoc.Root != null) fontWire?.DecodeCells(mastersDoc.Root, nativeCells, "Masters");
                 XNamespace ns = VisioNamespace;
@@ -105,9 +101,7 @@ namespace OfficeIMO.Visio {
                     }
                     string mRelId = mRelIdValue!;
 
-                    PackageRelationship rel = mastersPart.GetRelationship(mRelId);
-                    Uri masterUri = PackUriHelper.ResolvePartUri(mastersPart.Uri, rel.TargetUri);
-                    PackagePart masterPart = package.GetPart(masterUri);
+                    VisioPackagePart masterPart = package.GetTargetPart(mastersPart.GetRelationship(mRelId));
                     XDocument masterDoc = LoadPackageXml(masterPart, "Visio master XML part", cancellationToken, maxPackageXmlCharacters);
                     if (masterDoc.Root != null) fontWire?.DecodeCells(masterDoc.Root, nativeCells, VisioNativeCellMetadata.MasterScope(masterNameU));
                     HashSet<string> foreignRelationshipIds = ForeignRelationshipIds(masterDoc.Elements());
@@ -526,9 +520,7 @@ namespace OfficeIMO.Visio {
                 }
                 string relId = relIdValue!;
 
-                PackageRelationship pageRel = pagesPart!.GetRelationship(relId);
-                Uri pageUri = PackUriHelper.ResolvePartUri(pagesPart.Uri, pageRel.TargetUri);
-                PackagePart pagePart = package.GetPart(pageUri);
+                VisioPackagePart pagePart = package.GetTargetPart(pagesPart!.GetRelationship(relId));
                 XDocument pageDoc = LoadPackageXml(pagePart, "Visio page XML part", cancellationToken, maxPackageXmlCharacters);
                 if (pageDoc.Root != null) fontWire?.DecodeCells(pageDoc.Root, nativeCells, VisioNativeCellMetadata.PageScope(pageId));
                 document.CaptureForeignResources(pagePart, pageDoc, page.ForeignResources);

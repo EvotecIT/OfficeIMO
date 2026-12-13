@@ -13,7 +13,7 @@ public sealed class PublisherTableDecorationEditingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         PublisherTable snapshot = document.Pages[0].Tables.Single();
         Apply(document, !reverse);
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved);
         Assert.Equal(Art(expected), Art(saved));
         PublisherTable reopened = PublisherDocument.Load(saved).Pages[0].Tables.Single();
@@ -39,7 +39,7 @@ public sealed class PublisherTableDecorationEditingTests {
         OfficeColor? requested = insert ? OfficeColor.FromRgb(20, 40, 60) : null;
         document.SetTableCellFillColor(original.Id, row, 0, requested);
         Assert.Equal(requested, document.Pages[0].Tables[0].Cells.Single(cell => cell.RowIndex == row && cell.ColumnIndex == 0).FillColor);
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes);
         Assert.Equal(requested, PublisherDocument.Load(savedBytes).Pages[0].Tables[0].Cells.Single(cell => cell.RowIndex == row && cell.ColumnIndex == 0).FillColor);
         Assert.Contains(saveReport.Diagnostics, item => item.Code == "PUB_NATIVE_TABLE_FILL_UNQUALIFIED" && item.LossKind == OfficeConversionLossKind.Unassessed);
@@ -54,7 +54,7 @@ public sealed class PublisherTableDecorationEditingTests {
         uint id = document.Pages[0].Tables[0].Id;
         document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, 1D / 3));
         Assert.Equal(1D / 3, document.Pages[0].Tables[0].BorderSegments[0].Side.Width);
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.FromRgb(255, 0, 0), 2));
         Assert.Equal(source, document.ToBytes());
     }

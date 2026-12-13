@@ -22,7 +22,8 @@ internal static partial class PdfWriter {
                 descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
                 hasDescent = true;
             } else if (segment.ContributesLineBoxDescent) {
-                GetRichRunLineMetrics(segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline,
+                GetRichRunLineMetrics(segment.Font, segment.NamedFont,
+                    ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBoxSize, spacing), segment.Baseline,
                     options, spacing, out _, out double runDescent);
                 descent = Math.Max(descent, runDescent);
                 hasDescent = true;

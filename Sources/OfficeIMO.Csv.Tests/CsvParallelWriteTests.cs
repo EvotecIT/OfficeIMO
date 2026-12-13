@@ -42,7 +42,7 @@ public class CsvParallelWriteTests
             NewLine = "\r\n",
             NullValue = "<null>",
             DateTimeFormat = "O",
-            UseUtc = true,
+            ConvertToUtc = true,
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
             QuoteMode = CsvQuoteMode.Always
         };

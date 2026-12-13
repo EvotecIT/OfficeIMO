@@ -17,8 +17,8 @@ public static partial class IWorkWorkflow {
     /// <summary>Captures independent read and acceptance options for registration alongside other format adapters.</summary>
     public static IReadOnlyList<OfficeWorkflowConversionRegistration> CreateRegistrations(IWorkLoadOptions? readOptions = null,
         IWorkConversionOptions? conversionOptions = null) {
-        IWorkLoadOptions reading = (readOptions ?? new IWorkLoadOptions { PreserveSourceRecords = false }).Clone();
-        IWorkConversionOptions conversion = (conversionOptions ?? new IWorkConversionOptions { RequireCompleteVisualCoverage = true }).Clone();
+        IWorkLoadOptions reading = (readOptions ?? new IWorkLoadOptions { PreserveSourceRecords = false }).Snapshot();
+        IWorkConversionOptions conversion = (conversionOptions ?? new IWorkConversionOptions { RequireCompleteVisualCoverage = true }).Snapshot();
         var registrations = new List<OfficeWorkflowConversionRegistration> {
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("pages-docx", (input, output, limits, settings, token) => {
                 using PagesToWordResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(settings?.ConversionOptions ?? conversion, cancellationToken: token);

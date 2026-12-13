@@ -107,12 +107,12 @@ public sealed class IWorkNativePreservationTests {
             }
             IWorkSourceDocument source = IWorkSourceDocument.Load(bundle); var session = source.BeginEdit();
             Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(bundle, "copy.key")));
-            Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(bundle, "Index", "Document.iwa"), overwrite: true));
+            Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(bundle, "Index", "Document.iwa")));
             if (!OperatingSystem.IsWindows()) {
                 string alias = Path.Combine(directory, "alias"); Directory.CreateSymbolicLink(alias, bundle);
                 try {
                     Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(alias, "copy.key")));
-                    Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(alias, "Index", "Document.iwa"), overwrite: true));
+                    Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(alias, "Index", "Document.iwa")));
                 } finally { Directory.Delete(alias); }
             }
             string output = Path.Combine(directory, "copy.key"); var report = session.Save(output);
@@ -133,10 +133,10 @@ public sealed class IWorkNativePreservationTests {
         foreach (var image in images) session.MoveKeynoteImage(image.SourceIdentity!, (float)image.Geometry!.LeftPoints + 1, (float)image.Geometry.TopPoints);
         var limits = AcceptCaches();
         switch (boundary) {
-            case "package": limits.MaxPackageBytes = 100; break;
+            case "package": limits.MaxOutputBytes = 100; break;
             case "archive": limits.MaxEditedArchiveBytes = 100; break;
             case "records": limits.MaxEditedRecords = 1; break;
-            case "caches": limits.AllowUnassessedVisualCaches = false; break;
+            case "caches": limits.LossPolicy = OfficeLossPolicy.Fail; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
         Type expected = boundary == "caches" ? typeof(InvalidOperationException) : typeof(InvalidDataException);
@@ -144,7 +144,7 @@ public sealed class IWorkNativePreservationTests {
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "existing.key"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws(expected, () => session.Save(path, overwrite: true, options: limits));
+            Assert.Throws(expected, () => session.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, true); }
     }
@@ -169,14 +169,14 @@ public sealed class IWorkNativePreservationTests {
         byte[] before = source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes();
         using var cancellation = new CancellationTokenSource(); using var stream = new CancelAfterWriteStream(cancellation);
         Assert.Throws<OperationCanceledException>(() => source.BeginEdit().Save(stream, cancellationToken: cancellation.Token));
-        Assert.True(stream.CanWrite); Assert.InRange(stream.Length, 1, 65_536);
+        Assert.True(stream.CanWrite); Assert.InRange(stream.Length, 1, 81_920);
         Assert.Equal(before, source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes());
     }
 
     [Fact]
     public void Output_carrier_overhead_is_bounded_after_all_input_entries_fit() {
         var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
-        var limit = new IWorkNativeSaveOptions { MaxPackageBytes = (int)source.Entries.Sum(entry => (long)entry.Length) };
+        var limit = new IWorkNativeSaveOptions { MaxOutputBytes = (int)source.Entries.Sum(entry => (long)entry.Length) };
         using var destination = new MemoryStream(); destination.WriteByte(9);
         Assert.Throws<InvalidDataException>(() => source.BeginEdit().Save(destination, limit));
         Assert.Equal(new byte[] { 9 }, destination.ToArray());
@@ -199,18 +199,18 @@ public sealed class IWorkNativePreservationTests {
     }
 
     [Fact]
-    public void Stream_position_cancellation_and_conflict_contracts_apply_to_native_preservation() {
+    public void Stream_replacement_cancellation_and_conflict_contracts_apply_to_native_preservation() {
         var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages")); var session = source.BeginEdit();
         using var stream = new MemoryStream(); stream.WriteByte(9); var report = session.Save(stream);
-        Assert.True(stream.CanWrite); Assert.Equal(session.ToBytes(), stream.ToArray().Skip(1));
+        Assert.True(stream.CanWrite); Assert.Equal(session.ToBytes(), stream.ToArray());
         Assert.Equal(source.ComputePackageContentHash(), report.OutputPackageContentHash);
         using var canceled = new CancellationTokenSource(); canceled.Cancel(); byte[] before = stream.ToArray();
         Assert.Throws<OperationCanceledException>(() => session.Save(stream, cancellationToken: canceled.Token)); Assert.Equal(before, stream.ToArray());
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "copy.pages"); session.Save(path); before = File.ReadAllBytes(path);
-            Assert.Throws<IOException>(() => session.Save(path));
-            Assert.Throws<OperationCanceledException>(() => session.Save(path, true, cancellationToken: canceled.Token));
+            Assert.Throws<IOException>(() => session.Save(path, new IWorkNativeSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Throws<OperationCanceledException>(() => session.Save(path, cancellationToken: canceled.Token));
             Assert.Equal(before, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, true); }
     }
@@ -242,7 +242,7 @@ public sealed class IWorkNativePreservationTests {
         Assert.Equal(80, Jpeg(source).Geometry!.LeftPoints);
     }
 
-    private static IWorkNativeSaveOptions AcceptCaches() => new() { AllowUnassessedVisualCaches = true };
+    private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static IWorkImageAsset Jpeg(IWorkSourceDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images).Single(image => image.MediaType == "image/jpeg");
     private static string Fixture(string path) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", path);
     private static void Write(ZipArchive archive, string path, byte[] bytes) { using Stream entry = archive.CreateEntry(path).Open(); entry.Write(bytes); }

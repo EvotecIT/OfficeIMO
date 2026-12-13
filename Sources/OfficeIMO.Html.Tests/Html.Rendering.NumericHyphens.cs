@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
         bool floated = false, bool firstLine = false) {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous, ViewportWidth = 300D, ViewportHeight = 300D,
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false,
+            Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false,
             DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName
         };
         var advances = new Dictionary<int, ushort>();

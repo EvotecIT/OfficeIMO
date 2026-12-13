@@ -20,13 +20,18 @@ internal static class OdfEnhancedGeometry {
         IReadOnlyList<Token> tokens = ReadTokens(data);
         if (tokens.Count == 0 || tokens[tokens.Count - 1].Command != 'N' || tokens.Count(token => token.Command == 'N') != 1)
             throw new NotSupportedException("Enhanced projection requires one paint set terminated by N; multiple independent paint sets are preserved but are not projected.");
-        IReadOnlyList<OfficePathCommand> path;
-        if (tokens.Any(token => token.Command == 'U')) path = FullEllipse(tokens);
-        else {
-            if (tokens.Any(token => token.Command != '\0' && token.Command is not ('M' or 'L' or 'C' or 'Q' or 'Z' or 'N')))
-                throw new NotSupportedException("Enhanced projection supports literal M, L, C, Q and Z commands and a full U ellipse; other commands are preserved but are not projected.");
-            path = OdgShape.ParsePath(string.Join(" ", tokens.Take(tokens.Count - 1).Select(token => token.ToString())));
+        if (tokens.Any(token => token.Command != '\0' && token.Command is not ('M' or 'L' or 'C' or 'Q' or 'Z' or 'N' or 'T' or 'U' or 'X' or 'Y')))
+            throw new NotSupportedException("Enhanced projection supports literal M, L, C, Q, T, U, X, Y and Z commands.");
+        var dataBuilder = new System.Text.StringBuilder();
+        var expanded = ExpandArcs(tokens);
+        if (tokens.Any(token => token.Command is 'X' or 'Y')) expanded = ExpandQuadrants(expanded);
+        foreach (var token in expanded) {
+            if (dataBuilder.Length != 0) dataBuilder.Append(' ');
+            dataBuilder.Append(token.ToString());
+            if (dataBuilder.Length > MaximumTextLength)
+                throw new InvalidDataException("Expanded enhanced path exceeds 1 MiB.");
         }
+        var path = OdgShape.ParsePath(dataBuilder.ToString());
         bool mirrorX = ReadBoolean(geometry, "mirror-horizontal"), mirrorY = ReadBoolean(geometry, "mirror-vertical");
         foreach (OfficePathCommand command in path) {
             if (command.Kind != OfficePathCommandKind.Close) RequireInside(command.Point);
@@ -41,34 +46,133 @@ internal static class OdfEnhancedGeometry {
         }
     }
 
-    private static IReadOnlyList<OfficePathCommand> FullEllipse(IReadOnlyList<Token> tokens) {
-        if (tokens.Count is not (8 or 9) || tokens[0].Command != 'U' || tokens.Skip(1).Take(6).Any(token => token.Command != '\0') ||
-            tokens.Count == 9 && tokens[7].Command != 'Z')
-            throw new NotSupportedException("The supported U profile is one full ellipse, optionally closed, followed by N.");
-        double centerX = tokens[1].Number, centerY = tokens[2].Number, rx = tokens[3].Number, ry = tokens[4].Number;
-        double startAngle = tokens[5].Number, endAngle = tokens[6].Number;
-        if (rx <= 0 || ry <= 0 || Math.Abs(endAngle - startAngle) != 360)
-            throw new NotSupportedException("Enhanced U projection requires positive ellipse radii and exactly one full turn; partial arcs remain preserved.");
-        double radialAngle = (startAngle % 360) * Math.PI / 180;
-        double parametricAngle = Math.Atan2(rx * Math.Sin(radialAngle), ry * Math.Cos(radialAngle));
-        if (parametricAngle < 0) parametricAngle += 2 * Math.PI;
-        var start = PointAt(parametricAngle);
-        var result = new List<OfficePathCommand> { OfficePathCommand.MoveTo(start) };
-        // ODF U draws clockwise even when the full-turn end angle is smaller than the start angle.
-        // Split at ellipse axes so controls fit the declared canvas, including non-cardinal starting rays.
-        double angle = parametricAngle, remaining = 2 * Math.PI;
-        while (remaining > 1e-12) {
-            double nextAxis = (Math.Floor(angle / (Math.PI / 2)) + 1) * (Math.PI / 2);
-            double sweep = Math.Min(remaining, nextAxis - angle);
-            foreach (OfficePathCommand command in OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, sweep))
-                result.Add(OfficePathCommand.CubicBezierTo(SnapPoint(command.ControlPoint1), SnapPoint(command.ControlPoint2), SnapPoint(command.Point)));
-            angle += sweep; remaining -= sweep;
+    // ODF 19.145. Expand angle ellipses into absolute path commands so mixed
+    // subpaths use the same command validation and point budget as literal paths.
+    private static IEnumerable<Token> ExpandArcs(IReadOnlyList<Token> tokens) {
+        for (int i = 0; i < tokens.Count - 1;) {
+            Token token = tokens[i++];
+            if (token.Command is not ('T' or 'U')) {
+                yield return token;
+                continue;
+            }
+            do {
+                if (i + 6 >= tokens.Count) throw new FormatException("An angle ellipse needs six coordinates.");
+                for (int j = 0; j < 6; j++)
+                    if (tokens[i + j].Command != '\0') throw new FormatException("Incomplete angle ellipse.");
+                foreach (var item in Arc(tokens, i, token.Command == 'U')) yield return item;
+                i += 6;
+            } while (tokens[i].Command == '\0');
         }
-        if (tokens.Count == 9) result.Add(OfficePathCommand.Close());
-        return result;
-        OfficePoint PointAt(double value) => SnapPoint(new OfficePoint(centerX + rx * Math.Cos(value), centerY + ry * Math.Sin(value)));
-        OfficePoint SnapPoint(OfficePoint point) => new OfficePoint(Snap(point.X, centerX - rx, centerX + rx), Snap(point.Y, centerY - ry, centerY + ry));
-        double Snap(double value, double minimum, double maximum) {
+    }
+
+    // After angle expansion every operand is a coordinate pair. Track the pen
+    // and subpath origin here, leaving command arity and order to the path parser.
+    private static IEnumerable<Token> ExpandQuadrants(IEnumerable<Token> source) {
+        char command = '\0';
+        OfficePoint current = default, origin = default;
+        bool needsEndpoint = false, horizontal = false;
+        using var tokens = source.GetEnumerator();
+        while (tokens.MoveNext()) {
+            Token token = tokens.Current;
+            if (token.Command != '\0') {
+                if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
+                if (token.Command is 'X' or 'Y') {
+                    // Repeating the same command letter is equivalent to another coordinate pair.
+                    if (command != token.Command) horizontal = token.Command == 'X';
+                    command = token.Command;
+                    needsEndpoint = true;
+                    continue;
+                }
+                command = token.Command;
+                if (command == 'Z') current = origin;
+                yield return token;
+                continue;
+            }
+            if (!tokens.MoveNext() || tokens.Current.Command != '\0')
+                throw new FormatException("Incomplete enhanced path coordinate pair.");
+            var end = new OfficePoint(token.Number, tokens.Current.Number);
+            if (command is 'X' or 'Y') {
+                if (current.X == end.X || current.Y == end.Y)
+                    throw new NotSupportedException("A quarter ellipse needs two nonzero radii.");
+                // A quarter turn uses a cubic tangent length of 4/3 tan(pi/8).
+                const double k = 0.5522847498307936;
+                double dx = (end.X - current.X) * k, dy = (end.Y - current.Y) * k;
+                yield return new Token('C', 0);
+                yield return new Token('\0', horizontal ? current.X + dx : current.X);
+                yield return new Token('\0', horizontal ? current.Y : current.Y + dy);
+                yield return new Token('\0', horizontal ? end.X : end.X - dx);
+                yield return new Token('\0', horizontal ? end.Y - dy : end.Y);
+                horizontal = !horizontal;
+                needsEndpoint = false;
+            } else if (command == 'M') {
+                origin = end;
+                command = 'L';
+            }
+            yield return token;
+            yield return tokens.Current;
+            current = end;
+        }
+        if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
+    }
+
+    private static IEnumerable<Token> Arc(IReadOnlyList<Token> tokens, int i, bool move) {
+        double x = tokens[i].Number, y = tokens[i + 1].Number;
+        double rx = tokens[i + 2].Number, ry = tokens[i + 3].Number;
+        double start = tokens[i + 4].Number, end = tokens[i + 5].Number;
+        double turn = Math.Abs(end - start);
+        if (rx <= 0 || ry <= 0 || turn == 0 || turn > 360)
+            throw new NotSupportedException("Angle ellipses require positive radii and a nonzero sweep of at most one turn.");
+        double angle = Parameter(start);
+        double finish = turn == 360 ? angle + 2 * Math.PI : Parameter(end);
+        if (finish < angle) finish += 2 * Math.PI;
+        if (finish - angle <= 1e-12) throw new NotSupportedException("The angle ellipse is too small to resolve.");
+        var point = Endpoint(angle);
+        yield return new Token(move ? 'M' : 'L', 0);
+        yield return new Token('\0', point.X);
+        yield return new Token('\0', point.Y);
+
+        // Split at axes to keep cubic controls inside the ellipse's bounds.
+        for (int axis = (int)Math.Floor(angle / (Math.PI / 2)) + 1; angle < finish; axis++) {
+            double next = Math.Min(finish, axis * (Math.PI / 2));
+            if (next <= angle) continue;
+            var commands = OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, next - angle);
+            if (commands.Count == 0) {
+                // A sweep below the curve tolerance still moves the pen.
+                var endpoint = Endpoint(next);
+                yield return new Token('L', 0);
+                yield return new Token('\0', Snap(endpoint.X, x - rx, x + rx));
+                yield return new Token('\0', Snap(endpoint.Y, y - ry, y + ry));
+            }
+            foreach (var command in commands) {
+                yield return new Token('C', 0);
+                foreach (var control in new[] { command.ControlPoint1, command.ControlPoint2, Endpoint(next) }) {
+                    yield return new Token('\0', Snap(control.X, x - rx, x + rx));
+                    yield return new Token('\0', Snap(control.Y, y - ry, y + ry));
+                }
+            }
+            angle = next;
+        }
+
+        double Parameter(double degrees) {
+            if (degrees % 90 == 0) return ((degrees % 360 + 360) % 360 / 90) * (Math.PI / 2);
+            double radians = degrees % 360 * Math.PI / 180;
+            double value = Math.Atan2(rx * Math.Sin(radians), ry * Math.Cos(radians));
+            return value < 0 ? value + 2 * Math.PI : value;
+        }
+        OfficePoint PointAt(double value) => new OfficePoint(x + rx * Math.Cos(value), y + ry * Math.Sin(value));
+        // A quadrant can occupy the entire view box. Preserve exact axis coordinates
+        // without loosening the bounds check for authored points.
+        OfficePoint Endpoint(double value) {
+            int quarter = (int)Math.Round(value / (Math.PI / 2));
+            if (value != quarter * (Math.PI / 2)) return PointAt(value);
+            return (quarter % 4) switch {
+                0 => new OfficePoint(x + rx, y),
+                1 => new OfficePoint(x, y + ry),
+                2 => new OfficePoint(x - rx, y),
+                _ => new OfficePoint(x, y - ry)
+            };
+        }
+        static double Snap(double value, double minimum, double maximum) {
             double tolerance = 1e-12 * Math.Max(1, Math.Max(Math.Abs(minimum), Math.Abs(maximum)));
             return Math.Abs(value - minimum) <= tolerance ? minimum : Math.Abs(value - maximum) <= tolerance ? maximum : value;
         }

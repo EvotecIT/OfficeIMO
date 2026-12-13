@@ -6,6 +6,81 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgEnhancedGeometryTests {
     [Theory]
+    [InlineData("M0 0 X100 50 X0 100 N", true)]
+    [InlineData("M0 0 Y100 50 Y0 100 N", false)]
+    [InlineData("M0 0 X100 50 0 100 N", true)]
+    [InlineData("M0 0 Y100 50 0 100 N", false)]
+    [InlineData("U50 0 50 50 90 180 X100 50 0 100 N", true)]
+    public void QuadrantsAlternateTangentsFromTheCurrentPoint(string data, bool horizontal) {
+        var document = OdgDocument.Create();
+        var shape = Custom(document.AddPage(), data, new OdfViewBox(0, 0, 100, 100));
+        shape.Bounds = new OdfRect(P(0), P(0), P(100), P(100));
+        foreach (var read in RoundTrips(document)) {
+            var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+            var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+            var first = commands[commands.Count - 2];
+            var second = commands.Last();
+            Assert.Equal(OfficePathCommandKind.CubicBezierTo, first.Kind);
+            Assert.Equal(OfficePathCommandKind.CubicBezierTo, second.Kind);
+            Assert.Equal(new OfficePoint(100, 50), first.Point);
+            Assert.Equal(new OfficePoint(0, 100), second.Point);
+            Assert.Equal(horizontal ? 55.228475 : 0, first.ControlPoint1.X, 6);
+            Assert.Equal(horizontal ? 0 : 27.614237, first.ControlPoint1.Y, 6);
+            Assert.Equal(horizontal ? 100 : 44.771525, second.ControlPoint1.X, 6);
+            Assert.Equal(horizontal ? 77.614237 : 50, second.ControlPoint1.Y, 6);
+        }
+    }
+
+    [Theory]
+    [InlineData("U0 50 100 50 270 360 N", 0, 0, 100, 50)]
+    [InlineData("M0 0 T100 0 100 50 90 180 N", 100, 50, 0, 0)]
+    public void QuarterEllipseFitsItsOwnCanvas(string path, double x, double y, double endX, double endY) {
+        var document = OdgDocument.Create();
+        var page = document.AddPage();
+        var shape = Custom(page, path, new OdfViewBox(0, 0, 100, 50));
+        shape.Bounds = new OdfRect(P(10), P(20), P(100), P(50));
+        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+        Assert.Equal(new OfficePoint(x, y), commands[path[0] == 'M' ? 1 : 0].Point);
+        Assert.Equal(OfficePathCommandKind.CubicBezierTo, commands.Last().Kind);
+        Assert.Equal(new OfficePoint(endX, endY), commands.Last().Point);
+    }
+
+    [Fact]
+    public void TinyAngleEllipseKeepsItsEndpoint() {
+        var document = OdgDocument.Create();
+        var page = document.AddPage();
+        var shape = Custom(page, "M0 50 T100 50 100 50 0 0.00000001 N", new OdfViewBox(0, 0, 200, 100));
+        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var endpoint = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands.Last().Point;
+        Assert.Equal(200, endpoint.X, 8);
+        Assert.Equal(50.00000001745329, endpoint.Y, 9);
+    }
+
+    [Theory]
+    [InlineData("U100 50 100 50 270 90 N", 100, 0)]
+    [InlineData("M0 50 T100 50 100 50 270 90 N", 0, 50)]
+    public void PartialEllipseCrossesZeroClockwiseAndPreservesTheStartCommand(string path, double x, double y) {
+        var document = OdgDocument.Create();
+        var shape = Custom(document.AddPage(), path, new OdfViewBox(0, 0, 200, 100));
+        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        foreach (var read in RoundTrips(document)) {
+            var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+            var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+            Assert.Equal(x, commands[0].Point.X, 8);
+            Assert.Equal(y, commands[0].Point.Y, 8);
+            if (path.StartsWith("M", StringComparison.Ordinal)) {
+                Assert.Equal(OfficePathCommandKind.LineTo, commands[1].Kind);
+                Assert.Equal(0, commands[1].Point.Y, 8);
+            }
+            Assert.Contains(commands, c => c.Kind == OfficePathCommandKind.CubicBezierTo && c.Point.X == 200);
+            Assert.Equal(100, commands.Last().Point.X, 8);
+            Assert.Equal(100, commands.Last().Point.Y, 8);
+        }
+    }
+
+    [Theory]
     [InlineData(11, 100)]
     [InlineData(21600, 101)]
     public void DeclaredCanvasEdgesRemainExactAfterScalingAndEveryMirror(int canvas, double size) {
@@ -121,12 +196,15 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Theory]
+    [InlineData("M0 0 X100 N")]
+    [InlineData("M0 0 Y100 0 N")]
+    [InlineData("M0 0 X101 50 N")]
     [InlineData("M0 0L?f0 100Z N")]
     [InlineData("M0 0L$0 100Z N")]
     [InlineData("M0 0L100 100 F N")]
     [InlineData("M0 0L100 100 S N")]
     [InlineData("M0 0L100 100 N M0 100L100 0 N")]
-    [InlineData("U50 50 50 50 0 180 Z N")]
+    [InlineData("U50 50 50 50 0 720 Z N")]
     [InlineData("M0 0L100 100")]
     [InlineData("M0 0L1e309 100 N")]
     [InlineData("M0 0Q1 2 N")]

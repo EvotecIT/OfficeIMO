@@ -35,7 +35,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("Explicit height");
             sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24D)));
             if (unfreeze) { sheet.View.Freeze(1, 1); sheet.View.Freeze(); }
-            document.Save(stream, new ExcelSaveOptions { Validate = validate });
+            document.Save(stream, new ExcelSaveOptions { ValidatePackage = validate });
         }
         stream.Position = 0;
         using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);

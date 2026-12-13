@@ -18,6 +18,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public int Count => _rules.Count;
 
+        internal ExcelColumnFormatPlan Copy() {
+            var copy = new ExcelColumnFormatPlan();
+            foreach (ExcelColumnFormatRule rule in _rules) copy._rules.Add(rule.Copy());
+            return copy;
+        }
+
         /// <summary>
         /// Adds a preset number format for a column resolved by header text.
         /// </summary>
@@ -155,6 +161,11 @@ namespace OfficeIMO.Excel {
             IncludeHeader = includeHeader;
             AutoFit = autoFit;
         }
+
+        // Rules are immutable apart from a writable culture, so only that needs its own copy.
+        internal ExcelColumnFormatRule Copy() => Culture is { IsReadOnly: false } culture
+            ? new ExcelColumnFormatRule(Header, Preset, NumberFormat, Decimals, (CultureInfo)culture.Clone(), IncludeHeader, AutoFit)
+            : this;
 
         /// <summary>Header caption used to resolve the column.</summary>
         public string Header { get; }

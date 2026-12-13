@@ -111,9 +111,15 @@ no background. The reduced pair differed at 1,800 pixels.
 
 ### Trailing page after body and child breaks
 
-Render these with the print profile. Both pages containing text matched
-the control, which also had the expected trailing blank page. The
-test rendered two pages and the control rendered three.
+Render these with the print profile. The two examples differ. The first
+has two boxes and prints two pages. A break after the final box has no
+following content. The second explicitly starts an empty third box on a
+new page. Its first two pages match the first example, followed by a
+blank third page.
+
+The linked WPT test and its original reference both print two pages.
+The reference uses two full-height boxes. The additional empty box
+below tests a separate boundary that the original pair does not cover.
 
 ```html
 <style>

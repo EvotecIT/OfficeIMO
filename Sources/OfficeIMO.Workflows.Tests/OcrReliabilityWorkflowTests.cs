@@ -6,6 +6,21 @@ using Xunit;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class OcrReliabilityWorkflowTests {
+    [Fact]
+    public async Task InvalidRecognitionOptionsStopBeforeTheInputIsOpened() {
+        int opened = 0;
+        var request = new PdfSearchableWorkflowRequest {
+            InputPath = "provider://source.pdf", OutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf"),
+            InputStream = new OfficeWorkflowStreamInput("source.pdf", _ => { opened++; return Task.FromResult<Stream>(new MemoryStream()); })
+        };
+        request.Ocr.Regions = null!;
+
+        var result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(request, new DelegateOcrEngine("unused", (_, _) => Task.FromResult(new OcrResult())));
+
+        Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+        Assert.Equal(0, opened);
+    }
+
     [Theory]
     [InlineData("terminal")]
     [InlineData("exception")]

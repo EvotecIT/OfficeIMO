@@ -7,6 +7,9 @@ public sealed partial class ArchiveReader {
     private TarSource? _tar;
     private List<TarArchiveEntry>? _tarMembers;
     private long _tarWorkBytes;
+    // Work that member reads charged through the seek table, without the streams OpenRead handed out.
+    private long _seekableReadWork;
+    private bool _seekableFramesChecksummed;
     private HashSet<int>? _reservedTarOrdinals;
 
     private IReadOnlyList<ArchiveEntry> ReadTarInventory(TarSource source, StreamCodec codec, string? name, bool boundDeclaredMembers,
@@ -67,6 +70,7 @@ public sealed partial class ArchiveReader {
         var bytes = new byte[entry.Length];
         using var payload = OpenTarPayload(entry, token);
         TarArchiveContent.ReadExactly(payload, bytes, token);
+        RecordSeekableRead(payload);
         return new MemoryStream(bytes, writable: false);
     }
 
@@ -75,7 +79,14 @@ public sealed partial class ArchiveReader {
         if (!reserved) ReserveTarRead(entry);
         using var input = OpenTarPayload(entry, token);
         Copy(input, destination, token);
+        RecordSeekableRead(input);
         if (input.Position != entry.Length) throw new ArchiveCorruptionException("Archive member ended before its declared size.");
+    }
+
+    private void RecordSeekableRead(Stream payload) {
+        if (payload is not ZstandardSeekableStream seekable) return;
+        _seekableReadWork += seekable.ChargedWork;
+        _seekableFramesChecksummed = seekable.FramesChecksummed;
     }
 
     // Reader can skip unselected TAR payloads, but must admit its selected set before publishing any chunks.
@@ -128,7 +139,7 @@ public sealed partial class ArchiveReader {
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
-        long legacyWorkBefore = _rarLegacy?.Work ?? 0, workBefore = DecompressionWorkBytes;
+        long legacyWorkBefore = _rarLegacy?.Work ?? 0, workBefore = MemberReadWork;
         try {
             foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
@@ -137,7 +148,7 @@ public sealed partial class ArchiveReader {
             token.ThrowIfCancellationRequested();
             // Members are decoded before this returns, so the work their frames charged is measured rather than planned.
             long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore
-                : _tar != null ? DecompressionWorkBytes - workBefore : plan.DecompressionWorkBytes;
+                : _tar != null ? MemberReadWork - workBefore : plan.DecompressionWorkBytes;
             return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();

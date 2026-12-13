@@ -95,7 +95,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300D / 96D), global::OfficeIMO.OfficeLength.Inches(100D / 96D)),
             Margins = HtmlRenderMargins.All(0), ViewportWidth = 300, ViewportHeight = 300,
-            HonorCssPageRules = false, AllowSystemFontFallback = false
+            HonorCssPageRules = false, SystemFontFallback = false
         };
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         if (stitched) request = request.WithPageSet(HtmlRenderPageSet.Stitched());

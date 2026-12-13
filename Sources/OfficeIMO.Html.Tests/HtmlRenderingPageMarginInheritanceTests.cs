@@ -387,9 +387,9 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
 
         HtmlRenderPage automatic = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { AllowSystemFontFallback = true })).RenderResult.Document.Pages);
+            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { SystemFontFallback = true })).RenderResult.Document.Pages);
         HtmlRenderPage explicitFont = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { AllowSystemFontFallback = false }.WithEmbeddedFontFamily(family))).RenderResult.Document.Pages);
+            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { SystemFontFallback = false }.WithEmbeddedFontFamily(family))).RenderResult.Document.Pages);
         HtmlRenderText margin = PageMarginTypographyText(automatic, "top-center");
         HtmlRenderText control = PageMarginTypographyText(explicitFont, "top-center");
 

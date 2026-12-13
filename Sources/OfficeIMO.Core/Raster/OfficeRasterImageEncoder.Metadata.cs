@@ -14,7 +14,7 @@ namespace OfficeIMO.Drawing {
             OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeImageMetadata snapshot = metadata.Clone();
-            OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Clone();
+            OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, appliedOptions);
             // Project before encoding so TIFF-relative opaque fields fail before pixel compression.
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
@@ -37,7 +37,7 @@ namespace OfficeIMO.Drawing {
             OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeImageMetadata snapshot = metadata.Clone();
-            OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Clone();
+            OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, appliedOptions).Resolve(format);
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
             var images = new OfficeRasterImage[frames.Count];
@@ -74,7 +74,7 @@ namespace OfficeIMO.Drawing {
         }
 
         private static OfficeRasterEncodingOptions MetadataEncodingOptions(OfficeImageExportFormat format, OfficeImageMetadata snapshot, OfficeRasterEncodingOptions? options) {
-            OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Clone();
+            OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
             if (!format.IsRaster()) throw new ArgumentException("Metadata-aware encoding requires a managed raster output format.", nameof(format));
             if (effective.Resolution != null) snapshot.Resolution = effective.Resolution;
             effective.Resolution = snapshot.Resolution;

@@ -11,19 +11,42 @@ namespace OfficeIMO.Word {
         private static Dictionary<WordParagraph, ResolvedListMarker> BuildResolvedListMarkers(WordDocument document,
             IEnumerable<IEnumerable<WordParagraph>> stories, CancellationToken cancellationToken) {
             Dictionary<WordParagraph, ResolvedListMarker> result = new(ParagraphReferenceComparer.Instance);
-            int totalMarkerCharacters = 0;
+            VisitListMarkers(document, stories, cancellationToken, (paragraph, marker) => result[paragraph] = marker);
+            return result;
+        }
+
+        // Conversion can retain the paragraph text when the generated labels no longer fit.
+        // Stop numbering the whole tail so removing a label cannot renumber later markers.
+        internal static int LimitConvertedListMarkers(WordDocument document) =>
+            VisitListMarkers(document, EnumerateListStories(document), default, collect: null,
+                omit: paragraph => paragraph.SetListNumbering(0, 0));
+
+        private static int VisitListMarkers(WordDocument document, IEnumerable<IEnumerable<WordParagraph>> stories,
+            CancellationToken cancellationToken, Action<WordParagraph, ResolvedListMarker>? collect,
+            Action<WordParagraph>? omit = null) {
+            int totalMarkerCharacters = 0, omitted = 0;
             VisitListCounters(document, cancellationToken, (paragraph, info, index, counters, formats) => {
+                if (omitted != 0 && omit != null) {
+                    omit(paragraph);
+                    omitted++;
+                    return;
+                }
                 string rawMarker = !info.MarkerVisible ? string.Empty : info.PictureBulletId.HasValue ? "•"
                     : info.Ordered ? BuildMarker(info.Level, index, counters, formats, info.LevelText, info.LegalNumbering)
                     : info.LevelText ?? "•";
                 if (rawMarker.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
                 (string marker, bool useTextFont) = OfficeTextListMarkerNormalizer.Normalize(rawMarker, info.MarkerFontFamily);
-                if (marker.Length > MaximumDocumentListMarkerCharacters - totalMarkerCharacters)
-                    throw new InvalidDataException("Word generated list markers exceed the supported document character budget.");
+                if (marker.Length > MaximumDocumentListMarkerCharacters - totalMarkerCharacters) {
+                    if (omit == null)
+                        throw new InvalidDataException("Word generated list markers exceed the supported document character budget.");
+                    omit(paragraph);
+                    omitted++;
+                    return;
+                }
                 totalMarkerCharacters += marker.Length;
-                result[paragraph] = new ResolvedListMarker(info, index, marker, useTextFont);
+                collect?.Invoke(paragraph, new ResolvedListMarker(info, index, marker, useTextFont));
             }, stories);
-            return result;
+            return omitted;
         }
 
         /// <summary>

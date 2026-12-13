@@ -31,7 +31,7 @@ public sealed class PublisherEmptyTypingWritingTests {
             Assert.Equal(target.Paragraphs.Last().Margins, cleared.Margins);
         }
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] bytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherTable saved = Tables(PublisherDocument.Load(bytes)).Single(table => table.Id == original.Id);
         Assert.Equal("", saved.Cells[cellIndex].Text);
         Assert.Single(saved.Cells[cellIndex].Paragraphs);
@@ -63,7 +63,7 @@ public sealed class PublisherEmptyTypingWritingTests {
         document.ReplaceStoryParagraphs(original.Id, new[] { new OfficeRichTextParagraph(explicitStyle
             ? new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
             : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops) });
-        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory story = saved.TextStories.Single();
         Assert.Equal(original.Id, story.Id); Assert.Equal("\n", story.Text); Assert.Single(story.Paragraphs);
         if (explicitStyle) {
@@ -86,7 +86,7 @@ public sealed class PublisherEmptyTypingWritingTests {
             ? new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
             : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
         document.ReplaceStoryParagraphs(original.Id, new[] { p, empty });
-        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory story = saved.TextStories.Single();
         Assert.Equal(original.Text + "\n", story.Text); Assert.Equal(2, story.Paragraphs.Count);
         Assert.Equal(p.Runs.Select(run => run.Text), story.Paragraphs[0].Runs.Select(run => run.Text));
@@ -119,7 +119,7 @@ public sealed class PublisherEmptyTypingWritingTests {
             new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman")
         }, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops) });
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);
     }
 }

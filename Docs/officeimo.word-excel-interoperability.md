@@ -152,7 +152,7 @@ File.WriteAllLines("letter.import-report.txt", docReport.Diagnostics.Select(diag
 doc.Save("letter.docx");
 ```
 
-Native DOC/XLS saves block known conversion loss by default. Set `AllowLoss = true`
+Native DOC/XLS saves block known conversion loss by default. Set `LossPolicy = OfficeLossPolicy.Report`
 in the save options only after recording and accepting the report. Structured file
 conversions use `OfficeConverter` with the same explicit loss decision. This opt-in
 does not make an unsupported feature convertible.

@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
         private IReadOnlyList<int> ReadPageBreaks(bool isRowBreak) =>
             _excelDocument.ExecuteReadWithoutMaterializing(() =>
                 _excelDocument.TryReadOwnedWorksheet(DeferredEntry, worksheet => GetManualPageBreaks(worksheet, isRowBreak),
-                    out IReadOnlyList<int> owned) ? owned : GetManualPageBreaks(ViewWorksheetRoot, isRowBreak));
+                    out IReadOnlyList<int> owned, readsCells: false) ? owned : GetManualPageBreaks(ViewWorksheetRoot, isRowBreak));
 
         private ExcelPageBreak AddManualPageBreak(uint index, bool isRowBreak, bool save) =>
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {

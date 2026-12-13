@@ -49,7 +49,7 @@ public sealed class PublisherRetiredImageSlotTests {
         document.ReplacePictureImage(picture.Id, replacement);
         PublisherPicture current = document.Pages[0].Pictures[0];
         Assert.Equal(5, current.ImageId);
-        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherPicture saved = reopened.Pages[0].Pictures[0];
         Assert.Equal(picture.Id, saved.Id); Assert.Equal(5, saved.ImageId);
         Assert.Equal(replacement, reopened.Images.Single(image => image.Id == saved.ImageId).GetBytes());
