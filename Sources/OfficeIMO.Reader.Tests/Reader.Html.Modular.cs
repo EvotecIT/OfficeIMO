@@ -1,5 +1,6 @@
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Html;
+using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Html;
 using OfficeIMO.Html;
 using System.Text;
@@ -501,17 +502,17 @@ public sealed class ReaderHtmlModularTests {
     public void ReaderHtmlOptions_ProfilesExposeExpectedMarkdownOptions() {
         var officeProfile = ReaderHtmlOptions.CreateOfficeIMOProfile();
         Assert.NotNull(officeProfile.HtmlToMarkdownOptions);
-        Assert.Null(officeProfile.HtmlToMarkdownOptions.Output);
+        Assert.NotEqual(MarkdownImageRenderingMode.PortableMarkdown, officeProfile.HtmlToMarkdownOptions.Output.ImageRenderingMode);
         Assert.Null(officeProfile.HtmlToMarkdownOptions.MaxInputCharacters);
 
         var portableProfile = ReaderHtmlOptions.CreatePortableProfile();
         Assert.NotNull(portableProfile.HtmlToMarkdownOptions);
-        Assert.NotNull(portableProfile.HtmlToMarkdownOptions.Output);
+        Assert.Equal(MarkdownImageRenderingMode.PortableMarkdown, portableProfile.HtmlToMarkdownOptions.Output.ImageRenderingMode);
         Assert.Null(portableProfile.HtmlToMarkdownOptions.MaxInputCharacters);
 
         var untrustedProfile = ReaderHtmlOptions.CreateUntrustedHtmlProfile(64);
         Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions);
-        Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions.Output);
+        Assert.Equal(MarkdownImageRenderingMode.PortableMarkdown, untrustedProfile.HtmlToMarkdownOptions.Output.ImageRenderingMode);
         Assert.Equal(64, untrustedProfile.HtmlToMarkdownOptions.MaxInputCharacters);
         Assert.NotNull(untrustedProfile.ConversionOptions);
         Assert.Equal(64, untrustedProfile.ConversionOptions.Limits.MaxInputCharacters);
