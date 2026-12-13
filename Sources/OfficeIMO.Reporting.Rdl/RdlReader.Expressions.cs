@@ -370,6 +370,9 @@ internal sealed partial class RdlReader {
             while (char.IsDigit(Peek()) || Peek() == '.') _position++;
             string text = source.Substring(start, _position - start);
             if (int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int whole)) return whole;
+            if (long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long wide)) return wide;
+            // A larger whole number would lose digits as a floating-point value.
+            if (text.IndexOf('.') < 0) throw Unsupported();
             return double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
                 out double number) ? number : throw Unsupported();
         }

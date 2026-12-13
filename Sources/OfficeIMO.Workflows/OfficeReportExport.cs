@@ -23,10 +23,7 @@ public static class OfficeReportExport {
         CancellationToken cancellationToken = default) {
         if (!SupportsOutput(destination)) throw UnsupportedOutput();
         options = OfficeReportExportOptions.CreateEffective(options);
-        foreach (string? source in new[] { reportPath, options.DataPath }) {
-            if (source != null && OfficePathIdentity.AreEquivalent(source, destination))
-                throw new ArgumentException("The destination is also an input file. Choose another name.", nameof(destination));
-        }
+        ProtectInput(reportPath, destination);
         return SaveAsync(Load(reportPath, options, cancellationToken), destination, options, cancellationToken);
     }
 
@@ -53,6 +50,7 @@ public static class OfficeReportExport {
         ArgumentNullException.ThrowIfNull(report);
         options = OfficeReportExportOptions.CreateEffective(options);
         if (!SupportsOutput(destination)) throw UnsupportedOutput();
+        ProtectInput(options.DataPath, destination);
         string path = Path.GetFullPath(destination);
         cancellationToken.ThrowIfCancellationRequested();
         if (options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(path))
@@ -99,6 +97,11 @@ public static class OfficeReportExport {
         public void Report(OfficeProgress value) {
             if (value.Stage == OfficeProgressStage.Rendering) target.Report(value);
         }
+    }
+
+    private static void ProtectInput(string? source, string destination) {
+        if (source != null && OfficePathIdentity.AreEquivalent(source, destination))
+            throw new ArgumentException("The destination is also an input file. Choose another name.", nameof(destination));
     }
 
     private static string FormatOf(string path) {

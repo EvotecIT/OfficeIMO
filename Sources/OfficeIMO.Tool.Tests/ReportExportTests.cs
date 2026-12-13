@@ -135,6 +135,9 @@ public sealed class ReportExportTests : IDisposable {
         File.WriteAllText(Bindings, "[]");
         await Assert.ThrowsAsync<ArgumentException>(() => OfficeReportExport.ExportAsync(Definition, Bindings,
             new OfficeReportExportOptions { DataPath = Bindings, FileConflict = OfficeFileConflictPolicy.Replace }));
+        using var output = new MemoryStream();
+        using var error = new StringWriter();
+        Assert.NotEqual(0, await OfficeImoToolApp.RunAsync(["report", "export", Definition, Bindings, "--data", Bindings, "--force"], Stream.Null, output, error));
         Assert.Equal("[]", File.ReadAllText(Bindings));
     }
 

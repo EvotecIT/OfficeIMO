@@ -36,7 +36,8 @@ internal sealed class ReportBoundData(ReportData data) {
     private const ReportOutputs TableOutputs = ReportOutputs.ExcelData | ReportOutputs.Csv;
     private const ReportOutputs StructuredOutputs = ReportOutputs.Json | ReportOutputs.Xml;
 
+    // The caller can change the formats of a culture that isn't read-only between two saves, so its evaluations are never reused.
     private static bool Equals(CultureInfo? left, CultureInfo? right) =>
-        ReferenceEquals(left, right) || (left is { IsReadOnly: true } && right is { IsReadOnly: true } && left.Equals(right)
-            && left.UseUserOverride == right.UseUserOverride);
+        left is null ? right is null : left.IsReadOnly && right is { IsReadOnly: true } &&
+            (ReferenceEquals(left, right) || left.Equals(right) && left.UseUserOverride == right.UseUserOverride);
 }

@@ -21,6 +21,7 @@ public sealed class RdlPageAndParameterTests {
     [InlineData("=iif(Parameters!Region.Value = \"east\" Or 1 > 2, 1, (1.5))", "1.5")]
     [InlineData("=Format(Parameters!From.Value, \"yyyy-MM-dd\") & \" \" & Parameters!From.Value", "2026-03-01 03/01/2026")]
     [InlineData("=Format(Sum(Fields!Amount.Value), \"0.00\")", "3.00")]
+    [InlineData("=IIf(9007199254740993 = 9007199254740992, \"same\", \"different\")", "different")]
     [InlineData("=Parameters!Note.Value & IsNothing(Parameters!Note.Value)", "True")]
     public void ExpressionsCombineFieldsParametersAndConditions(string expression, string expected) {
         var report = Load(body: Textbox("Text", expression));
@@ -34,12 +35,28 @@ public sealed class RdlPageAndParameterTests {
     [InlineData("=Code.Twice(2)")]
     [InlineData("=Fields!Amount.Value + 1")]
     [InlineData("=\"open")]
+    [InlineData("=9223372036854775808")]
     [InlineData("=Format(Parameters!From.Value, \"Short Date\")")]
     public void AnExpressionOutsideTheProfileBlocksTheLayoutOnly(string expression) {
         var report = Load(body: Textbox("Text", expression));
 
         Assert.Equal("RDL_UNSUPPORTED", Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
         report.Compile(ReportOutputs.Csv);
+    }
+
+    [Fact]
+    public void ACultureChangedBetweenSavesFormatsTheNextOne() {
+        var report = Load(body: Textbox("Text", "=1.5 & \"\"")).WithData(Data(1));
+        var culture = new CultureInfo("en-US");
+        string Html() {
+            using var stream = new MemoryStream();
+            report.SaveAsHtml(stream, options: new ReportHtmlExportOptions { Culture = culture });
+            return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+        }
+
+        Assert.Contains("1.5", Html(), StringComparison.Ordinal);
+        culture.NumberFormat.NumberDecimalSeparator = "~";
+        Assert.Contains("1~5", Html(), StringComparison.Ordinal);
     }
 
     [Fact]
