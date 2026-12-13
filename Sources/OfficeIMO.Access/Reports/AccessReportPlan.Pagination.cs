@@ -2,8 +2,10 @@ using System.Globalization;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
-        /// <summary>Stream fixed-height pages for explicit paper geometry and records in report order.</summary>
-        /// <remarks>Each page holds at most 10,000 sections and controls combined. Complete enumeration before publishing output.</remarks>
+        /// <summary>Lay out fixed-height pages for explicit paper geometry and records in report order.</summary>
+        /// <remarks>Each page holds at most 10,000 sections and controls combined. Expressions using [Pages] buffer
+        /// up to 10,000 page bodies, 100,000 sections and controls, and four million text characters.
+        /// Other reports stream. Complete enumeration before publishing output.</remarks>
         public IEnumerable<AccessReportPage> Paginate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
@@ -17,22 +19,73 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Each report section must fit between the page header and footer.", nameof(settings));
 
             var inputs = new AccessExpressionContext(culture, asOf);
+            var bodies = settings.Columns is AccessReportColumns columns
+                ? PaginateColumns(sections, settings, columns, capacity, cancellationToken)
+                : Place(MeasureGroups(sections, capacity), settings, cancellationToken);
+            return CompletePages(bodies, settings, inputs, cancellationToken);
+        }
+
+        // Fixed-height page bands reserve space during layout. Resolve their values
+        // after placement so both column orders use the same physical page count.
+        private IEnumerable<AccessReportPage> CompletePages(IEnumerable<PageContents> bodies,
+            AccessReportPageSettings settings, AccessExpressionContext inputs, CancellationToken cancellation) {
+            cancellation.ThrowIfCancellationRequested();
+            int? total = null;
+            if (RequiresPageCount) {
+                var buffered = BufferPages(bodies, cancellation);
+                total = buffered.Count;
+                bodies = Drain(buffered);
+            }
             var header = PageBand(AccessSection.PageHeader, PageHeader);
             var footer = PageBand(AccessSection.PageFooter, PageFooter);
-            if (settings.Columns is AccessReportColumns columns)
-                return PaginateColumns(sections, settings, columns, capacity, inputs.Culture, header, footer, cancellationToken);
-            return Place(MeasureGroups(sections, capacity), settings, inputs.Culture, header, footer, cancellationToken);
+            int number = 0;
+            foreach (var page in bodies) {
+                cancellation.ThrowIfCancellationRequested();
+                number++;
+                if (header != null) {
+                    var first = page.Placements[0];
+                    bool title = first.Content.Section == AccessSection.ReportHeader;
+                    int top = settings.TopMargin + (title ? first.Height : 0);
+                    page.Add(header(number), settings.LeftMargin, top, PageHeader!.Height!.Value, title ? 1 : 0);
+                }
+                if (footer != null) {
+                    int height = PageFooter!.Height!.Value;
+                    page.Add(footer(number), settings.LeftMargin, settings.Height - settings.BottomMargin - height, height);
+                }
+                yield return new AccessReportPage(number, settings, inputs.Culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
+            }
 
-            // Reuse static bands, but resolve [Page] only when placing a physical page.
-            // No lookahead or second enumeration of the supplied records is needed.
             Func<int, AccessReportSection>? PageBand(AccessSection kind, AccessDesignerNode? band) {
                 if (band == null) return null;
-                if (band.Children.Any(c => _expressions.TryGetValue(c.Name!, out var expression) && expression.Fields.Count != 0))
-                    return number => EvaluateSection(kind, new AccessExpressionContext(inputs,
-                        new AccessRowValues { ["Page"] = number }), null, null, cancellationToken);
-                var content = EvaluateSection(kind, inputs, null, null, cancellationToken);
+                if (band.Children.Any(c => _expressions.TryGetValue(c.Name!, out var expression) && expression.Fields.Count != 0)) {
+                    return page => EvaluateSection(kind, new AccessExpressionContext(inputs,
+                        new AccessRowValues { ["Page"] = page, ["Pages"] = total }), null, null, cancellation);
+                }
+                var content = EvaluateSection(kind, inputs, null, null, cancellation);
                 return _ => content;
             }
+        }
+
+        // Release each buffered body before adding its evaluated bands. The buffer
+        // never retains generated header or footer text from already emitted pages.
+        private static IEnumerable<PageContents> Drain(Queue<PageContents> pages) {
+            while (pages.Count != 0) yield return pages.Dequeue();
+        }
+
+        private static Queue<PageContents> BufferPages(IEnumerable<PageContents> bodies, CancellationToken cancellation) {
+            var pages = new Queue<PageContents>();
+            int items = 100000, text = 4000000;
+            foreach (var page in bodies) {
+                cancellation.ThrowIfCancellationRequested();
+                items -= page.ItemCount;
+                text -= page.TextLength;
+                foreach (var placement in page.Placements)
+                    if (placement.Content.GroupKey is string key) text -= key.Length;
+                if (pages.Count == 10000 || items < 0 || text < 0)
+                    throw new InvalidOperationException("[Pages] exceeds the report buffer limit of 10,000 pages, 100,000 sections and controls or four million text characters.");
+                pages.Enqueue(page);
+            }
+            return pages;
         }
 
         private IEnumerable<(AccessReportSection Section, int Required)> MeasureGroups(
@@ -84,24 +137,23 @@ namespace OfficeIMO.Access {
 
         private sealed class PageContents {
             internal readonly List<AccessReportPlacement> Placements = new();
-            private int _items;
-            private int _remainingText = 1000000;
+            internal int ItemCount { get; private set; }
+            internal int TextLength { get; private set; }
 
-            internal void Add(AccessReportSection section, int left, int top, int height) {
-                _items += 1 + section.Layout.Children.Count;
-                if (_items > 10000) throw new InvalidOperationException("The report page exceeds 10,000 sections and controls.");
+            internal void Add(AccessReportSection section, int left, int top, int height, int? index = null) {
+                ItemCount += 1 + section.Layout.Children.Count;
+                if (ItemCount > 10000) throw new InvalidOperationException("The report page exceeds 10,000 sections and controls.");
                 foreach (var value in section.Values.Values) {
-                    if (value is string text) _remainingText -= text.Length;
-                    if (_remainingText < 0) throw new InvalidOperationException("The report page exceeds one million text characters.");
+                    if (value is string text) TextLength += text.Length;
+                    if (TextLength > 1000000) throw new InvalidOperationException("The report page exceeds one million text characters.");
                 }
-                Placements.Add(new AccessReportPlacement(section, left, top, height));
+                Placements.Insert(index ?? Placements.Count, new AccessReportPlacement(section, left, top, height));
             }
         }
 
-        private IEnumerable<AccessReportPage> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
-            AccessReportPageSettings settings, CultureInfo culture, Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer,
-            CancellationToken cancellation) {
-            int number = 1, top = settings.TopMargin, continued = 0;
+        private IEnumerable<PageContents> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
+            AccessReportPageSettings settings, CancellationToken cancellation) {
+            int top = settings.TopMargin, continued = 0;
             int bottom = settings.Height - settings.BottomMargin - (PageFooter?.Height ?? 0);
             var page = new PageContents();
 
@@ -110,22 +162,13 @@ namespace OfficeIMO.Access {
                 top += height;
             }
 
-            AccessReportPage Finish() {
-                cancellation.ThrowIfCancellationRequested();
-                if (footer != null) {
-                    top = bottom;
-                    Add(footer(number), PageFooter!.Height!.Value);
-                }
-                return new AccessReportPage(number, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
-            }
-
             foreach (var (section, required) in sections) {
                 cancellation.ThrowIfCancellationRequested();
                 int height = section.Layout.Height!.Value;
                 if (page.Placements.Count == 0) {
                     // The report heading precedes the first repeating page heading.
                     if (section.Section == AccessSection.ReportHeader) Add(section, height);
-                    if (header != null) Add(header(number), PageHeader!.Height!.Value);
+                    top += PageHeader?.Height ?? 0;
                     if (section.Section == AccessSection.ReportHeader) continue;
                 }
 
@@ -140,19 +183,18 @@ namespace OfficeIMO.Access {
                         continued = height - remaining;
                         continue;
                     }
-                    yield return Finish();
+                    yield return page;
                     cancellation.ThrowIfCancellationRequested();
                     page = new PageContents();
-                    number++;
                     top = settings.TopMargin;
-                    if (header != null) Add(header(number), PageHeader!.Height!.Value);
+                    top += PageHeader?.Height ?? 0;
                     // A final blank tail never creates a page on its own.
                     if (continued <= bottom - top - required) top += continued;
                     continued = 0;
                 }
                 Add(section, height);
             }
-            if (page.Placements.Count != 0) yield return Finish();
+            if (page.Placements.Count != 0) yield return page;
         }
     }
 }

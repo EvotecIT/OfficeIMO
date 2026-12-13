@@ -202,6 +202,9 @@ namespace OfficeIMO.Access {
                         if (field == null || function == "ISNULL" || (function == "IIF" && args.Count > 1)) continue;
                         if (args.Count == 1 && function is "LEN" or "TRIM" or "LTRIM" or "RTRIM" or "UCASE" or "LCASE" or "LEFT" or "RIGHT" or "MID")
                             TextFields.Add(field);
+                        else if ((function, args.Count) is
+                            ("YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" or "DATEVALUE" or "TIMEVALUE" or "WEEKDAY", 1) or
+                            ("DATEPART", 2) or ("DATEDIFF", 2 or 3) or ("DATEADD", 3)) DateFields.Add(field);
                         else if (function is "ABS" or "FIX" or "INT" or "SGN") NumericFields.Add(field);
                         else NonTextFields.Add(field);
                     } while (Take(','));

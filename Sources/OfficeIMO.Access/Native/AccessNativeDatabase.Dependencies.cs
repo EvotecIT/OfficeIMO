@@ -60,7 +60,7 @@ namespace OfficeIMO.Access {
                             try {
                                 var expression = AccessExpression.Parse(source);
                                 foreach (var field in expression.Fields.Union(expression.AggregateFields, StringComparer.OrdinalIgnoreCase))
-                                    if (!pageControls.Contains(node) || !field.Equals("Page", StringComparison.OrdinalIgnoreCase) ||
+                                    if (!pageControls.Contains(node) || !AccessDesign.IsPageReference(field) ||
                                         columns.Find(field) != null || expression.HasAggregate)
                                         Add(obj.Id, "expression-field", field, columns);
                             } catch (Exception ex) when (ex is FormatException or NotSupportedException) {

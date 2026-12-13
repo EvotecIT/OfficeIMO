@@ -4,12 +4,14 @@ using System.Globalization;
 namespace OfficeIMO.Access {
     /// <summary>A snapshot of a validated report. Evaluates and paginates supplied records without database access.</summary>
     public sealed partial class AccessReportPlan {
-        /// <summary>The native layout, including static page headers and footers for a paginator.</summary>
+        /// <summary>The native layout, including page headers and footers for a paginator.</summary>
         public AccessDesignerNode Definition { get; }
-        /// <summary>Static page header in twips, or null when the report has no page sections.</summary>
+        /// <summary>Repeating page header in twips, or null when the report has no page sections.</summary>
         public AccessDesignerNode? PageHeader => _sections.TryGetValue(AccessSection.PageHeader, out var header) ? header : null;
-        /// <summary>Static page footer in twips, or null when the report has no page sections.</summary>
+        /// <summary>Repeating page footer in twips, or null when the report has no page sections.</summary>
         public AccessDesignerNode? PageFooter => _sections.TryGetValue(AccessSection.PageFooter, out var footer) ? footer : null;
+        /// <summary>Whether a page expression uses [Pages], requiring bounded buffering before the first page is returned.</summary>
+        public bool RequiresPageCount { get; }
         /// <summary>Case-insensitive input schema for bindings, expressions, grouping and sorting.</summary>
         public IReadOnlyDictionary<string, AccessDataType> RequiredFields { get; }
         /// <summary>Whether the caller must supply saved SELECT, two-table join or UNION results.</summary>

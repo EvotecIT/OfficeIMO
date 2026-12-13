@@ -18,8 +18,13 @@ namespace OfficeIMO.Access {
             KeepDetailTogether = layout.DetailKeptTogether;
             OrderField = layout.OrderField == null ? null : layout.OutputName(layout.OrderField);
             RequiredFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, AccessDataType>(layout.RequiredFields());
-            foreach (var control in layout.Controls)
-                if (control.Expression != null) _expressions.Add(control.Name, control.Expression);
+            foreach (var control in layout.Controls) {
+                if (control.Expression == null) continue;
+                _expressions.Add(control.Name, control.Expression);
+                if (control.Section is AccessSection.PageHeader or AccessSection.PageFooter &&
+                    control.Expression.Fields.Contains("Pages", StringComparer.OrdinalIgnoreCase))
+                    RequiresPageCount = true;
+            }
         }
     }
 }

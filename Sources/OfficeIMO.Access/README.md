@@ -254,7 +254,7 @@ var grouped = new AccessDesign("Items by group")
         2800, 20, 2400, 360, AccessSection.ReportFooter)
     .PageSections(headerHeight: 480, footerHeight: 360)
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
-    .CalculatedTextBox("PageNote", AccessExpression.Parse("=\"Page \" & [Page]"),
+    .CalculatedTextBox("PageNote", AccessExpression.Parse("=\"Page \" & [Page] & \" of \" & [Pages]"),
         100, 20, 1800, 300, AccessSection.PageFooter)
     .KeepDetailTogether()
     .GroupBy(group, headerHeight: 480, footerHeight: 390,
@@ -268,7 +268,9 @@ var grouped = new AccessDesign("Items by group")
 database.Reports.Add("GroupedItems", grouped);
 ```
 
-In a bound report, `Paginate` supplies `[Page]` to the page header and footer. The number starts at one and advances once per sheet, including when records flow across several columns. Leave `Page` out of the input rows. When a control or source field already uses that name, rename the control or alias the field first. A page expression can use the supplied clock and culture. Record fields, totals and `[Pages]` are unavailable in these sections.
+In a bound report, `Paginate` supplies `[Page]` and `[Pages]` to the page header and footer. The page number starts at one and advances once per sheet, including when records flow across several columns. Leave these references out of the input rows. If a control or source field uses a referenced name, rename the control or alias the field first. Page expressions can use the supplied clock and culture. They cannot read row fields or aggregates.
+
+Use `[Page]` alone for streaming output. A reference to `[Pages]` sets `plan.RequiresPageCount` to `true`. Pagination then reads the records once and buffers the fixed-height page bodies before returning the first page. It throws `InvalidOperationException` if the buffer exceeds 10,000 pages, 100,000 sections and controls combined, or four million UTF-16 code units of text.
 
 For a form with only calculated controls, use `new AccessDesign("Items").Bind(database.Tables["Batches"]).CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 100, 100, 2400, 360)`. Saving writes the expression as the control source. To calculate a value in your application, supply the inputs explicitly as shown below.
 

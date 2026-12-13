@@ -18,7 +18,7 @@ public sealed class AccessReportWorkflowTests {
         var layout = new AccessDesign("Items", 5000, numbered ? 500 : 1000)
             .TextBox("Item", database.Tables["Items"].Columns["Title"], 0, 0, 4500, 400);
         if (numbered)
-            layout.PageSections(100, 400).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page]"),
+            layout.PageSections(100, 400).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page] & \"/\" & [Pages]"),
                 0, 0, 2000, 400, AccessSection.PageFooter);
         var report = database.Reports.Add("Listing", layout);
         var rows = new[] { new AccessRowValues { ["Title"] = first }, new AccessRowValues { ["Title"] = "Second" } };
@@ -37,9 +37,9 @@ public sealed class AccessReportWorkflowTests {
         var text = saved.Read().Text;
         Assert.Contains("First", text);
         Assert.Contains("Second", text);
-        Assert.Contains("Sheet1", text);
-        Assert.Contains("Sheet2", text);
-        Assert.True(text.IndexOf("Sheet1", StringComparison.Ordinal) < text.IndexOf("Second", StringComparison.Ordinal));
+        Assert.Contains("Sheet1/2", text);
+        Assert.Contains("Sheet2/2", text);
+        Assert.True(text.IndexOf("Sheet1/2", StringComparison.Ordinal) < text.IndexOf("Second", StringComparison.Ordinal));
         Assert.True(text.IndexOf("First", StringComparison.Ordinal) < text.IndexOf("Second", StringComparison.Ordinal));
     }
 
@@ -53,7 +53,7 @@ public sealed class AccessReportWorkflowTests {
         var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal))
             .Replace("</html>", ""));
         var sections = body.Elements("section").ToArray();
-        Assert.Equal(new[] { title + "Sheet1", "SecondSheet2" }, sections.Select(section => section.Value));
+        Assert.Equal(new[] { title + "Sheet1/2", "SecondSheet2/2" }, sections.Select(section => section.Value));
         var ids = new HashSet<string>();
         foreach (var section in sections) {
             var svg = section.Elements().Single();

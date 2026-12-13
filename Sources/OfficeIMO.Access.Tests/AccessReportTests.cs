@@ -22,7 +22,7 @@ namespace OfficeIMO.Access.Tests {
                 .TextBox("Quantity", field, 0, 0, 1800, 360)
                 .CalculatedTextBox("Heading", number, 0, 0, 1800, 360, AccessSection.PageHeader)
                 .CalculatedTextBox("Counter", number, 0, 0, 1800, 360, AccessSection.PageFooter);
-            foreach (string invalid in new[] { "=[Pages]", "=[Units]", "=Sum([Units])", "=Len([Page])" })
+            foreach (string invalid in new[] { "=[Units]", "=Sum([Units])", "=Len([Page])", "=Year([Pages])" })
                 Assert.Throws<NotSupportedException>(() => design.CalculatedTextBox("Invalid", AccessExpression.Parse(invalid),
                     0, 0, 1800, 360, AccessSection.PageFooter));
             Assert.Throws<ArgumentException>(() => app.Reports.Add("Ambiguous", new AccessDesign("Title").Bind(app.Tables["Conflict"])
@@ -30,13 +30,14 @@ namespace OfficeIMO.Access.Tests {
             var report = app.Reports.Add("Listing", design);
             Assert.Throws<ArgumentException>(() => report.EditLayout(layout => layout.Label("Page", "Number", 0, 0, 100, 100)));
             Assert.Throws<NotSupportedException>(() => report.BindTextBox("Heading", field));
-            report.SetTextBoxExpression("Counter", AccessExpression.Parse("=\"Sheet \" & [page]"));
+            report.SetTextBoxExpression("Counter", AccessExpression.Parse("=\"Sheet \" & [page] & \" of \" & [PAGES]"));
             using var stream = new MemoryStream();
             app.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             Assert.DoesNotContain(copy.Dependencies, d => d.Kind == "expression-field");
             var plan = copy.Reports["Listing"].PrepareReport();
+            Assert.True(plan.RequiresPageCount);
             Assert.Equal("Units", Assert.Single(plan.RequiredFields.Keys));
             foreach (var columns in new AccessReportColumns?[] { null,
                 new(2, AccessReportColumnOrder.AcrossThenDown), new(2, AccessReportColumnOrder.DownThenAcross) }) {
@@ -51,11 +52,67 @@ namespace OfficeIMO.Access.Tests {
                 for (int i = 0; i < pages.Length; i++) {
                     var sections = pages[i].Sections;
                     Assert.Equal(i + 1, sections.First().Content.Values["Heading"]);
-                    Assert.Equal($"Sheet {i + 1}", sections.Last().Content.Values["Counter"]);
+                    Assert.Equal($"Sheet {i + 1} of {pages.Length}", sections.Last().Content.Values["Counter"]);
                     var svg = OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(pages[i].CreateDrawing());
-                    Assert.Contains($">Sheet {i + 1}</text>", svg);
+                    Assert.Contains($">Sheet {i + 1} of {pages.Length}</text>", svg);
                 }
             }
+        }
+
+        [Fact]
+        public void PageCountBuffersOnlyWhenReferencedAndStopsBeforeReturningPartialTotals() {
+            using var model = AccessDocument.Create();
+            model.Tables.Add("Stock").Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 2400, 480).PageSections(360, 360)
+                .TextBox("Quantity", app.Tables["Stock"].Columns["Units"], 0, 0, 1800, 360)
+                .CalculatedTextBox("Heading", AccessExpression.Parse("=[Page]"), 0, 0, 1800, 360, AccessSection.PageHeader);
+            var report = app.Reports.Add("Listing", design);
+            var streaming = report.PrepareReport();
+            report.SetTextBoxExpression("Heading", AccessExpression.Parse("=[Pages]"));
+            var counted = report.PrepareReport();
+            Assert.False(streaming.RequiresPageCount);
+            Assert.True(counted.RequiresPageCount);
+            var paper = new AccessReportPageSettings(5000, 1200, 0, 0, 0, 0);
+            var row = new AccessRowValues { ["Units"] = 2 };
+            int reads = 0;
+            IEnumerable<AccessRowValues> Rows() {
+                while (++reads <= 10003) yield return row;
+            }
+            Assert.Equal(1, streaming.Paginate("Stock", Rows(), Culture, Clock, paper).First().Sections[0].Content.Values["Heading"]);
+            Assert.InRange(reads, 1, 2);
+            reads = 0;
+            var failure = Assert.Throws<InvalidOperationException>(() => counted.Paginate("Stock", Rows(), Culture, Clock, paper).First());
+            Assert.Contains("[Pages]", failure.Message);
+            Assert.InRange(reads, 10001, 10002);
+            using var cancel = new CancellationTokenSource();
+            IEnumerable<AccessRowValues> Cancelled() {
+                yield return row;
+                yield return row;
+                cancel.Cancel();
+                yield return row;
+            }
+            Assert.Throws<OperationCanceledException>(() => counted.Paginate("Stock", Cancelled(), Culture, Clock, paper, cancel.Token).First());
+            Assert.Empty(counted.Paginate("Stock", Array.Empty<AccessRowValues>(), Culture, Clock, paper));
+        }
+
+        [Theory]
+        [InlineData(1, 50000)] // One section and one control per row.
+        [InlineData(250, 16000)] // Four million characters across the page bodies.
+        public void PageCountLimitsTotalContentEvenWhenEachIndividualPageFits(int length, int limit) {
+            using var model = AccessDocument.Create();
+            model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 255);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 2400, 100).PageSections(200, 200)
+                .TextBox("Item", app.Tables["Items"].Columns["Title"], 0, 0, 1800, 100)
+                .CalculatedTextBox("CountBox", AccessExpression.Parse("=[Pages]"), 0, 0, 1800, 200, AccessSection.PageFooter);
+            var plan = app.Reports.Add("Listing", design).PrepareReport();
+            var row = new AccessRowValues { ["Title"] = new string('x', length) };
+            var paper = new AccessReportPageSettings(5000, 10400, 0, 0, 0, 0);
+            AccessReportPage First(int count) =>
+                plan.Paginate("Items", Enumerable.Repeat(row, count), Culture, Clock, paper).First();
+            Assert.Equal(limit / 100, First(limit).Sections.Last().Content.Values["CountBox"]);
+            Assert.Throws<InvalidOperationException>(() => First(limit + 1));
         }
 
         [Theory]

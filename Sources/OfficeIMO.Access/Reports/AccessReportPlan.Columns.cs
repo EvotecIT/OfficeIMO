@@ -1,27 +1,22 @@
-using System.Globalization;
-
 namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
-        private IEnumerable<AccessReportPage> PaginateColumns(IEnumerable<AccessReportSection> sections,
-            AccessReportPageSettings settings, AccessReportColumns columns, int capacity, CultureInfo culture,
-            Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer, CancellationToken cancellation) {
+        private IEnumerable<PageContents> PaginateColumns(IEnumerable<AccessReportSection> sections,
+            AccessReportPageSettings settings, AccessReportColumns columns, int capacity, CancellationToken cancellation) {
             var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
             if (columns.Order == AccessReportColumnOrder.DownThenAcross &&
                 _sections.Where(p => p.Key is AccessSection.GroupHeader or AccessSection.GroupFooter)
                     .Any(p => p.Value.Children.Any(c => c.Left + c.Width > width)))
                 throw new ArgumentException("Group controls must fit within a column.", nameof(settings));
-            return PlaceColumns(MeasureGroups(sections, capacity, columns), settings, columns, width, height,
-                culture, header, footer, cancellation);
+            return PlaceColumns(MeasureGroups(sections, capacity, columns), settings, columns, width, height, cancellation);
         }
 
-        private IEnumerable<AccessReportPage> PlaceColumns(
+        private IEnumerable<PageContents> PlaceColumns(
             IEnumerable<(AccessReportSection Section, int Required)> sections, AccessReportPageSettings settings,
-            AccessReportColumns columns, int width, int height, CultureInfo culture,
-            Func<int, AccessReportSection>? header, Func<int, AccessReportSection>? footer, CancellationToken cancellation) {
+            AccessReportColumns columns, int width, int height, CancellationToken cancellation) {
             bool across = columns.Order == AccessReportColumnOrder.AcrossThenDown;
             int bottom = settings.Height - settings.BottomMargin - (PageFooter?.Height ?? 0);
             long step = (long)width + columns.ColumnSpacing;
-            int number = 1, column = 0, start = 0, top = 0, lowest = 0;
+            int column = 0, start = 0, top = 0, lowest = 0;
             bool previousDetail = false;
             bool detailOnly = GroupField == null && !_sections.ContainsKey(AccessSection.ReportFooter);
             var page = new PageContents();
@@ -34,18 +29,12 @@ namespace OfficeIMO.Access {
                     page.Add(title, settings.LeftMargin, start, title.Layout.Height!.Value);
                     start += title.Layout.Height.Value;
                 }
-                if (header != null) {
-                    var heading = header(number);
-                    page.Add(heading, settings.LeftMargin, start, heading.Layout.Height!.Value);
-                    start += heading.Layout.Height.Value;
-                }
+                start += PageHeader?.Height ?? 0;
                 lowest = top = start;
             }
 
-            AccessReportPage Finish() {
-                cancellation.ThrowIfCancellationRequested();
-                if (footer != null) page.Add(footer(number), settings.LeftMargin, bottom, PageFooter!.Height!.Value);
-                var result = new AccessReportPage(number++, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
+            PageContents Finish() {
+                var result = page;
                 page = new PageContents();
                 return result;
             }
