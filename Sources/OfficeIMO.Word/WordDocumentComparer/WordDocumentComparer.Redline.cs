@@ -94,6 +94,43 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // Table, row and picture comparisons pair in order after skipping insertions
+        // and deletions. Unchanged pairs have no finding of their own.
+        private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
+            int sourceCount, int targetCount) =>
+            RedlinePairs(result.Findings.Where(item => item.Scope == scope), sourceCount, targetCount);
+
+        private static IEnumerable<MatchedIndexPair> RedlinePairs(IEnumerable<WordComparisonFinding> findings, int sourceCount, int targetCount) {
+            var deleted = new HashSet<int>();
+            var inserted = new HashSet<int>();
+            foreach (var finding in findings) {
+                if (finding.ChangeKind == WordComparisonChangeKind.Deleted && finding.SourceIndex is int oldIndex) deleted.Add(oldIndex);
+                if (finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetIndex is int newIndex) inserted.Add(newIndex);
+            }
+            int source = 0, target = 0;
+            while (source < sourceCount && target < targetCount) {
+                if (deleted.Contains(source)) source++;
+                else if (inserted.Contains(target)) target++;
+                else yield return new MatchedIndexPair(source++, target++);
+            }
+        }
+
+        // A deleted copy must survive rejection of the drawing. Block copies
+        // can sit beside its holder, inline anchors must be outside it already.
+        private static OfficeXmlNode RestorationAnchor(OfficeXmlNode candidate, bool block = false, OfficeXmlNode source = default) {
+            // Paragraph deletion runs before added drawings are registered.
+            if (block) return OutsideTextBoxesOf(candidate, source);
+            if (RedlineStories.Active?.Boxes.Runs is { Count: > 0 } runs && InsertedBoxHolder(candidate, runs).Exists) return default;
+            return candidate;
+        }
+
+        private static OfficeXmlNode InsertedBoxHolder(OfficeXmlNode node, HashSet<OfficeXmlNode> insertedBoxRuns) {
+            for (; node.Exists; node = node.Parent) {
+                if (insertedBoxRuns.Contains(node)) return AncestorW(node, "p");
+            }
+            return default;
+        }
+
         private static void WriteTrackedChangesDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonOptions options) {
             // A generated TOC refresh would overwrite redline edits to stored entries.
             using WordDocument document = targetDocument.CreateWritableSnapshot(preserveGeneratedToc: false);
@@ -123,7 +160,10 @@ namespace OfficeIMO.Word {
                 out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
                 out HashSet<WordComparisonFinding> unrelatedParagraphPairs);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
-            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs);
+            var insertedBoxRuns = stories.Boxes.Runs;
+            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxRuns);
+            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs,
+                insertedBoxRuns.Count == 0 ? null : PairedBodyTables(source, target, result));
             Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
                 .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
             RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
@@ -136,22 +176,113 @@ namespace OfficeIMO.Word {
             OfficeXmlNode TargetForSourceParagraph(OfficeXmlNode sourceParagraph) =>
                 deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
-                : default;
+                : stories.Boxes.KeptCells.TryGetValue(sourceParagraph, out var cell) ? cell : default;
             var rowControls = new List<(OfficeXmlNode Row, Action Insert)>();
+            var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
+            if (insertedBoxRuns.Count != 0) {
+                foreach (var entry in sourceParagraphs) {
+                    if (BlockContainer(entry.Paragraph).Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
+                        MatchedTarget(entry) is { } match &&
+                        InsertedBoxHolder(AncestorW(match.Paragraph, "txbxContent"), insertedBoxRuns) is { Exists: true } holder) {
+                        stories.Boxes.Add(entry.Paragraph, match.Paragraph);
+                        moves.Add((entry, holder));
+                        if (SingleBlockWrapper(entry.Paragraph) is { Exists: true } wrapper) stories.Boxes.Wrappers.Add(wrapper);
+                    }
+                }
+            }
+            // Keep the table indices from before restoration adds nested tables.
+            List<RedlineTableEntry>? sourceTables = null, targetTables = null;
+            bool ReuseMark(OfficeXmlNode holder) => GetParagraphText(holder).Length == 0 && !deletedParagraphCopies.ContainsValue(holder) &&
+                !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
+            if (insertedBoxRuns.Count != 0) {
+                sourceTables = GetRedlineTableEntries(source);
+                targetTables = GetRedlineTableEntries(target);
+                var shared = new HashSet<OfficeXmlNode>();
+                foreach (var group in moves.GroupBy(move => move.Holder)) {
+                    var paragraph = group.First().Source.Paragraph;
+                    if (group.Count() == 1 && paragraphPlaces.BoxAnchor(group.First().Source, group.Key) == group.Key && ReuseMark(group.Key) &&
+                        (!paragraph.Child(W, "pPr").Child(W, "sectPr").Exists || !HasFollowingParagraph(group.Key))) shared.Add(paragraph);
+                }
+                stories.Boxes.Prepare(sourceTables, targetTables, result, options, stories, shared.Contains, TargetForSourceParagraph,
+                    source, targetOwnRemovals, deletedParagraphCopies);
+            }
+            stories.Boxes.IncludeDeletedParagraphs(deletedParagraphCopies.Keys);
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
-            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
+            moves.RemoveAll(move => stories.IsInDeletedBlockControl(move.Source.Paragraph));
+            if (moves.Count != 0) {
+                foreach (var group in moves.GroupBy(move => move.Holder)) {
+                    var holder = group.Key;
+                    // Only a paragraph on the holder's side of every retained table
+                    // can share its mark. The others need their own source neighbours.
+                    var last = group.Select(move => move.Source).LastOrDefault(entry => paragraphPlaces.BoxAnchor(entry, holder) == holder);
+                    bool reuseMark = ReuseMark(holder);
+                    var section = last == null ? default : last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
+                    bool separateSection = reuseMark && section.Exists && HasFollowingParagraph(holder);
+                    // An empty holder replaces the whole group. Its pictures belong to
+                    // the edited side, even when a logo kept its original position.
+                    if (reuseMark) {
+                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
+                            run => AncestorW(run, "p") == holder && HasPicture(run));
+                    }
+                    if ((reuseMark && last == null) || separateSection) {
+                        TrackParagraphMark(holder, "ins", options);
+                    } else if (reuseMark && last != null && section.Exists && !holder.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                        // A final mark has no next paragraph to join. Keep the break on
+                        // that mark so accepting its deletion removes just the break.
+                        TrackParagraphMark(holder, "del", options);
+                        var properties = holder.Child(W, "pPr");
+                        properties.InsertOrdered(ImportWordDiffElement(holder, section), WPPrView.Order);
+                        KeepDeletedSectionBreak(properties, last.Paragraph);
+                    }
+                    foreach (var (entry, _) in group) {
+                        if (reuseMark && !separateSection && entry == last) {
+                            RestoreTextBoxAnchor(entry.Paragraph, holder, options);
+                            deletedParagraphCopies[entry.Paragraph] = holder;
+                        } else {
+                            var anchor = paragraphPlaces.BoxAnchor(entry, holder);
+                            deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
+                                paragraphPlaces.Find(entry), GetParagraphText(entry.Paragraph), options,
+                                beforeTable: reuseMark || anchor != holder ? anchor : paragraphPlaces.FindTable(entry));
+                        }
+                        stories.Boxes.TrackMarkers(deletedParagraphCopies[entry.Paragraph], options);
+                    }
+                }
+                OrderDeletedCopies(sourceParagraphs, deletedParagraphCopies, null, options);
+                foreach (var wrapper in stories.Boxes.Wrappers) {
+                    var paragraph = wrapper.DescendantElements(W, "p").First();
+                    if (!deletedParagraphCopies.TryGetValue(paragraph, out var restored)) continue;
+                    var copy = restored.Parent.InsertBefore(ImportWordDiffElement(restored, wrapper), restored);
+                    var placeholder = copy.DescendantElements(W, "p").First();
+                    restored.Tree!.MoveWithLeadingMarkup(restored.Node, placeholder.Parent.Node, placeholder.Node);
+                    placeholder.RemoveKeepingLeadingMarkup();
+                    TrackDeletedMarkup(copy, options);
+                }
+            }
 
-            ApplyTableCellFindings(source, target, result, options);
-            // Row copies can introduce nested tables. Keep the table indices from before placement.
-            var sourceTables = GetRedlineTableEntries(source);
-            var targetTables = GetRedlineTableEntries(target);
-            var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options);
+            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, rowObjects, stories.Boxes, TargetForSourceParagraph);
+
+            sourceTables ??= GetRedlineTableEntries(source);
+            targetTables ??= GetRedlineTableEntries(target);
+            // The shape insertion and the restored table already supply both
+            // alternatives. Rewriting cells again would discard edited markers.
+            ApplyTableCellFindings(target, sourceTables, targetTables, result, options, stories.Boxes);
+            var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes);
             // Rebuilding a deleted row already restored its embedded objects and their previews.
             foreach (var item in rowObjects) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
-            ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
+            ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
+            foreach (var picture in stories.Boxes.PendingPictures) {
+                if (!InRestoredRow(picture.Source) && !stories.KeepsPictureInDeletedBlockControlTable(picture.Source)) picture.Restore();
+            }
+            bool InRestoredRow(OfficeXmlNode node) {
+                for (; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "tr") && trackedRows.Contains(node)) return true;
+                }
+                return false;
+            }
+            stories.Boxes.TrackStandaloneHolders(BodyOf(source.Main), TargetForSourceParagraph, options);
             foreach (var item in rowControls) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
@@ -163,11 +294,11 @@ namespace OfficeIMO.Word {
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
-            RemoveUnpairedCarriedBookmarks(target.Main, TargetForSourceParagraph);
+            RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
             // Note paragraphs aren't paired here, so a note's carried bookmark keeps only what was carried whole.
             if (target.Main != null) {
                 foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
-                    RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), static _ => default);
+                    RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), options, static _ => default);
                 }
             }
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
@@ -260,9 +391,8 @@ namespace OfficeIMO.Word {
             result.Findings.Where(item => item.Scope == scope)
                 .OrderBy(item => item.ChangeKind == WordComparisonChangeKind.Deleted ? item.SourceIndex ?? int.MaxValue : -1);
 
-        private static void ApplyTableCellFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
-            List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
-            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+        private static void ApplyTableCellFindings(WordPackageView targetDocument, IReadOnlyList<RedlineTableEntry> sourceTables,
+            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves) {
             HashSet<string> nestedTableParentCellKeys = GetNestedTableParentCellKeys(sourceTables, targetTables, result, options);
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
             var placedCells = new Dictionary<OfficeXmlNode, int>();
@@ -271,7 +401,7 @@ namespace OfficeIMO.Word {
                 if (!ShouldTrackFinding(finding, options) ||
                     !TryParseTableCellLocation(finding.Location, out int tableIndex, out int rowIndex, out int cellIndex) ||
                     tableIndex < 0 ||
-                    tableIndex >= targetTables.Count ||
+                    tableIndex >= targetTables.Count || moves.BoxedTables.Contains(targetTables[tableIndex].Table) ||
                     rowIndex < 0 ||
                     !HasTrackedText(finding) ||
                     // A formatting change in a cell is reported, not rewritten as deleted and inserted text.
@@ -297,6 +427,7 @@ namespace OfficeIMO.Word {
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             OfficeXmlNode cell = cells[cellIndex];
+                            if (moves.PictureCells.Contains(cell)) continue;
                             if (!TryTrackCellWords(sourceTables, tableIndex, cell, finding, result, options)) {
                                 RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
                                 if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
@@ -433,7 +564,7 @@ namespace OfficeIMO.Word {
         }
 
         private static HashSet<OfficeXmlNode> ApplyTableRowFindings(IReadOnlyList<RedlineTableEntry> sourceTables,
-            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options) {
+            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves) {
             var trackedRows = new HashSet<OfficeXmlNode>();
             var placedDeletions = new Dictionary<int, int>();
             var rewrittenRows = new HashSet<(int Table, int Row, WordComparisonChangeKind Kind)>();
@@ -442,7 +573,7 @@ namespace OfficeIMO.Word {
             foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableRow)) {
                 if (!ShouldTrackFinding(finding, options) || (!options.TrackTextFindings && !HasTrackedText(finding)) ||
                     !TryParseTableRowLocation(finding.Location, out int tableIndex, out int rowIndex) ||
-                    tableIndex < 0) {
+                    tableIndex < 0 || tableIndex >= targetTables.Count || moves.BoxedTables.Contains(targetTables[tableIndex].Table)) {
                     continue;
                 }
 

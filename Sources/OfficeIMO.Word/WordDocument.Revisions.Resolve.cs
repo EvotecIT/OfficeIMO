@@ -67,8 +67,14 @@ namespace OfficeIMO.Word {
                     break;
                 case WordReviewRevisionType.Deletion:
                 case WordReviewRevisionType.MoveFrom:
-                    if (accept) element.RemoveKeepingLeadingMarkup();
-                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter, paragraphJoins);
+                    if (accept) {
+                        // A shared text box holder survives acceptance. Remove the
+                        // empty link left beside it when all linked content moved.
+                        var parent = element.Parent;
+                        element.RemoveKeepingLeadingMarkup();
+                        if (parent.Is(W, "hyperlink") && parent.FirstChild.IsNone && parent.Parent.Is(W, "p") &&
+                            parent.Parent.DescendantElements(W, "txbxContent").Any()) parent.RemoveKeepingLeadingMarkup();
+                    } else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter, paragraphJoins);
                     break;
                 default:
                     ResolvePropertyChange(element, accept);
