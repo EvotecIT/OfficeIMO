@@ -111,7 +111,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectCharter.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-project-charter",
       "downloads": [
         {
@@ -210,7 +213,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BudgetScenarios.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-budget-scenarios",
       "downloads": [
         {
@@ -305,7 +311,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectRoadmap.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-project-roadmap",
       "downloads": [
         {
@@ -408,7 +417,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkshopPack.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-workshop-pack",
       "downloads": [
         {
@@ -509,7 +521,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/IncidentRunbook.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-incident-runbook",
       "downloads": [
         {
@@ -608,7 +623,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MeetingMinutes.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-meeting-minutes",
       "downloads": [
         {
@@ -707,7 +725,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OnboardingChecklist.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-onboarding-checklist",
       "downloads": [
         {
@@ -806,7 +827,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/PolicyBrief.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-policy-brief",
       "downloads": [
         {
@@ -905,7 +929,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WordDecisionRecord.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-decision-record",
       "downloads": [
         {
@@ -1004,7 +1031,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/NamedRangePricing.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-named-range-pricing",
       "downloads": [
         {
@@ -1099,7 +1129,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectWorkbook.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-project-workbook",
       "downloads": [
         {
@@ -1194,7 +1227,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ExpenseRegister.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-expense-register",
       "downloads": [
         {
@@ -1289,7 +1325,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ObjectExport.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-object-export",
       "downloads": [
         {
@@ -1479,7 +1518,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DispatchNote.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-dispatch-note",
       "downloads": [
         {
@@ -1572,7 +1614,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceCatalog.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-service-catalog",
       "downloads": [
         {
@@ -1665,7 +1710,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-weekly-brief",
       "downloads": [
         {
@@ -1760,7 +1808,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingQuiz.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "downloads": [
         {
@@ -1871,7 +1922,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceOverview.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "downloads": [
         {
@@ -1982,7 +2036,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MarkdownDecisionRecord.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-decision-record",
       "downloads": [
         {
@@ -2081,7 +2138,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ApiHandover.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-api-handover",
       "downloads": [
         {
@@ -4665,7 +4725,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResearchBrief.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-research-brief",
       "downloads": [
         {
@@ -4853,7 +4916,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MixedOrientationReport.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-mixed-orientation-report",
       "downloads": [
         {
@@ -4957,7 +5023,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/InventoryReorder.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-inventory-reorder",
       "downloads": [
         {
@@ -5051,7 +5120,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingMatrix.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-training-matrix",
       "downloads": [
         {
@@ -5145,7 +5217,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OperationalTrends.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-operational-trends",
       "downloads": [
         {
@@ -5237,7 +5312,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-equipment-inspection",
       "downloads": [
         {
@@ -5329,7 +5407,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/LinkedResourceGuide.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-linked-resource-guide",
       "downloads": [
         {
@@ -5421,7 +5502,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/NavigableHandbook.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-navigable-handbook",
       "downloads": [
         {
@@ -5521,7 +5605,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResultsBriefing.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-results-briefing",
       "downloads": [
         {
@@ -5723,7 +5810,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MigrationGuide.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-migration-guide",
       "downloads": [
         {
@@ -5821,7 +5911,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DataDictionary.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-data-dictionary",
       "downloads": [
         {
@@ -5919,7 +6012,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/CourseCertificate.cs",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-course-certificate",
       "downloads": [
         {
@@ -6017,7 +6113,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceLevelReport.cs",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-service-level-report",
       "downloads": [
         {
@@ -6115,7 +6214,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenProposal.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example opendocument-service-proposal",
       "downloads": [
         {
@@ -6213,7 +6315,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenWorkshopAgenda.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example opendocument-workshop-agenda",
       "downloads": [
         {
@@ -6315,7 +6420,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/SupportBulletin.cs",
       "guide_url": "/docs/rtf/",
       "api_url": "/docs/rtf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-support-bulletin",
       "downloads": [
         {
@@ -6499,7 +6607,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TeamOrganisation.cs",
       "guide_url": "/docs/visio/diagram-builders/",
       "api_url": "/api/visio/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-team-organisation",
       "downloads": [
         {
@@ -6891,7 +7002,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BusinessCase.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-business-case",
       "downloads": [
         {
@@ -6989,7 +7103,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/RenewalProposal.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-renewal-proposal",
       "downloads": [
         {
@@ -7087,7 +7204,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/PostIncidentReview.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-post-incident-review",
       "downloads": [
         {
@@ -7185,7 +7305,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/StatementOfWork.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-statement-of-work",
       "downloads": [
         {
@@ -7283,7 +7406,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/CashFlowForecast.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-cash-flow-forecast",
       "downloads": [
         {
@@ -7377,7 +7503,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/AssetDepreciation.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-asset-depreciation",
       "downloads": [
         {
@@ -7471,7 +7600,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/VendorComparison.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-vendor-comparison",
       "downloads": [
         {
@@ -7565,7 +7697,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkforceRota.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-workforce-rota",
       "downloads": [
         {
@@ -7657,7 +7792,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TravelItinerary.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-travel-itinerary",
       "downloads": [
         {
@@ -7749,7 +7887,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/EventBadges.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-event-badges",
       "downloads": [
         {
@@ -7851,7 +7992,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MaintenanceJobCard.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-maintenance-job-card",
       "downloads": [
         {
@@ -7943,7 +8087,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/RiskAssessment.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-risk-assessment",
       "downloads": [
         {
@@ -8037,7 +8184,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BoardDecision.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-board-decision",
       "downloads": [
         {
@@ -8145,7 +8295,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/SalesPipelineBrief.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-sales-pipeline",
       "downloads": [
         {
@@ -8253,7 +8406,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/Retrospective.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-retrospective",
       "downloads": [
         {
@@ -8361,7 +8517,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TriageFlow.cs",
       "guide_url": "/docs/visio/",
       "api_url": "/api/visio/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-triage-flow",
       "downloads": [
         {
@@ -8545,7 +8704,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ReleaseChecklist.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-release-checklist",
       "downloads": [
         {
@@ -8643,7 +8805,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ClientLetter.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example opendocument-client-letter",
       "downloads": [
         {
@@ -8741,7 +8906,10 @@
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DeskReference.cs",
       "guide_url": "/docs/rtf/",
       "api_url": "/api/rtf/",
-      "generator_switch": "--showcase-workflows",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-desk-reference",
       "downloads": [
         {

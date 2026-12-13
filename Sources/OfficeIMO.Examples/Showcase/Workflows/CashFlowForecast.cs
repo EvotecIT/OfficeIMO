@@ -45,10 +45,12 @@ internal static class CashFlowForecast {
         // Each month opens with the closing balance above it.
         for (int row = 6; row <= 10; row++) sheet.Cell(row, 2).Formula($"F{row - 1}");
         sheet.Range("C5:D10").Validation().WholeNumber(ExcelDataValidationOperator.Between, 0, 1000000);
-        sheet.AddChart(OfficeChartType.Line,
-            new OfficeChartData(["January", "February", "March", "April", "May", "June"], [new OfficeSeries("Closing", [21000, 19000, 16000, 21000, 22000, 26000])]),
-            new ExcelChartOptions { Row = 13, Column = 1, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(260), Title = "Closing cash (EUR)" });
+
+        // The chart follows the worksheet cells, so it changes with the assumptions.
         document.Calculate();
+        sheet.AddChart(OfficeChartType.Line,
+            [new ExcelChartSeriesRange("Closing", "A5:A10", "F5:F10")],
+            new ExcelChartOptions { Row = 13, Column = 1, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(260), Title = "Closing cash (EUR)" });
 
         sheet.Range("A1:F27").ToImage(new ExcelImageExportOptions { Gridlines = null })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);

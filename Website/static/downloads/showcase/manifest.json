@@ -1421,24 +1421,24 @@
     {
       "id": "excel-budget-scenarios-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/example.xlsx",
-      "bytes": 11020,
-      "sha256": "38976b479ec3978528252898c83d7fb514388abf451266ca4b9be21d100bee58",
+      "bytes": 10329,
+      "sha256": "006d61180a2fdcc0a3790d9128785982d2f5244119e43dd34605841739d6b571",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-budget-scenarios",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-budget-scenarios-preview.png",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/preview.png",
-      "bytes": 34753,
-      "sha256": "c49e9f1f5ff80175235eabdfb8efd3913301b2477f25bd7935fb0f98f4a78a97",
+      "bytes": 36244,
+      "sha256": "eafefd77775e4f11d12466e25883b02491dcdc195fda73145550e7cc344e8983",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-budget-scenarios",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-budget-scenarios-source",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
-      "bytes": 2892,
-      "sha256": "b2cb5a6e4d44aced1742ee2150d57e2be4d849ca8d0b13a8a5d3799631e2c36b",
+      "bytes": 2922,
+      "sha256": "8c8150a244991ece0eb53506663c2fe71d60926a63f05630a9de4625677af3f2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2869,24 +2869,24 @@
     {
       "id": "excel-cash-flow-forecast-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/example.xlsx",
-      "bytes": 11440,
-      "sha256": "c1ed75814221ee9a1de1957f09cf6766a8551bb56a5e426200057cd86aa6f661",
+      "bytes": 10674,
+      "sha256": "d93fbbd5d0e61ecd66bd4f727eb1bd8b934e20e6523c7141cb73ca9c980ecb9c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-cash-flow-forecast",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-cash-flow-forecast-preview.png",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/preview.png",
-      "bytes": 39191,
-      "sha256": "a12f5b54095116497e58a310196c711ce3039ca168f0231a9c1e12f7df60467d",
+      "bytes": 41720,
+      "sha256": "dbac4e6e3307113f5181160d1e96297df5a16b4def0dc13829a4f932f1b717b0",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-cash-flow-forecast",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-cash-flow-forecast-source",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
-      "bytes": 3399,
-      "sha256": "b9302b82c1bd654c7455aa87dd496e62009c5924825693e4103c92571681ff7c",
+      "bytes": 3392,
+      "sha256": "093f442774cfe80e48a5b4ac9d659f037f811c95edd119e6ed324a62b4a430bc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

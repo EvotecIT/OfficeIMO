@@ -9,12 +9,16 @@ pictures and run Sync-ShowcaseWalkthroughs.ps1.
 .PARAMETER ExampleId
 Limits the run to these cards.
 .PARAMETER OutputRoot
-Writes to another folder instead of the published downloads, for a review without touching tracked files.
+Writes to another folder instead of the published downloads, without touching tracked files. The example runner's
+--showcase-powershell switch uses it to fill the Documents folder for a full Build-ShowcaseEvidence.ps1 run.
+.PARAMETER Configuration
+The module build that runs the scripts.
 #>
 [CmdletBinding()]
 param(
     [string[]] $ExampleId = @(),
-    [string] $OutputRoot = ''
+    [string] $OutputRoot = '',
+    [ValidateSet('Debug', 'Release')][string] $Configuration = 'Debug'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,8 +27,9 @@ $repoRoot = Split-Path -Parent $websiteRoot
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
 $publish = -not $OutputRoot
 if ($publish) { $OutputRoot = Join-Path $websiteRoot 'static/downloads/showcase/workflows' }
-# A full Build-ShowcaseEvidence.ps1 run copies every declared output from the Documents folder, so the files are kept there too.
-$documentsRoot = Join-Path $repoRoot 'Sources/OfficeIMO.Examples/bin/Debug/net10.0/Documents/WorkflowsPowerShell'
+$OutputRoot = [IO.Path]::GetFullPath($OutputRoot, $PWD.Path)
+Invoke-ShowcaseDotNet @('build', (Join-Path $repoRoot 'PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj'), '-c', $Configuration, '-f', 'net10.0', '--nologo', '-v', 'quiet')
+$env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = $Configuration
 Import-Module (Join-Path $repoRoot 'PowerShell/PSWriteOffice/PSWriteOffice.psd1') -Force
 
 function Get-WebpSize([string] $Path) {
@@ -77,11 +82,6 @@ try {
         }
         $null = Export-OfficeDocumentImage @picture
         Copy-Item -LiteralPath $document -Destination (Join-Path $target "powershell$([IO.Path]::GetExtension($document))") -Force
-
-        if ($publish) {
-            $kept = (New-Item -ItemType Directory -Path (Join-Path $documentsRoot $card.id) -Force).FullName
-            Copy-Item -Path (Join-Path $target 'powershell.*') -Destination $kept -Force
-        }
 
         # The gallery reserves the picture's space, so its size is written back to the catalog.
         $size = Get-WebpSize $picture.OutputPath

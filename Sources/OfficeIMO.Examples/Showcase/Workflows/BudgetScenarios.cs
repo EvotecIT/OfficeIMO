@@ -38,10 +38,12 @@ internal static class BudgetScenarios {
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
         for (int column = 2; column <= 6; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
         sheet.Range("B4:F7").HorizontalAlignment(ExcelHorizontalAlignment.Right);
-        sheet.AddChart(OfficeChartType.ColumnClustered,
-            new OfficeChartData(["Conservative", "Expected", "Growth"], [new OfficeSeries("Contribution", [26000, 51500, 85500])]),
-            new ExcelChartOptions { Row = 10, Column = 1, Width = OfficeLength.Pixels(660), Height = OfficeLength.Pixels(260), Title = "Contribution by scenario (EUR)" });
+
+        // The chart follows the worksheet cells, so it changes with the assumptions.
         document.Calculate();
+        sheet.AddChart(OfficeChartType.ColumnClustered,
+            [new ExcelChartSeriesRange("Contribution", "A5:A7", "F5:F7")],
+            new ExcelChartOptions { Row = 10, Column = 1, Width = OfficeLength.Pixels(660), Height = OfficeLength.Pixels(260), Title = "Contribution by scenario (EUR)" });
 
         sheet.Range("A1:F24").ToImage(new ExcelImageExportOptions { Gridlines = null })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
