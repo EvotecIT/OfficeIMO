@@ -71,6 +71,47 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         AssertValidAfterReopen(document);
     }
 
+    [Fact]
+    public void Save_WithEvaluatedFormulas_StoresTheResultsInTheChart() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet inputs = document.AddSheet("Inputs");
+        inputs.CellValue(1, 1, 85);
+        ExcelSheet sheet = document.AddSheet("Plan");
+        sheet.CellValue(1, 1, "Scenario");
+        sheet.CellValue(1, 2, "Revenue");
+        for (int row = 2; row <= 4; row++) {
+            sheet.CellValue(row, 1, "Pending");
+            sheet.CellValue(row, 2, 0);
+        }
+        // The chart is created first, while the cells still hold their placeholders.
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new ExcelChartOptions { Row = 6, Column = 1 });
+        sheet.CellFormula(2, 1, "UPPER(\"low\")");
+        sheet.CellFormula(2, 2, "800*Inputs!A1");
+        sheet.CellFormula(3, 2, "1/0");
+        sheet.CellFormula(4, 2, "IF(TRUE,\"\",1)");
+
+        using var stream = new MemoryStream();
+        document.Save(stream, new ExcelSaveOptions { EvaluateFormulasBeforeSave = true });
+        stream.Position = 0;
+        var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, false);
+        var series = ChartPart(package.WorkbookPart!).ChartSpace.Descendants<C.BarChartSeries>().Single();
+
+        Assert.Equal(new[] { "LOW", "Pending", "Pending" }, series.Descendants<C.StringPoint>()
+            .Where(point => point.Ancestors<C.CategoryAxisData>().Any()).Select(point => point.NumericValue!.Text));
+        // An error leaves a gap, and text is plotted as zero, as in Excel.
+        Assert.Equal(new[] { (0U, "68000"), (2U, "0") }, series.GetFirstChild<C.Values>()!.Descendants<C.NumericPoint>()
+            .Select(point => (point.Index!.Value, point.NumericValue!.Text)));
+        package.Dispose();
+
+        stream.Position = 0;
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        loaded["Inputs"].CellValue(1, 1, 90);
+        loaded.Calculate();
+        using SdkPackageSnapshot recalculated = SdkPackageSnapshot.Open(loaded);
+        Assert.Equal("72000", ChartPart(recalculated.WorkbookPart).ChartSpace.Descendants<C.Values>().Single()
+            .Descendants<C.NumericPoint>().First().NumericValue!.Text);
+    }
+
     private static DocumentFormat.OpenXml.Packaging.ChartPart ChartPart(DocumentFormat.OpenXml.Packaging.WorkbookPart workbook) =>
         workbook.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
 

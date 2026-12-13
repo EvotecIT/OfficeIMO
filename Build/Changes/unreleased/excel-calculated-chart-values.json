@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Charts built from formula cells store the calculated values when the workbook is calculated or saved with formulas evaluated. They stored zeros before, so viewers that do not recalculate showed an empty chart."
+}

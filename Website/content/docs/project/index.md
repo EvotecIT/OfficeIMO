@@ -55,7 +55,7 @@ $project | Save-OfficeProject -Path ./Delivery.xml
 $project | Get-OfficeProjectView -StoredDates | Export-OfficeProjectReport -Path ./delivery.pdf
 ```
 
-<figure class="imo-docs-result"><a href="/images/docs/project-create.webp" data-pf-media><img src="/images/docs/project-create.webp" alt="A Gantt chart of the Delivery plan: Design takes three days and Build follows it" width="1" height="1" loading="lazy" decoding="async" /></a><figcaption>The Gantt chart drawn from this plan.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/project-create.webp" data-pf-media><img src="/images/docs/project-create.webp" alt="A Gantt chart of the Delivery plan: Design takes three days and Build follows it" width="1644" height="474" loading="lazy" decoding="async" /></a><figcaption>The Gantt chart drawn from this plan.</figcaption></figure>
 
 The file extension selects the format: `.mpp`, `.mpt`, `.xml` or `.mpx`. A save fails when the format cannot hold part of the plan. `AssessSave(path)` lists what would be lost; set `LossPolicy = OfficeLossPolicy.Report` in C#, or `-AllowLoss` in PowerShell, to save anyway.
 

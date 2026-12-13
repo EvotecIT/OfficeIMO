@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Project.Pdf"
+  ],
+  "description": "Network views export to PDF with the default options again, and Project reports with names outside the Western character set use an installed font that has them."
+}

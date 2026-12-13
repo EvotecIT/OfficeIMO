@@ -87,6 +87,12 @@ public static class ProjectPdfConverterExtensions {
         var findings = new PdfConversionReport();
         PdfCreateOptions pdfOptions = options.CreateWriterOptions();
         pdfOptions.ReportDiagnosticsTo(findings, "OfficeIMO.Project.Pdf");
+        // The built-in fonts cover Western text. Other names need installed fonts, which the PDF then embeds.
+        OfficeDrawing[] drawings = pages.Select(page => page.Drawing).ToArray();
+        if (options.Typography == null && pdfOptions.ResourcePolicy.AllowSystemFontEmbedding
+            && pdfOptions.HasUncoveredDrawingText(drawings, cancellationToken)) {
+            pdfOptions.UseDrawingTextFonts(drawings, cancellationToken);
+        }
         PdfDocument document = PdfDocument.Create(pdfOptions);
         document.Compose(builder => {
             if (options.Typography != null) builder.Typography(options.Typography);

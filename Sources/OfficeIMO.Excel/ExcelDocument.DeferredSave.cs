@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -131,6 +132,19 @@ namespace OfficeIMO.Excel {
                 }
                 _deferredHasCellMetadata = found;
                 return found;
+            }
+        }
+
+        // Answers from the part list, so that calculating a workbook without charts leaves its package unopened.
+        private bool LoadedPackageHasNoCharts() {
+            if (!IsPackageDeferred) return false;
+            lock (_deferredOpenGate) {
+                if (_deferredWorkbook == null) return false;
+                try {
+                    return !GetEditableWorkbookPackage().DeclaresContentType(ExcelPackagePartTypes.Get(ExcelPartKind.Chart).ContentType!);
+                } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
+                    return false;
+                }
             }
         }
 
