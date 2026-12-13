@@ -127,7 +127,9 @@ public enum ReaderInputKind {
     /// <summary>Comic book archive input.</summary>
     Comic = 34,
     /// <summary>Microsoft Access MDB or ACCDB database.</summary>
-    Access = 35
+    Access = 35,
+    /// <summary>Microsoft Project schedules and document templates.</summary>
+    Project = 36
 }
 
 /// <summary>

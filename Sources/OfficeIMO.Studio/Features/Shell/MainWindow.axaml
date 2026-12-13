@@ -271,6 +271,7 @@
               <workflow:ConversionWorkbenchView x:Name="ConversionView" Grid.Row="1" />
             </Grid>
             <workflow:OutputIntakeWorkbenchView Grid.Row="1" IsVisible="{Binding IsOutputMode}" />
+            <Grid Grid.Row="1" IsVisible="{Binding IsProjectMode}"><workflow:ProjectWorkbenchView DataContext="{Binding ProjectWorkbench}" /></Grid>
             <Grid Grid.Row="1" IsVisible="{Binding IsInvoiceMode}"><workflow:InvoiceWorkbenchView DataContext="{Binding InvoiceWorkbench}" /></Grid>
             <Grid Grid.Row="1" IsVisible="{Binding IsPublishingMode}"><workflow:BookWorkbenchView DataContext="{Binding BookWorkbench}" /></Grid>
             <Grid Grid.Row="1" IsVisible="{Binding IsJobsMode}"><workflow:StudioJobsView DataContext="{Binding Jobs}" /></Grid>

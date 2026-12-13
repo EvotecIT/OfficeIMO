@@ -13,7 +13,7 @@ internal sealed partial class ProjectCustomFieldCalculator {
     private readonly Dictionary<(ProjectEntity Entity, string Field), ProjectFormulaValue> _calculated = new();
     private readonly HashSet<(ProjectEntity Entity, string Field)> _visiting = new();
     private readonly List<ProjectCalculatedCustomField> _values = new();
-    private readonly List<ProjectDiagnostic> _diagnostics = new();
+    private readonly List<OfficeDiagnostic> _diagnostics = new();
     internal ProjectCustomFieldCalculator(ProjectDocument document, ProjectCustomFieldCalculationOptions options, CancellationToken token) {
         _document = document; _revision = document.Revision; _token = token;
         _maxOperations = options.MaxExpressionOperations; _maxDepth = options.MaxDepth; _maxValues = options.MaxValues;
@@ -22,7 +22,7 @@ internal sealed partial class ProjectCustomFieldCalculator {
     }
     internal ProjectCustomFieldCalculationResult Calculate() {
         _token.ThrowIfCancellationRequested();
-        _diagnostics.AddRange(_document.Validate(_token).NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error));
+        _diagnostics.AddRange(_document.Validate(_token).Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error));
         if (_diagnostics.Count > 0) return Result();
         foreach (var definition in _document.CustomFields) {
             string id = ProjectCustomFieldIdentity.NormalizeId(definition.FieldId!);
@@ -39,7 +39,9 @@ internal sealed partial class ProjectCustomFieldCalculator {
             IEnumerable<ProjectEntity> entities = identity.IsTask ? _document.AllTasks.Cast<ProjectEntity>() : _document.Resources.Cast<ProjectEntity>();
             foreach (var entity in entities) {
                 _token.ThrowIfCancellationRequested();
-                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false)) continue;
+                // Project evaluates a row's formula even when its task is inactive.
+                // Rollups separately filter the contributing descendants.
+                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false && definition.SummaryCalculation == 1)) continue;
                 if (entity is ProjectTask summary && summary.IsSummary && (definition.SummaryCalculation ?? 0) == 0) continue;
                 if (entity is ProjectTask leaf && !leaf.IsSummary && string.IsNullOrWhiteSpace(definition.Formula)) continue;
                 try { Evaluate(entity, identity, 0); }
@@ -52,7 +54,7 @@ internal sealed partial class ProjectCustomFieldCalculator {
         }
         return Result();
     }
-    private void Error(string message, string path) => _diagnostics.Add(new ProjectDiagnostic("PROJECT_CUSTOM_FIELD_CALCULATION", ProjectDiagnosticSeverity.Error, message, path));
+    private void Error(string message, string path) => _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_CUSTOM_FIELD_CALCULATION", OfficeDiagnosticSeverity.Error, message, path));
     private ProjectCustomFieldCalculationResult Result() {
         if (_document.Revision != _revision) throw new InvalidOperationException("The document changed during custom-field calculation.");
         return new ProjectCustomFieldCalculationResult(_document, _revision, _values, _diagnostics);

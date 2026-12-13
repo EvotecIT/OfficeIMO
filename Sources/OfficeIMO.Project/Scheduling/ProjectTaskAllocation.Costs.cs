@@ -33,6 +33,23 @@ internal sealed partial class ProjectTaskAllocation {
         var stored = _options.RecalculateActualCosts ? Array.Empty<ProjectCostInterval>() : ReadRetainedActualCosts(assignment, start, finish);
         var table = assignment.CostRateTable ?? ProjectCostRateTable.A;
         var usage = new List<ProjectCostInterval>(); bool complete = true;
+        // Price cumulative minutes at a common rate. Repeated division of short
+        // intervals by 60 otherwise introduces a residual into whole-hour totals.
+        (decimal Standard, decimal Overtime, bool Actual)? previous = null;
+        decimal minutes = 0, overtime = 0, priced = 0;
+        decimal Charge(decimal work, decimal extra, decimal standard, decimal premium, bool actual) {
+            var key = (standard, premium, actual);
+            if (previous != key) {
+                previous = key;
+                minutes = overtime = priced = 0;
+            }
+            minutes += work;
+            overtime += extra;
+            decimal cumulative = ProjectWorkEquation.WorkCost(new ProjectWork(minutes), new ProjectWork(overtime), standard, premium);
+            decimal amount = cumulative - priced;
+            priced = cumulative;
+            return amount;
+        }
         foreach (var interval in intervals) {
             _token.ThrowIfCancellationRequested();
             var points = entry.Resource.RateBoundaries(interval.Start, interval.Finish, table).Concat(new[] { interval.Start, interval.Finish }).Distinct().OrderBy(d => d).ToArray();
@@ -49,7 +66,7 @@ internal sealed partial class ProjectTaskAllocation {
                 decimal ratio = (points[index].Ticks - points[index - 1].Ticks) / (decimal)(interval.Finish.Ticks - interval.Start.Ticks);
                 if (!rate.Standard.HasValue || interval.OvertimeWork.Minutes > 0 && !rate.Overtime.HasValue) { complete = false; continue; }
                 decimal amount = resource.Type == ProjectResourceType.Material ? interval.Work.Minutes / 60m * ratio * rate.Standard.Value :
-                    ProjectWorkEquation.WorkCost(new ProjectWork(interval.Work.Minutes * ratio), new ProjectWork(interval.OvertimeWork.Minutes * ratio), rate.Standard.Value, rate.Overtime ?? 0m);
+                    Charge(interval.Work.Minutes * ratio, interval.OvertimeWork.Minutes * ratio, rate.Standard.Value, rate.Overtime ?? 0m, interval.IsActual);
                 AddCost(usage, points[index - 1], points[index], amount, interval.IsActual); CheckCount(usage.Count);
             }
         }

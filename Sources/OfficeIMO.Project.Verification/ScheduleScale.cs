@@ -27,12 +27,17 @@ internal static class ScheduleScale {
         if (mode == "cancel" && (!canceled || clock.ElapsedMilliseconds > 5000)) throw new InvalidDataException("Cancellation did not meet its response budget.");
         if (result != null) {
             result.Report.ThrowIfErrors();
-            // Independent closed-form finish for a one-minute chain on the standard 8–12/13–17 week.
-            int wholeDays = (count - 1) / 480, withinDay = (count - 1) % 480 + 1;
-            var expected = start.Date.AddDays(wholeDays / 5 * 7 + wholeDays % 5).AddHours(8)
-                .AddMinutes(withinDay + (withinDay > 240 ? 60 : 0));
-            if (result.Tasks.Count != count || result.Tasks.Last().Finish != expected || result.Tasks.Any(t => !t.IsCritical || t.TotalSlackMinutes != 0))
-                throw new InvalidDataException("Dense schedule differs from the independent chain expectation.");
+            if (result.Tasks.Count != count) throw new InvalidDataException("Dense schedule lost tasks.");
+            // Every task follows the previous minute on an 8–12/13–17 working week.
+            // Count the occupied minute so 11:59 finishes at noon and the next task starts at 13:00.
+            for (int i = 0; i < count; i++) {
+                int days = i / 480, minute = i % 480;
+                var expected = start.AddDays(days / 5 * 7 + days % 5).AddMinutes(minute + (minute >= 240 ? 60 : 0));
+                var actual = result.Tasks[i];
+                if (actual.TaskUid != tasks[i].Uid || actual.Start != expected || actual.Finish != expected.AddMinutes(1) ||
+                    !actual.IsCritical || actual.TotalSlackMinutes != 0)
+                    throw new InvalidDataException($"Task {tasks[i].Uid} differs from the independent chain expectation at {expected:O}.");
+            }
         }
         if (document.Revision != revision || tasks.Any(t => t.Start.HasValue)) throw new InvalidDataException("Calculation changed stored values.");
         Console.WriteLine(JsonSerializer.Serialize(new { tasks = count, mode, canceled, elapsedMs = clock.Elapsed.TotalMilliseconds,

@@ -45,11 +45,11 @@ public sealed class ProjectLevelingMove {
 
 /// <summary>Immutable, revision-bound leveling proposal. Apply Schedule explicitly only when Report contains no errors.</summary>
 public sealed class ProjectLevelingResult {
-    internal ProjectLevelingResult(ProjectScheduleResult schedule, ProjectResourceAllocationResult? capacity, IEnumerable<ProjectLevelingMove> moves, IEnumerable<ProjectDiagnostic> diagnostics,
+    internal ProjectLevelingResult(ProjectScheduleResult schedule, ProjectResourceAllocationResult? capacity, IEnumerable<ProjectLevelingMove> moves, IEnumerable<OfficeDiagnostic> diagnostics,
         IEnumerable<ProjectLevelingSplit>? splits = null) {
         Schedule = schedule; Capacity = capacity; Moves = new ReadOnlyCollection<ProjectLevelingMove>(moves.ToArray());
         Splits = new ReadOnlyCollection<ProjectLevelingSplit>((splits ?? Array.Empty<ProjectLevelingSplit>()).ToArray());
-        Report = new ProjectReport(schedule.ModelRevision, schedule.Report.NativeDiagnostics.Concat(diagnostics));
+        Report = new ProjectReport(schedule.ModelRevision, schedule.Report.Diagnostics.Concat(diagnostics));
     }
     /// <summary>Last proposed schedule; use ApplyLeveling to enforce the leveling report as well as the schedule report.</summary>
     public ProjectScheduleResult Schedule { get; }
@@ -99,7 +99,7 @@ internal static class ProjectLeveler {
         }
         ProjectLevelingResult Result(string? error = null) => new ProjectLevelingResult(current, capacity,
             anchors.OrderBy(p => p.Key).Select(p => new ProjectLevelingMove(p.Key, originals[p.Key].Start, p.Value)),
-            error == null ? Array.Empty<ProjectDiagnostic>() : new[] { new ProjectDiagnostic("PROJECT_LEVELING_INCOMPLETE", ProjectDiagnosticSeverity.Error, error, "/Project") },
+            error == null ? Array.Empty<OfficeDiagnostic>() : new[] { ProjectDiagnostics.Create("PROJECT_LEVELING_INCOMPLETE", OfficeDiagnosticSeverity.Error, error, "/Project") },
             splits.OrderBy(p => p.Key).SelectMany(p => p.Value.Select(r => new ProjectLevelingSplit(p.Key, r.Start, r.Finish))));
         if (current.Report.HasErrors) return Result();
         if (document.Settings.ScheduleFromStart == false) return Result("Leveling requires forward scheduling.");

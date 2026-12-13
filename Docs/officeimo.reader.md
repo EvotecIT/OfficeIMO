@@ -528,12 +528,12 @@ flattened chunks. Each item supplies its virtual `Path` and complete `Document`,
 forms, metadata, diagnostics and assets. Identifiers inside a child result remain local to that child.
 Asset payload bytes stay in memory when requested and remain excluded from JSON transport.
 
-The Reader source writes transport schema version 19 and reads versions 5 through 19. Check
+The Reader source writes transport schema version 20 and reads versions 5 through 20. Check
 `OfficeDocumentReadResultSchema.CurrentVersion` on the loaded library and call
 `OfficeDocumentReadResultSchema.GetJsonSchema(result.SchemaVersion)` for the matching artifact.
 Version 9 introduced recursive `nestedDocuments`. Version 10 introduced XPS/OpenXPS and explicit
 `ReaderLocation.LogicalOrder`. Later versions added CHM (11), DjVu (12), DBF (13), Publisher (14),
-TOML (15), comic book archives (16), FictionBook (17), Mobipocket (18) and Access (19). An older schema can only
+TOML (15), comic book archives (16), FictionBook (17), Mobipocket (18), Access (19) and Project (20). An older schema can only
 represent the input identities it defines.
 
 Capability manifest version 7 includes incremental route flags, per-extension `FormatQualifications`, and lean-projection support.

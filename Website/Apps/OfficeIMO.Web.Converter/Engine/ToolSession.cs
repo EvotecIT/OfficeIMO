@@ -13,8 +13,11 @@ internal sealed class ToolSession {
     // Keep PDF-specific types out of generic cache operations: text-only workers do not load the PDF assembly.
     private readonly Dictionary<string, object> _previews = new(StringComparer.Ordinal);
 
-    internal BrowserConversionService Conversions { get; } = new();
-    internal BrowserPdfToolService PdfTools { get; } = new();
+    // Schedule and text tools can run without loading the PDF or conversion engines.
+    private BrowserConversionService? _conversions;
+    private BrowserPdfToolService? _pdfTools;
+    internal BrowserConversionService Conversions => _conversions ??= new();
+    internal BrowserPdfToolService PdfTools => _pdfTools ??= new();
     internal ConversionResult? LastConversion { get; set; }
     internal object? LastReview { get; set; }
 

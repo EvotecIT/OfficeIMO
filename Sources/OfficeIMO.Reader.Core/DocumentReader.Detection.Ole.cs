@@ -79,6 +79,8 @@ internal static partial class DocumentReaderEngine {
             OfficeCompoundDocumentDetector.DocumentKind.PowerPointDocument =>
                 DetectionCandidate.High(ReaderInputKind.PowerPoint, "application/vnd.ms-powerpoint",
                     "container:ole-powerpoint-presentation"),
+            OfficeCompoundDocumentDetector.DocumentKind.ProjectSchedule =>
+                DetectionCandidate.High(ReaderInputKind.Project, "application/vnd.ms-project", "container:ole-project-properties"),
             OfficeCompoundDocumentDetector.DocumentKind.VisioDrawing =>
                 DetectionCandidate.High(ReaderInputKind.Visio, "application/vnd.visio", "container:ole-visio-document"),
             OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage =>
