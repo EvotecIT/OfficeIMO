@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -247,7 +246,7 @@ namespace OfficeIMO.Visio {
         private static double ParseTextSizeCell(XElement cell) {
             // V is in Visio's internal length unit (inches); U controls display units.
             // The public text style expresses font sizes in points, including sizes above 216 pt.
-            return Math.Round(ParseDouble(cell.Attribute("V")?.Value) * 72D, 10);
+            return OfficeRounding.Round(ParseDouble(cell.Attribute("V")?.Value) * 72D, 10);
         }
 
         private static bool TryParseSimpleConnectorParaSection(VisioConnector connector, XElement section, XNamespace ns) {

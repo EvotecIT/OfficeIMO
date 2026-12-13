@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Visio {
@@ -31,7 +30,7 @@ namespace OfficeIMO.Visio {
             var normalizationReport = new VisioXmlConversionReport();
             using MemoryStream normalized = VisioLegacyXmlCodec.ToPackage(xml, packageType, normalizationReport, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            using Package package = Package.Open(normalized, FileMode.Open, FileAccess.Read);
+            using VisioPackage package = VisioPackage.Open(normalized);
             VisioDocument document = LoadCore(package, filePath: null, cancellationToken: cancellationToken);
             OfficeLegacyImportReport report = codec.CreateReport(normalizationReport);
             cancellationToken.ThrowIfCancellationRequested();

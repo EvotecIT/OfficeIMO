@@ -546,8 +546,10 @@ internal static partial class OfficeProvenanceTiff {
         var result = new List<TiffIfd>();
         int totalStructuralEntries = 0;
         var pendingOffsets = new Queue<ulong>();
+        // Every offset ever queued, so a pointer check does not search the queue.
+        var scheduledOffsets = new HashSet<ulong>();
         int scheduledIfds = 0;
-        EnqueueIfdOffset(nextOffset, pendingOffsets, ref scheduledIfds, options.MaxContainerEntries);
+        EnqueueIfdOffset(nextOffset, pendingOffsets, scheduledOffsets, ref scheduledIfds, options.MaxContainerEntries);
         while (pendingOffsets.Count > 0) {
             ulong currentOffset = pendingOffsets.Dequeue();
             if (!visited.Add(currentOffset)) {
@@ -593,7 +595,7 @@ internal static partial class OfficeProvenanceTiff {
                 ? OfficeProvenanceBinary.ReadUInt64(data, nextFieldOffset, littleEndian)
                 : OfficeProvenanceBinary.ReadUInt32(data, nextFieldOffset, littleEndian);
             result.Add(new TiffIfd(ifdOffset, entriesOffset, nextFieldOffset, countFieldSize, entrySize, nextFieldSize, littleEndian, bigTiff, tagsAreSorted, entries));
-            if (followLinkedIfds) EnqueueIfdOffset(linkedOffset, pendingOffsets, ref scheduledIfds, options.MaxContainerEntries);
+            if (followLinkedIfds) EnqueueIfdOffset(linkedOffset, pendingOffsets, scheduledOffsets, ref scheduledIfds, options.MaxContainerEntries);
             foreach (TiffEntry subIfds in followLinkedIfds ? entries.Where(static entry => entry.Tag == SubIfdsTag) : Enumerable.Empty<TiffEntry>()) {
                 if (subIfds.Count > (ulong)options.MaxContainerEntries) {
                     throw OfficeProvenanceLimitException.Create("TIFF SubIFD references exceed the configured container-entry limit.");
@@ -606,7 +608,7 @@ internal static partial class OfficeProvenanceTiff {
                     if (!TryReadUnsignedValue(data, subIfds, storageOffset, index, out ulong subIfdOffset)) {
                         throw new InvalidDataException("TIFF SubIFD references are malformed.");
                     }
-                    EnqueueIfdOffset(subIfdOffset, pendingOffsets, ref scheduledIfds, options.MaxContainerEntries);
+                    EnqueueIfdOffset(subIfdOffset, pendingOffsets, scheduledOffsets, ref scheduledIfds, options.MaxContainerEntries);
                 }
             }
             if (followExifIfd) {
@@ -614,8 +616,8 @@ internal static partial class OfficeProvenanceTiff {
                 // clears. A pointer to a directory that is already scheduled is not followed twice.
                 foreach (TiffEntry pointer in entries.Where(static entry => entry.Tag is ExifIfdTag or GpsIfdTag or InteroperabilityIfdTag)) {
                     if (TryReadExifIfdPointer(data, pointer, bigTiff, out ulong pointerOffset) && pointerOffset != 0 &&
-                        !visited.Contains(pointerOffset) && !pendingOffsets.Contains(pointerOffset)) {
-                        EnqueueIfdOffset(pointerOffset, pendingOffsets, ref scheduledIfds, options.MaxContainerEntries);
+                        !scheduledOffsets.Contains(pointerOffset)) {
+                        EnqueueIfdOffset(pointerOffset, pendingOffsets, scheduledOffsets, ref scheduledIfds, options.MaxContainerEntries);
                     }
                 }
             }
@@ -629,6 +631,7 @@ internal static partial class OfficeProvenanceTiff {
     private static void EnqueueIfdOffset(
         ulong offset,
         Queue<ulong> pending,
+        HashSet<ulong> scheduledOffsets,
         ref int scheduledIfds,
         int maximumContainerEntries) {
         if (offset == 0) return;
@@ -637,6 +640,7 @@ internal static partial class OfficeProvenanceTiff {
         }
         scheduledIfds++;
         pending.Enqueue(offset);
+        scheduledOffsets.Add(offset);
     }
 
     private static bool TryGetPayload(byte[] data, TiffEntry entry, long maximumBytes, out int offset, out int length) {

@@ -4,7 +4,7 @@ internal static partial class TextLayoutEngine {
     // The parser computes directions from transformed unit vectors, so independently
     // positioned fragments of one baseline can differ by floating-point roundoff.
     private static double RotationKey(PdfTextSpan span) =>
-        Math.Round((span.RotationDegrees % 360D + 360D) % 360D, 1) % 360D;
+        OfficeRounding.Round((span.RotationDegrees % 360D + 360D) % 360D, 1) % 360D;
 
     private sealed class BaselineSpanGroup {
         internal readonly double Normal;

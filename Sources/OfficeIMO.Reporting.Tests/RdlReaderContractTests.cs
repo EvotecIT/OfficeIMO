@@ -7,6 +7,36 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class RdlReaderContractTests {
+    [Fact]
+    public void DistinctCountsNonNullTextAndBooleanKeys() {
+        var definition = Definition().Replace("=Sum(", "=CountDistinct(");
+        foreach (var values in new[] { new object[] { "East", "West", "East", DBNull.Value }, new object[] { true, false, false, DBNull.Value } }) {
+            var text = Assert.Single(Run(definition, values).Pages.Single().Items.OfType<PlacedReportText>());
+            Assert.Equal(2, text.ScalarValue);
+        }
+    }
+
+    [Fact]
+    public void AverageCanFitEvenWhenItsIntermediateSumOverflows() {
+        var definition = Definition().Replace("=Sum(", "=Avg(");
+        object? Average(params object[] values) => Assert.Single(Run(definition, values).Pages.Single().Items.OfType<PlacedReportText>()).ScalarValue;
+        Assert.Equal(decimal.MaxValue, Average(decimal.MaxValue, decimal.MaxValue));
+        Assert.Equal(0.1m, Average(decimal.MaxValue, decimal.MaxValue, decimal.MinValue, decimal.MinValue, 0.5m));
+        Assert.Equal(0.2d, Average(double.MaxValue, double.MaxValue, 1, double.MinValue, double.MinValue));
+        Assert.Equal(double.MaxValue, Average(double.MaxValue, double.MaxValue));
+    }
+
+    [Fact]
+    public void DictionaryEntriesTakePriorityOverCollectionProperties() {
+        using var table = new DataTable();
+        table.Columns.Add("Count", typeof(int));
+        ReportInputTable.Populate(table, new[] { new Dictionary<string, int> { ["Count"] = 99 } }, null, 10, 10, default);
+        Assert.Equal(99, table.Rows[0]["Count"]);
+        IReadOnlyDictionary<string, int>[] rows = [new Dictionary<string, int> { ["Count"] = 42 }];
+        ReportInputTable.Populate(table, rows, null, 10, 10, default);
+        Assert.Equal(42, table.Rows[1]["Count"]);
+    }
+
     public static TheoryData<object[], object> ExactSums => new() {
         { new object[] { 9_007_199_254_740_993L, 0 }, 9_007_199_254_740_993L },
         { new object[] { int.MaxValue, (short)1, (byte)1 }, 2_147_483_649L },
@@ -89,6 +119,75 @@ public sealed class RdlReaderContractTests {
         foreach (var restored in new[] { RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
             Assert.Equal(1, Run(restored, Enumerable.Range(1, 40).Cast<object>().ToArray()).PageCount);
         }
+    }
+
+    [Theory]
+    [InlineData("", "5,,2,5,10")]
+    [InlineData("<Direction>Ascending</Direction>", "5,,2,5,10")]
+    [InlineData("<Direction>Descending</Direction>", "5,10,5,2,")]
+    public void DetailFieldSortingPreservesTheStaticScopeAndRoundTrips(string direction, string expected) {
+        var definition = Load(SortedDetails("=Fields!Amount.Value", direction));
+        using var saved = new MemoryStream();
+        RdlReport.Save(definition, saved);
+        saved.Position = 0;
+        foreach (var report in new[] { definition, RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
+            var result = Run(report, 5m, DBNull.Value, 10m, 2m);
+            Assert.Equal(expected, string.Join(",", result.Pages.Single().Items.OfType<PlacedReportText>().Select(item => item.Value)));
+        }
+    }
+
+    [Theory]
+    [InlineData("=Fields!Missing.Value", "")]
+    [InlineData("=Sum(Fields!Amount.Value)", "")]
+    [InlineData("Constant", "")]
+    [InlineData("=Fields!Amount.Value", "<Direction>Reverse</Direction>")]
+    [InlineData("=Fields!Amount.Value", "<Direction><Nested>Descending</Nested></Direction>")]
+    public void DetailSortRejectsUnsupportedExpressionsAndDirections(string expression, string direction) {
+        Assert.Throws<ReportException>(() => Load(SortedDetails(expression, direction)).Compile(ReportOutputs.Pdf));
+    }
+
+    [Fact]
+    public void MultipleDetailKeysLeaveDataOutputsAvailable() {
+        var report = Load(SortedDetails("=Fields!Amount.Value",
+            "</SortExpression><SortExpression><Value>=Fields!Amount.Value</Value>"));
+        report.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Csv);
+        Assert.Equal("RDL_UNSUPPORTED", Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
+    }
+
+    [Fact]
+    public void DetailSortPreservesTieOrderAndCountsWork() {
+        var report = Load(SortedDetails("=Fields!Amount.Value", ""));
+        using var data = new DataTable();
+        data.Columns.Add("Amount", typeof(string));
+        foreach (var value in new[] { "Zulu", "East", "east", "Able", "EAST" }) data.Rows.Add(value);
+        var plan = report.Compile(ReportOutputs.Pdf);
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.SetData("Data", data);
+        var values = plan.Prepare(options).Run().Pages.Single().Items.OfType<PlacedReportText>().Select(item => item.Value);
+        Assert.Equal(new[] { "Zulu", "Able", "East", "east", "EAST", "Zulu" }, values);
+        options.MaxWork = 19;
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+    }
+
+    [Fact]
+    public void DetailSortRejectsStaticMembersAndNamedGroupKeys() {
+        string sorted = SortedDetails("=Fields!Amount.Value", "");
+        Assert.Throws<ReportException>(() => Load(sorted.Replace("<Group Name=\"Details\" />", "")).Compile(ReportOutputs.Pdf));
+        Assert.Throws<ReportException>(() => Load(sorted.Replace("<Group Name=\"Details\" />",
+            "<Group Name=\"Details\"><GroupExpressions><GroupExpression>=Fields!Amount.Value</GroupExpression></GroupExpressions></Group>")).Compile(ReportOutputs.Pdf));
+    }
+
+    [Fact]
+    public void DetailSortRejectsMixedAndNonFiniteKeys() {
+        var report = Load(SortedDetails("=Fields!Amount.Value", ""));
+        Assert.Equal("REPORT_SORT_VALUE", Assert.Throws<ReportException>(() => Run(report, 5, "12")).Code);
+        Assert.Equal("REPORT_SORT_VALUE", Assert.Throws<ReportException>(() => Run(report, 5f, float.NaN)).Code);
+    }
+
+    private static string SortedDetails(string expression, string direction) {
+        const string group = "<Group Name=\"Details\" />";
+        return Definition(items: Table.Replace(group,
+            $"{group}<SortExpressions><SortExpression><Value>{expression}</Value>{direction}</SortExpression></SortExpressions>"));
     }
 
     private static ReportResult Run(string definition, params object[] values) => Run(Load(definition), values);

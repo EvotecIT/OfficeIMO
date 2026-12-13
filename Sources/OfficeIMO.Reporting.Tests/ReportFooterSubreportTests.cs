@@ -12,20 +12,22 @@ public sealed class ReportFooterSubreportTests {
     [Fact]
     public void PreparedFooterChildUsesTheLastSelectedAndSortedRowAndKeepsItsOwnLayout() {
         using var parent = ParentRows();
-        using var child = ChildRows();
+        DataTable? resolved = null;
         int calls = 0;
         var options = new ReportRunOptions {
             Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
             SubreportResolver = (request, _) => {
                 calls++;
                 Assert.Equal(30, request.Parameters["Document"]);
-                Assert.Equal(typeof(string), request.Columns["Label"]);
-                return child;
+                resolved = request.CreateDataTable();
+                resolved.Rows.Add("Linked detail");
+                return resolved;
             }
         };
 
         var prepared = Definition().Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options);
         Assert.Equal(1, calls);
+        using var child = Assert.IsType<DataTable>(resolved);
         parent.Clear();
         child.Clear();
         child.Rows.Add("Changed after preparation");

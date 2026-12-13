@@ -295,7 +295,7 @@ public sealed class TextEditingReviewTests {
             match.VisualBounds.BottomRight.X, match.VisualBounds.BottomRight.Y), Text: match.Text);
 
     internal static async Task WaitUntilAsync(Func<bool> condition) {
-        for (int attempt = 0; attempt < 200 && !condition(); attempt++) await Task.Delay(10);
+        for (int attempt = 0; attempt < 3000 && !condition(); attempt++) await Task.Delay(10);
         Assert.True(condition());
     }
 

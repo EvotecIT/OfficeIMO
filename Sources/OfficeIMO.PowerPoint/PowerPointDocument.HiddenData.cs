@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
             if (removal != null) EnsureWritableForSave();
             OfficeOpcEditablePackage package = ReadablePackage
                 ?? throw new InvalidDataException("The presentation package could not be read for hidden data inspection.");
-            AssemblePackagePieces(package, default);
+            package.AssembleInterleavedParts(default);
 
             var collector = new OfficeHiddenDataCollector("PowerPoint", removal);
             CollectPowerPointComments(collector);

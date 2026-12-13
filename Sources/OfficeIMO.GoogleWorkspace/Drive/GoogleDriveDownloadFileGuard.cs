@@ -68,6 +68,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                     throw new IOException("The guarded download destination is not a regular file.");
                 }
 
+                OfficeIMO.Core.Internal.OfficeUnixFile.RestoreBlockingMode(handle);
                 unixStream = new FileStream(handle, FileAccess.ReadWrite, bufferSize, isAsync: false);
                 EnsurePathReferencesHandle(path, unixStream);
                 return unixStream;

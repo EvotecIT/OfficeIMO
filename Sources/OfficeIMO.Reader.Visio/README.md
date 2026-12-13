@@ -123,7 +123,7 @@ OfficeDocumentReadResult document = diagram.ToOfficeDocumentReadResult();
 
 ## Dependency footprint
 
-- **External:** `System.IO.Packaging` only through `OfficeIMO.Visio`.
+- **External:** None on current .NET; Microsoft BCL compatibility packages are used on older targets.
 - **OfficeIMO:** `OfficeIMO.Reader.Core` and `OfficeIMO.Visio` own diagram inspection, topology, chunks, tables, and visuals.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.

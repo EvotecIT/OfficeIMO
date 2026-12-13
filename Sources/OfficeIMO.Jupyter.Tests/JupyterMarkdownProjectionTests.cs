@@ -28,6 +28,20 @@ public sealed class JupyterMarkdownProjectionTests {
     }
 
     [Fact]
+    public void ProjectedImagesUseStandardBase64WhenTheSourceHasUnusedBits() {
+        const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
+        using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes("""
+            {"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[
+              {"id":"prose","cell_type":"markdown","metadata":{},"source":"![Plot](attachment:one.png)",
+               "attachments":{"one.png":{"image/png":"PAYLOAD"}}}]}
+            """.Replace("PAYLOAD", png.Replace("ggg==", "ggh=="))));
+
+        using MarkdownDocument result = notebook.ToMarkdown(new JupyterMarkdownExportOptions(), out _);
+
+        Assert.Contains("data:image/png;base64," + png, result.ToMarkdown(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ProjectsCellLocalAttachmentsAndHtmlTablesWithoutMaterializingExternalImages() {
         const string tinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes("""

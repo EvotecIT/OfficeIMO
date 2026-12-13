@@ -127,7 +127,7 @@ function Save-DocumentationCatalogEvidence {
         [Parameter(Mandatory)] $Evidence
     )
 
-    # Consumer link rewriting is recorded separately from the source output.
+    # Command totals refreshed on the site are recorded separately from the source output.
     $Evidence.derivedCatalog = Get-DocumentationCatalogFingerprint -Path $CatalogPath
     foreach ($page in $Evidence.documentation) {
         $page.derived = Get-DocumentationCatalogFingerprint -Path (Join-Path $SiteRootPath $page.sitePath)

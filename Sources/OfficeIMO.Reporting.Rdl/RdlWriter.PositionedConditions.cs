@@ -246,12 +246,12 @@ internal sealed partial class RdlWriter {
                         string source = PositionedPageField(binding, field.Name, scope);
                         if (pageRecordSource is not null && pageRecordSource != source) throw Unsupported();
                         pageRecordSource = source;
-                        return "recordValue";
+                        return field.CalendarDay ? "CDate(recordValue).Date" : "recordValue";
                     }
                     string value = scope == PositionedScope.ReportLastRecord
                         ? PositionedReportFooterField(binding, field.Name) : FieldValue(binding, field.Name);
                     nullableFields.Add(value);
-                    return value;
+                    return field.CalendarDay ? $"CDate({value}).Date" : value;
                 case ReportExpressionDefinition.Literal text when kind == ReportComparisonKind.OrdinalText:
                     return VbString(text.Text);
                 case ReportExpressionDefinition.DateParameter parameter when kind == ReportComparisonKind.Date:

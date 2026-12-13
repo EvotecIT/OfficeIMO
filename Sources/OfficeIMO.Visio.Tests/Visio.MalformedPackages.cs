@@ -14,6 +14,15 @@ namespace OfficeIMO.Tests {
                 archive.GetEntry("docProps/core.xml")!.Delete()) };
             yield return new object[] { "page relationship id that does not exist", (Action<ZipArchive>)(archive =>
                 ReplaceText(archive, "visio/pages/pages.xml", xml => ReplaceFirst(xml, "r:id=\"rId1\"", "r:id=\"rId999\""))) };
+            yield return new object[] { "content type default repeated for one extension", (Action<ZipArchive>)(archive =>
+                ReplaceText(archive, "[Content_Types].xml", xml => ReplaceFirst(xml, "</Types>",
+                    "<Default Extension=\"XML\" ContentType=\"application/octet-stream\"/></Types>"))) };
+            yield return new object[] { "relationship id used twice", (Action<ZipArchive>)(archive =>
+                ReplaceText(archive, "visio/pages/_rels/pages.xml.rels", xml => {
+                    int start = xml.IndexOf("<Relationship ", StringComparison.Ordinal);
+                    int end = xml.IndexOf("/>", start, StringComparison.Ordinal) + 2;
+                    return xml.Insert(end, xml.Substring(start, end - start));
+                })) };
             yield return new object[] { "two shapes with the same ID", (Action<ZipArchive>)(archive =>
                 ReplaceText(archive, "visio/pages/page1.xml", xml => {
                     int start = xml.IndexOf("<Shape ", StringComparison.Ordinal);
@@ -29,6 +38,23 @@ namespace OfficeIMO.Tests {
 
             var exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(new MemoryStream(package)));
             Assert.False(string.IsNullOrEmpty(exception.Message), description);
+        }
+
+        [Fact]
+        public void LoadReadsAPageStoredAsInterleavedPieces() {
+            byte[] package = Damage(CreateDiagram(), archive => {
+                ZipArchiveEntry page = archive.GetEntry("visio/pages/page1.xml")!;
+                using var content = new MemoryStream();
+                using (Stream source = page.Open()) source.CopyTo(content);
+                page.Delete();
+                byte[] bytes = content.ToArray();
+                using (Stream first = archive.CreateEntry("visio/pages/page1.xml/[0].piece").Open()) first.Write(bytes, 0, 40);
+                using (Stream last = archive.CreateEntry("visio/pages/page1.xml/[1].last.piece").Open()) last.Write(bytes, 40, bytes.Length - 40);
+            });
+
+            VisioDocument loaded = VisioDocument.Load(new MemoryStream(package));
+
+            Assert.Equal("Box", Assert.Single(loaded.Pages[0].Shapes).Text);
         }
 
         [Fact]

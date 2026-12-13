@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
             bool hasInternalPartAlias;
             HashSet<string>? retainedAliases;
             try {
-                AssemblePackagePieces(package, default);
+                package.AssembleInterleavedParts(default);
                 slides = PackageSlideList.Read(package);
                 if (slides == null) return false;
                 var excluded = new HashSet<string>(slides.Entries.Select(entry => entry.Relationship), StringComparer.Ordinal);

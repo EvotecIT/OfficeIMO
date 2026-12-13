@@ -310,14 +310,14 @@ internal static partial class PdfTextEditor {
                 normal += NormalPosition(span);
                 fontSize = Math.Max(fontSize, EffectiveFontSize(span));
             }
-            return new SearchLineGeometry(Math.Round(first.RotationDegrees, 1), first.TextRenderingMode == 3, normal / line.Spans.Count, start, end, fontSize);
+            return new SearchLineGeometry(OfficeRounding.Round(first.RotationDegrees, 1), first.TextRenderingMode == 3, normal / line.Spans.Count, start, end, fontSize);
         }
     }
 
     private static List<TextLayoutEngine.TextLine> BuildSearchLines(IReadOnlyList<PdfTextSpan> spans) {
         var lines = new List<TextLayoutEngine.TextLine>();
         foreach (IGrouping<(double Rotation, bool IsTextRenderingMode3), PdfTextSpan> rotationGroup in spans.GroupBy(
-                     static span => (Math.Round(span.RotationDegrees, 1), span.TextRenderingMode == 3))) {
+                     static span => (OfficeRounding.Round(span.RotationDegrees, 1), span.TextRenderingMode == 3))) {
             PdfTextSpan[] ordered = rotationGroup
                 .OrderByDescending(static span => NormalPosition(span))
                 .ThenBy(static span => BaselinePosition(span))

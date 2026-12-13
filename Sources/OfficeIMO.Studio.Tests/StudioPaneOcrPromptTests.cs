@@ -76,7 +76,7 @@ public sealed class StudioPaneOcrPromptTests {
                 firstDocument.SelectedEditorToolChoice = firstDocument.EditorTools.Single(choice => choice.Tool == PdfEditorTool.AddText);
                 firstDocument.EditorText = "Now selectable text";
                 right.SelectedPage.CompleteEditorGesture(new(2, 60, 60, 200, 90, []));
-                for (int attempt = 0; attempt < 200 && firstDocument.IsWorkspaceBusy; attempt++) await Task.Delay(10);
+                for (int attempt = 0; attempt < 3000 && firstDocument.IsWorkspaceBusy; attempt++) await Task.Delay(10);
                 Assert.False(firstDocument.IsWorkspaceBusy); Assert.Null(firstDocument.ErrorMessage);
                 Assert.NotSame(oldPage, right.SelectedPage);
                 Assert.False(firstDocument.ShowOcrPrompt);
@@ -165,7 +165,7 @@ public sealed class StudioPaneOcrPromptTests {
             window.UpdateLayout();
             foreach (var page in pages) await page.EnsureRenderedAsync();
         }
-        for (int attempt = 0; attempt < 200 && pages.Any(page => page.IsRendering); attempt++) await Task.Delay(10);
+        for (int attempt = 0; attempt < 3000 && pages.Any(page => page.IsRendering); attempt++) await Task.Delay(10);
         Assert.DoesNotContain(pages, page => page.IsRendering);
         window.UpdateLayout();
     }

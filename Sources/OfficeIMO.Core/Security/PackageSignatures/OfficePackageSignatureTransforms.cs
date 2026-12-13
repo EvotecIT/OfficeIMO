@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Security {
     /// <summary>Reports that bounded OPC archive inspection stopped at a caller-owned resource limit.</summary>
@@ -161,7 +162,7 @@ namespace OfficeIMO.Security {
 
             byte[] expected;
             try {
-                expected = Convert.FromBase64String(digestValue!);
+                expected = OfficeBase64.FromBase64String(digestValue!);
             } catch (FormatException exception) {
                 return OfficePackageDigestResult.Failed("Digest verification for " + targetPartUri + " failed because DigestValue is not valid base64: " + exception.Message);
             }

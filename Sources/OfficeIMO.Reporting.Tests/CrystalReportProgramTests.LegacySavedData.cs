@@ -14,6 +14,29 @@ public sealed partial class CrystalReportProgramTests {
     private const string LegacyWrongFormulaHeader = "D1h7u5PmxdXcoXcbo49ost7vTAUaayUWzsWkjscgvj4=";
     private const string LegacyOversizedFormulaRows = "D1h7vJPmxdXcoXcbo49osi/AQPeb5EfH8MhtZz/HOtql";
 
+    [Fact]
+    public void UnsupportedSelectionAllowsOnlyExplicitUnfilteredExtractionAndInertInspection() {
+        using var source = LegacySavedRowsReport(selection: Formula("Record Selection", 1, "Unknown({Orders.Id})",
+            dependency: Reference("Orders.Id", 0, 2))).Source;
+        var options = new CrystalReportOptions { FormatKey = new byte[16] };
+        Assert.Throws<ReportException>(() => CrystalReportImport.Load(source, options, useSavedData: true));
+
+        source.Position = 0;
+        var selection = CrystalReportImport.ReadFormulas(source, options).Single(f => f.Kind == 1);
+        Assert.Equal("Unknown({Orders.Id})", selection.Expression);
+        Assert.Equal(new CrystalFormulaReference("Orders.Id", 0, 2), Assert.Single(selection.Dependencies));
+
+        source.Position = 0;
+        var raw = CrystalReportImport.ExtractSavedRecords(source, options);
+        string name = Assert.Single(raw.DatasetNames);
+        using var rows = raw.CopyData(name);
+        Assert.Equal(new[] { 1042, -13 }, rows.Rows.Cast<DataRow>().Select(r => (int)r["Orders.Id"]));
+        rows.Clear();
+        using var copy = raw.CopyData(name);
+        Assert.Equal(40944.4655m, copy.Rows[0]["Orders.Amount"]);
+        Assert.False(raw.Outputs.HasFlag(ReportOutputs.Pdf));
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -76,7 +99,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (MemoryStream Source, int MetadataBytes) LegacySavedRowsReport(string databaseBatch = LegacySavedRows, int cacheVariant = -1,
-        bool compactOptions = false) {
+        bool compactOptions = false, byte[]? selection = null) {
         byte[] cachedRows = Convert.FromBase64String(databaseBatch);
         byte[] formulas = Convert.FromBase64String(cacheVariant switch {
             2 => LegacyWrongFormulaHeader,
@@ -90,7 +113,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Field("Amount", CrystalSavedFieldType.Currency),
             .. Field("OrderDate", CrystalSavedFieldType.Date),
             .. Field("Id", CrystalSavedFieldType.Int32),
-            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+            .. (selection ?? Formula("Record Selection", 1)), .. Formula("Group Selection", 2),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
                 compactOptions ? [0, 1, 0, 1] : [0, 1, 0, 1, 0, 0, 0, 0])

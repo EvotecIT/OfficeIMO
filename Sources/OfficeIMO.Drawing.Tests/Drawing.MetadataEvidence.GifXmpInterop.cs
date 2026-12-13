@@ -7,8 +7,6 @@ using Xunit;
 namespace OfficeIMO.Drawing.Tests;
 
 public sealed partial class ImageMetadataEvidenceTests {
-    private const string GifXmpCreator = "Zażółć gęślą jaźń 文字";
-
     [Fact]
     public void GifXmpWrittenByAnIndependentProducerIsReadAsOneUtf8Packet() {
         byte[] gif = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Gif", "exiftool-xmp.gif"));
@@ -16,7 +14,7 @@ public sealed partial class ImageMetadataEvidenceTests {
         OfficeImageMetadataInspection result = OfficeImageMetadata.Inspect(gif);
 
         Assert.True(result.IsComplete);
-        Assert.Contains(result.XmpProperties, property => property.Value == GifXmpCreator);
+        Assert.Contains(result.XmpProperties, property => property.Value == InteropText);
         Assert.Contains(result.XmpProperties, property => property.Value != null && property.Value.StartsWith("Independent producer Independent producer", StringComparison.Ordinal));
     }
 
@@ -59,20 +57,29 @@ public sealed partial class ImageMetadataEvidenceTests {
     [ExifToolInteropFact]
     public void ExifToolReadsGifXmpWrittenByOfficeImo() {
         var metadata = OfficeImageMetadata.Read(ReviewGif());
-        metadata.XmpProfile = ReviewXmp(GifXmpCreator + " " + new string('x', 400));
-        string path = Path.Combine(Path.GetTempPath(), "officeimo-gif-xmp-" + Guid.NewGuid().ToString("N") + ".gif");
+        metadata.XmpProfile = ReviewXmp(InteropText + " " + new string('x', 400));
+
+        byte[] output = RunExifTool(OfficeImageMetadata.Apply(ReviewGif(), metadata), ".gif", "-charset UTF8 -s3 -XMP-dc:Creator");
+
+        Assert.Equal(InteropText + " " + new string('x', 400), Encoding.UTF8.GetString(output).Trim());
+    }
+
+    /// <summary>Writes <paramref name="image"/> to a temporary file, runs ExifTool on it and returns standard output.</summary>
+    private static byte[] RunExifTool(byte[] image, string extension, string arguments) {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-exiftool-" + Guid.NewGuid().ToString("N") + extension);
         try {
-            File.WriteAllBytes(path, OfficeImageMetadata.Apply(ReviewGif(), metadata));
-            var start = new ProcessStartInfo("exiftool", "-charset UTF8 -s3 -XMP-dc:Creator \"" + path + "\"") {
-                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
-                StandardOutputEncoding = Encoding.UTF8
+            File.WriteAllBytes(path, image);
+            var start = new ProcessStartInfo("exiftool", arguments + " \"" + path + "\"") {
+                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
             };
             using Process process = Process.Start(start)!;
-            string output = process.StandardOutput.ReadToEnd();
+            using var output = new MemoryStream();
+            var copy = process.StandardOutput.BaseStream.CopyToAsync(output);
             string error = process.StandardError.ReadToEnd();
+            copy.Wait();
             process.WaitForExit();
             Assert.True(process.ExitCode == 0, error);
-            Assert.Equal(GifXmpCreator + " " + new string('x', 400), output.Trim());
+            return output.ToArray();
         } finally {
             File.Delete(path);
         }

@@ -118,7 +118,7 @@ test files, kept as test input only:
   skipped where the sheet can still be read, or rejected as invalid data. On .NET Framework, `ZipArchive` cannot open
   a package whose entry names contain a control character or one of `" < > |`, so such a package is rejected as a
   malformed package there.
-- **Visio packages.** Package structure errors from `System.IO.Packaging` escaped as raw framework exceptions, a
+- **Visio packages.** Package structure errors escaped as raw framework exceptions, a
   malformed hex colour threw, a master stored without a universal name could not be registered, and shapes with
   missing or duplicate IDs failed the page. Structure and shape ID errors are now `InvalidDataException`, a bad colour
   reads as black, and a master without a universal name falls back to its local name or ID.

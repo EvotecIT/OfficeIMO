@@ -46,6 +46,16 @@ internal static partial class ReportPaginator {
             deferred.FlowFooter?.SetFooter(footer, scope, token);
             Append(items, footer, deferred.Section, deferred.BodyBottom, scope, repeat: true);
         }
+        if (deferred.Section.PageBands?.HasDeferredDetailText == true) {
+            scope.SpendWork(items.Count);
+            for (int i = 0; i < items.Count; i++) {
+                token.ThrowIfCancellationRequested();
+                if (items[i] is not PlacedReportText { DeferredDetailText: { } counter } placeholder) continue;
+                var band = counter.Measure(pageScope, deferred.AvailableWidth, deferred.AvailableHeight, token).Single();
+                var text = (PlacedReportText)band.Items.Single();
+                items[i] = text with { Rectangle = placeholder.Rectangle };
+            }
+        }
         pages[deferred.PageIndex] = page with { Items = items.ToArray() };
     }
 

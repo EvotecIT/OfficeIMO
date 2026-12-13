@@ -93,6 +93,60 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(date, text.ScalarValue);
     }
 
+    [Theory]
+    [InlineData("2025,2,29,0,0,0")]
+    [InlineData("2024,2,29,24,0,0")]
+    [InlineData("2024,2,29,0,-1,0")]
+    [InlineData("2024,2,29,0,0,60")]
+    public void InvalidDateTimeLiteralsFailDuringImport(string arguments) {
+        var formula = Calculated("Invalid date", $"DateTime({arguments})", CrystalSavedFieldType.DateTime, false, false, []);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16)).Code);
+    }
+
+    [Fact]
+    public void DatesOutsideTheSelectedCalendarFailWithTheFormulaLocation() {
+        var formulas = new byte[][] {
+            Calculated("Historical", "Date(1800,1,1)", CrystalSavedFieldType.Date, false, false, []),
+            Calculated("Display", "ToText(Date(1800,1,1))", CrystalSavedFieldType.String, false, false, [])
+        };
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas.SelectMany(f => f).ToArray()), promptLength: 16);
+        var culture = new CultureInfo("ar-SA", useUserOverride: false);
+        culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), culture, 1000);
+        var formula = program.ComputedFields[8].Expression!;
+        var failure = Assert.Throws<ReportException>(() => formula.Evaluate(scope, default));
+        Assert.Equal("REPORT_DATE_CALENDAR", failure.Code);
+        Assert.Equal("Display", failure.Location);
+        Assert.IsType<ArgumentOutOfRangeException>(failure.InnerException);
+        var date = program.ComputedFields[7].Expression!;
+        foreach (string? format in new string?[] { null, "d" }) {
+            var text = new ReportTextItem(new ReportRectangle(0, 0, 100, 20), [date], 10, numberFormat: format);
+            var error = Assert.Throws<ReportException>(() => text.Measure(scope, 100, 20, default).ToArray());
+            Assert.Equal("REPORT_DATE_CALENDAR", error.Code);
+            Assert.Equal(date.Source, error.Location);
+        }
+    }
+
+    [Fact]
+    public void DateTimeLiteralsCrossMidnightAndProjectedDatesUseReportCulture() {
+        byte[] formulas = [
+            .. Calculated("Days", "100 + DateDiff('d',DateTime(2024,2,29,23,59,59),DateTime(2024,3,1,0,0,0))",
+                CrystalSavedFieldType.Number, false, false, []),
+            .. Calculated("Short date", "ToText(Date({Items.Arrived}))", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Arrived", 0, 2)])
+        ];
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas,
+            extraFields: Field("Arrived", CrystalSavedFieldType.DateTime)), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Arrived", typeof(DateTime));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 1000);
+        var detail = scope.WithRecord(rows.Rows.Add(new DateTime(2024, 2, 29, 23, 59, 59)));
+        Assert.Equal(101d, program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal("29.02.2024", program.ComputedFields[8].Expression!.Evaluate(detail, default));
+        Assert.Null(program.ComputedFields[8].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+    }
+
     [Fact]
     public void CrystalDateParametersAndLocalPrintDateDriveCalendarDayBuckets() {
         byte[] formulas = [

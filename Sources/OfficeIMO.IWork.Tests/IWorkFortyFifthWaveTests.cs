@@ -20,6 +20,19 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     [Fact]
+    public void Numbers_column_widths_below_a_hundredth_of_a_character_stay_editable() {
+        using MemoryStream package = CreateNumbersPackage(new[] {
+            new TableSpec("Width", 1, 1, 1d, defaultColumnWidth: 0.0225d)
+        });
+
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
+
+        Assert.False(result.IsVisualFallback);
+        var sheet = result.Value.Sheets[0];
+        Assert.Equal(0.0025d, sheet.DefaultColumnWidth!.Value.ToCharacters(sheet), 12);
+    }
+
+    [Fact]
     public void Covered_merge_cells_report_materialized_content() {
         var merge = new IWorkTableMergeRange(1, 1, 1, 2);
         var anchorOnly = new IWorkTable("Anchor", 1, 2, new[] {

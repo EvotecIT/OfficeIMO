@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PdfTextRun = OfficeIMO.Pdf.PdfTextRun;
 using OfficeIMO.Pdf;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Markdown.Pdf;
 
@@ -422,7 +423,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         try {
-            bytes = Convert.FromBase64String(compactPayload);
+            bytes = OfficeBase64.FromBase64String(compactPayload);
         } catch (FormatException) {
             return false;
         }

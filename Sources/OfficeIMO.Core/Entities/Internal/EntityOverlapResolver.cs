@@ -29,8 +29,7 @@ internal static class EntityOverlapResolver {
             if (reading.Confidence >= options.MinimumConfidence && !contained.Contains(reading)) pending.Add(reading);
         }
 
-        var orderedStarts = new SortedSet<int>();
-        var winners = new Dictionary<int, ScoredEntity>();
+        var winners = new WinnerIndex(distinct);
         var maskingFallbacks = new Dictionary<ScoredEntity, List<ScoredEntity>>();
         foreach (KeyValuePair<ScoredEntity, List<ScoredEntity>> group in alternatives) {
             foreach (ScoredEntity reading in group.Value) {
@@ -43,10 +42,9 @@ internal static class EntityOverlapResolver {
             cancellationToken.ThrowIfCancellationRequested();
             ScoredEntity reading = pending.Min!;
             pending.Remove(reading);
-            ScoredEntity? winner = FindOverlappingWinner(reading, orderedStarts, winners);
+            ScoredEntity? winner = winners.FirstOverlap(reading);
             if (winner == null) {
-                orderedStarts.Add(reading.Start);
-                winners.Add(reading.Start, reading);
+                winners.Add(reading);
                 continue;
             }
 
@@ -67,25 +65,53 @@ internal static class EntityOverlapResolver {
         // Contained readings follow their parents in source order, so materialize from the end.
         for (int index = distinct.Count - 1; index >= 0; index--) {
             ScoredEntity reading = distinct[index];
-            if (!contained.Contains(reading) &&
-                (!winners.TryGetValue(reading.Start, out ScoredEntity? winner) || !ReferenceEquals(reading, winner))) continue;
+            if (!contained.Contains(reading) && !winners.IsWinner(index)) continue;
             built.Add(reading, ToMatch(reading, chain, alternatives, children, maskingFallbacks, built));
         }
-        foreach (int start in orderedStarts) matches.Add(built[winners[start]]);
+        for (int index = 0; index < distinct.Count; index++) {
+            if (winners.IsWinner(index)) matches.Add(built[distinct[index]]);
+        }
         return matches;
     }
 
     private static bool NeedsMaskingFallback(ScoredEntity winner, ScoredEntity reading) =>
         reading.Scheme.Sensitivity != winner.Scheme.Sensitivity || reading.Start < winner.Start || reading.End > winner.End;
 
-    private static ScoredEntity? FindOverlappingWinner(ScoredEntity reading, SortedSet<int> starts, Dictionary<int, ScoredEntity> winners) {
-        if (starts.Count == 0) return null;
-        int previousStart = starts.GetViewBetween(-1, reading.Start).Max;
-        if (winners.TryGetValue(previousStart, out ScoredEntity? predecessor) &&
-            previousStart <= reading.Start && predecessor.End > reading.Start) return predecessor;
+    // Leaves follow source order. Each parent stores the greatest accepted end in its range.
+    // This avoids counting a growing SortedSet prefix on .NET Framework for every match.
+    private sealed class WinnerIndex {
+        private static readonly IComparer<ScoredEntity> Position = Comparer<ScoredEntity>.Create(CompareByPosition);
+        private readonly List<ScoredEntity> _readings;
+        private readonly int[] _ends;
+        private readonly int _firstLeaf = 1;
 
-        int followingStart = starts.GetViewBetween(reading.Start + 1, reading.End).Min;
-        return followingStart > reading.Start && followingStart < reading.End ? winners[followingStart] : null;
+        internal WinnerIndex(List<ScoredEntity> readings) {
+            _readings = readings;
+            while (_firstLeaf < readings.Count) _firstLeaf = checked(_firstLeaf * 2);
+            _ends = new int[checked(_firstLeaf * 2)];
+        }
+
+        internal bool IsWinner(int index) => _ends[_firstLeaf + index] != 0;
+
+        internal void Add(ScoredEntity reading) {
+            int node = _firstLeaf + _readings.BinarySearch(reading, Position);
+            while (node > 0 && _ends[node] < reading.End) {
+                _ends[node] = reading.End;
+                node /= 2;
+            }
+        }
+
+        internal ScoredEntity? FirstOverlap(ScoredEntity reading) {
+            if (_ends[1] <= reading.Start) return null;
+            // The first winner ending past the start is the only one we need to check.
+            int node = 1;
+            while (node < _firstLeaf) {
+                node *= 2;
+                if (_ends[node] <= reading.Start) node++;
+            }
+            ScoredEntity winner = _readings[node - _firstLeaf];
+            return winner.Start < reading.End ? winner : null;
+        }
     }
 
     private static void Deduplicate(List<ScoredEntity> readings) {

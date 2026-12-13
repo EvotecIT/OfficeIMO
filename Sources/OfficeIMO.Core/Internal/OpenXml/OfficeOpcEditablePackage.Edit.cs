@@ -53,6 +53,7 @@ internal sealed partial class OfficeOpcEditablePackage {
                         original.Content = bytes;
                     }
                     original.ContentLength = part.ContentLength;
+                    original.AssembledFromPieces = part.AssembledFromPieces;
                 }
             }
             _before.Add(identity, original);

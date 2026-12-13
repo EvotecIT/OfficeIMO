@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
@@ -33,9 +32,9 @@ internal static partial class VisioLegacyXmlCodec {
         int foreignResourceCount = 0;
         long foreignBytes = 0;
         try {
-            using (Package package = Package.Open(result, FileMode.Create, FileAccess.ReadWrite)) {
-                PackagePart document = AddPart(package, "/visio/document.xml", VisioPackageFormat.GetContentType(type));
-                package.CreateRelationship(document.Uri, TargetMode.Internal, RelationshipBase + "document", "rId1");
+            using (VisioPackage package = VisioPackage.Create()) {
+                VisioPackagePart document = package.CreatePart("/visio/document.xml", VisioPackageFormat.GetContentType(type));
+                package.CreateRelationship(null, RelationshipBase + "document", document.Name, "rId1");
                 foreach (string family in new[] { "Pages", "Masters" }) {
                     cancellationToken.ThrowIfCancellationRequested();
                     XElement? container = converted.Element(Modern + family);
@@ -45,8 +44,8 @@ internal static partial class VisioLegacyXmlCodec {
                     string lower = family.ToLowerInvariant();
                     string item = family == "Pages" ? "Page" : "Master";
                     var indexXml = new XElement(Modern + family, CopyAttributes(container));
-                    PackagePart index = AddPart(package, "/visio/" + lower + "/" + lower + ".xml", "application/vnd.ms-visio." + lower + "+xml");
-                    document.CreateRelationship(index.Uri, TargetMode.Internal, RelationshipBase + lower, "rId" + family);
+                    VisioPackagePart index = package.CreatePart("/visio/" + lower + "/" + lower + ".xml", "application/vnd.ms-visio." + lower + "+xml");
+                    document.CreateRelationship(RelationshipBase + lower, index.Name, "rId" + family);
                     int ordinal = 0;
                     foreach (XElement entry in container.Elements(Modern + item)) {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -60,33 +59,33 @@ internal static partial class VisioLegacyXmlCodec {
                         var reference = new XElement(entry);
                         reference.Add(new XElement(Modern + "Rel", new XAttribute(Relationships + "id", relId)));
                         indexXml.Add(reference);
-                        PackagePart part = AddPart(package, "/visio/" + lower + "/" + item.ToLowerInvariant() + ordinal + ".xml", "application/vnd.ms-visio." + item.ToLowerInvariant() + "+xml");
-                        index.CreateRelationship(part.Uri, TargetMode.Internal, RelationshipBase + item.ToLowerInvariant(), relId);
+                        VisioPackagePart part = package.CreatePart("/visio/" + lower + "/" + item.ToLowerInvariant() + ordinal + ".xml", "application/vnd.ms-visio." + item.ToLowerInvariant() + "+xml");
+                        index.CreateRelationship(RelationshipBase + item.ToLowerInvariant(), part.Name, relId);
                         ExtractForeignData(content, part, report, ref foreignResourceCount, ref foreignBytes, cancellationToken);
                         Write(part, content, cancellationToken);
                     }
                     Write(index, indexXml, cancellationToken);
                 }
                 XElement? properties = converted.Element(Modern + "DocumentProperties");
-                package.PackageProperties.Title = (string?)properties?.Element(Modern + "Title");
-                package.PackageProperties.Creator = (string?)properties?.Element(Modern + "Creator");
+                package.WriteCoreProperties((string?)properties?.Element(Modern + "Title"), (string?)properties?.Element(Modern + "Creator"));
                 Write(document, converted, cancellationToken);
+                package.Save(result);
             }
             cancellationToken.ThrowIfCancellationRequested();
             result.Position = 0; return result;
         } catch { result.Dispose(); throw; }
     }
 
-    internal static XDocument FromPackage(Package package, VisioXmlConversionReport report) {
-        PackageRelationship relationship = package.GetRelationshipsByType(RelationshipBase + "document").Single();
-        PackagePart document = package.GetPart(PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), relationship.TargetUri));
+    internal static XDocument FromPackage(VisioPackage package, VisioXmlConversionReport report) {
+        OfficeOpcRelationship relationship = package.GetRelationships(null, RelationshipBase + "document").Single();
+        VisioPackagePart document = package.GetTargetPart(relationship);
         XElement modernRoot = Read(document);
-        var handled = new HashSet<Uri> { document.Uri };
+        var handled = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { document.Name };
         foreach (string family in new[] { "Pages", "Masters" }) {
             string lower = family.ToLowerInvariant(), item = family == "Pages" ? "Page" : "Master";
-            PackageRelationship? indexRel = document.GetRelationshipsByType(RelationshipBase + lower).SingleOrDefault();
+            OfficeOpcRelationship? indexRel = document.GetRelationships(RelationshipBase + lower).SingleOrDefault();
             if (indexRel == null) continue;
-            PackagePart index = package.GetPart(PackUriHelper.ResolvePartUri(document.Uri, indexRel.TargetUri)); handled.Add(index.Uri);
+            VisioPackagePart index = package.GetTargetPart(indexRel); handled.Add(index.Name);
             XElement indexXml = Read(index);
             var container = new XElement(Modern + family, CopyAttributes(indexXml).Where(attribute => attribute.Name != XNamespace.Xml + "space"));
             foreach (XElement reference in indexXml.Elements(Modern + item)) {
@@ -94,7 +93,7 @@ internal static partial class VisioLegacyXmlCodec {
                 XElement? relElement = entry.Element(Modern + "Rel");
                 string relId = (string?)relElement?.Attribute(Relationships + "id") ?? throw new InvalidDataException("Visio page/master reference has no relationship.");
                 relElement!.Remove();
-                PackagePart part = package.GetPart(PackUriHelper.ResolvePartUri(index.Uri, index.GetRelationship(relId).TargetUri)); handled.Add(part.Uri);
+                VisioPackagePart part = package.GetTargetPart(index.GetRelationship(relId)); handled.Add(part.Name);
                 entry.Add(InlineForeignData(part, handled, report).Elements());
                 container.Add(entry);
             }
@@ -107,16 +106,17 @@ internal static partial class VisioLegacyXmlCodec {
         root.SetAttributeValue(XNamespace.Xml + "space", "preserve");
         XElement properties = root.Element(Legacy + "DocumentProperties") ?? new XElement(Legacy + "DocumentProperties");
         if (properties.Parent == null) root.Add(properties);
-        properties.SetElementValue(Legacy + "Title", package.PackageProperties.Title);
-        properties.SetElementValue(Legacy + "Creator", package.PackageProperties.Creator);
+        (string? title, string? creator) = package.ReadCoreProperties();
+        properties.SetElementValue(Legacy + "Title", title);
+        properties.SetElementValue(Legacy + "Creator", creator);
         // These optional tables need no representation when empty. Some independent VDX readers
         // consume subsequent pages while searching for an end tag on self-closing tables.
         foreach (XElement empty in root.Elements().Where(e =>
                      (e.Name == Legacy + "Colors" || e.Name == Legacy + "FaceNames" || e.Name == Legacy + "StyleSheets") &&
                      !e.HasElements && !e.HasAttributes).ToList()) empty.Remove();
-        foreach (PackagePart part in package.GetParts()) {
-            string path = part.Uri.OriginalString;
-            if (handled.Contains(part.Uri) || path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/docProps/", StringComparison.OrdinalIgnoreCase)) continue;
+        foreach (VisioPackagePart part in package.Parts) {
+            string path = part.Name;
+            if (handled.Contains(part.Name) || path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/docProps/", StringComparison.OrdinalIgnoreCase)) continue;
             if (part.ContentType == "application/vnd.ms-visio.windows+xml") {
                 // The shared writer generates a window when none was loaded; it is not source document content.
                 // Legacy window state, when present on import, is already preserved on the root.
@@ -191,10 +191,9 @@ internal static partial class VisioLegacyXmlCodec {
                 report.Add("VDX_COLOR_PALETTE", "Palette index " + value + " has no explicit color entry; the model uses its fallback color.", OfficeConversionLossKind.Approximation);
         }
     }
-    private static PackagePart AddPart(Package package, string path, string contentType) => package.CreatePart(new Uri(path, UriKind.Relative), contentType);
-    private static void Write(PackagePart part, XElement root, CancellationToken cancellationToken) {
+    private static void Write(VisioPackagePart part, XElement root, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        using Stream stream = part.GetStream(FileMode.Create, FileAccess.Write);
+        using Stream stream = part.OpenWrite();
         using XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false) });
         using XmlReader reader = root.CreateReader();
         using var cancellable = new OfficeXmlLimitingReader(reader, "Visio normalized XML",
@@ -202,8 +201,8 @@ internal static partial class VisioLegacyXmlCodec {
         writer.WriteNode(cancellable, defattr: true);
         cancellationToken.ThrowIfCancellationRequested();
     }
-    private static XElement Read(PackagePart part) {
-        using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+    private static XElement Read(VisioPackagePart part) {
+        using Stream stream = part.OpenRead();
         using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
         return XElement.Load(reader, LoadOptions.PreserveWhitespace);
     }

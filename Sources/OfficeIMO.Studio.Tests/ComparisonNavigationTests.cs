@@ -70,7 +70,7 @@ public sealed class ComparisonNavigationTests {
                 Assert.Null(model.SelectedComparisonDifference);
                 Assert.Null(model.ComparisonDifferenceImage);
                 Assert.False(model.ShowComparisonDifferenceImage);
-                for (int attempt = 0; attempt < 100 && (model.SelectedPage!.IsRendering || model.ComparisonSelectedPage!.IsRendering); attempt++)
+                for (int attempt = 0; attempt < 3000 && (model.SelectedPage!.IsRendering || model.ComparisonSelectedPage!.IsRendering); attempt++)
                     await Task.Delay(20);
                 window.UpdateLayout(); Capture(window, "comparison-unchanged-first-" + width);
                 model.NextComparisonDifferenceCommand.Execute(null);

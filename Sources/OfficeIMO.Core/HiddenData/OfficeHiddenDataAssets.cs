@@ -101,7 +101,9 @@ internal static class OfficeHiddenDataAssets {
     }
 
     private static List<OfficeProvenanceEvidence> InspectImageProvenance(byte[] data, string location) {
-        var options = new OfficeProvenanceOptions { ProcessEmbeddedAssets = false };
+        // The same XMP limit as the metadata step: a declaration or credential missed here would be stripped or broken without a finding.
+        OfficeProvenanceOptions options = ImageXmpLimits();
+        options.ProcessEmbeddedAssets = false;
         try {
             if (data.LongLength > options.MaxAssetBytes || !IsProvenanceImage(OfficeProvenanceInspector.DetectFormat(data, null, options))) {
                 return new List<OfficeProvenanceEvidence>();
@@ -123,7 +125,8 @@ internal static class OfficeHiddenDataAssets {
         options.Limits.MaxAssetBytes = carriers.Limits.MaxAssetBytes;
         options.Limits.MaxManifestBytes = carriers.Limits.MaxManifestBytes;
         options.Limits.MaxCarriers = carriers.Limits.MaxCarriers;
-        options.Limits.MaxContainerEntries = carriers.Limits.MaxContainerEntries;
+        // Anything the inspection above can find must be removable too, or it would be reported as kept.
+        options.Limits.MaxContainerEntries = Math.Max(carriers.Limits.MaxContainerEntries, OfficeJpegExtendedXmp.MaximumXmlNodes);
         options.Limits.MaxExpandedContainerBytes = carriers.Limits.MaxExpandedContainerBytes;
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
@@ -210,10 +213,22 @@ internal static class OfficeHiddenDataAssets {
         if (hasExif) profiles.Add("Exif");
         if (hasGps) profiles.Add("GPS location");
         byte[]? xmp = metadata.XmpProfileData;
-        if (xmp != null && !OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, new OfficeProvenanceOptions())) profiles.Add("XMP");
+        if (xmp != null && !HasOnlyDeclarations(xmp)) profiles.Add("XMP");
         if (metadata.IptcProfile != null) profiles.Add("IPTC");
         return profiles.Count == 0 ? null : "Image metadata: " + string.Join(", ", profiles);
     }
+
+    /// <summary>XMP over the limits can't be read as only declarations, so it is reported like any other XMP.</summary>
+    private static bool HasOnlyDeclarations(byte[] xmp) {
+        try {
+            return OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, ImageXmpLimits());
+        } catch (InvalidDataException) {
+            return false;
+        }
+    }
+
+    /// <summary>The limits <see cref="OfficeImageMetadata.Read(byte[], CancellationToken)"/> uses to join a JPEG's extended XMP, so a packet it returns can be read here too.</summary>
+    private static OfficeProvenanceOptions ImageXmpLimits() => new OfficeProvenanceOptions { MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes };
 
     /// <summary>
     /// Rewrites only the metadata containers; ICC colour, density and orientation stay so the image looks the same.
@@ -235,12 +250,12 @@ internal static class OfficeHiddenDataAssets {
             }
             byte[]? xmp = metadata.XmpProfileData;
             stripped.XmpProfile = keepDigitalSourceType && xmp != null
-                ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(xmp, new OfficeProvenanceOptions())
+                ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(xmp, ImageXmpLimits())
                 : null;
             stripped.IptcProfile = null;
             if (orientation != null) stripped.SetExifValue(OfficeExifTag.Orientation, orientation.Value);
             return OfficeImageMetadata.Apply(data, stripped);
-        } catch (Exception exception) when (exception is FormatException or NotSupportedException or ArgumentException) {
+        } catch (Exception exception) when (exception is InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
             return null;
         }
     }

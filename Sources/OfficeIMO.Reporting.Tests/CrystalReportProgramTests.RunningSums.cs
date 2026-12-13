@@ -7,6 +7,89 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void RunningMaximumUsesNonNullValuesInSelectedOrderWithoutAnImplicitZero() {
+        var running = Record(0x0080, Record(0x007e, Record(0x0071, Name("Peak"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            [4, 0, 0, 0], Reference("Items.Code", 0, 0), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(0), Word(0));
+        var input = DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
+            recordSelection: Formula("Record Selection", 1, "{Items.Label} = \"Yes\"", dependency: Reference("Items.Label", 0, 1),
+                flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]));
+        var program = Compile([.. Record(0x0064, Word(14), new byte[3]), .. input, .. running], promptLength: 16);
+        var peak = Assert.Single(program.RunningSums).Expression;
+        var item = new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [peak], 10);
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [item], "Records");
+        var section = new ReportSection(200, 70, 5, 5, 5, 5, 20, [band]);
+        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+            CultureInfo.InvariantCulture, parameters: program.Parameters);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(DBNull.Value, "Yes");
+        rows.Rows.Add(-2.5d, "Yes");
+        rows.Rows.Add(42d, "No");
+        rows.Rows.Add(-10d, "Yes");
+        rows.Rows.Add(DBNull.Value, "Yes");
+        rows.Rows.Add(3d, "Yes");
+        var options = new ReportRunOptions();
+        options.Parameters.Set("LanguageCode", 11d);
+        options.SetData("Records", rows);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(2, result.PageCount);
+        Assert.Equal(new object?[] { null, -2.5d, -2.5d, -2.5d, 3d },
+            result.Pages.SelectMany(p => p.Items).OfType<PlacedReportText>().Select(text => text.ScalarValue));
+        Assert.Throws<ReportException>(() => Compile([.. input, .. running], promptLength: 16));
+    }
+
+    [Fact]
+    public void RunningTotalsCanSupplyTheOnlyQualifiedNamesForTheirInputs() {
+        var declarations = DeclarativeDefinition(extraFields: [
+            .. Field("Reading", CrystalSavedFieldType.Number), .. Field("Amount", CrystalSavedFieldType.Currency),
+            .. Field("OrderId", CrystalSavedFieldType.Int32)]);
+        byte[] source = [.. Record(0x0064, Word(14), new byte[3]), .. declarations,
+            .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Peak"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                [4, 0, 0, 0], Reference("Meter.Reading", 0, 2), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(0), Word(0)),
+            .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Balance"), [7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                new byte[4], Reference("Invoice.Amount", 0, 3), Reference(string.Empty, 0, 0xffff), new byte[4]),
+                Word(1), Reference("Invoice.OrderId", 0, 4), Word(0))];
+        using var native = BlankSectionReport(source);
+        using var table = CrystalReportImport.Load(native).CreateDataTable("Records");
+        Assert.Equal(typeof(double), table.Columns["Meter.Reading"]!.DataType);
+        Assert.Equal(typeof(decimal), table.Columns["Invoice.Amount"]!.DataType);
+        Assert.Equal(typeof(int), table.Columns["Invoice.OrderId"]!.DataType);
+
+        var conflict = Calculated("Other order", "{Other.OrderId}", CrystalSavedFieldType.Number, false, true,
+            [Reference("Other.OrderId", 0, 4)]);
+        var error = Assert.Throws<ReportException>(() => Compile([.. source, .. conflict], promptLength: 16));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("consistent qualified reference", error.Message);
+    }
+
+    [Fact]
+    public void ParameterizedGroupVisibilityDoesNotFilterTabularRowsOrSilentlyPrint() {
+        byte[] formulas = [
+            .. Calculated("Label", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
+            .. PrintCondition("Section_Visibility", 22,
+                "{?LanguageCode} > Count({Items.Code}, {Items.Label}) Or ({?Region} <> '' And {?Region} <> {Items.Label})",
+                [Reference("?LanguageCode", 5, 0), Reference("Count of Items.Code", 2, 0), Reference("?Region", 5, 1),
+                    Reference("Items.Label", 0, 1)], 1, 3, 9)
+        ];
+        using var source = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: TextParameter("Region", 1, false, [], scalarText: true)),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, conditionalDetail: true)]);
+        var definition = CrystalReportImport.Load(source);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add((short)8, "East");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var plan = definition.Compile(ReportOutputs.TabularXlsx);
+        Assert.Equal("REPORT_PARAMETER_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        options.Parameters.Set("Region", "North");
+        var result = plan.Prepare(options).Run();
+        Assert.Equal("East", Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Section_Visibility", error.Message);
+    }
+
+    [Fact]
     public void CalculatedCrystalRunningSumUsesSelectedDetailOrderAndIndependentRunState() {
         var program = Compile(CalculatedRunningReport(), promptLength: 16);
         var total = Assert.Single(program.RunningSums);
