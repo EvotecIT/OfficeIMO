@@ -201,11 +201,13 @@ try {
             elseif ($order -cne $orderBlobs[$extension]) { throw "Unrelated OrderEditor bytes changed in $file." }
             Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
             Test-SalesTotals $db 'SELECT [SalesMonth], Sum([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]' @(202601,202602) @(17,21)
-            $rows = $db.OpenRecordset('SELECT [City] FROM [Customers] ORDER BY [CustomerId]', 4)
+            $rows = $db.OpenRecordset('SELECT [City], [Active] FROM [Customers] ORDER BY [CustomerId]', 4)
             try {
-                if ($rows.Fields.Item(0).Value -cne 'Łódź') { throw 'Unexpected Unicode city.' }
+                if ($rows.Fields.Item(0).Value -cne 'Łódź' -or $rows.Fields.Item(1).Value -isnot [bool] -or
+                    !$rows.Fields.Item(1).Value) { throw 'Expected an active customer in Łódź.' }
                 $rows.MoveNext()
-                if (![Convert]::IsDBNull($rows.Fields.Item(0).Value)) { throw 'Expected a null city.' }
+                if (![Convert]::IsDBNull($rows.Fields.Item(0).Value) -or $rows.Fields.Item(1).Value -isnot [bool] -or
+                    $rows.Fields.Item(1).Value) { throw 'Expected an inactive customer with a null city.' }
             } finally { $rows.Close() }
         } finally { $db.Close() }
         if ($before -ne (Get-FileHash -LiteralPath $path).Hash) { throw "DAO changed $file." }

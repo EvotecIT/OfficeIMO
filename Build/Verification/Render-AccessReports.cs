@@ -12,6 +12,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeIMO.Access;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 
@@ -79,7 +80,16 @@ string Export(string name, AccessReportPage[] pages, int limit, string source, s
                 throw new InvalidDataException($"Unexpected image resolution or diagnostics for {name} at {dpi} dpi.");
             string file = Path.Combine(directory, $"{name}-page-{++number}.png");
             File.WriteAllBytes(file, image.Bytes);
-            images.Add(new { dpi, page = number, sha256 = Hash(file) });
+            if (report == "CustomerDirectory") {
+                string raster = RasterizeDirectory(target, name, dpi);
+                var png = CheckRaster(file, dpi);
+                var reference = CheckRaster(raster, dpi);
+                if (Math.Abs(png.Selected - reference.Selected) > 2)
+                    throw new InvalidDataException($"Customer check mark areas differ in {name} at {dpi} dpi.");
+                images.Add(new { dpi, page = number, sha256 = Hash(file), pdfRasterSha256 = Hash(raster),
+                    pngSelectedArea = png.Selected, pngClearArea = png.Clear,
+                    pdfSelectedArea = reference.Selected, pdfClearArea = reference.Clear });
+            } else images.Add(new { dpi, page = number, sha256 = Hash(file) });
         }, imageOptions);
         if (number != limit) throw new InvalidDataException($"Unexpected number of images for {name}.");
     }
@@ -110,7 +120,7 @@ void RenderSales() {
         }
         Render("Invoice", lines);
         Render("MonthlySales", Read("Orders", 3, "SalesMonth", "Amount"));
-        Render("CustomerDirectory", Read("Customers", 2, "Company", "City"));
+        Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));
 
         AccessRowValues[] Read(string table, int count, params string[] fields) {
             using var reader = database.Tables[table].OpenDataReader();
@@ -134,12 +144,63 @@ void RenderSales() {
             int start = html.IndexOf("<svg", StringComparison.Ordinal);
             int end = html.LastIndexOf("</svg>", StringComparison.Ordinal);
             if (start < 0 || end <= start || expected.Length == 0) throw new InvalidDataException($"Missing page content for {name}.");
-            var text = XDocument.Parse(html.Substring(start, end + 6 - start)).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"));
+            var svg = XDocument.Parse(html.Substring(start, end + 6 - start));
+            var text = svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg"));
             if (!expected.SequenceEqual(text.Select(t => t.Value))) throw new InvalidDataException($"Changed text in {name}.");
             VerifySalesPdf(Path.Combine(output, name + ".pdf"), expected, paper);
+            if (report == "CustomerDirectory") VerifyCustomerChecks(name, svg, XDocument.Load(reference));
         }
     }
     if (files.Count != 0) throw new InvalidDataException("Missing sales databases.");
+}
+
+static void VerifyCustomerChecks(string name, XDocument htmlPage, XDocument reference) {
+    // The 12 pt squares are centered at (327,32) and (327,57) after 18 pt sheet margins.
+    XNamespace ns = "http://www.w3.org/2000/svg";
+    var frames = htmlPage.Descendants(ns + "rect").Where(r => (double?)r.Attribute("x") == 321 &&
+        (double?)r.Attribute("width") == 12 && (double?)r.Attribute("height") == 12);
+    var mark = htmlPage.Descendants(ns + "path").Single();
+    if (!frames.Select(r => (double?)r.Attribute("y")).SequenceEqual(new double?[] { 26, 51 }) ||
+        !XNode.DeepEquals(mark, reference.Descendants(ns + "path").Single()))
+        throw new InvalidDataException($"Changed customer check boxes in {name}.html.");
+
+}
+
+string RasterizeDirectory(string pdf, string name, int dpi) {
+    var prefix = Path.Combine(output, $"pdf-checks-{dpi}", name);
+    Directory.CreateDirectory(Path.GetDirectoryName(prefix)!);
+    var start = new ProcessStartInfo("pdftoppm") {
+        UseShellExecute = false, CreateNoWindow = true,
+        ArgumentList = { "-singlefile", "-png", "-r", dpi.ToString(CultureInfo.InvariantCulture), pdf, prefix }
+    };
+    using var process = Process.Start(start) ?? throw new InvalidOperationException("Cannot start Poppler.");
+    process.WaitForExit();
+    if (process.ExitCode != 0) throw new InvalidDataException($"Cannot rasterize {name}.");
+    return prefix + ".png";
+}
+
+static (double Selected, double Clear) CheckRaster(string path, int dpi) {
+    var raster = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(path));
+    double scale = dpi / 72d;
+    // Measure ink in square points so all resolutions use the same bounds.
+    double Ink(int x, int y, int width, int height) {
+        double ink = 0;
+        for (int j = (int)Math.Round(y * scale); j < (int)Math.Round((y + height) * scale); j++)
+            for (int i = (int)Math.Round(x * scale); i < (int)Math.Round((x + width) * scale); i++)
+                ink += 1 - raster.GetPixel(i, j).R / 255d;
+        return ink / (scale * scale);
+    }
+    foreach (int y in new[] { 26, 51 }) {
+        if (Ink(320, y + 2, 2, 8) < 1 || Ink(332, y + 2, 2, 8) < 1 ||
+            Ink(323, y - 1, 8, 2) < 1 || Ink(323, y + 11, 8, 2) < 1)
+            throw new InvalidDataException($"Missing check box frame at {y} pt in {path}.");
+    }
+    double selected = Ink(323, 28, 8, 8);
+    double clear = Ink(323, 53, 8, 8);
+    if (selected is < 6 or > 26 || clear > 0.1 ||
+        Ink(323, 31, 4, 5) < 1 || Ink(328, 28, 3, 4) < 1 || Ink(323, 28, 3, 2) > 0.1)
+        throw new InvalidDataException($"Unexpected check marks in {path}: {selected:R}, {clear:R}.");
+    return (selected, clear);
 }
 
 static void VerifySalesPdf(string path, string[] labels, AccessReportPageSettings paper) {

@@ -48,6 +48,7 @@ internal static class SalesApplicationProbe {
         var customers = Table("Customers", "CustomerId");
         customers.Columns.Add("Company", AccessDataType.ShortText, 80);
         customers.Columns.Add("City", AccessDataType.ShortText, 40);
+        customers.Columns.Add("Active", AccessDataType.Boolean);
         var products = Table("Products", "ProductId");
         products.Columns.Add("Sku", AccessDataType.ShortText, 20);
         products.Indexes.AddUnique("ProductCode", "Sku");
@@ -75,8 +76,8 @@ internal static class SalesApplicationProbe {
         Link(orders, lines, "OrderId");
         Link(products, lines, "ProductId");
 
-        customers.AppendRow(new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź" });
-        customers.AppendRow(new AccessRowValues { ["Company"] = "Bakery", ["City"] = null });
+        customers.AppendRow(new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź", ["Active"] = true });
+        customers.AppendRow(new AccessRowValues { ["Company"] = "Bakery", ["City"] = null, ["Active"] = false });
         employees.AppendRow(new AccessRowValues { ["FullName"] = "Anna Nowak" });
         products.AppendRow(new AccessRowValues { ["Sku"] = "P01", ["Price"] = 2.50m, ["WeightKg"] = 0.125m, ["Stock"] = 40 });
         products.AppendRow(new AccessRowValues { ["Sku"] = "P02", ["Price"] = 7m, ["WeightKg"] = 1.250m, ["Stock"] = 16 });
@@ -137,7 +138,8 @@ internal static class SalesApplicationProbe {
             .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Sum([Amount])"), 100, 0, 1800, 360, AccessSection.GroupFooter));
         app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500)
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
-            .TextBox("Location", customers["City"], 3200, 0, 2600, 360));
+            .TextBox("Location", customers["City"], 3200, 0, 2600, 360)
+            .CheckBox("ActiveCustomer", customers["Active"], 6000, 100, 360, 360));
         customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
             "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
             "Private Sub CityText_AfterUpdate()\r\nEnd Sub\r\n");
@@ -211,7 +213,7 @@ internal static class SalesApplicationProbe {
             line.Remove("ProductId");
         }
         var orders = Read("Orders", "SalesMonth", "Amount");
-        var customers = Read("Customers", "Company", "City");
+        var customers = Read("Customers", "Company", "City", "Active");
         if (Read("Employees", "FullName").Single()["FullName"] as string != "Anna Nowak" ||
             products.Count != 2 || lines.Length != 4 || orders.Length != 3 || customers.Length != 2)
             throw new InvalidDataException("Unexpected sales rows.");
@@ -226,6 +228,9 @@ internal static class SalesApplicationProbe {
                 .Select(s => s.Content.Values[control]).ToArray();
             if (!values.SequenceEqual(expected))
                 throw new InvalidDataException($"Unexpected {control}: {string.Join(", ", values)}");
+            if (report == "CustomerDirectory" && !page.Sections.Where(s => s.Content.Section == AccessSection.Detail)
+                .Select(s => s.Content.Values["ActiveCustomer"]).SequenceEqual(new object[] { true, false }))
+                throw new InvalidDataException("Unexpected customer check box states.");
             string svg = OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing(), 1, OfficeSvgSizeUnit.Point);
             var labels = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             if (!labels.SequenceEqual(text))
