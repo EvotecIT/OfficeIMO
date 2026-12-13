@@ -192,6 +192,8 @@ public sealed class AdfConversionOptions : OfficeOutputOptions {
         RejectCulture("ADF");
         if (Progress != null) throw new ArgumentException("ADF conversion reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(OfficeUnsupportedContentMode), UnsupportedContent)) throw new ArgumentOutOfRangeException(nameof(UnsupportedContent));
+        _ = AdfProcessingOptions.Snapshot(Limits, CancellationToken.None);
+        if (DestinationValidation != null) _ = AdfProcessingOptions.Snapshot(DestinationValidation, CancellationToken.None);
     }
 
     /// <summary>The validated copy one conversion works on, with the operation's token on its limits.</summary>

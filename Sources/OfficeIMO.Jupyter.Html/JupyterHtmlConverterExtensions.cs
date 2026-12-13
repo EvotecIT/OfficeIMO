@@ -17,6 +17,7 @@ public static class JupyterHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
         JupyterHtmlExportOptions operation = (options ?? new JupyterHtmlExportOptions()).Clone();
+        operation.ProjectionOptions.Validate();
         bool failOnLoss = operation.FailOnLoss || operation.ProjectionOptions.LossPolicy == OfficeLossPolicy.Fail;
         operation.ProjectionOptions.LossPolicy = OfficeLossPolicy.Report;
         var timer = Stopwatch.StartNew();

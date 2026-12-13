@@ -71,4 +71,11 @@ public sealed partial class AsciiDocDocument {
     }
 
     private byte[] Encode(AsciiDocWriterOptions options) => OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc");
+
+    /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
+    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(AsciiDocWriterOptions? options) {
+        options = AsciiDocWriterOptions.Snapshot(options);
+        byte[] bytes = OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc", out OfficeDiagnostic? loss);
+        return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("AsciiDoc", "AsciiDoc", diagnostics: loss == null ? null : new[] { loss }));
+    }
 }

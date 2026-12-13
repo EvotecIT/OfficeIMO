@@ -41,7 +41,7 @@ public sealed class OfficeMarkupPowerPointConversionReport : OfficeConversionRep
     public bool Succeeded => Markup.Succeeded;
 
     /// <summary>Whether markup conversion or native PowerPoint preflight reported possible content loss.</summary>
-    public override bool HasLoss => FidelityDiagnostics.Any(static diagnostic =>
+    public override bool HasLoss => base.HasLoss || FidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
     /// <summary>Raises markup loss first, then preflight findings, matching the order of the two evidence sources.</summary>

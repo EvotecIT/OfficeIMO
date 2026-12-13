@@ -116,7 +116,7 @@ The Excel adapter maps worksheets, typed values, formulas (translated structural
 ### PowerShell
 
 ```powershell
-$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaximumRows 10000 -MaximumColumns 100
+$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path ./report.xlsx -OutputPath ./report.ods -Options $options
 Convert-OfficeDocument -Path ./budget.ods -OutputPath ./budget.xlsx
 ```
@@ -167,7 +167,7 @@ officeimo convert slides.odp slides.pptx
 
 ## Reject conversions that lose content
 
-Set `LossPolicy = OfficeLossPolicy.Fail` on the adapter options to make a conversion throw instead of returning a lossy result. It rejects documented approximations too. To accept those, keep the default `Report` and call `RequireNoSkippedOrUnsupported()` on the conversion report.
+Set `LossPolicy = OfficeLossPolicy.Fail` on the adapter options to make a conversion throw instead of returning a lossy result. It rejects documented approximations too. To accept those, keep the default `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.
 
 ### C#
 

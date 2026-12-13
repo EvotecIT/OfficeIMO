@@ -5,7 +5,7 @@ namespace OfficeIMO;
 /// Conversion failures throw rather than return a failed report.
 /// </summary>
 public class OfficeConversionReport {
-    private readonly IReadOnlyList<OfficeDiagnostic>? _diagnostics;
+    private IReadOnlyList<OfficeDiagnostic>? _diagnostics;
 
     /// <summary>Creates a report, taking a defensive snapshot of all diagnostics.</summary>
     /// <param name="source">Source path, format, or in-memory source description.</param>
@@ -78,6 +78,14 @@ public class OfficeConversionReport {
     internal OfficeConversionReport WithOutputPath(string path) {
         var copy = (OfficeConversionReport)MemberwiseClone();
         copy.OutputPath = path;
+        return copy;
+    }
+
+    /// <summary>Adds findings to a separate report, preserving its runtime type and native evidence.</summary>
+    internal OfficeConversionReport WithAddedDiagnostics(IReadOnlyList<OfficeDiagnostic> added) {
+        if (added.Count == 0) return this;
+        var copy = (OfficeConversionReport)MemberwiseClone();
+        copy._diagnostics = new List<OfficeDiagnostic>(Diagnostics.Concat(added)).AsReadOnly();
         return copy;
     }
 

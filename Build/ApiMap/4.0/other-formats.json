@@ -694,7 +694,7 @@
         "ExcelOpenDocumentConversionOptions.MaxCells",
         "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
       ],
-      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and call `RequireNoSkippedOrUnsupported()` on the conversion report.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
+      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
       "renames": [
         {
           "old": "OdfConversionLossPolicy.ReportOnly",
