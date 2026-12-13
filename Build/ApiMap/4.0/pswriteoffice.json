@@ -66,6 +66,23 @@
       ]
     },
     {
+      "id": "send-officeprintjob",
+      "title": "`Send-OfficePrintJob`",
+      "action": "rename",
+      "old": [
+        "Send-OfficePrinter"
+      ],
+      "new": [
+        "Send-OfficePrintJob"
+      ],
+      "replacement": "`Send-OfficePrinter` is now `Send-OfficePrintJob`. `-PrinterName` is optional and defaults to the default printer. Without `-PaperSize`, the job uses the printer's own paper instead of A4. The parameter aliases `-Pages` and `-OutputFilePath` are gone; use `-Page` and `-OutputPath`.",
+      "example": {
+        "language": "powershell",
+        "before": "Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Office printer' -Pages '1-3'",
+        "after": "Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Office printer' -Page '1-3'"
+      }
+    },
+    {
       "id": "pswriteoffice-parameters",
       "title": "PSWriteOffice parameters",
       "action": "change",
@@ -98,7 +115,7 @@
         "Send-OfficePdfPrinter"
       ],
       "new": [
-        "Send-OfficePrinter"
+        "Send-OfficePrintJob"
       ],
       "replacement": "Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the full command name.",
       "renames": [
@@ -232,7 +249,7 @@
         },
         {
           "old": "Send-OfficePdfPrinter",
-          "new": "Send-OfficePrinter"
+          "new": "Send-OfficePrintJob"
         },
         {
           "old": "WordBackground",

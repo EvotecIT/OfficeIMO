@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Printing",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Printing is its own package, `OfficeIMO.Printing`, and `PrintAsync(\"report.pdf\")` prints a file on the default printer. Windows, CUPS and IPP printers report unsupported settings the same way, every failure is a `PrinterException`, and encryption can be required for every printer call.",
+  "breaking": [
+    "printing/printing-package",
+    "printing/printing-type-names",
+    "printing/print-request",
+    "printing/print-layout",
+    "printing/print-ignored-settings",
+    "printing/printer-exception",
+    "printing/print-service-preflight",
+    "pswriteoffice/send-officeprintjob"
+  ]
+}

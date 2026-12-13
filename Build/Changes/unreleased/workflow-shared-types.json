@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Core"
+  ],
+  "description": "Workflow results use the shared `OfficeDiagnostic`, page extraction takes an `OfficePageSelector`, and the typed provenance and hidden-data reports have proper names.",
+  "breaking": [
+    "conversion/workflow-diagnostics",
+    "conversion/workflow-page-numbers",
+    "conversion/workflow-report-documents"
+  ]
+}

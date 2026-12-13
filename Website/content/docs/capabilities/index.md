@@ -4,7 +4,7 @@ description: "Navigate the complete managed document platform by workflow, compo
 layout: docs
 ---
 
-OfficeIMO is a modular document platform, not a single basic DOCX helper. The repository currently contains **193 production libraries, adapters, renderers, and tools**, backed by **80 test projects**, **52 benchmark projects**, and dedicated validation applications.
+OfficeIMO is a modular document platform, not a single basic DOCX helper. The repository currently contains **194 production libraries, adapters, renderers, and tools**, backed by **81 test projects**, **52 benchmark projects**, and dedicated validation applications.
 
 ## Choose the right depth
 
@@ -27,7 +27,7 @@ OfficeIMO is a modular document platform, not a single basic DOCX helper. The re
 - **PowerShell automation:** 1 focused components
 - **Publishing and conversion:** 29 focused components
 - **Rendering surfaces:** 3 focused components
-- **Specialized components:** 38 focused components
+- **Specialized components:** 39 focused components
 
 The [complete package and component index](./packages/) is generated from project metadata, so descriptions, source links, API availability, and test-reference counts stay aligned with the repository.
 

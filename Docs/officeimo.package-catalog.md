@@ -979,9 +979,17 @@ _Dependency footprint:_ only OfficeIMO HTML, PDF, and Drawing packages; no brows
 
 _Dependency footprint:_ OfficeIMO Core and PDF plus HtmlTinkerX. This optional package does not change the managed `OfficeIMO.Html.Pdf` dependency graph.
 
+#### [OfficeIMO.Printing](../Sources/OfficeIMO.Printing/README.md)
+
+- [x] PDF, XPS, PNG and JPEG printing to Windows queues, CUPS queues and IPP network printers
+- [x] Sheet layout, preview, printer checks, job tracking and cancellation
+- [x] Required encryption, Digest and Basic authentication, and trusted certificate fingerprints
+
+_Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Pdf` and `OfficeIMO.Xps`. `OfficeIMO.Workflows` adds the formats OfficeIMO converts to PDF. See the [printing guide](officeimo.printing-guide.md).
+
 #### [OfficeIMO.Workflows](../Sources/OfficeIMO.Workflows/README.md)
 
-- [x] Typed, bounded conversion, PDF health, page export, assembly, printing, and cross-format provenance workflows
+- [x] Typed, bounded conversion, PDF health, page export, assembly, and cross-format provenance workflows
 - [x] Canonical format-owner routing for provenance inspection, combined assessment, and strict selective removal
 - [x] Cooperative cancellation, conflict policies, staged reopen validation, atomic publication, and bounded sequential batches
 

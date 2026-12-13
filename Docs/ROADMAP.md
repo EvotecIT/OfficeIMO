@@ -105,7 +105,7 @@ Completion evidence: a visitor can choose a task, find the supported surface, in
 
 ## Printing
 
-Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine; the [workflows guide](officeimo.workflows-guide.md#print-a-document) describes the current contract. Jobs carry vector PDF content. Windows queues use XPS for supported vector pages and GDI for raster delivery. IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
+Printing lives in `Sources/OfficeIMO.Printing`, outside the PDF engine; the [printing guide](officeimo.printing-guide.md) describes the current contract. Jobs carry vector PDF content. Windows queues use XPS for supported vector pages and GDI for raster delivery. IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
 
 - [ ] Run the opt-in CUPS qualification (`OFFICEIMO_RUN_CUPS_QUALIFICATION=1`) on Linux; it is qualified on macOS.
 - [ ] Qualify printer delivery on native macOS and physical Windows/CUPS printers, including duplex, trays, margins, finishings and driver failures. Preserve queue acceptance as a separate contract from confirmed physical delivery.

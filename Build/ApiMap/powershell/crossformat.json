@@ -9917,7 +9917,7 @@
       "outputType": "PrinterInfo",
       "outputTypes": [
         "PrinterInfo",
-        "PdfPaperSourceInfo",
+        "PrinterPaperSource",
         "PrinterStatus"
       ],
       "shouldProcess": false,
@@ -9933,6 +9933,26 @@
               "position": 0,
               "pipeline": "none",
               "wildcards": true
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false
             }
           ]
         },
@@ -9979,21 +9999,31 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
       ],
-      "notes": "Printers are a system resource, not a document format, so the noun stays OfficePrinter (like Get-Printer). Supports Send-OfficePrinter. Get-OfficePrinterCapability reports media, duplex, color and resolution.",
+      "notes": "Printers are a system resource, not a document format, so the noun stays OfficePrinter (like Get-Printer). Supports Send-OfficePrintJob. Get-OfficePrinterCapability reports media, duplex, color and resolution.",
       "examples": [
         {
           "title": "List printers",
-          "description": "Lists the printers available for Send-OfficePrinter, including the default.",
+          "description": "Lists the printers available for Send-OfficePrintJob, including the default.",
           "code": "Get-OfficePrinter"
         },
         {
           "title": "Print from a specific tray",
           "description": "Finds the letterhead tray of the finance printer and prints a statement from it.",
-          "code": "$tray = (Get-OfficePrinterCapability -Name 'Finance-HP').PaperSources | Where-Object Name -like '*Tray 2*'\nSend-OfficePrinter -Path .\\Finance\\Statement-September.pdf -PrinterName 'Finance-HP' -PaperSourceId $tray.Id"
+          "code": "$tray = (Get-OfficePrinterCapability -Name 'Finance-HP').PaperSources | Where-Object Name -like '*Tray 2*'\nSend-OfficePrintJob -Path .\\Finance\\Statement-September.pdf -PrinterName 'Finance-HP' -PaperSourceId $tray.Id"
         },
         {
           "title": "Check why a printer stopped",
@@ -10042,6 +10072,16 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
@@ -10051,15 +10091,15 @@
       "name": "Get-OfficePrintJob",
       "alias": null,
       "status": "new",
-      "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes.",
-      "outputType": "PrintJobSnapshot",
+      "synopsis": "Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes.",
+      "outputType": "PrintJobStatus",
       "shouldProcess": false,
       "notes": "Requires PowerShell 7.6+. States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed.",
       "examples": [
         {
           "title": "Wait for a print job",
           "description": "Prints a report and waits up to two minutes for the printer to finish it.",
-          "code": "Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Finance-HP' | Get-OfficePrintJob -Wait -TimeoutSeconds 120"
+          "code": "Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP' | Get-OfficePrintJob -Wait -TimeoutSeconds 120"
         }
       ],
       "parameterSets": [
@@ -10106,6 +10146,16 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
@@ -10115,15 +10165,15 @@
       "name": "Stop-OfficePrintJob",
       "alias": null,
       "status": "new",
-      "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards.",
-      "outputType": "PrintJobSnapshot",
+      "synopsis": "Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards.",
+      "outputType": "PrintJobStatus",
       "shouldProcess": true,
       "notes": "Requires PowerShell 7.6+. A job that has already finished is reported unchanged.",
       "examples": [
         {
           "title": "Cancel a print job",
           "description": "Cancels the job a submission returned.",
-          "code": "$receipt = Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Finance-HP'\n$receipt | Stop-OfficePrintJob"
+          "code": "$receipt = Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP'\n$receipt | Stop-OfficePrintJob"
         }
       ],
       "parameterSets": [
@@ -10158,16 +10208,26 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
       ]
     },
     {
-      "name": "Send-OfficePrinter",
+      "name": "Send-OfficePrintJob",
       "alias": null,
       "status": "existing",
-      "synopsis": "Prints a PDF or any document OfficeIMO converts to PDF on a named printer queue or IPP printer.",
+      "synopsis": "Prints documents on a printer, or on the default printer when none is named.",
       "outputType": "PrintSubmission",
       "parameterSets": [
         {
@@ -10186,7 +10246,7 @@
             {
               "name": "PrinterName",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -10259,6 +10319,26 @@
               "pipeline": "none"
             },
             {
+              "name": "MarginLeft",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginTop",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginRight",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginBottom",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
               "name": "Orientation",
               "type": "OfficePageOrientation",
               "mandatory": false,
@@ -10269,6 +10349,16 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CustomScalePercent",
+              "type": "double",
+              "mandatory": false
+            },
+            {
+              "name": "Alignment",
+              "type": "string",
+              "mandatory": false
             },
             {
               "name": "PaperSize",
@@ -10315,19 +10405,7 @@
               "pipeline": "none"
             },
             {
-              "name": "RequireEncryptedIpp",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PreferDirect",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10345,6 +10423,16 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -10367,7 +10455,7 @@
             {
               "name": "PrinterName",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -10438,6 +10526,26 @@
               "pipeline": "none"
             },
             {
+              "name": "MarginLeft",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginTop",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginRight",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginBottom",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
               "name": "Orientation",
               "type": "OfficePageOrientation",
               "mandatory": false,
@@ -10448,6 +10556,16 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CustomScalePercent",
+              "type": "double",
+              "mandatory": false
+            },
+            {
+              "name": "Alignment",
+              "type": "string",
+              "mandatory": false
             },
             {
               "name": "PaperSize",
@@ -10494,19 +10612,7 @@
               "pipeline": "none"
             },
             {
-              "name": "RequireEncryptedIpp",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PreferDirect",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10524,6 +10630,16 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
@@ -10532,19 +10648,19 @@
       "notes": "Requires PowerShell 7.6+. Send-OfficePdfPrinter remains an alias. PDF files print directly; other formats are converted to PDF in memory first. -PrinterName takes an installed queue name or an ipp:// or ipps:// printer URI. -PaperSize takes the shared OfficePageSize: a name (A3, A4, A5, Letter, Legal, Executive, Tabloid) or a size such as 210mm x 297mm.",
       "examples": [
         {
-          "title": "Print a PDF",
-          "description": "Sends a PDF to a named printer queue.",
-          "code": "Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Finance-HP-4th-Floor'"
+          "title": "Print on the default printer",
+          "description": "Prints a PDF on the default printer, on that printer's own paper.",
+          "code": "Send-OfficePrintJob -Path .\\Report.pdf"
         },
         {
           "title": "Print handouts double-sided",
           "description": "Prints the first ten pages two to a sheet, double-sided, in three copies on the default printer.",
-          "code": "$printer = Get-OfficePrinter | Where-Object IsDefault | Select-Object -First 1\nSend-OfficePrinter -Path .\\Training\\Security-Awareness.pdf -PrinterName $printer.Name -Page '1-10' -PagesPerSheet 2 -Duplex LongEdge -Copies 3"
+          "code": "$printer = Get-OfficePrinter | Where-Object IsDefault | Select-Object -First 1\nSend-OfficePrintJob -Path .\\Training\\Security-Awareness.pdf -PrinterName $printer.Name -Page '1-10' -PagesPerSheet 2 -Duplex LongEdge -Copies 3"
         },
         {
           "title": "Print a Word document to an IPP printer",
           "description": "Converts the document in memory, prints it in grayscale and waits until the printer finishes.",
-          "code": "Send-OfficePrinter -Path .\\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' -Grayscale | Get-OfficePrintJob -Wait"
+          "code": "Send-OfficePrintJob -Path .\\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' -Grayscale | Get-OfficePrintJob -Wait"
         }
       ]
     },
@@ -10571,7 +10687,7 @@
             {
               "name": "PrinterName",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -10644,6 +10760,26 @@
               "pipeline": "none"
             },
             {
+              "name": "MarginLeft",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginTop",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginRight",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginBottom",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
               "name": "Orientation",
               "type": "OfficePageOrientation",
               "mandatory": false,
@@ -10654,6 +10790,16 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CustomScalePercent",
+              "type": "double",
+              "mandatory": false
+            },
+            {
+              "name": "Alignment",
+              "type": "string",
+              "mandatory": false
             },
             {
               "name": "PaperSize",
@@ -10700,19 +10846,7 @@
               "pipeline": "none"
             },
             {
-              "name": "RequireEncryptedIpp",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PreferDirect",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10730,6 +10864,16 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -10752,7 +10896,7 @@
             {
               "name": "PrinterName",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -10823,6 +10967,26 @@
               "pipeline": "none"
             },
             {
+              "name": "MarginLeft",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginTop",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginRight",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
+              "name": "MarginBottom",
+              "type": "OfficeLength",
+              "mandatory": false
+            },
+            {
               "name": "Orientation",
               "type": "OfficePageOrientation",
               "mandatory": false,
@@ -10833,6 +10997,16 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CustomScalePercent",
+              "type": "double",
+              "mandatory": false
+            },
+            {
+              "name": "Alignment",
+              "type": "string",
+              "mandatory": false
             },
             {
               "name": "PaperSize",
@@ -10879,19 +11053,7 @@
               "pipeline": "none"
             },
             {
-              "name": "RequireEncryptedIpp",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "PreferDirect",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10909,12 +11071,22 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            },
+            {
+              "name": "AllowUnencryptedCredentials",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "RequireEncryption",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         }
       ],
       "shouldProcess": false,
-      "notes": "Requires PowerShell 7.6+. Uses the same layout and delivery options as Send-OfficePrinter.",
+      "notes": "Requires PowerShell 7.6+. Uses the same layout and delivery options as Send-OfficePrintJob.",
       "examples": [
         {
           "title": "Check duplex printing",
@@ -11923,6 +12095,14 @@
       "parameterSet": "Path",
       "reason": "Get-OfficeDocumentInfo -HiddenData returns the hidden data inventory in its HiddenData property; Remove-OfficeHiddenData removes it.",
       "hint": "(Get-OfficeDocumentInfo -Path .\\Report.docx -HiddenData).HiddenData"
+    },
+    {
+      "old": "Send-OfficePrinter",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Send-OfficePrintJob",
+      "reason": "The command sends a print job. Without -PrinterName it uses the default printer, and without -PaperSize the printer's own paper.",
+      "hint": "Send-OfficePrintJob -Path .\\Report.pdf"
     }
   ]
 }

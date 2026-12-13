@@ -84,6 +84,7 @@ function Get-DocumentationUrl {
         '^OfficeIMO\.Access' { return '/docs/access/' }
         '^OfficeIMO\.Publisher' { return '/docs/publisher/' }
         '^OfficeIMO\.Xps' { return '/docs/xps/' }
+        '^OfficeIMO\.Printing' { return '/docs/tasks/print-documents/' }
         '^OfficeIMO\.Invoicing' { return '/docs/invoicing/' }
         '^OfficeIMO\.Archives' { return '/docs/archives/' }
         '^OfficeIMO\.Security' { return '/docs/security/' }
