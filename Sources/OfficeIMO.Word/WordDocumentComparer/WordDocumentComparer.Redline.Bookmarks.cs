@@ -56,9 +56,10 @@ namespace OfficeIMO.Word {
                 if (!end.Exists || !originalEnd.Exists || (!movedMarkers.Contains(original) && !movedMarkers.Contains(originalEnd))) continue;
 
                 // Only a whole-paragraph range on a shared mark can surround both alternatives.
-                // A carried range has no independent target copy either.
+                // Preserve both edited endpoints inside a block wrapper. Only an
+                // unwrapped paragraph can share the outer drawing's range.
                 bool shared = sharesMark(original.Parent) && CoversParagraph(original, originalEnd) && CoversParagraph(start, end) &&
-                    start.Parent.Parent.Is(W, "txbxContent") && start.Parent.Parent.Children().ToList().Count == 1;
+                    AncestorW(start, "txbxContent") is { Exists: true } box && box.FirstChild == start.Parent && start.Parent.NextSibling.IsNone;
                 if (shared || state.Carried.ContainsKey(id)) {
                     start.RemoveKeepingLeadingMarkup();
                     end.RemoveKeepingLeadingMarkup();

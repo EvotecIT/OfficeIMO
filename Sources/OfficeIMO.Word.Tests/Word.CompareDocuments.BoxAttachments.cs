@@ -12,6 +12,16 @@ namespace OfficeIMO.Tests {
         public static IEnumerable<object[]> BoxAttachmentCases() {
             yield return new object[] { "body", "picture", "deletedFirst" };
             yield return new object[] { "body", "picture", "deletedLast" };
+            foreach (string wrapper in new[] { "customXml", "blockControl" }) {
+                yield return new object[] { "body", "wrapper", wrapper };
+                yield return new object[] { "body", "bookmark", wrapper };
+            }
+            yield return new object[] { "cell", "picture", "keptCellMiddle" };
+            yield return new object[] { "cell", "picture", "keptCellHeading" };
+            foreach (string location in new[] { "cell", "nested" }) {
+                yield return new object[] { location, "picture", "keptCell" };
+                yield return new object[] { location, "picture", "keptCellReplacement" };
+            }
             yield return new object[] { "body", "table", "boxFirst" };
             yield return new object[] { "body", "table", "between" };
             yield return new object[] { "body", "control", "nested" };
@@ -38,6 +48,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             string otherImage = Path.Combine(_directoryWithImages, "Kulek.jpg");
+            bool retainedCell = extent.StartsWith("keptCell", System.StringComparison.Ordinal);
             bool picturesOnly = extent is "deletedFirst" or "deletedLast";
             const string address = "https://example.org/address";
             foreach (string file in new[] { source, target }) {
@@ -46,11 +57,17 @@ namespace OfficeIMO.Tests {
                     var paragraph = picturesOnly ? document.AddParagraph() : document.AddParagraph("Address");
                     if (!edited && extent == "deletedFirst") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (kind == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
-                    if (kind == "picture" && (!edited || extent != "removed")) paragraph.AddImage(edited && extent == "replaced" ? otherImage : imagePath, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    if (kind == "picture" && (!edited || extent != "removed")) {
+                        string path = edited && extent is "replaced" or "keptCellReplacement" ? otherImage : imagePath;
+                        paragraph.AddImage(path, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    }
                     if (!edited && extent == "deletedLast") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (!edited && kind == "footnote") paragraph.AddFootNote("Source note");
                     if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
-                    if (edited) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                    if (extent == "keptCellHeading") {
+                        var heading = document.AddParagraph("Heading");
+                        if (edited) heading.AddTextBox("", WordImageTextWrapping.Square);
+                    } else if (edited) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
                     document.AddParagraph("Tail");
                     document.Save();
                 }
@@ -66,11 +83,28 @@ namespace OfficeIMO.Tests {
                     if (block is Table) cell.Append(new Paragraph());
                     block = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }), new TableRow(cell));
                 }
+                if (retainedCell) {
+                    if (extent == "keptCellMiddle") body.PrependChild(new CustomXmlBlock(block) { Element = "item" });
+                    else body.PrependChild(block);
+                    var picture = first.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single();
+                    picture.Remove();
+                    var runWithPicture = new Run(picture);
+                    if (edited) {
+                        var box = body.Descendants<TextBoxContent>().Single();
+                        box.RemoveAllChildren();
+                        box.Append(new Paragraph(runWithPicture));
+                    } else if (extent == "keptCellReplacement") first.Elements<Run>().First().InsertBeforeSelf(runWithPicture);
+                    else first.Append(runWithPicture);
+                    if (extent == "keptCellMiddle") first.Append(new Run(new Text("City")));
+                    continue;
+                }
                 Paragraph last = first;
                 if (edited) {
                     var box = body.Descendants<TextBoxContent>().Single();
                     box.RemoveAllChildren();
-                    box.Append(block);
+                    if (extent == "customXml") box.Append(new CustomXmlBlock(block) { Element = "item" });
+                    else if (extent == "blockControl") box.Append(new SdtBlock(new SdtProperties(new Tag { Val = "Group" }), new SdtContentBlock(block)));
+                    else box.Append(block);
                     if (extent == "deletedFirst") {
                         // A VML box has no outer drawing to be mistaken for the first picture.
                         var choice = box.Ancestors<DocumentFormat.OpenXml.AlternateContentChoice>().Single();
@@ -174,7 +208,7 @@ namespace OfficeIMO.Tests {
                     var pictures = body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().ToArray();
                     var expected = (accept, extent) switch {
                         (true, "removed") => System.Array.Empty<string>(),
-                        (true, "replaced") => new[] { otherImage },
+                        (true, "replaced" or "keptCellReplacement") => new[] { otherImage },
                         (false, "deletedFirst") => new[] { otherImage, imagePath },
                         (false, "deletedLast") => new[] { imagePath, otherImage },
                         _ => new[] { imagePath }
@@ -190,7 +224,12 @@ namespace OfficeIMO.Tests {
                     if (picturesOnly) continue;
                 }
                 var text = Assert.Single(body.Descendants<Text>(), t => t.Text == "Address");
-                Assert.Equal(accept, text.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept && !retainedCell, text.Ancestors<TextBoxContent>().Any());
+                if (extent is "customXml" or "blockControl") {
+                    Assert.Equal(accept && extent == "customXml", text.Ancestors<CustomXmlBlock>().Any());
+                    Assert.Equal(accept && extent == "blockControl", text.Ancestors<SdtBlock>().Any());
+                    if (!accept) Assert.Empty(body.Descendants<TextBoxContent>());
+                }
                 Assert.Equal(place == "body" ? 0 : place == "cell" ? 1 : 2, text.Ancestors<Table>().Count());
                 if (accept && extent == "removed") {
                     Assert.Empty(body.Descendants<Hyperlink>());
@@ -242,7 +281,15 @@ namespace OfficeIMO.Tests {
                         break;
                     case "picture":
                         var blip = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
-                        Assert.Equal(text.Parent!.Parent, blip.Ancestors<Paragraph>().First());
+                        if (retainedCell && accept) Assert.Empty(blip.Ancestors<TableCell>());
+                        else Assert.Equal(text.Parent!.Parent, blip.Ancestors<Paragraph>().First());
+                        if (retainedCell && !accept) {
+                            Assert.Empty(body.Descendants<TextBoxContent>());
+                            Assert.Equal(extent == "keptCellHeading" ? new[] { "Heading", "Tail" } : new[] { "Tail" },
+                                body.Elements<Paragraph>().Select(p => p.InnerText));
+                            Assert.Equal(extent == "keptCellReplacement" ? "" : "Address",
+                                string.Concat(text.Ancestors<Paragraph>().First().Descendants().TakeWhile(n => n != blip).OfType<Text>().Select(t => t.Text)));
+                        }
                         break;
                     case "link":
                         var link = Assert.Single(body.Descendants<Hyperlink>());

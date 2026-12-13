@@ -179,10 +179,10 @@ namespace OfficeIMO.Word {
             if (insertedBoxRuns.Count != 0) {
                 foreach (var entry in sourceParagraphs) {
                     if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
-                        MatchedTarget(entry) is { } match && match.Paragraph.Parent.Is(W, "txbxContent") &&
-                        insertedBoxRuns.Contains(AncestorW(match.Paragraph, "r"))) {
+                        MatchedTarget(entry) is { } match &&
+                        InsertedBoxHolder(AncestorW(match.Paragraph, "txbxContent"), insertedBoxRuns) is { Exists: true } holder) {
                         stories.Boxes.Add(entry.Paragraph, match.Paragraph);
-                        moves.Add((entry, RestorationAnchor(match.Paragraph, block: true)));
+                        moves.Add((entry, holder));
                     }
                 }
             }
@@ -258,6 +258,7 @@ namespace OfficeIMO.Word {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
+            stories.Boxes.TrackStandaloneHolders(BodyOf(source.Main), TargetForSourceParagraph, options);
             foreach (var item in rowControls) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }

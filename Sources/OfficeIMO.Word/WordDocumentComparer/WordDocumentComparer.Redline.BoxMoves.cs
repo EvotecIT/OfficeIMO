@@ -19,6 +19,26 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            internal HashSet<OfficeXmlNode> StandaloneHolders { get; } = new();
+
+            // A table or a picture restored in its original cell has no body
+            // paragraph mark to share with the drawing. Other content may still need it.
+            internal void TrackStandaloneHolders(OfficeXmlNode body, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+                WordComparisonOptions options) {
+                foreach (var holder in StandaloneHolders) {
+                    if (holder.Child(W, "pPr").Child(W, "sectPr").Exists ||
+                        !holder.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || IsEmptyRun(child)) ||
+                        body.Children(W, "p").ToList().Any(p => targetForSourceParagraph(p) == holder)) continue;
+                    if (holder.Child(W, "r").Exists) {
+                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now, run => run.Parent == holder);
+                    }
+                    TrackParagraphMark(holder, "ins", options);
+                }
+
+                static bool IsEmptyRun(OfficeXmlNode child) => child.Is(W, "r") &&
+                    child.Children().ToList().All(node => node.Is(W, "rPr") || node.Is(W, "t") && node.InnerText.Length == 0);
+            }
+
             internal HashSet<OfficeXmlNode> BoxedTables { get; } = new();
             internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptCells { get; } = new();
             internal List<MatchedIndexPair> TablePairs { get; } = new();
@@ -44,11 +64,17 @@ namespace OfficeIMO.Word {
                 if (RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
                     foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {
                         var original = sources[pair.SourceIndex].Table;
-                        if (!original.Parent.Is(W, "body")) continue;
                         var edited = targets[pair.TargetIndex].Table;
-                        if (BoxedTables.Count != 0) TablePairs.Add(pair);
-                        if (BoxedTables.Contains(edited)) Add(original, edited);
-                        else if (edited.Parent.Is(W, "body")) PairRetainedEndpoints(original, edited);
+                        if (original.Parent.Is(W, "body")) {
+                            if (BoxedTables.Count != 0) TablePairs.Add(pair);
+                            if (BoxedTables.Contains(edited)) Add(original, edited);
+                        }
+                        // A block wrapper can surround a retained table. Its outer
+                        // table already includes all nested cell paragraphs.
+                        if (sources[pair.SourceIndex].PartKey == BodyPartKey && targets[pair.TargetIndex].PartKey == BodyPartKey &&
+                            !IsNestedTable(original) && !IsNestedTable(edited) && !HasAncestorW(edited, "txbxContent")) {
+                            PairRetainedCells(original, edited);
+                        }
                     }
                 }
                 if (_originals.Count == 0) return;
@@ -62,16 +88,16 @@ namespace OfficeIMO.Word {
                 RestoreOutsideMarkers(targetForSourceParagraph, options);
             }
 
-            // The paragraph matcher excludes cells. A range can leave the moved
-            // block and end in an unchanged table, including a nested cell.
-            private void PairRetainedEndpoints(OfficeXmlNode original, OfficeXmlNode edited) {
+            // The paragraph matcher excludes cells. Keep the corresponding
+            // paragraph for range endpoints and pictures in unchanged cells.
+            private void PairRetainedCells(OfficeXmlNode original, OfficeXmlNode edited) {
                 var paragraphs = original.DescendantElements(W, "p").ToList();
                 var retained = edited.DescendantElements(W, "p").ToList();
                 if (paragraphs.Count != retained.Count) return;
                 for (int i = 0; i < paragraphs.Count; i++) {
                     var paragraph = paragraphs[i];
-                    if (paragraph.InnerText == retained[i].InnerText && paragraph.Children().ToList().Any(node =>
-                        IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd"))) {
+                    if (paragraph.InnerText == retained[i].InnerText && (HasPictures(paragraph) || paragraph.Children().ToList().Any(node =>
+                        IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd")))) {
                         KeptCells[paragraph] = retained[i];
                     }
                 }

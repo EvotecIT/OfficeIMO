@@ -28,10 +28,19 @@ namespace OfficeIMO.Word {
                     var original = sourceImages[pair.SourceIndex];
                     var edited = targetImages[pair.TargetIndex];
                     var holder = InsertedBoxHolder(edited.Run, moves.Runs);
-                    if (!holder.Exists || !AncestorW(original.Run, "p").Parent.Is(W, "body") || moves.Restores(original.Run)) continue;
-                    var copy = CloneImageRunForPart(holder, original, edited.Part, targetDocument);
+                    if (!holder.Exists || moves.Restores(original.Run)) continue;
+                    var source = AncestorW(original.Run, "p");
+                    bool inCell = moves.KeptCells.TryGetValue(source, out var paragraph);
+                    if (!inCell) {
+                        if (!source.Parent.Is(W, "body")) continue;
+                        paragraph = holder;
+                    }
+                    var copy = CloneImageRunForPart(paragraph, original, edited.Part, targetDocument);
                     if (!copy.Exists) continue;
-                    edited.Restored = holder.Append(WrapRunAsDeleted(holder, copy, options));
+                    var deletion = WrapRunAsDeleted(paragraph, copy, options);
+                    if (inCell) moves.StandaloneHolders.Add(holder);
+                    var before = inCell ? CellPictureAnchor(original, source, paragraph) : default;
+                    edited.Restored = before.Exists ? paragraph.InsertBefore(deletion, before) : paragraph.Append(deletion);
                     rewrittenTargetImages.Add(pair.TargetIndex);
                     insertedSourceImages.Add(pair.SourceIndex);
                 }
@@ -107,6 +116,19 @@ namespace OfficeIMO.Word {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
             }
+        }
+
+        // The text of these paired cell paragraphs is unchanged. Use the text
+        // preceding the source drawing to find its position among the edited runs.
+        private static OfficeXmlNode CellPictureAnchor(RedlineImageEntry picture, OfficeXmlNode source, OfficeXmlNode target) {
+            int offset = source.DescendantElements(excludeUnknownContent: false)
+                .TakeWhile(node => node != picture.ImageElement).Where(node => node.Is(W, "t")).Sum(node => node.InnerText.Length);
+            foreach (var child in target.Children()) {
+                if (child.Is(W, "pPr") || child.Is(W, "del")) continue;
+                if (offset <= 0) return child;
+                offset -= child.DescendantElements(W, "t").Sum(text => text.InnerText.Length);
+            }
+            return default;
         }
 
         private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {

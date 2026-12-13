@@ -43,25 +43,11 @@ namespace OfficeIMO.Word {
                     }
                     var holder = InsertedBoxHolder(edited, moves.Runs);
                     if (!holder.Exists) continue;
-                    // A standalone table has no paragraph mark to share with its new drawing.
-                    // Keep the mark if the holder also restores a paragraph or picture.
-                    if (!holder.Child(W, "pPr").Child(W, "sectPr").Exists &&
-                        holder.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || IsEmptyRun(child)) &&
-                        !original.Parent.Children(W, "p").ToList().Any(p => targetForSourceParagraph?.Invoke(p) == holder)) {
-                        // Splitting the drawing out of a run can leave an empty w:t
-                        // that would otherwise keep the paragraph before the table.
-                        if (holder.Child(W, "r").Exists) {
-                            WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now, run => run.Parent == holder);
-                        }
-                        TrackParagraphMark(holder, "ins", options);
-                    }
+                    moves.StandaloneHolders.Add(holder);
                     restored = true;
                     allDeletedTables.Add(original);
                     if (deletedSourceTables.Add(original)) changes.Add((WordComparisonChangeKind.Deleted, pair.SourceIndex));
                 }
-                static bool IsEmptyRun(OfficeXmlNode child) => child.Is(W, "r") &&
-                    child.Children().ToList().All(node => node.Is(W, "rPr") || node.Is(W, "t") && node.InnerText.Length == 0);
-
                 if (restored) {
                     // Ordinary deletions and moves can share the same surviving anchor.
                     changes = changes.OrderBy(change => change.Kind == WordComparisonChangeKind.Deleted ? change.Index : -1).ToList();
