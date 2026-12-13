@@ -45,6 +45,7 @@ namespace OfficeIMO.Access {
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
         internal bool DesktopForm { get; set; }
+        internal string[]? StoredTabOrder { get; set; }
         internal string[]? RequestedTabOrder { get; private set; }
         internal readonly Dictionary<string, string> AddedComboSources = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, AccessComboBoxLookup> PreviewLookups = new(StringComparer.OrdinalIgnoreCase);
@@ -87,11 +88,10 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Sets the keyboard order of all Detail text boxes and combo boxes during a compact Jet form edit.</summary>
+        /// <summary>Sets the keyboard order of Detail text boxes on simple forms or text boxes and combo boxes on compact desktop Jet forms.</summary>
         /// <remarks>List each input in the final layout exactly once. This leaves the drawing order unchanged.</remarks>
         public AccessDesign TabOrder(params string[] controlNames) {
             if (controlNames == null) throw new ArgumentNullException(nameof(controlNames));
-            if (!DesktopForm) throw new NotSupportedException("Set tab order while editing a compact Jet form.");
             if (controlNames.Length > 754) throw new ArgumentException("Supply at most 754 inputs.", nameof(controlNames));
             foreach (var name in controlNames) ValidateName(name);
             RequestedTabOrder = (string[])controlNames.Clone();

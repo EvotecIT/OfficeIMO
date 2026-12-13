@@ -167,6 +167,8 @@ namespace OfficeIMO.Access {
                 pages != (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether) ||
                 layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
                 throw new NotSupportedException("Desktop control edits retain the source, view and sections.");
+            if (root.NativeKind != 150 && layout.RequestedTabOrder != null)
+                throw new NotSupportedException("Only forms support tab order.");
             var added = layout.Controls.Where(c => !old.ContainsKey(c.Name) || layout.Removed.Contains(c.Name)).ToArray();
             foreach (var control in layout.Controls) {
                 if (old.TryGetValue(control.Name, out var previous) && !layout.Removed.Contains(control.Name) &&
@@ -273,19 +275,27 @@ namespace OfficeIMO.Access {
         }
 
         internal static AccessDesignerNode[] DesktopInputs(AccessDesignerNode root) {
-            var controls = DesktopSections(root).Single().Children;
+            return OrderedInputs(DesktopSections(root).Single(), desktop: true);
+        }
+
+        internal static AccessDesignerNode[] OrderedInputs(AccessDesignerNode detail, bool desktop) {
+            var controls = detail.Children;
             var inputs = new AccessDesignerNode[controls.Count(c => c.NativeKind != 100)];
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var control in controls) {
-                GeometryId(control, true);
+                if (desktop) GeometryId(control, true);
+                else if (control.NativeKind is not (100 or 109) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
+                    throw new NotSupportedException("Use only labels and text boxes in the Detail section.");
                 if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
                 if (control.NativeKind == 100) continue;
                 // Access omits the zero TabIndex. Require a complete permutation
                 // before changing any index, independent of physical control order.
                 var indexes = control.Properties.Where(p => p.NativeCode == 261).ToArray();
+                if (!desktop && indexes.Any(p => p.NativeId != 107 || p.NativeType != 3 || p.NativeDefaultWidth != 4 || p.Payload.Length != 2))
+                    throw new NotSupportedException("Unrecognized text box tab index.");
                 int tab = indexes.Length == 0 ? 0 : indexes.Length == 1 && indexes[0].Value is short value && value > 0 ? value : -1;
                 if (tab < 0 || tab >= inputs.Length || inputs[tab] != null)
-                    throw new NotSupportedException("The desktop inputs have an invalid tab order.");
+                    throw new NotSupportedException("The inputs lack a complete, unambiguous tab order.");
                 inputs[tab] = control;
             }
             return inputs;
@@ -337,7 +347,7 @@ namespace OfficeIMO.Access {
         private static void WriteDesktopControl(BinaryWriter writer, short kind, string name, string text, int left, int top, int width, int height, int tab = 0) {
             var unicode = new UnicodeEncoding(false, false, true);
             WriteControl(writer, unicode, (id, _, _, _, value) => WriteCompactProperty(writer, id, value),
-                kind, name, text, left, top, width, height, Guid.NewGuid().ToByteArray(), true, null, desktopTab: tab);
+                kind, name, text, left, top, width, height, Guid.NewGuid().ToByteArray(), true, null, tab: tab, desktop: true);
             writer.Write((byte)253);
         }
     }

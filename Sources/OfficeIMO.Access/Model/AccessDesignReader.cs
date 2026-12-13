@@ -191,7 +191,9 @@ namespace OfficeIMO.Access {
                         Check(control, 54, 141, 150, 44, 20, 27, 376);
                         layout.CheckBox(name, RequireField(flag), x, y, w, h, section.Key);
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {
-                        Check(control, 54, 141, 150, 44, 20, 27, 376);
+                        if (root.NativeKind == 150 && section.Key == AccessSection.Detail && control.Properties.Any(p => p.NativeCode == 261))
+                            Check(control, 54, 141, 150, 44, 261, 20, 27, 376);
+                        else Check(control, 54, 141, 150, 44, 20, 27, 376);
                         if (source.StartsWith("=", StringComparison.Ordinal)) {
                             var expression = AccessExpression.Parse(source);
                             layout.CalculatedTextBox(name, expression, x, y, w, h, section.Key);
@@ -199,6 +201,9 @@ namespace OfficeIMO.Access {
                     } else throw new NotSupportedException($"Unsupported control {name} ({control.NativeKind}).");
                 }
             }
+            if (root.NativeKind == 150 && sections[AccessSection.Detail].Children.Any(c => c.Properties.Any(p => p.NativeCode == 261)))
+                layout.StoredTabOrder = AccessNativeDesigner.OrderedInputs(sections[AccessSection.Detail], desktop: false)
+                    .Select(n => n.Name!).ToArray();
             layout.Validate(host.Document);
             return layout;
         }
@@ -219,7 +224,7 @@ namespace OfficeIMO.Access {
             376 => property.NativeType == 9 && property.Payload.Length == 16,
             20 => property.NativeType == 10 && property.Value is string,
             17 or 27 or 156 => property.NativeType == 12 && property.Value is string,
-            44 or 54 or 141 or 150 => property.NativeType == 3 && property.Value is short,
+            44 or 54 or 141 or 150 or 261 => property.NativeType == 3 && property.Value is short,
             _ => false
         };
 

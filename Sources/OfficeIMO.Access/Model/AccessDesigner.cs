@@ -157,11 +157,18 @@ namespace OfficeIMO.Access {
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 
-        /// <summary>Returns the stored keyboard order of Detail text boxes and combo boxes on a qualified compact Jet form.</summary>
+        /// <summary>Returns the stored keyboard order of Detail inputs on simple forms and qualified desktop Jet forms.</summary>
+        /// <exception cref="NotSupportedException">The form lacks an unambiguous order or has unsupported sections or controls.</exception>
         public IReadOnlyList<string> GetTabOrder() {
-            if (Definition is not { ExtendedCompact: true, NativeKind: 150, IncludesDelta: false } root || HasPendingDelta)
-                throw new NotSupportedException("Read tab order from a compact Jet form without pending layout changes.");
-            return Array.AsReadOnly(AccessNativeDesigner.DesktopInputs(root).Select(input => input.Name!).ToArray());
+            if (Definition is not { NativeKind: 150, IncludesDelta: false } root || HasPendingDelta ||
+                Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                throw new NotSupportedException("Read tab order from a Jet 4 or ACE 12 form without pending layout changes.");
+            if (!root.ExtendedCompact && (root.Children.Count(c => c.NativeKind == 152) != 1 ||
+                root.Children.Any(c => c.NativeKind != 152 && (c.NativeKind is not (153 or 154) || c.Children.Any(n => n.NativeKind != 100)))))
+                throw new NotSupportedException("Use a form with a single Detail input section.");
+            var inputs = root.ExtendedCompact ? AccessNativeDesigner.DesktopInputs(root)
+                : AccessNativeDesigner.OrderedInputs(root.Children.Single(c => c.NativeKind == 152), desktop: false);
+            return Array.AsReadOnly(inputs.Select(input => input.Name!).ToArray());
         }
 
         /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>

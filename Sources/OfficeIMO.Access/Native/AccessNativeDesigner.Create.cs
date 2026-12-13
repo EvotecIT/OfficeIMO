@@ -13,9 +13,9 @@ namespace OfficeIMO.Access {
 
         private static void WriteControl(BinaryWriter writer, Encoding unicode,
             Action<int, short, int, int, byte[]> property, short kind, string name, string text,
-            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events, int? desktopTab = null) {
+            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events, int tab = 0, bool desktop = false) {
             writer.Write(kind);
-            if (desktopTab.HasValue && kind == 109) {
+            if (desktop && kind == 109) {
                 property(55, 159, 2, 1, new byte[] { 85 }); // OverlapFlags
                 property(70, 379, 2, 1, new byte[] { 3 });  // IMESentenceMode
             }
@@ -23,8 +23,8 @@ namespace OfficeIMO.Access {
             property(97, 141, 3, 4, BitConverter.GetBytes((short)top));
             property(98, 150, 3, 4, BitConverter.GetBytes((short)width));
             property(99, 44, 3, 4, BitConverter.GetBytes((short)height));
-            if (desktopTab is > 0 && kind == 109)
-                property(107, 261, 3, 4, BitConverter.GetBytes(checked((short)desktopTab.Value)));
+            if (tab > 0 && kind == 109)
+                property(107, 261, 3, 4, BitConverter.GetBytes(checked((short)tab)));
             property(220, 20, 10, 4, unicode.GetBytes(name));
             if (kind is 106 or 109) property(221, 27, 12, 4, unicode.GetBytes(text));
             else property(221, 17, 12, 4, unicode.GetBytes(text));
@@ -35,10 +35,31 @@ namespace OfficeIMO.Access {
             if (!compact) events?.Invoke("control:" + name);
         }
 
+        private static Dictionary<string, int> TextBoxTabs(AccessDesign layout, bool report) {
+            var tabs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (layout.RequestedTabOrder == null && layout.StoredTabOrder == null) return tabs;
+            if (report || layout.Controls.Any(c => c.Kind != 100 && (c.Kind != 109 || c.Section != AccessSection.Detail)))
+                throw new NotSupportedException("Set tab order on forms with only Detail text boxes and static labels.");
+            var inputs = layout.Controls.Where(c => c.Kind == 109).Select(c => c.Name).ToArray();
+            if (layout.RequestedTabOrder is string[] requested) {
+                if (requested.Length != inputs.Length || !new HashSet<string>(requested, tabs.Comparer).SetEquals(inputs))
+                    throw new ArgumentException("List every Detail text box exactly once in the tab order.");
+                foreach (string name in requested) tabs.Add(name, tabs.Count);
+            } else {
+                // Compact the retained order after removals and append newly added inputs.
+                foreach (string name in layout.StoredTabOrder!)
+                    if (!layout.Removed.Contains(name)) tabs.Add(name, tabs.Count);
+                foreach (string name in inputs)
+                    if (!tabs.ContainsKey(name)) tabs.Add(name, tabs.Count);
+            }
+            return tabs;
+        }
+
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact,
             LayoutState? state = null) {
             if (layout.Controls.Any(c => c.Kind == 111))
                 throw new NotSupportedException("Combo boxes require a compact desktop form with control defaults.");
+            var tabs = TextBoxTabs(layout, report);
             byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
                 ? value : Guid.NewGuid().ToByteArray();
             var unicode = new UnicodeEncoding(false, false, true);
@@ -131,7 +152,7 @@ namespace OfficeIMO.Access {
                     WriteControl(writer, unicode, Property, control.Kind, control.Name,
                         control.Field != null ? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
                         control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
-                        compact, Events);
+                        compact, Events, tabs.TryGetValue(control.Name, out int tab) ? tab : 0);
                     Marker(253);
                 }
             }

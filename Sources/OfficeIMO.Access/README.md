@@ -202,6 +202,20 @@ itemsForm.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText"
 database.Save("Directory.accdb");
 ```
 
+To set the keyboard order on a simple Jet 4 or ACE 12 form with Detail text boxes and optional static labels, list every text box once. You can set the order when creating the form or later through `EditLayout`.
+
+```csharp
+var contacts = database.Tables["Contacts"].Columns;
+var entry = database.Forms.Add("ContactEntry", new AccessDesign("Contact", 6000, 900)
+    .TextBox("SurnameBox", contacts["Surname"], 100, 100, 2200, 360)
+    .TextBox("FirstNameBox", contacts["FirstName"], 2600, 100, 2200, 360)
+    .TabOrder("FirstNameBox", "SurnameBox"));
+var order = entry.GetTabOrder();
+entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox"));
+```
+
+`GetTabOrder()` rejects an ambiguous order, including several text boxes with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged.
+
 For a table with Int32 `GroupId` and `Units` columns, display the group number in the header and a total in the footer. Positions are relative to each section.
 
 ```csharp

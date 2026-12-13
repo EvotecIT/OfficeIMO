@@ -8,6 +8,68 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void AssigningMissingTabIndexesLeavesTheFormPreviewUnchanged(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var field = app.Tables["Items"].Columns["Item"];
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 5600, 1200)
+                .TextBox("Product", field, 100, 100, 1200, 360)
+                .CalculatedTextBox("LengthBox", AccessExpression.Parse("=Len([Item])"), 1500, 100, 1200, 360));
+            string Preview() => OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(form.CreateFormPreview("Items",
+                new AccessRowValues { ["Item"] = "Pear" }, System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
+            Assert.Throws<NotSupportedException>(() => form.GetTabOrder());
+            var before = Preview();
+            Assert.Contains("Pear", before);
+            form.EditLayout(l => l.TabOrder("LengthBox", "Product"));
+            Assert.Equal(new[] { "LengthBox", "Product" }, form.GetTabOrder());
+            Assert.Equal(before, Preview());
+            form.EditLayout(l => l.RemoveControl("LengthBox"));
+            Assert.Equal("Product", Assert.Single(form.GetTabOrder()));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void SimpleTextBoxTabOrderSurvivesClassEditsAndInputChanges(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var field = app.Tables["Items"].Columns["Item"];
+            var design = new AccessDesign("Items", 5600, 1200)
+                .Label("Title", "Products", 100, 100, 1200, 360)
+                .TextBox("Product", field, 1500, 100, 1200, 360)
+                .TextBox("Extra", field, 2900, 100, 1200, 360)
+                .CalculatedTextBox("LengthBox", AccessExpression.Parse("=Len([Item])"), 4300, 100, 1200, 360)
+                .TabOrder("extra", "LengthBox", "Product");
+            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", design));
+            var form = app.Forms.Add("Inventory", design);
+            Assert.Equal(new[] { "Extra", "LengthBox", "Product" }, form.GetTabOrder());
+            form.CodeBehind("Private Sub Product_Change()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Change, "[Event Procedure]", "Product");
+            var source = app.GetVbaProject().GetModule("Form_Inventory").Source;
+            var original = Save(app);
+            using (app.BeginUpdate()) form.EditLayout(l => l.TabOrder("Product", "LengthBox", "Extra"));
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder("Extra", "Extra", "Product")));
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder("Extra", "Product")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.Button("Done", "OK", 100, 650, 1200, 360)));
+            Assert.Equal(original, Save(app));
+            form.EditLayout(l => l.RemoveControl("Extra").TextBox("NewBox", field, 100, 650, 1200, 360));
+            Assert.Equal(new[] { "LengthBox", "Product", "NewBox" }, form.GetTabOrder());
+            form.EditLayout(l => l.TabOrder("Product", "NewBox", "LengthBox"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            var saved = copy.Forms["Inventory"];
+            Assert.Equal(new[] { "Product", "NewBox", "LengthBox" }, saved.GetTabOrder());
+            Assert.Equal(new[] { "Title", "Product", "LengthBox", "NewBox" },
+                saved.Definition!.Children.Single(n => n.Name == "Detail").Children.Select(c => c.Name));
+            Assert.Equal(source, copy.GetVbaProject().GetModule("Form_Inventory").Source);
+            var product = Nodes(saved.Definition!).Single(n => n.Name == "Product");
+            Assert.Equal(AccessEventKind.Change, Assert.Single(product.EventBindings).Kind);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void EditLayoutWithBoundClickStubsPreservesClassesAndRejectsUnresolvedCode(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
