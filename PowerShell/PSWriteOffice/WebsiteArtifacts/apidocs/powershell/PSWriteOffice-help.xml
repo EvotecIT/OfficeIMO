@@ -137783,32 +137783,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           <maml:description>
             <maml:para>Whether conversion loss is reported or rejected.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OdfConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumColumns</maml:name>
-          <maml:description>
-            <maml:para>Maximum spreadsheet columns.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumExpandedCells</maml:name>
+          <maml:name>MaxCells</maml:name>
           <maml:description>
             <maml:para>Maximum cells materialized during conversion.</maml:para>
           </maml:description>
@@ -137820,7 +137807,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaximumRows</maml:name>
+          <maml:name>MaxColumns</maml:name>
+          <maml:description>
+            <maml:para>Maximum spreadsheet columns.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxRows</maml:name>
           <maml:description>
             <maml:para>Maximum spreadsheet rows.</maml:para>
           </maml:description>
@@ -137851,32 +137850,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <maml:description>
           <maml:para>Whether conversion loss is reported or rejected.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OdfConversionLossPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumColumns</maml:name>
-        <maml:description>
-          <maml:para>Maximum spreadsheet columns.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-        <dev:type>
-          <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumExpandedCells</maml:name>
+        <maml:name>MaxCells</maml:name>
         <maml:description>
           <maml:para>Maximum cells materialized during conversion.</maml:para>
         </maml:description>
@@ -137888,7 +137874,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaximumRows</maml:name>
+        <maml:name>MaxColumns</maml:name>
+        <maml:description>
+          <maml:para>Maximum spreadsheet columns.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxRows</maml:name>
         <maml:description>
           <maml:para>Maximum spreadsheet rows.</maml:para>
         </maml:description>
@@ -137925,7 +137923,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaximumRows 10000 -MaximumColumns 100
+        <dev:code>$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
             ConvertTo-OfficeOpenDocument -Path .\Data.xlsx -OutputPath .\Data.ods -ExcelOptions $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -156837,16 +156835,15 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Gets or sets the ODF threshold: report only, reject skipped or unsupported content, or reject any degradation; omission retains the adapter default.</maml:para>
+            <maml:para>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OdfConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -156917,16 +156914,15 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Gets or sets the ODF threshold: report only, reject skipped or unsupported content, or reject any degradation; omission retains the adapter default.</maml:para>
+          <maml:para>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OdfConversionLossPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -163463,14 +163459,13 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Whether conversion loss is reported or rejected.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OdfConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -163507,14 +163502,13 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <maml:description>
           <maml:para>Whether conversion loss is reported or rejected.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OdfConversionLossPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">ReportOnly</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnSkippedOrUnsupported</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">ThrowOnAnyLoss</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OdfConversionLossPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
