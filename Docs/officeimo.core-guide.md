@@ -537,6 +537,8 @@ var loadOptions = new DocumentLoadOptions {
 
 Word, Excel, and PowerPoint expose format-specific options derived from these shared contracts.
 
+Canceling a save before its destination changes leaves the old file or stream content untouched. Once a stream that can seek has started to change, the save finishes, so it never holds a cut-off document. A stream that can't seek, such as a network response, stops where it is.
+
 ### Shared operation and conversion results
 
 OfficeIMO format packages keep their typed diagnostics while sharing a small result contract from

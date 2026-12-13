@@ -162,11 +162,7 @@ public static partial class OfficeConverter {
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
                 await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;
-                cancellationToken.ThrowIfCancellationRequested();
-                // A caller-owned stream cannot roll back an interrupted copy. Files still publish atomically below this layer.
-                var copyToken = diskBacked && outputPath == null && destination is not OfficeBoundedTemporaryStream
-                    ? CancellationToken.None : cancellationToken;
-                await output.CopyToAsync(destination, 81920, copyToken).ConfigureAwait(false);
+                await OfficeStreamWriter.WriteAllAsync(destination, output, cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
         } finally { if (position.HasValue) source.Position = position.Value; }

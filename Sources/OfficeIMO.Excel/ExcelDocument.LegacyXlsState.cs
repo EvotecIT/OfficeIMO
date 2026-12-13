@@ -448,9 +448,7 @@ namespace OfficeIMO.Excel {
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            await destination.WriteAsync(xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
-            try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+            await WriteFinishedPackageAsync(destination, xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
             MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
             AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);

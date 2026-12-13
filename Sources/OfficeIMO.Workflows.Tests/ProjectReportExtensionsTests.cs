@@ -233,6 +233,8 @@ public sealed class ProjectReportExtensionsTests {
     }
 
     private sealed class CancellingStream(CancellationTokenSource source) : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); source.Cancel(); }
     }
 

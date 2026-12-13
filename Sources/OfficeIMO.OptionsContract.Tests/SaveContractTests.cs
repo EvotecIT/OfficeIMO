@@ -29,10 +29,7 @@ public sealed class SaveContractTests {
 
     [Fact]
     public void DocumentsShareOneSaveContract() {
-        Type[] documents = OptionsContractTests.ShippedTypes()
-            .Where(type => type.IsClass && !(type.IsAbstract && type.IsSealed))
-            .Where(type => Methods(type, "Save").Length + Methods(type, "SaveAsync").Length > 0 && !NotDocuments.Contains(type.FullName!))
-            .ToArray();
+        Type[] documents = DocumentTypes();
 
         string[] failures = documents.SelectMany(type => Violations(type).Select(violation => type.FullName + ": " + violation)).ToArray();
 
@@ -41,6 +38,11 @@ public sealed class SaveContractTests {
         Assert.True(documents.Length > 25, "The document scan found too few types to be trusted.");
         Assert.True(failures.Length == 0, "Documents break the save contract:\n" + string.Join("\n", failures));
     }
+
+    internal static Type[] DocumentTypes() => OptionsContractTests.ShippedTypes()
+        .Where(type => type.IsClass && !(type.IsAbstract && type.IsSealed))
+        .Where(type => Methods(type, "Save").Length + Methods(type, "SaveAsync").Length > 0 && !NotDocuments.Contains(type.FullName!))
+        .ToArray();
 
     private static IEnumerable<string> Violations(Type type) {
         Type? options = null;

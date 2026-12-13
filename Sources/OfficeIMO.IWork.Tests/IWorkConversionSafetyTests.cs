@@ -193,6 +193,8 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     private sealed class CancellingConversionStream(CancellationTokenSource operation) : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         public override void Write(byte[] buffer, int offset, int count) {
             base.Write(buffer, offset, count);
             operation.Cancel();

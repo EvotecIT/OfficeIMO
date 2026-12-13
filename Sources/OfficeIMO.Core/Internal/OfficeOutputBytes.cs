@@ -80,16 +80,11 @@ internal static class OfficeOutputBytes {
             : OfficeFileCommit.WriteAllBytesAsync(path, bytes, policy, cancellationToken);
     }
 
-    /// <summary>
-    /// Writes <paramref name="bytes"/> to a stream. The old content of a seekable stream is gone once it is truncated, so that write
-    /// always finishes. A stream that can't seek, such as a network response, stops after the write during which the token is canceled.
-    /// </summary>
+    /// <summary>Writes <paramref name="bytes"/> to a stream, with the cancellation rule of <see cref="OfficeStreamWriter"/>.</summary>
     internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         Check(bytes, options);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (destination.CanSeek) OfficeStreamWriter.WriteAllBytes(destination, bytes);
-        else OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
     }
 
     /// <inheritdoc cref="ToStream"/>

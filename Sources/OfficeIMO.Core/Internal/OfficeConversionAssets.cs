@@ -36,21 +36,22 @@ internal sealed class OfficeConversionAssets : IDisposable {
         foreach (Asset asset in _assets) OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict), asset.TargetPath);
     }
 
+    /// <summary>Writes the sidecars. The converted document is already written by now, so they are finished even when the save is canceled.</summary>
     internal void Complete(OfficeFileConflictPolicy policy = OfficeFileConflictPolicy.Replace) {
         if (TransferToParent()) return;
         if (_assets.Count == 0) { _completed = true; return; }
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) {
-            _token.ThrowIfCancellationRequested();
             OfficeFileCommit.Write(asset.TargetPath, output => {
                 using var input = File.OpenRead(asset.StagedPath);
                 input.CopyTo(output);
-            }, _token, conflict);
+            }, conflict);
         }
         _completed = true;
     }
 
     internal async Task CompleteAsync(Func<Asset, CancellationToken, Task> publish) {
+        _token.ThrowIfCancellationRequested();
         if (TransferToParent()) return;
         foreach (Asset asset in _assets) {
             _token.ThrowIfCancellationRequested();
@@ -61,7 +62,6 @@ internal sealed class OfficeConversionAssets : IDisposable {
 
     private bool TransferToParent() {
         if (_completed) throw new InvalidOperationException("Conversion assets have already been accepted.");
-        _token.ThrowIfCancellationRequested();
         if (_parent == null) return false;
         _parent._assets.AddRange(_assets);
         _parent._directories.AddRange(_directories);

@@ -50,8 +50,11 @@ public sealed partial class TomlDocument {
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("TOML");
         TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
-        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
-        Write(limited, TomlRendering.Collect(this));
+        var content = TomlRendering.Collect(this);
+        OfficeStreamWriter.Write(stream, output => {
+            using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
+            Write(limited, content);
+        }, OfficeStreamWriter.WhileWriting(stream, cancellationToken));
         return saved.ToStream("TOML", 1);
     }
 
@@ -98,8 +101,11 @@ public sealed partial class TomlDocument {
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("TOML");
         TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
-        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
-        await WriteAsync(limited, TomlRendering.Collect(this), cancellationToken).ConfigureAwait(false);
+        var content = TomlRendering.Collect(this);
+        await OfficeStreamWriter.WriteAsync(stream, async (output, token) => {
+            using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
+            await WriteAsync(limited, content, token).ConfigureAwait(false);
+        }, OfficeStreamWriter.WhileWriting(stream, cancellationToken)).ConfigureAwait(false);
         return saved.ToStream("TOML", 1);
     }
 

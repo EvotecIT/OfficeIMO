@@ -109,8 +109,8 @@ public sealed partial class EmailDocument {
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
         EmailWriteResult result = new EmailDocumentWriter(effective).Write(this, staging, format);
         result.ThrowIfFailed("The email artifact could not be saved");
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.Write(stream, output => CopyStagedOutput(staging, output));
+        staging.Position = 0;
+        OfficeStreamWriter.WriteAll(stream, staging, cancellationToken);
         return Completed(result, progress);
     }
 
@@ -174,9 +174,8 @@ public sealed partial class EmailDocument {
         EmailWriteResult result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
             .ConfigureAwait(false);
         result.ThrowIfFailed("The email artifact could not be saved");
-        await OfficeStreamWriter.WriteAsync(stream,
-            (output, token) => CopyStagedOutputAsync(staging, output, token), cancellationToken)
-            .ConfigureAwait(false);
+        staging.Position = 0;
+        await OfficeStreamWriter.WriteAllAsync(stream, staging, cancellationToken).ConfigureAwait(false);
         return Completed(result, progress);
     }
 
@@ -233,28 +232,6 @@ public sealed partial class EmailDocument {
         try { File.Delete(path); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
-    }
-
-    private static void CopyStagedOutput(Stream source, Stream destination) {
-        source.Position = 0;
-        var buffer = new byte[81920];
-        while (true) {
-            int read = source.Read(buffer, 0, buffer.Length);
-            if (read == 0) return;
-            destination.Write(buffer, 0, read);
-        }
-    }
-
-    private static async Task CopyStagedOutputAsync(Stream source, Stream destination,
-        CancellationToken cancellationToken) {
-        source.Position = 0;
-        var buffer = new byte[81920];
-        while (true) {
-            int read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken)
-                .ConfigureAwait(false);
-            if (read == 0) return;
-            await destination.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
-        }
     }
 
     private static EmailFileFormat InferOutputFormat(string filePath) {

@@ -76,7 +76,8 @@ public sealed class EmailStoreEmlxWriter {
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         using EmlxArtifact artifact = await StageAsync(document, cancellationToken).ConfigureAwait(false);
         if (artifact.Result.HasErrors) return artifact.Result;
-        await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, OfficeStreamWriter.WhileWriting(stream, cancellationToken)).ConfigureAwait(false);
         return Completed(artifact.Result);
     }
 

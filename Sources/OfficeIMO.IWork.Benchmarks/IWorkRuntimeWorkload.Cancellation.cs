@@ -74,6 +74,8 @@ public sealed partial class IWorkRuntimeWorkload {
     }
 
     private sealed class CancellationIoStream : MemoryStream {
+        // A save to a stream that can seek always finishes once it starts, so the native copy writes to one that can't.
+        public override bool CanSeek => !CanWrite;
         private readonly CancellationTokenSource _cancellation;
         internal long RequestedAt { get; private set; }
         internal long RequestedProcessedBytes { get; private set; }

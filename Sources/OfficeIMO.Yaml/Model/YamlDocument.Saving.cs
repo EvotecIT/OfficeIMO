@@ -61,12 +61,14 @@ public sealed partial class YamlDocument {
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
             OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
-            stream.Write(input, 0, _utf8Length);
+            OfficeStreamWriter.WriteAllBytes(stream, new ArraySegment<byte>(input, 0, _utf8Length));
         } else {
-            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
             List<YamlTextSegment> segments = CollectSegments(effective, saved);
             cancellationToken.ThrowIfCancellationRequested();
-            Write(limited, segments);
+            OfficeStreamWriter.Write(stream, output => {
+                using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
+                Write(limited, segments);
+            }, OfficeStreamWriter.WhileWriting(stream, cancellationToken));
         }
         return saved.ToStream("YAML", _parts.Count);
     }
@@ -114,10 +116,14 @@ public sealed partial class YamlDocument {
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
             OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
-            await stream.WriteAsync(input, 0, _utf8Length, cancellationToken).ConfigureAwait(false);
+            await OfficeStreamWriter.WriteAllAsync(stream, new MemoryStream(input, 0, _utf8Length, writable: false), cancellationToken).ConfigureAwait(false);
         } else {
-            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
-            await WriteAsync(limited, CollectSegments(effective, saved), cancellationToken).ConfigureAwait(false);
+            List<YamlTextSegment> segments = CollectSegments(effective, saved);
+            cancellationToken.ThrowIfCancellationRequested();
+            await OfficeStreamWriter.WriteAsync(stream, async (output, token) => {
+                using var limited = new OfficeLimitedWriteStream(output, effective.MaxOutputBytes, leaveOpen: true);
+                await WriteAsync(limited, segments, token).ConfigureAwait(false);
+            }, OfficeStreamWriter.WhileWriting(stream, cancellationToken)).ConfigureAwait(false);
         }
         return saved.ToStream("YAML", _parts.Count);
     }

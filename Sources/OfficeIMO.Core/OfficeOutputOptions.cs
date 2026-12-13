@@ -11,6 +11,11 @@ namespace OfficeIMO;
 /// through <see cref="Drawing.OfficeImageExportOptions"/>. A format that has no use for a member yet still carries it;
 /// its validation rejects a value it cannot honour instead of ignoring it. Entry points work on a copy and validate
 /// the copy, so a call never changes the caller's instance.
+/// <para>
+/// Canceling a save before its destination changes leaves the old file or stream content untouched. Once a stream that can
+/// seek has started to change, the save finishes, so it never holds a cut-off document; a stream that can't seek, such as a
+/// network response, stops where it is.
+/// </para>
 /// </remarks>
 public abstract class OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxOutputBytes"/>: 1 GiB.</summary>

@@ -33,7 +33,7 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         byte[] pdf = _pdf ?? throw new PdfAConversionException(Report);
-        OfficeIMO.Core.Internal.OfficeStreamWriter.CopyBytes(stream, pdf, cancellationToken);
+        OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytesWithCancellation(stream, pdf, cancellationToken);
     }
 
     /// <summary>Writes the converted file, or throws <see cref="PdfAConversionException"/> without creating <paramref name="path"/>.</summary>

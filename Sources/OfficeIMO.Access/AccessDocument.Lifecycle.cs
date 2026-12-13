@@ -290,8 +290,7 @@ namespace OfficeIMO.Access {
                 using var buffer = new MemoryStream();
                 Write(buffer);
                 await OfficeStreamWriter.WriteAllBytesAsync(stream, buffer.ToArray(), cancellationToken).ConfigureAwait(false);
-            } else OfficeStreamWriter.Write(stream, Write);
-            cancellationToken.ThrowIfCancellationRequested();
+            } else OfficeStreamWriter.Write(stream, Write, cancellationToken);
             if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
             return CompletedSave(report, null, timer.Elapsed);
         }

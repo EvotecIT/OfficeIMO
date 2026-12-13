@@ -210,6 +210,15 @@ namespace OfficeIMO.Excel {
             destination.SetLength(0);
         }
 
+        /// <summary>Replaces a stream's content with a finished package. Once a seekable stream is cleared, the write always finishes.</summary>
+        private static async Task WriteFinishedPackageAsync(Stream destination, byte[] package, int offset, int count, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = OfficeStreamWriter.WhileWriting(destination, cancellationToken);
+            PrepareDestinationStreamForWrite(destination);
+            await destination.WriteAsync(package, offset, count, writing).ConfigureAwait(false);
+            try { await destination.FlushAsync(writing).ConfigureAwait(false); } catch (NotSupportedException) { }
+        }
+
         private static Stream? CreateBoundedPackageWriteStream(
             Stream destination,
             ExcelSaveOptions? options,
@@ -302,9 +311,7 @@ namespace OfficeIMO.Excel {
             }
 
             ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            await destination.WriteAsync(_unchangedPackageBytes, 0, _unchangedPackageBytes.Length, cancellationToken).ConfigureAwait(false);
-            try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+            await WriteFinishedPackageAsync(destination, _unchangedPackageBytes, 0, _unchangedPackageBytes.Length, cancellationToken).ConfigureAwait(false);
             return true;
         }
 

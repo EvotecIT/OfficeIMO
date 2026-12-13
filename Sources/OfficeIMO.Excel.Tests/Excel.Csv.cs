@@ -464,6 +464,8 @@ public class ExcelCsvExtensionsTests {
     }
 
     private sealed class CancelOnAsyncWriteStream : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         private readonly CancellationTokenSource _cancellation;
 
         internal CancelOnAsyncWriteStream(CancellationTokenSource cancellation) {

@@ -386,9 +386,7 @@ namespace OfficeIMO.Excel {
             try {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureWithinOutputLimit(bytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
-                try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+                await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
             } catch {
                 MarkPackageDirty();
                 throw;

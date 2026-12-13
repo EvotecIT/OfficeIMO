@@ -46,7 +46,7 @@ public sealed partial class PdfDocument {
                 OfficeStreamWriter.Write(destination, output => {
                     using var bounded = new PdfBoundedWriteStream(output, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
                     saved = SaveWithEvidence(bounded, token);
-                });
+                }, token);
             } else {
                 using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
                 saved = SaveWithEvidence(bounded, token);
@@ -60,7 +60,7 @@ public sealed partial class PdfDocument {
                 FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.SequentialScan);
             OfficeConversionReport report = WriteNativeWithLossCheck(staged, options, token);
             staged.Position = 0;
-            OfficeStreamWriter.Write(destination, output => CopyValidatedOutput(staged, output, token));
+            OfficeStreamWriter.WriteAll(destination, staged, token);
             return report;
         } finally { Directory.Delete(directory, recursive: true); }
     }
@@ -88,25 +88,11 @@ public sealed partial class PdfDocument {
                 FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
             OfficeConversionReport report = WriteNativeWithLossCheck(staged, options, token);
             staged.Position = 0;
-            if (PdfComplianceValidator.RequiresExactArtifactValidation(_options)) {
-                await OfficeStreamWriter.WriteAsync(destination,
-                    output => CopyValidatedOutput(staged, output, CancellationToken.None), token,
-                    commitIsNonCancellable: true).ConfigureAwait(false);
-            } else {
-                await OfficeStreamWriter.WriteAsync(destination,
-                    (output, cancellation) => staged.CopyToAsync(output, 81920, cancellation), token).ConfigureAwait(false);
-            }
+            // A compliant file is valid only as a whole, so it is always finished.
+            token.ThrowIfCancellationRequested();
+            await OfficeStreamWriter.WriteAllAsync(destination, staged,
+                PdfComplianceValidator.RequiresExactArtifactValidation(_options) ? CancellationToken.None : token).ConfigureAwait(false);
             return report;
         } finally { Directory.Delete(directory, recursive: true); }
-    }
-
-    private static void CopyValidatedOutput(Stream source, Stream destination, CancellationToken token) {
-        byte[] buffer = new byte[81920];
-        int count;
-        while ((count = source.Read(buffer, 0, buffer.Length)) != 0) {
-            token.ThrowIfCancellationRequested();
-            destination.Write(buffer, 0, count);
-            token.ThrowIfCancellationRequested();
-        }
     }
 }

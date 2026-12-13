@@ -101,6 +101,6 @@ public static partial class ComicWriter {
         VerifyStagedCbz(staged, maximumOutputBytes, allowLargeComic: true, token);
         token.ThrowIfCancellationRequested();
         staged.Position = 0;
-        OfficeStreamWriter.WriteAll(destination, staged);
+        OfficeStreamWriter.WriteAll(destination, staged, token);
     }
 }

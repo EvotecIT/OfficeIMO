@@ -595,8 +595,7 @@ namespace OfficeIMO.Excel {
             if (format == ExcelFileFormat.Xlsb
                 && TryPrepareOwnedXlsbCreation(destination, options, cancellationToken, out ArraySegment<byte> native)) {
                 EnsureWithinOutputLimit(native.Count, options);
-                await destination.WriteAsync(native.Array!, native.Offset, native.Count, cancellationToken).ConfigureAwait(false);
-                await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await WriteFinishedPackageAsync(destination, native.Array!, native.Offset, native.Count, cancellationToken).ConfigureAwait(false);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
                 return;
             }
@@ -657,9 +656,7 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             if (TrySplicePackage(options) is byte[] splicedPackage) {
-                PrepareDestinationStreamForWrite(destination);
-                await destination.WriteAsync(splicedPackage, 0, splicedPackage.Length, cancellationToken).ConfigureAwait(false);
-                try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+                await WriteFinishedPackageAsync(destination, splicedPackage, 0, splicedPackage.Length, cancellationToken).ConfigureAwait(false);
                 MarkPackageClean(splicedPackage);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(extendedPackageSkipReason ?? fastPackageSkipReason);
                 return;
@@ -669,9 +666,7 @@ namespace OfficeIMO.Excel {
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, options);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, options);
-                PrepareDestinationStreamForWrite(destination);
-                await destination.WriteAsync(finalizedBytes, 0, finalizedBytes.Length, cancellationToken).ConfigureAwait(false);
-                try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+                await WriteFinishedPackageAsync(destination, finalizedBytes, 0, finalizedBytes.Length, cancellationToken).ConfigureAwait(false);
                 MarkPackageClean(finalizedBytes);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(extendedPackageSkipReason ?? fastPackageSkipReason);
             } catch {

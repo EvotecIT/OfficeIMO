@@ -5,15 +5,13 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfSourcePassthroughCancellationTests {
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task OpenedSaveStopsAfterDestinationCancelsAndCanBeRetried(bool asynchronous, bool seekable) {
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenedSaveStopsAfterDestinationCancelsAndCanBeRetried(bool asynchronous) {
         byte[] source = CreateSource(256 * 1024);
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source));
         using var cancellation = new CancellationTokenSource();
-        using var destination = new CancellingWriteStream(cancellation, seekable);
+        using var destination = new CancellingWriteStream(cancellation);
 
         if (asynchronous) {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(destination, cancellationToken: cancellation.Token));
@@ -47,7 +45,7 @@ public sealed class PdfSourcePassthroughCancellationTests {
     public async Task OpenedSaveResultPropagatesCancellationDuringItsFinalWrite(bool asynchronous) {
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(CreateSource(16)));
         using var cancellation = new CancellationTokenSource();
-        using var destination = new CancellingWriteStream(cancellation, seekable: true);
+        using var destination = new CancellingWriteStream(cancellation);
 
         if (asynchronous) {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.TrySaveWithEvidenceAsync(destination, cancellation.Token));
@@ -66,25 +64,20 @@ public sealed class PdfSourcePassthroughCancellationTests {
             .Paragraph(paragraph => paragraph.AddText("Opened PDF passthrough cancellation."))), options).ToBytes();
     }
 
-    private sealed class CancellingWriteStream(CancellationTokenSource cancellation, bool seekable) : Stream {
+    // A response-like destination. Saves to a stream that can seek finish once they start; SaveCancellationContractTests covers those.
+    private sealed class CancellingWriteStream(CancellationTokenSource cancellation) : Stream {
         private readonly MemoryStream _inner = new MemoryStream();
 
         internal byte[] ToArray() => _inner.ToArray();
         public override bool CanRead => false;
-        public override bool CanSeek => seekable;
+        public override bool CanSeek => false;
         public override bool CanWrite => _inner.CanWrite;
-        public override long Length => seekable ? _inner.Length : throw new NotSupportedException();
-        public override long Position {
-            get => seekable ? _inner.Position : throw new NotSupportedException();
-            set { if (!seekable) throw new NotSupportedException(); _inner.Position = value; }
-        }
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() => _inner.Flush();
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => seekable ? _inner.Seek(offset, origin) : throw new NotSupportedException();
-        public override void SetLength(long value) {
-            if (!seekable) throw new NotSupportedException();
-            _inner.SetLength(value);
-        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) {
             _inner.Write(buffer, offset, count);
             cancellation.Cancel();

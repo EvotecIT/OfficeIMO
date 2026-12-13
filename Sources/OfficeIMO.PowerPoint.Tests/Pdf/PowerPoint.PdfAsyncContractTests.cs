@@ -95,6 +95,8 @@ public sealed class PowerPointPdfAsyncContractTests {
     }
 
     private sealed class CancelOnWriteStream : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         private readonly CancellationTokenSource _cancellation;
 
         internal CancelOnWriteStream(CancellationTokenSource cancellation) {

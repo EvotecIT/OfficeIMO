@@ -96,7 +96,7 @@ public sealed partial class EpubPublication {
             if (_originalExpandedBytes > maxExpanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
             if (_originalBytes.LongLength > maxOutput) throw new InvalidDataException("Output exceeds MaxOutputBytes.");
             EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
-            if (destination != null) WritePayload(destination, _originalBytes, cancellationToken);
+            if (destination != null) OfficeStreamWriter.CopyBytes(destination, _originalBytes, cancellationToken);
             return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubWriteReport(true,
                 entries.Keys.OrderBy(path => path, StringComparer.Ordinal).ToArray(), Array.Empty<string>(), Array.Empty<string>(), diagnostics, readerProfile: profile, readerPreflight: readerPreflight));
         }
@@ -174,8 +174,7 @@ public sealed partial class EpubPublication {
     public EpubWriteReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EpubWriteResult result = Write(options, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.Write(stream, destination => WritePayload(destination, result.Bytes, cancellationToken));
+        OfficeStreamWriter.WriteAllBytesWithCancellation(stream, result.Bytes, cancellationToken);
         return result.Report;
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
@@ -194,12 +193,5 @@ public sealed partial class EpubPublication {
         EpubWriteResult result = Write(options, cancellationToken);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, result.Bytes, cancellationToken).ConfigureAwait(false);
         return result.Report;
-    }
-    private static void WritePayload(Stream destination, byte[] bytes, CancellationToken token) {
-        for (int offset = 0; offset < bytes.Length; offset += 81920) {
-            token.ThrowIfCancellationRequested();
-            destination.Write(bytes, offset, Math.Min(81920, bytes.Length - offset));
-        }
-        token.ThrowIfCancellationRequested();
     }
 }

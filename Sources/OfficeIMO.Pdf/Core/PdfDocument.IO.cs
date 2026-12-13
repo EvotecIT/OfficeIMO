@@ -332,7 +332,7 @@ public sealed partial class PdfDocument {
 
     private (long BytesWritten, int? PageCount, PdfSerializationReport Serialization) RenderToStreamCore(Stream stream, System.Threading.CancellationToken cancellationToken) {
         (long BytesWritten, int? PageCount, PdfSerializationReport Serialization) output = default;
-        OfficeStreamWriter.Write(stream, destination => output = WritePdfCore(destination, cancellationToken));
+        OfficeStreamWriter.Write(stream, destination => output = WritePdfCore(destination, cancellationToken), cancellationToken);
         return output;
     }
 

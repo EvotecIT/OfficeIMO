@@ -33,7 +33,8 @@ public sealed partial class JupyterDocument {
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public OfficeConversionReport Save(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         var saved = new OfficeSaveReport("Jupyter Notebook");
-        Write(stream, PrepareSave(options, saved, cancellationToken), cancellationToken);
+        JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
+        OfficeStreamWriter.Write(stream, output => Write(output, effective, cancellationToken), cancellationToken);
         return saved.ToStream("IPYNB", _cells.Count);
     }
 
@@ -65,7 +66,8 @@ public sealed partial class JupyterDocument {
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public async Task<OfficeConversionReport> SaveAsync(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         var saved = new OfficeSaveReport("Jupyter Notebook");
-        await WriteAsync(stream, PrepareSave(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
+        JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
+        await OfficeStreamWriter.WriteAsync(stream, (output, token) => WriteAsync(output, effective, token), cancellationToken).ConfigureAwait(false);
         return saved.ToStream("IPYNB", _cells.Count);
     }
 

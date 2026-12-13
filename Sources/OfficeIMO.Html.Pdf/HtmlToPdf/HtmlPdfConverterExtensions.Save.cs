@@ -48,7 +48,7 @@ public static partial class HtmlPdfConverterExtensions {
             using PdfDocument model = converted.Value;
             PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Html", path, options, timer, token);
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
-        });
+        }, savesOutput: true);
     }
 
     /// <summary>Writes PDF to a caller-owned stream and returns the complete conversion report.</summary>
@@ -64,7 +64,7 @@ public static partial class HtmlPdfConverterExtensions {
                 ? PdfConversionEvidence.SaveLossless(converted, "Html", stream, timer, token)
                 : PdfConversionEvidence.RunOutput(converted, "Html", () => converted.Save(stream, token));
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
-        });
+        }, savesOutput: true);
     }
 
     /// <summary>Asynchronously writes a PDF file and returns the complete conversion report.</summary>
@@ -78,7 +78,7 @@ public static partial class HtmlPdfConverterExtensions {
             using PdfDocument model = converted.Value;
             PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Html", path, options, timer, token).ConfigureAwait(false);
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
-        }).ConfigureAwait(false);
+        }, savesOutput: true).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes PDF to a caller-owned stream and returns its conversion report.</summary>
@@ -94,6 +94,6 @@ public static partial class HtmlPdfConverterExtensions {
                 ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Html", stream, timer, token).ConfigureAwait(false)
                 : await PdfConversionEvidence.RunOutputAsync(converted, "Html", () => converted.SaveAsync(stream, token)).ConfigureAwait(false);
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
-        }).ConfigureAwait(false);
+        }, savesOutput: true).ConfigureAwait(false);
     }
 }
