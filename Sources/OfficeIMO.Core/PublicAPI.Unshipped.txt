@@ -330,3 +330,33 @@ OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
 OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
+*REMOVED*OfficeIMO.OfficeVbaProject.Write(OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.OfficeVbaWriteResult!
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumExpandedBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumExpandedBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumProjectBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumProjectBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.AllowSignatureRemoval.get -> bool
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.AllowSignatureRemoval.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumExpandedBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumExpandedBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumProjectBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumProjectBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.OfficeVbaWriteOptions() -> void
+OfficeIMO.OfficeVbaEditOptions
+OfficeIMO.OfficeVbaEditOptions.MaxExpandedBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxExpandedBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.MaxProjectBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxProjectBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxRecoveryBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.OfficeVbaEditOptions() -> void
+OfficeIMO.OfficeVbaEditOptions.RemoveSignatures.get -> bool
+OfficeIMO.OfficeVbaEditOptions.RemoveSignatures.set -> void
+OfficeIMO.OfficeVbaProject.Write(OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.OfficeVbaWriteResult!
+OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.get -> int
+OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.get -> int
+OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.set -> void

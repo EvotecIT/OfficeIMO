@@ -46,7 +46,10 @@ namespace OfficeIMO.Access {
             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
                 Profile == AccessFormatProfile.Ace14 && HasSingleMacroStream(macro));
 
-        internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) {
+        internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) =>
+            WithApplicationStorage(target => target.AddMacroCore(name, actions), default);
+
+        private AccessMacro AddMacroCore(string name, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             AccessNamedObject.ValidateName(name);
             if (!AccessMacroCollection.IsBindableName(name) ||
@@ -56,14 +59,14 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a qualified Scripts namespace and single-stream scripts.");
             byte[] payload = AccessNativeActionMacro.Write(actions);
             ValidateSourceIdentity(default);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.AddApplicationObject("Scripts", -32766, name, payload, maximumBytes, default);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, default, "macro.add", name, -32766);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, default, "macro.add", name, -32766);
             return Macros[name];
         }
 
@@ -73,7 +76,7 @@ namespace OfficeIMO.Access {
             if (!Macros.Contains(macro) || !SupportsMacroEdit(macro))
                 throw new NotSupportedException("Choose a supported non-startup macro in Jet 4, ACE 12 or single-stream ACE 14.");
             ValidateSourceIdentity(default);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native macro.");
             byte[] original = native.GetApplicationBlob(macro);

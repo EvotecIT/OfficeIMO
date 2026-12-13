@@ -2,9 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesigner {
-        /// <summary>Replaces an opaque ACE 12 embedded bitmap without changing the control or its bounds.</summary>
-        /// <remarks>The replacement must have the same pixel dimensions. Shared catalog entries are unaffected.</remarks>
-        public void ReplaceEmbeddedImage(string controlName, OfficeRasterImage image, CancellationToken cancellationToken = default) {
+        internal void ReplaceEmbeddedImage(string controlName, OfficeRasterImage image, CancellationToken cancellationToken = default) {
             AccessDesign.ValidateName(controlName);
             if (image == null) throw new ArgumentNullException(nameof(image));
             if (Document.Profile != AccessFormatProfile.Ace12)
@@ -19,8 +17,8 @@ namespace OfficeIMO.Access {
                     throw new ArgumentException("Choose a unique image control.", nameof(controlName));
                 var control = matches[0];
                 var property = AccessDesignReader.RequireBitmap(control);
-                if (control.Width != image.Width * (long)AccessDesign.ImageTwipsPerPixel ||
-                    control.Height != image.Height * (long)AccessDesign.ImageTwipsPerPixel)
+                if (control.WidthTwips != image.Width * (long)AccessDesign.ImageTwipsPerPixel ||
+                    control.HeightTwips != image.Height * (long)AccessDesign.ImageTwipsPerPixel)
                     throw new ArgumentException("Supply an image with the original pixel dimensions.", nameof(image));
                 var replacement = AccessDesign.EncodeBitmap(image);
                 var result = (byte[])bytes.Clone();

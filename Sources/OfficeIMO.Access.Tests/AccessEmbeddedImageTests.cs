@@ -6,7 +6,6 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void NewImagesRoundTripThroughFormsReportsAndLayoutEdits() {
             using var model = AccessDocument.Create();
-            using var app = model.BuildApplication();
             var raster = new OfficeRasterImage(5, 3);
             var layout = new AccessDesign("Product");
             Assert.Throws<ArgumentException>(() => layout.EmbeddedImage("Photo", raster, 200, 300));
@@ -16,11 +15,11 @@ namespace OfficeIMO.Access.Tests {
             var expected = raster.GetPixels();
             layout.EmbeddedImage("Photo", raster, 200, 300);
             raster.SetPixel(0, 0, OfficeColor.White);
-            var form = app.Forms.Add("ProductForm", layout);
-            app.Reports.Add("ProductReport", layout);
+            var form = model.Forms.Add("ProductForm", layout);
+            model.Reports.Add("ProductReport", layout);
             form.EditLayout(edit => edit.Label("Title", "Products", 500, 300, 2000, 300));
             using var output = new MemoryStream();
-            app.Save(output);
+            model.Save(output);
             output.Position = 0;
             using var reopened = AccessDocument.Load(output);
             var savedForm = reopened.Forms["ProductForm"];
@@ -39,12 +38,12 @@ namespace OfficeIMO.Access.Tests {
             Check(savedForm.CreateFormPreview(), 10, 15);
             var report = reopened.Reports["ProductReport"];
             Check(report.CreateUnboundReportPage(new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100)).CreateDrawing(), 20, 20);
-            Assert.Throws<ArgumentException>(() => report.ReplaceEmbeddedImage("Photo", new OfficeRasterImage(6, 3)));
-            Assert.Throws<ArgumentException>(() => report.ReplaceEmbeddedImage("Missing", raster));
+            Assert.Throws<ArgumentException>(() => report.Controls["Photo"].ReplaceImage(new OfficeRasterImage(6, 3)));
+            Assert.Throws<KeyNotFoundException>(() => report.Controls["Missing"].ReplaceImage(raster));
             Assert.Throws<OperationCanceledException>(() => report.ReplaceEmbeddedImage("Photo", raster, new CancellationToken(true)));
             Assert.False(reopened.IsModified);
             using (reopened.BeginUpdate()) {
-                report.ReplaceEmbeddedImage("Photo", raster);
+                report.Controls["Photo"].ReplaceImage(raster);
                 var edited = report.Definition!.Children.Single().Children.Single();
                 Assert.True(edited.TryDecodeEmbeddedImage(out var changed));
                 Assert.Equal(raster.GetPixels(), changed!.GetPixels());
@@ -54,49 +53,47 @@ namespace OfficeIMO.Access.Tests {
             savedForm.EditLayout(edit => edit.RemoveControl("Photo"));
             Assert.Empty(savedForm.CreateFormPreview().Images);
             using var jet = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
-            using var mdb = jet.BuildApplication();
-            Assert.Throws<NotSupportedException>(() => mdb.Forms.Add("ProductForm", layout));
-            Assert.Empty(mdb.Forms);
+            Assert.Throws<NotSupportedException>(() => jet.Forms.Add("ProductForm", layout));
+            Assert.Empty(jet.Forms);
         }
 
         [Fact]
         public void MovingAnImagePreservesItsPixelsAndConstrainsTheSurroundingLayout() {
             using var model = AccessDocument.Create();
-            using var app = model.BuildApplication();
             var raster = new OfficeRasterImage(3, 2);
             for (int y = 0; y < 2; y++)
                 for (int x = 0; x < 3; x++)
                     raster.SetPixel(x, y, x == y ? OfficeColor.White : OfficeColor.FromRgb(10, 30, 70));
             var design = new AccessDesign("Product", 1500, 900).EmbeddedImage("Photo", raster, 10, 20);
-            var form = app.Forms.Add("Editor", design);
-            var report = app.Reports.Add("Listing", design);
-            long revision = app.Revision;
-            using (app.BeginUpdate()) {
-                form.SetControlBounds("Photo", 300, 400, 45, 30);
+            var form = model.Forms.Add("Editor", design);
+            var report = model.Reports.Add("Listing", design);
+            long revision = model.Revision;
+            using (model.BeginUpdate()) {
+                form.Controls["Photo"].Bounds = Bounds(300, 400, 45, 30);
                 Assert.Equal(15, Assert.Single(form.CreateFormPreview().Images).Projection.Placement.X);
             }
-            Assert.Equal(revision, app.Revision);
+            Assert.Equal(revision, model.Revision);
             Assert.Equal(0.5, Assert.Single(form.CreateFormPreview().Images).Projection.Placement.X);
             foreach (var host in new[] { form, report }) {
-                Assert.Throws<ArgumentException>(() => host.SetControlBounds("Photo", 0, 0, 60, 30));
-                Assert.Throws<ArgumentException>(() => host.SetControlBounds("Photo", 0, 0, 45, 45));
-                host.SetControlBounds("Photo", 600, 240, 45, 30);
-                Assert.Throws<ArgumentOutOfRangeException>(() => host.SetWidth(644));
-                Assert.Throws<ArgumentOutOfRangeException>(() => host.SetSectionHeight(AccessSection.Detail, 269));
-                host.SetWidth(645);
-                host.SetSectionHeight(AccessSection.Detail, 270);
+                Assert.Throws<ArgumentException>(() => host.Controls["Photo"].Bounds = Bounds(0, 0, 60, 30));
+                Assert.Throws<ArgumentException>(() => host.Controls["Photo"].Bounds = Bounds(0, 0, 45, 45));
+                host.Controls["Photo"].Bounds = Bounds(600, 240, 45, 30);
+                Assert.Throws<ArgumentOutOfRangeException>(() => host.Width = Twips(644));
+                Assert.Throws<ArgumentOutOfRangeException>(() => host.Sections[AccessSection.Detail].Height = Twips(269));
+                host.Width = Twips(645);
+                host.Sections[AccessSection.Detail].Height = Twips(270);
             }
             using var output = new MemoryStream();
-            app.Save(output);
+            model.Save(output);
             output.Position = 0;
             using var saved = AccessDocument.Load(output);
             foreach (var host in new[] { saved.Forms["Editor"], saved.Reports["Listing"] }) {
                 var section = Assert.Single(host.Definition!.Children);
                 var image = Assert.Single(section.Children);
-                Assert.Equal(645, host.Definition.Width);
-                Assert.Equal(270, section.Height);
-                Assert.Equal(600, image.Left);
-                Assert.Equal(240, image.Top);
+                Assert.Equal(645, host.Definition.WidthTwips);
+                Assert.Equal(270, section.HeightTwips);
+                Assert.Equal(600, image.LeftTwips);
+                Assert.Equal(240, image.TopTwips);
                 Assert.True(image.TryDecodeEmbeddedImage(out var pixels));
                 Assert.Equal(raster.GetPixels(), pixels!.GetPixels());
             }
@@ -105,7 +102,6 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void BitmapBudgetAppliesAcrossControlsAndRemovalReleasesIt() {
             using var model = AccessDocument.Create();
-            using var app = model.BuildApplication();
             var raster = new OfficeRasterImage(512, 512);
             for (int y = 0; y < raster.Height; y++)
                 for (int x = 0; x < raster.Width; x++)
@@ -113,7 +109,7 @@ namespace OfficeIMO.Access.Tests {
             var layout = new AccessDesign("Product", 18000, 8000).EmbeddedImage("Photo", raster, 0, 0);
             Assert.Throws<NotSupportedException>(() => layout.EmbeddedImage("Other", raster, 8000, 0));
             layout.RemoveControl("Photo").EmbeddedImage("Other", raster, 8000, 0);
-            var form = app.Forms.Add("ProductForm", layout);
+            var form = model.Forms.Add("ProductForm", layout);
             Assert.Equal("Other", form.Definition!.Children.Single().Children.Single().Name);
         }
 
@@ -163,13 +159,12 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(8)]
         public void IndexedPicturesRenderWithoutAllowingTrueColorOverwrites(int depth) {
             using var model = AccessDocument.Create();
-            using var app = model.BuildApplication();
             var raster = new OfficeRasterImage(3, 2, OfficeColor.White);
             var layout = new AccessDesign("Product").EmbeddedImage("Photo", raster, 200, 300);
-            app.Forms.Add("ProductForm", layout);
-            app.Reports.Add("ProductReport", layout);
+            model.Forms.Add("ProductForm", layout);
+            model.Reports.Add("ProductReport", layout);
             using var saved = new MemoryStream();
-            app.Save(saved);
+            model.Save(saved);
             saved.Position = 0;
             using var copy = AccessDocument.Load(saved);
             var indexed = Indexed(depth);
@@ -193,7 +188,7 @@ namespace OfficeIMO.Access.Tests {
             Check(form.CreateFormPreview());
             Check(reopened.Reports["ProductReport"].CreateUnboundReportPage(
                 new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100)).CreateDrawing());
-            Assert.Throws<NotSupportedException>(() => form.ReplaceEmbeddedImage("Photo", raster));
+            Assert.Throws<NotSupportedException>(() => form.Controls["Photo"].ReplaceImage(raster));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(edit => edit.RemoveControl("Photo")));
             Assert.False(reopened.IsModified);
         }

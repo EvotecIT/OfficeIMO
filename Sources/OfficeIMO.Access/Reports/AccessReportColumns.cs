@@ -9,8 +9,13 @@ namespace OfficeIMO.Access {
 
     /// <summary>Fixed-size Detail cells for a report or label sheet.</summary>
     public sealed class AccessReportColumns {
-        /// <summary>Specify spacing in twips. Omit both dimensions to use the report width and Detail height.</summary>
-        public AccessReportColumns(int count, AccessReportColumnOrder order, int columnSpacing = 0, int rowSpacing = 0,
+        /// <summary>Defines a grid. Omit both item dimensions to use the report width and Detail height.</summary>
+        public AccessReportColumns(int count, AccessReportColumnOrder order, OfficeLength columnSpacing = default, OfficeLength rowSpacing = default,
+            OfficeLength? itemWidth = null, OfficeLength? itemHeight = null)
+            : this(count, order, AccessTwips.From(columnSpacing, nameof(columnSpacing)), AccessTwips.From(rowSpacing, nameof(rowSpacing)),
+                AccessTwips.Positive(itemWidth, nameof(itemWidth)), AccessTwips.Positive(itemHeight, nameof(itemHeight))) { }
+
+        internal AccessReportColumns(int count, AccessReportColumnOrder order, int columnSpacing, int rowSpacing,
             int? itemWidth = null, int? itemHeight = null) {
             if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
             if (order is not (AccessReportColumnOrder.AcrossThenDown or AccessReportColumnOrder.DownThenAcross))
@@ -23,18 +28,18 @@ namespace OfficeIMO.Access {
             if (itemHeight <= 0) throw new ArgumentOutOfRangeException(nameof(itemHeight));
             Count = count;
             Order = order;
-            ColumnSpacing = columnSpacing;
-            RowSpacing = rowSpacing;
-            ItemWidth = itemWidth;
-            ItemHeight = itemHeight;
+            ColumnSpacingTwips = columnSpacing;
+            RowSpacingTwips = rowSpacing;
+            ItemWidthTwips = itemWidth;
+            ItemHeightTwips = itemHeight;
         }
 
         internal (int Width, int Height) Measure(AccessDesignerNode detail, int reportWidth, AccessReportPageSettings settings, int capacity) {
-            int width = ItemWidth ?? reportWidth;
-            int height = ItemHeight ?? detail.Height!.Value;
-            long across = (long)Count * width + (long)(Count - 1) * ColumnSpacing;
-            if (across > settings.Width - settings.LeftMargin - settings.RightMargin || height > capacity ||
-                detail.Children.Any(c => c.Left + c.Width > width || c.LayoutTop + c.Height > height))
+            int width = ItemWidthTwips ?? reportWidth;
+            int height = ItemHeightTwips ?? detail.HeightTwips!.Value;
+            long across = (long)Count * width + (long)(Count - 1) * ColumnSpacingTwips;
+            if (across > settings.WidthTwips - settings.LeftMarginTwips - settings.RightMarginTwips || height > capacity ||
+                detail.Children.Any(c => c.LeftTwips + c.WidthTwips > width || c.LayoutTop + c.HeightTwips > height))
                 throw new ArgumentException("All columns must fit the page and each control must fit its cell.", nameof(settings));
             return (width, height);
         }
@@ -43,13 +48,17 @@ namespace OfficeIMO.Access {
         public int Count { get; }
         /// <summary>Record flow across the grid.</summary>
         public AccessReportColumnOrder Order { get; }
-        /// <summary>Horizontal gap between columns in twips.</summary>
-        public int ColumnSpacing { get; }
-        /// <summary>Vertical gap between rows in twips.</summary>
-        public int RowSpacing { get; }
-        /// <summary>Cell width in twips, or null for the report width.</summary>
-        public int? ItemWidth { get; }
-        /// <summary>Cell height in twips, or null for the Detail height.</summary>
-        public int? ItemHeight { get; }
+        internal int ColumnSpacingTwips { get; }
+        internal int RowSpacingTwips { get; }
+        internal int? ItemWidthTwips { get; }
+        internal int? ItemHeightTwips { get; }
+        /// <summary>Horizontal gap between columns.</summary>
+        public OfficeLength ColumnSpacing => AccessTwips.Length(ColumnSpacingTwips);
+        /// <summary>Vertical gap between rows.</summary>
+        public OfficeLength RowSpacing => AccessTwips.Length(RowSpacingTwips);
+        /// <summary>Cell width, or null for the report width.</summary>
+        public OfficeLength? ItemWidth => AccessTwips.Length(ItemWidthTwips);
+        /// <summary>Cell height, or null for the Detail height.</summary>
+        public OfficeLength? ItemHeight => AccessTwips.Length(ItemHeightTwips);
     }
 }

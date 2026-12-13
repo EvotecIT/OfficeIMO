@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # Remove-OfficeAccessRow
 ## SYNOPSIS
-Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.
+Delete one row by primary key in an open database. Save the document explicitly.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Remove-OfficeAccessRow -Table <AccessTable> -Key <int> [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficeAccessRow -Key <int> [-Table <AccessTable>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -60,7 +60,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Local table with an Int32 primary key.
+Local table with an Int32 or AutoNumber primary key.
 
 ```yaml
 Type: AccessTable
@@ -68,7 +68,7 @@ Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)

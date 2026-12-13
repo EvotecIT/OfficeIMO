@@ -6,11 +6,13 @@ namespace OfficeIMO.Access {
         // choice on each run so downstream exporters need no document-wide override.
         private static readonly OfficeTextFeatureSettings ReportFeatures = OfficeTextFeatureSettings.Default.With("kern", 0);
 
-        /// <summary>Draws the page in points, with clipped text, embedded images and inert check boxes. Uses DefaultFont unless overridden.</summary>
-        public OfficeDrawing CreateDrawing(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
+        /// <summary>Draws the page in points, with clipped text, embedded images and inert check boxes.</summary>
+        public OfficeDrawing CreateDrawing(CancellationToken cancellationToken = default) => CreateDrawing(null, cancellationToken);
+
+        internal OfficeDrawing CreateDrawing(OfficeFontInfo? font, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             const double twips = 20;
-            var drawing = new OfficeDrawing(Settings.Width / twips, Settings.Height / twips);
+            var drawing = new OfficeDrawing(Settings.WidthTwips / twips, Settings.HeightTwips / twips);
             var paper = OfficeShape.Rectangle(drawing.Width, drawing.Height);
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
@@ -21,10 +23,10 @@ namespace OfficeIMO.Access {
                 var section = placement.Content;
                 foreach (var control in section.Layout.Children) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    double x = (placement.Left + control.Left!.Value) / twips;
-                    double y = (placement.Top + control.LayoutTop) / twips;
-                    double width = Math.Min(control.Width!.Value / twips, drawing.Width - x);
-                    double height = Math.Min(control.Height!.Value / twips, drawing.Height - y);
+                    double x = (placement.LeftTwips + control.LeftTwips!.Value) / twips;
+                    double y = (placement.TopTwips + control.LayoutTop) / twips;
+                    double width = Math.Min(control.WidthTwips!.Value / twips, drawing.Width - x);
+                    double height = Math.Min(control.HeightTwips!.Value / twips, drawing.Height - y);
                     if (control.NativeKind == 103) {
                         var imagePlacement = new OfficeImagePlacement(x, y, width, height);
                         drawing.AddImageShared(control.ReportPng(ref remainingImages, cancellationToken), "image/png",

@@ -22,7 +22,7 @@ internal static class AccessReaderAdapter {
         var chunks = new List<ReaderChunk>();
         var diagnostics = new List<OfficeDocumentDiagnostic>();
         var budget = new ProjectionBudget(reader, options);
-        var inventory = AccessAudit.Inspect(document, token);
+        var inventory = document.Audit(token);
         foreach (string code in inventory.DiagnosticCodes)
             Warn(code, "Access inspection reported a limitation. Inspect the database for details.");
         if (document.CatalogStatus != AccessCatalogStatus.Decoded) {

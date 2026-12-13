@@ -112,7 +112,7 @@ namespace OfficeIMO.Access {
             bool formSections = layout.FormHeaderHeight > 0;
             if (report && (layout.View != null || formSections)) throw new ArgumentException("Form views and sections cannot be applied to reports.", nameof(layout));
             if (layout.View == AccessFormView.Single) Property(48, 147, 2, 1, new byte[] { 0 });
-            Property(99, 150, 3, 4, BitConverter.GetBytes(checked((short)layout.Width)));
+            Property(99, 150, 3, 4, BitConverter.GetBytes(checked((short)layout.WidthTwips)));
             Property(208, 376, 9, 0, Identity("$root"));
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.RecordSource!));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
@@ -147,7 +147,7 @@ namespace OfficeIMO.Access {
             if (pages) Section(155, "PageHeaderSection", AccessSection.PageHeader, layout.PageHeaderHeight);
             if (layout.GroupField != null) Section(157, "GroupHeader0", AccessSection.GroupHeader, layout.GroupHeaderHeight);
             if (formSections) Section(153, "FormHeader", AccessSection.FormHeader, layout.FormHeaderHeight);
-            Section(152, "Detail", AccessSection.Detail, layout.DetailHeight);
+            Section(152, "Detail", AccessSection.Detail, layout.DetailHeightTwips);
             if (formSections) Section(154, "FormFooter", AccessSection.FormFooter, layout.FormFooterHeight);
             if (layout.GroupFooterHeight is int footerHeight) Section(158, "GroupFooter1", AccessSection.GroupFooter, footerHeight);
             if (pages) Section(156, "PageFooterSection", AccessSection.PageFooter, layout.PageFooterHeight);

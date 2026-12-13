@@ -24,16 +24,15 @@ public sealed class NativeFamilyCmdletTests {
                 $db = New-OfficeAccess -Path $inputFile
                 try {
                     $table = $db | Add-OfficeAccessTable -Name Cities -PassThru
-                    $table | Add-OfficeAccessColumn -Name Id -Type Int32
+                    $table | Add-OfficeAccessColumn -Name Id -Type Int32 -PrimaryKey
                     $table | Add-OfficeAccessColumn -Name Name -MaxLength 60
-                    $null = $table.Indexes.AddPrimaryKey('PK', [string[]]@('Id'))
                     @{Id = 1; Name = 'Original'} | Add-OfficeAccessRow -Table $table
                     $db | Save-OfficeAccess
                 } finally { $db | Close-OfficeAccess }
-                $db = Open-OfficeAccess -LiteralPath $inputFile -ReadWrite
+                $db = Open-OfficeAccess -LiteralPath $inputFile
                 try {
                     $table = $db | Get-OfficeAccessTable -Name Cities
-                    $table | Set-OfficeAccessRow -Key 1 -Values @{Name = 'Changed'}
+                    $table | Set-OfficeAccessRow -Key 1 -InputObject @{Name = 'Changed'}
                     $table | Remove-OfficeAccessRow -Key 1 -WhatIf
                     Add-OfficeAccessRow -Table $table -Key 2 -InputObject @{Name = 'Delete me'}
                     $table | Remove-OfficeAccessRow -Key 2
@@ -42,15 +41,27 @@ public sealed class NativeFamilyCmdletTests {
                     [System.IO.File]::Exists($outputFile)
                     ($db | Save-OfficeAccess -Path $outputFile -AsReport).HasLoss
                 } finally { $db | Close-OfficeAccess }
+                Open-OfficeAccess -LiteralPath $outputFile {
+                    Add-OfficeAccessRow -Table (Get-OfficeAccessTable Cities) -Key 3 -InputObject @{Name = 'From block'}
+                }
+                $stamp = (Get-Item -LiteralPath $outputFile).LastWriteTimeUtc = [datetime]'2020-01-01'
+                Open-OfficeAccess -LiteralPath $outputFile { $null = Get-OfficeAccessTable Cities }
+                try {
+                    Open-OfficeAccess -LiteralPath $outputFile {
+                        Get-OfficeAccessTable Cities | Remove-OfficeAccessRow -Key 3
+                        throw 'Stop'
+                    }
+                } catch { $_.Exception.Message }
+                (Get-Item -LiteralPath $outputFile).LastWriteTimeUtc -eq $stamp
                 foreach ($path in @($inputFile, $outputFile)) {
-                    $db = Open-OfficeAccess -LiteralPath $path
-                    try { ($db | Get-OfficeAccessRow -Table Cities).Name }
+                    $db = Open-OfficeAccess -LiteralPath $path -ReadOnly
+                    try { ($db | Get-OfficeAccessRow -TableName Cities).Name }
                     finally { $db | Close-OfficeAccess }
                 }
                 """);
             var result = shell.Invoke();
-            AssertNoErrors(shell);
-            Assert.Equal(new object[] { "Supported", false, false, "Original", "Changed" },
+            Assert.Empty(shell.Streams.Error); // HadErrors also counts the caught throw.
+            Assert.Equal(new object[] { "Supported", false, false, "Stop", true, "Original", "Changed", "From block" },
                 result.Select(item => item.BaseObject).ToArray());
         });
     }
@@ -84,7 +95,7 @@ public sealed class NativeFamilyCmdletTests {
                 }
                 $saved = Get-Item -LiteralPath $outputPath | Open-OfficeAccess -MaxRows 2
                 try {
-                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 2
+                    $saved | Get-OfficeAccessRow -TableName Contacts -MaxRows 2
                 } finally {
                     $saved | Close-OfficeAccess
                 }
@@ -104,7 +115,7 @@ public sealed class NativeFamilyCmdletTests {
             limitedShell.AddScript("""
                 $saved = Open-OfficeAccess -LiteralPath $outputPath -MaxRows 1
                 try {
-                    $saved | Get-OfficeAccessRow -Table Contacts -MaxRows 1
+                    $saved | Get-OfficeAccessRow -TableName Contacts -MaxRows 1
                 } finally {
                     $saved | Close-OfficeAccess
                 }

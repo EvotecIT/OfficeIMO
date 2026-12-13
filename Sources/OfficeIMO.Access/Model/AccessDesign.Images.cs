@@ -6,8 +6,12 @@ namespace OfficeIMO.Access {
         internal const int ImageTwipsPerPixel = 15;
 
         /// <summary>Adds an opaque bitmap to an ACE 12 form or report at its native 96 dpi size.</summary>
-        /// <remarks>Coordinates are in twips. The layout stores a snapshot with up to 1 MiB of bitmap data in total.</remarks>
-        public AccessDesign EmbeddedImage(string name, OfficeRasterImage image, int left, int top,
+        /// <remarks>The layout stores a snapshot with up to 1 MiB of bitmap data in total.</remarks>
+        public AccessDesign EmbeddedImage(string name, OfficeRasterImage image, OfficeLength left, OfficeLength top,
+            AccessSection section = AccessSection.Detail) =>
+            EmbeddedImage(name, image, AccessTwips.From(left, nameof(left)), AccessTwips.From(top, nameof(top)), section);
+
+        internal AccessDesign EmbeddedImage(string name, OfficeRasterImage image, int left, int top,
             AccessSection section = AccessSection.Detail) {
             var bitmap = EncodeBitmap(image, RemainingBitmapBytes);
             return AddBitmap(name, bitmap, left, top, image.Width * ImageTwipsPerPixel, image.Height * ImageTwipsPerPixel, section);

@@ -344,20 +344,20 @@ public sealed class PowerPointVbaProjectReadTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.Throws<InvalidDataException>(() => presentation.ReadVbaProject(new OfficeVbaReadOptions { MaximumProjectBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => presentation.ReadVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
         OfficeVbaProject source = presentation.ReadVbaProject()!;
         Assert.Contains("original source", Assert.Single(source.Modules).Source);
-        presentation.VbaProject(source, new OfficeVbaWriteOptions { MaximumRecoveryBytes = 1 });
+        presentation.VbaProject(source, new OfficeVbaEditOptions { MaxRecoveryBytes = 1 });
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
 
         source.SetModuleSource("Helpers", "' revised source");
         Assert.Throws<InvalidOperationException>(() => presentation.VbaProject(source));
         Assert.Throws<InvalidDataException>(() => presentation.VbaProject(source,
-            new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
+            new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
         Assert.Equal(original, presentation.GetVbaProjectBytes());
 
-        var options = new OfficeVbaWriteOptions { AllowSignatureRemoval = true };
+        var options = new OfficeVbaEditOptions { RemoveSignatures = true };
         byte[] expected = source.Write(options).GetBytes();
         presentation.VbaProject(source, options);
         Assert.Equal(expected, presentation.GetVbaProjectBytes());

@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
             ValidateSourceIdentity(cancellation);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             var layout = ValidateLayoutReferences(host, native, cancellation, out _)
@@ -41,14 +41,14 @@ namespace OfficeIMO.Access {
             var changed = AccessNativeDesigner.Create(report, layout, compact, state);
             if (changed.Blob.SequenceEqual(blob) && changed.TypeInfo.SequenceEqual(types)) return;
 
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(new Dictionary<string, byte[]> {
                     [host.StoragePath + "Blob"] = changed.Blob,
                     [host.StoragePath + "TypeInfo"] = changed.TypeInfo
                 }, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, cancellation, "designer.layout");
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, cancellation, "designer.layout");
         }
 
         private static (AccessNativeDesigner.LayoutState State, byte[] Blob, byte[] Types) RequireReproducibleLayout(

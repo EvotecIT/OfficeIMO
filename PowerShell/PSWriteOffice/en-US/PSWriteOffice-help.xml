@@ -76,6 +76,18 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PrimaryKey</maml:name>
+          <maml:description>
+            <maml:para>Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
             <maml:para>Decimal scale.</maml:para>
@@ -195,6 +207,18 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PrimaryKey</maml:name>
+        <maml:description>
+          <maml:para>Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Scale</maml:name>
         <maml:description>
           <maml:para>Decimal scale.</maml:para>
@@ -278,6 +302,13 @@
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Adds an AutoNumber primary key.</maml:title>
+        <dev:code>$table | Add-OfficeAccessColumn -Name ContactId -Type AutoNumber -PrimaryKey</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks />
   </command:command>
@@ -311,7 +342,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Key</maml:name>
           <maml:description>
-            <maml:para>Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.</maml:para>
+            <maml:para>Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -384,7 +415,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Key</maml:name>
         <maml:description>
-          <maml:para>Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.</maml:para>
+          <maml:para>Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -97399,12 +97430,12 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Get-OfficeAccessRow</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Live database document.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
           <dev:type>
             <maml:name>AccessDocument</maml:name>
             <maml:uri />
@@ -97424,7 +97455,7 @@ and Set-OfficeYamlNode instead.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
             <maml:para>Table name.</maml:para>
           </maml:description>
@@ -97436,14 +97467,41 @@ and Set-OfficeYamlNode instead.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Table">
+        <maml:name>Get-OfficeAccessRow</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxRows</maml:name>
+          <maml:description>
+            <maml:para>Maximum rows emitted; a partial result produces a warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Table</maml:name>
+          <maml:description>
+            <maml:para>Table to read, for example from Get-OfficeAccessTable.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <dev:type>
+            <maml:name>AccessTable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
           <maml:para>Live database document.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
         <dev:type>
           <maml:name>AccessDocument</maml:name>
           <maml:uri />
@@ -97462,8 +97520,20 @@ and Set-OfficeYamlNode instead.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
+        <maml:description>
+          <maml:para>Table to read, for example from Get-OfficeAccessTable.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <dev:type>
+          <maml:name>AccessTable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>TableName</maml:name>
         <maml:description>
           <maml:para>Table name.</maml:para>
         </maml:description>
@@ -97497,7 +97567,7 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Streams native or modeled table rows as PowerShell objects.</maml:title>
-        <dev:code>$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation</dev:code>
+        <dev:code>$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -97520,12 +97590,12 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Get-OfficeAccessTable</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Live database document.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
           <dev:type>
             <maml:name>AccessDocument</maml:name>
             <maml:uri />
@@ -97547,12 +97617,12 @@ and Set-OfficeYamlNode instead.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
           <maml:para>Live database document.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
         <dev:type>
           <maml:name>AccessDocument</maml:name>
           <maml:uri />
@@ -132672,7 +132742,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:example>
         <maml:title>Create a contacts table.</maml:title>
         <dev:code>New-OfficeAccess -Path ./Contacts.accdb {
-                AccessTable Contacts { AccessColumn ContactId -Type AutoNumber; AccessColumn DisplayName -MaxLength 100 }
+                AccessTable Contacts { AccessColumn ContactId -Type AutoNumber -PrimaryKey; AccessColumn DisplayName -MaxLength 100 }
             }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -166675,7 +166745,7 @@ path in place of the dictionary.</maml:para>
       <command:verb>Open</command:verb>
       <command:noun>OfficeAccess</command:noun>
       <maml:description>
-        <maml:para>Reads a native database without running queries, macros, or linked connections.</maml:para>
+        <maml:para>Opens an Access database without running its queries, macros, VBA or linked connections.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -166684,6 +166754,30 @@ path in place of the dictionary.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Open-OfficeAccess</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowLoss</maml:name>
+          <maml:description>
+            <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+          <dev:type>
+            <maml:name>ScriptBlock</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxInputBytes</maml:name>
           <maml:description>
@@ -166708,6 +166802,18 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -166721,9 +166827,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ReadWrite</maml:name>
+          <maml:name>ReadOnly</maml:name>
           <maml:description>
-            <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+            <maml:para>Open without allowing edits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -166733,9 +166839,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
-            <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+            <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -166744,9 +166850,55 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Open-OfficeAccess</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowLoss</maml:name>
+          <maml:description>
+            <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+          <dev:type>
+            <maml:name>ScriptBlock</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -166784,9 +166936,21 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ReadWrite</maml:name>
+          <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+            <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadOnly</maml:name>
+          <maml:description>
+            <maml:para>Open without allowing edits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -166796,9 +166960,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
-            <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+            <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -166807,9 +166971,55 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowLoss</maml:name>
+        <maml:description>
+          <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Content</maml:name>
+        <maml:description>
+          <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+        <dev:type>
+          <maml:name>ScriptBlock</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -166846,6 +167056,18 @@ path in place of the dictionary.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>Path</maml:name>
         <maml:description>
@@ -166859,9 +167081,9 @@ path in place of the dictionary.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ReadWrite</maml:name>
+        <maml:name>ReadOnly</maml:name>
         <maml:description>
-          <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+          <maml:para>Open without allowing edits.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -166871,9 +167093,9 @@ path in place of the dictionary.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Table</maml:name>
+        <maml:name>TableName</maml:name>
         <maml:description>
-          <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+          <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -166896,6 +167118,11 @@ path in place of the dictionary.</maml:para>
           <maml:name>OfficeIMO.Access.AccessDocument</maml:name>
         </dev:type>
       </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
@@ -166904,8 +167131,17 @@ path in place of the dictionary.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Reads a native database without running queries, macros, or linked connections.</maml:title>
-        <dev:code>Open-OfficeAccess -Path ./contacts.accdb -Table Contacts</dev:code>
+        <maml:title>Change rows and save the database when the block completes.</maml:title>
+        <dev:code>Open-OfficeAccess -Path ./contacts.accdb {
+                Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Read one table without allowing changes.</maml:title>
+        <dev:code>Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -178759,7 +178995,7 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
       <command:verb>Remove</command:verb>
       <command:noun>OfficeAccessRow</command:noun>
       <maml:description>
-        <maml:para>Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+        <maml:para>Delete one row by primary key in an open database. Save the document explicitly.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -178792,12 +179028,12 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
-            <maml:para>Local table with an Int32 primary key.</maml:para>
+            <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
           <dev:type>
             <maml:name>AccessTable</maml:name>
             <maml:uri />
@@ -178853,12 +179089,12 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
         <maml:description>
-          <maml:para>Local table with an Int32 primary key.</maml:para>
+          <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
         <dev:type>
           <maml:name>AccessTable</maml:name>
           <maml:uri />
@@ -194342,7 +194578,7 @@ document through the writer.</maml:para>
       <command:verb>Set</command:verb>
       <command:noun>OfficeAccessRow</command:noun>
       <maml:description>
-        <maml:para>Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+        <maml:para>Update one row by primary key in an open database. Save the document explicitly.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -194351,6 +194587,18 @@ document through the writer.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Set-OfficeAccessRow</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>InputObject</maml:name>
+          <maml:description>
+            <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Key</maml:name>
           <maml:description>
@@ -194375,26 +194623,14 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
-            <maml:para>Local table with an Int32 primary key.</maml:para>
+            <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
           <dev:type>
             <maml:name>AccessTable</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Values</maml:name>
-          <maml:description>
-            <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
-          <dev:type>
-            <maml:name>PSObject</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -194424,6 +194660,18 @@ document through the writer.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>InputObject</maml:name>
+        <maml:description>
+          <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Key</maml:name>
         <maml:description>
@@ -194448,26 +194696,14 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
         <maml:description>
-          <maml:para>Local table with an Int32 primary key.</maml:para>
+          <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
         <dev:type>
           <maml:name>AccessTable</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Values</maml:name>
-        <maml:description>
-          <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
-        <dev:type>
-          <maml:name>PSObject</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -194495,7 +194731,7 @@ document through the writer.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Update the contact with key 12 in the open document.</maml:title>
-        <dev:code>$table | Set-OfficeAccessRow -Key 12 -Values @{ DisplayName = 'Ada' }</dev:code>
+        <dev:code>$table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

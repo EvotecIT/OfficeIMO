@@ -10,11 +10,11 @@ namespace OfficeIMO.Access {
             ValidateSourceIdentity(default);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
             EditDesignerString(host, native, controlName, 126, "[Embedded Macro]", "event.macro",
-                ApplicationWriteOptions(), default, macro);
+                ApplicationEditOptions(), default, macro);
         }
 
         internal void SetEventBinding(AccessDesigner host, AccessEventKind eventKind, string? expression, string? controlName,
-            OfficeVbaWriteOptions? options, CancellationToken cancellation, bool verifyProcedure = false) {
+            OfficeVbaEditOptions? options, CancellationToken cancellation, bool verifyProcedure = false) {
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested(); ValidateVbaHost(host); ValidateSourceIdentity(cancellation);
             if (expression != null && (expression.IndexOf('\0') >= 0 || expression.Length > 4096))
                 throw new ArgumentException("An event binding must be a bounded non-null expression.", nameof(expression));
@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
                 if (properties[AccessNativeDatabase.HostModuleValueOffset(properties)] != 1)
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
-            options ??= ApplicationWriteOptions();
+            options ??= ApplicationEditOptions();
             string? requiredHandler = null;
             if (verifyProcedure) {
                 var root = host.Definition ?? throw new NotSupportedException("A decoded designer is required.");
@@ -38,14 +38,14 @@ namespace OfficeIMO.Access {
         }
 
         private byte[] GetDesignerBlob(AccessDesigner host, AccessNativeDatabase native,
-            AccessNativeDatabase.CompactEdit edit, OfficeVbaWriteOptions options, CancellationToken cancellation, string? requiredHandler = null) {
+            AccessNativeDatabase.CompactEdit edit, OfficeVbaEditOptions options, CancellationToken cancellation, string? requiredHandler = null) {
             var blob = native.GetApplicationBlob(host, edit);
             if (requiredHandler != null || (host.Definition is { ExtendedCompact: true } && host.CompactHasModule == true)) {
                 // Check the existing document class and its native identity. Event edits
                 // only change designer records and never rewrite the source or compile it.
                 var project = GetVbaProject(new OfficeVbaReadOptions {
-                    MaximumProjectBytes = options.MaximumProjectBytes,
-                    MaximumExpandedBytes = options.MaximumExpandedBytes
+                    MaxProjectBytes = options.MaxProjectBytes,
+                    MaxExpandedBytes = options.MaxExpandedBytes
                 }, cancellation);
                 if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
                     throw new NotSupportedException("The designer has no matching document class.");
@@ -60,8 +60,14 @@ namespace OfficeIMO.Access {
             return blob;
         }
 
-        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {
-            EnsureMutationAllowed();
+        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) =>
+            WithApplicationStorage(target => target.AddDesignerCore(report, name, layout), default, () => {
+                // A design refers to tables and queries of this document, so it cannot be tried on a copy.
+                ValidateNewDesigner(report, name, layout);
+                AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
+            });
+
+        private void ValidateNewDesigner(bool report, string name, AccessDesign layout) {
             AccessDesign.ValidateName(name);
             var objects = report ? Reports : Forms;
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
@@ -69,19 +75,25 @@ namespace OfficeIMO.Access {
             if (!report && (layout.DetailKeptTogether || layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight > 0))
                 throw new ArgumentException("Detail pagination, ordering, grouping, page sections and report sections require a report.", nameof(layout));
             layout.Validate(this);
+        }
+
+        private AccessDesigner AddDesignerCore(bool report, string name, AccessDesign layout) {
+            EnsureMutationAllowed();
+            ValidateNewDesigner(report, name, layout);
+            var objects = report ? Reports : Forms;
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
             ValidateSourceIdentity(default);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             var design = AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             short type = (short)(report ? -32764 : -32768);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.AddApplicationObject(report ? "Reports" : "Forms", type, name, design.Blob, maximumBytes, default, design.TypeInfo);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, default,
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, default,
                 report ? "report.add" : "form.add", name, type);
             return objects[name];
         }
@@ -95,7 +107,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Editing designer dimensions requires Jet 4 or ACE 12.");
             ValidateSourceIdentity(cancellation);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var blob = GetDesignerBlob(host, native, compactEdit, options, cancellation);
             byte[]? delta = null;
@@ -153,7 +165,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("A calculated field name conflicts with a section or control name.");
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             EditDesignerString(host, native, controlName, 27, expression.Source, "designer.expression",
-                ApplicationWriteOptions(), cancellation);
+                ApplicationEditOptions(), cancellation);
         }
 
         private AccessNativeDatabase RequireEditableDesigner(AccessDesigner host, CancellationToken cancellation) {
@@ -168,7 +180,7 @@ namespace OfficeIMO.Access {
         internal void EditCaption(AccessDesigner host, string? controlName, string text, CancellationToken cancellation) {
             var native = RequireEditableDesigner(host, cancellation);
             AccessDesign.ValidateCaption(text);
-            EditDesignerString(host, native, controlName, 17, text, "designer.caption", ApplicationWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 17, text, "designer.caption", ApplicationEditOptions(), cancellation);
         }
 
         internal void BindTextBox(AccessDesigner host, string controlName, AccessColumn? field, string? outputName,
@@ -190,7 +202,7 @@ namespace OfficeIMO.Access {
                     (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                 throw new ArgumentException("Choose a supported field from the record source.", nameof(field));
             if (output.Name != field.Name) AccessDesign.ValidateBindingName(output.Name);
-            EditDesignerString(host, native, controlName, 27, output.Name, "designer.bind", ApplicationWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 27, output.Name, "designer.bind", ApplicationEditOptions(), cancellation);
         }
 
         internal void EditComboBoxRowSource(AccessDesigner host, string controlName, AccessColumn valueField,
@@ -216,11 +228,11 @@ namespace OfficeIMO.Access {
                 && c.Field?.DataType == AccessDataType.Int32))
                 throw new NotSupportedException("Choose a combo box bound to an Int32 field.");
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
-            EditDesignerString(host, native, controlName, 91, sql, "designer.combo-source", ApplicationWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 91, sql, "designer.combo-source", ApplicationEditOptions(), cancellation);
         }
 
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
-            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null,
+            ushort code, string? expression, string operation, OfficeVbaEditOptions options, CancellationToken cancellation, byte[]? clickMacro = null,
             string? requiredHandler = null) {
             ValidateSourceIdentity(cancellation);
             ValidateNativeApplicationMutation(options);
@@ -240,20 +252,20 @@ namespace OfficeIMO.Access {
         }
 
         private void ReplaceApplicationBlob(AccessApplicationObject host, AccessNativeDatabase native, byte[] blob,
-            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? delta = null,
+            byte[] changed, string operation, OfficeVbaEditOptions options, CancellationToken cancellation, byte[]? delta = null,
             string? resizedReport = null) {
             if (blob.SequenceEqual(changed)) return;
             if (resizedReport == null && host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
                 operation is "designer.width" or "designer.height" or "designer.bounds" or "designer.layout" &&
                 root.Properties.Any(p => p.NativeCode == 189))
                 AccessNativeDesigner.CheckSavedPrintLayout(changed, native.MaxCatalogObjects, cancellation);
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             var replacements = new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed };
             if (delta != null) replacements.Add(host.StoragePath + "BlobDelta", delta);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaximumRecoveryBytes, cancellation, operation, resizedReport: resizedReport);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, cancellation, operation, resizedReport: resizedReport);
         }
     }
 }

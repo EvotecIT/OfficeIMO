@@ -14,15 +14,15 @@ namespace OfficeIMO.Access {
             var root = host.Definition!;
             var sections = expandedPreview ? DesktopSections(root) : GeometrySections(root);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name == root.RecordSource);
-            if (table == null || table.IsSystem || table.IsLinked || root.Width is not int width ||
-                sections.Single(s => s.NativeKind == 152).Height is not int height ||
+            if (table == null || table.IsSystem || table.IsLinked || root.WidthTwips is not int width ||
+                sections.Single(s => s.NativeKind == 152).HeightTwips is not int height ||
                 host.Document.Queries.Any(q => q.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("The desktop designer requires a local table and explicit dimensions.");
             var layout = new AccessDesign(root.Caption!, width, height).Bind(table);
             if (root.NativeKind == 150)
                 layout.FormView(host.DefaultView ?? throw new NotSupportedException("Unknown form view."));
             else
-                layout.PageSections(sections[0].Height ?? 0, sections[2].Height ?? 0)
+                layout.PageSections(sections[0].HeightTwips ?? 0, sections[2].HeightTwips ?? 0)
                     .KeepDetailTogether(AccessDesignReader.HasDetailKeepTogether(sections[1]));
 
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                         ? ExpandedPreviewGeometryId(control) : GeometryId(control, true);
                     int left = Coordinate(control, first, 54), top = Coordinate(control, first + 1, 141);
                     int w = Coordinate(control, first + 2, 150), h = Coordinate(control, first + 3, 44);
-                    AccessDesign.ValidateBounds(width, section.Height!.Value, left, top, w, h);
+                    AccessDesign.ValidateBounds(width, section.HeightTwips!.Value, left, top, w, h);
                     var name = control.Name!;
                     AccessDesign.ValidateName(name);
                     if (!names.Add(name) || names.Count > 754 || control.Properties.Count(p => p.NativeCode == 376) != 1)

@@ -2,10 +2,20 @@ using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
-    /// <summary>Explicit paper dimensions and printable margins in twips (1,440 per inch).</summary>
+    /// <summary>Explicit paper size and printable margins of a report page.</summary>
     public sealed class AccessReportPageSettings {
-        /// <summary>Describe a page without consulting printer or operating system settings.</summary>
-        public AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin,
+        /// <summary>Describes a page without consulting printer or operating system settings.</summary>
+        public AccessReportPageSettings(OfficePageSize pageSize, OfficeLength leftMargin, OfficeLength topMargin,
+            OfficeLength rightMargin, OfficeLength bottomMargin, AccessReportColumns? columns = null)
+            : this(AccessTwips.Positive(pageSize.Width, nameof(pageSize)), AccessTwips.Positive(pageSize.Height, nameof(pageSize)),
+                AccessTwips.From(leftMargin, nameof(leftMargin)), AccessTwips.From(topMargin, nameof(topMargin)),
+                AccessTwips.From(rightMargin, nameof(rightMargin)), AccessTwips.From(bottomMargin, nameof(bottomMargin)), columns) { }
+
+        /// <summary>Describes a page with equal margins on all sides.</summary>
+        public AccessReportPageSettings(OfficePageSize pageSize, OfficeLength margin)
+            : this(pageSize, margin, margin, margin, margin) { }
+
+        internal AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin,
             AccessReportColumns? columns = null) {
             if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
@@ -13,27 +23,32 @@ namespace OfficeIMO.Access {
             if (topMargin < 0 || topMargin >= height) throw new ArgumentOutOfRangeException(nameof(topMargin));
             if (rightMargin < 0 || rightMargin >= width - leftMargin) throw new ArgumentOutOfRangeException(nameof(rightMargin));
             if (bottomMargin < 0 || bottomMargin >= height - topMargin) throw new ArgumentOutOfRangeException(nameof(bottomMargin));
-            Width = width;
-            Height = height;
-            LeftMargin = leftMargin;
-            TopMargin = topMargin;
-            RightMargin = rightMargin;
-            BottomMargin = bottomMargin;
+            WidthTwips = width;
+            HeightTwips = height;
+            LeftMarginTwips = leftMargin;
+            TopMarginTwips = topMargin;
+            RightMarginTwips = rightMargin;
+            BottomMarginTwips = bottomMargin;
             Columns = columns;
         }
 
-        /// <summary>Paper width including margins.</summary>
-        public int Width { get; }
-        /// <summary>Paper height including margins.</summary>
-        public int Height { get; }
+        internal int WidthTwips { get; }
+        internal int HeightTwips { get; }
+        internal int LeftMarginTwips { get; }
+        internal int TopMarginTwips { get; }
+        internal int RightMarginTwips { get; }
+        internal int BottomMarginTwips { get; }
+
+        /// <summary>Paper size including margins.</summary>
+        public OfficePageSize PageSize => new(AccessTwips.Length(WidthTwips), AccessTwips.Length(HeightTwips));
         /// <summary>Distance to the left edge of the report.</summary>
-        public int LeftMargin { get; }
+        public OfficeLength LeftMargin => AccessTwips.Length(LeftMarginTwips);
         /// <summary>Space above the first section.</summary>
-        public int TopMargin { get; }
+        public OfficeLength TopMargin => AccessTwips.Length(TopMarginTwips);
         /// <summary>Minimum space to the right of the report.</summary>
-        public int RightMargin { get; }
+        public OfficeLength RightMargin => AccessTwips.Length(RightMarginTwips);
         /// <summary>Space below the printable area.</summary>
-        public int BottomMargin { get; }
+        public OfficeLength BottomMargin => AccessTwips.Length(BottomMarginTwips);
         /// <summary>Detail grid, or null for ordinary single-column pagination.</summary>
         public AccessReportColumns? Columns { get; }
     }
@@ -42,19 +57,22 @@ namespace OfficeIMO.Access {
     public sealed class AccessReportPlacement {
         internal AccessReportPlacement(AccessReportSection section, int left, int top, int height) {
             Content = section;
-            Left = left;
-            Top = top;
-            Height = height;
+            LeftTwips = left;
+            TopTwips = top;
+            HeightTwips = height;
         }
 
         /// <summary>Evaluated controls with coordinates relative to the section.</summary>
         public AccessReportSection Content { get; }
-        /// <summary>Distance from the paper left edge in twips, including the margin and column offset.</summary>
-        public int Left { get; }
-        /// <summary>Distance from the paper top in twips.</summary>
-        public int Top { get; }
+        internal int LeftTwips { get; }
+        internal int TopTwips { get; }
+        internal int HeightTwips { get; }
+        /// <summary>Distance from the paper left edge, including the margin and column offset.</summary>
+        public OfficeLength Left => AccessTwips.Length(LeftTwips);
+        /// <summary>Distance from the paper top.</summary>
+        public OfficeLength Top => AccessTwips.Length(TopTwips);
         /// <summary>Height placed on this page, excluding any trailing blank space carried to the next page.</summary>
-        public int Height { get; }
+        public OfficeLength Height => AccessTwips.Length(HeightTwips);
     }
 
     /// <summary>A fixed-height report page with all sections in print order.</summary>
@@ -77,7 +95,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>One-based page number.</summary>
         public int Number { get; }
-        /// <summary>Page geometry in twips.</summary>
+        /// <summary>Page geometry.</summary>
         public AccessReportPageSettings Settings { get; }
         /// <summary>Sections including any repeated page header and footer.</summary>
         public IReadOnlyList<AccessReportPlacement> Sections { get; }

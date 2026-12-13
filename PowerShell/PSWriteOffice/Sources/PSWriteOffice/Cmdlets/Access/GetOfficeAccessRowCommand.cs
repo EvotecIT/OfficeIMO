@@ -1,23 +1,28 @@
 using System.Management.Automation;
 using OfficeIMO.Access;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Access;
 
 /// <summary>Streams native or modeled table rows as PowerShell objects.</summary>
 /// <example>
 ///   <summary>Streams native or modeled table rows as PowerShell objects.</summary>
-///   <code>$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation</code>
+///   <code>$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation</code>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeAccessRow", DefaultParameterSetName = "Document")]
 [OutputType(typeof(PSObject))]
-public sealed class GetOfficeAccessRowCommand : PSCmdlet {
+public sealed class GetOfficeAccessRowCommand : OfficeCmdlet {
     /// <summary>Live database document.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
-    public AccessDocument Document { get; set; } = null!;
+    [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]
+    public AccessDocument? Document { get; set; }
 
     /// <summary>Table name.</summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string Table { get; set; } = string.Empty;
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Document")]
+    public string TableName { get; set; } = string.Empty;
+
+    /// <summary>Table to read, for example from Get-OfficeAccessTable.</summary>
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Table")]
+    public AccessTable Table { get; set; } = null!;
 
     /// <summary>Maximum rows emitted; a partial result produces a warning.</summary>
     [Parameter]
@@ -26,7 +31,7 @@ public sealed class GetOfficeAccessRowCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        AccessTable table = Document.Tables[Table];
+        AccessTable table = ParameterSetName == "Table" ? Table : ResolveDocument(Document).Tables[TableName];
         using var reader = table.OpenDataReader();
         long count = 0;
         while (count < MaxRows && reader.Read()) {

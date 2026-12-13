@@ -152,9 +152,9 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Throws<InvalidOperationException>(() => document.VbaProject(edited));
         Assert.Equal(original, document.ExtractMacros());
         Assert.Throws<InvalidDataException>(() => document.VbaProject(edited,
-            new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
+            new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
-        document.VbaProject(edited, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
+        document.VbaProject(edited, new OfficeVbaEditOptions { RemoveSignatures = true });
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.False(reopened.InspectVbaProjectMetadata()?.HasSignature);

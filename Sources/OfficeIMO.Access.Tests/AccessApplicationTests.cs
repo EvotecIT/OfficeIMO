@@ -4,22 +4,27 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
         [Fact]
-        public void ApplicationEditsHonorLoadAndBuildRecoveryLimits() {
-            using var model = AccessDocument.Create();
-            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
-            using var limited = model.BuildApplication(new AccessApplicationOptions { MaxRecoveryBytes = 1 });
+        public void ApplicationEditsHonorCreateAndLoadRecoveryLimits() {
+            using var limited = AccessDocument.Create(new AccessCreateOptions { MaxRecoveryBytes = 1 });
+            limited.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
             Assert.Throws<InvalidDataException>(() => limited.Macros.Add("Halt", AccessMacroAction.StopMacro));
+            Assert.Throws<InvalidDataException>(() => limited.Forms.Add("Entry", new AccessDesign("Entry").Label("Caption", "Sample", 0, 0, 500, 300)));
             Assert.Empty(limited.Macros);
+            // The refused edit leaves a relational model that can still change and save.
+            limited.Tables["Items"].Columns.Add("Name", AccessDataType.ShortText, 50);
             using var bytes = new MemoryStream();
             limited.Save(bytes);
-            bytes.Position = 0;
-            using var restricted = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = checked((int)bytes.Length * 2) });
-            Assert.Throws<InvalidDataException>(() => restricted.Macros.Add("Halt", AccessMacroAction.StopMacro));
-            Assert.Empty(restricted.Macros);
-            bytes.Position = 0;
-            using var writable = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = 128 * 1024 * 1024 });
-            writable.Macros.Add("Halt", AccessMacroAction.StopMacro);
-            Assert.Single(writable.Macros);
+            foreach (int budget in new[] { checked((int)bytes.Length * 2), 128 * 1024 * 1024 }) {
+                bytes.Position = 0;
+                using var loaded = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = budget });
+                if (budget < 128 * 1024 * 1024) {
+                    Assert.Throws<InvalidDataException>(() => loaded.Macros.Add("Halt", AccessMacroAction.StopMacro));
+                    Assert.Empty(loaded.Macros);
+                } else {
+                    loaded.Macros.Add("Halt", AccessMacroAction.StopMacro);
+                    Assert.Single(loaded.Macros);
+                }
+            }
         }
 
         [Fact]
@@ -29,11 +34,10 @@ namespace OfficeIMO.Access.Tests {
             var id = items.Columns.Add("ItemId", AccessDataType.Int32);
             items.Columns.Add("Amount", AccessDataType.Currency);
             model.Queries.Add("Identifiers", new AccessSelect(id));
-            using var app = model.BuildApplication();
-            var design = new AccessDesign("Items").Bind(app.Tables["Items"])
+            var design = new AccessDesign("Items").Bind(items)
                 .CalculatedTextBox("Price", AccessExpression.Parse("=[Amount]"), 0, 0, 1500, 360);
-            Assert.Throws<ArgumentException>(() => design.Bind(app.Queries["Identifiers"]));
-            var report = app.Reports.Add("Listing", design);
+            Assert.Throws<ArgumentException>(() => design.Bind(model.Queries["Identifiers"]));
+            var report = model.Reports.Add("Listing", design);
             Assert.Equal(AccessDataType.Currency, report.PrepareReport().RequiredFields["Amount"]);
         }
 
@@ -41,13 +45,12 @@ namespace OfficeIMO.Access.Tests {
         public void DesignerRecordLimitPreservesTheLastEditableForm() {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
             model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
-            using var app = model.BuildApplication();
             var design = new AccessDesign("Example");
             for (int i = 0; i < 511; i++) design.Label("Caption" + i, "Sample", 0, 0, 500, 300);
-            var form = app.Forms.Add("Example", design);
+            var form = model.Forms.Add("Example", design);
             Assert.Throws<InvalidDataException>(() => form.SetEventBinding(AccessEventKind.Click, "=1", "Caption0"));
             Assert.Throws<InvalidDataException>(() => form.EditLayout(layout => layout.Label("Extra", "More", 0, 0, 500, 300)));
-            form.SetCaption("Still editable");
+            form.Caption = "Still editable";
             Assert.Equal("Still editable", form.Definition!.Caption);
         }
 
@@ -71,10 +74,9 @@ namespace OfficeIMO.Access.Tests {
             database.Save(saved);
             saved.Position = 0;
             using var reopened = AccessDocument.Load(saved);
-            using var app = reopened.BuildApplication();
-            var design = new AccessDesign("Items").Bind(app.Queries[query.Name])
+            var design = new AccessDesign("Items").Bind(reopened.Queries[query.Name])
                 .TextBox("TitleBox", "UpperTitle", 0, 0, 1800, 360);
-            Assert.True(app.Forms.Add("Entry", design).HasDefinition);
+            Assert.True(reopened.Forms.Add("Entry", design).HasDefinition);
         }
 
         [Theory]
@@ -85,21 +87,20 @@ namespace OfficeIMO.Access.Tests {
             var items = model.Tables.Add("Items");
             items.Columns.Add("Batch", AccessDataType.Int32);
             items.Columns.Add("Units", AccessDataType.Int32);
-            using var application = model.BuildApplication();
-            var table = application.Tables["Items"];
+            var table = model.Tables["Items"];
             var doubled = AccessExpression.Parse("=[Units]*2");
             var total = AccessExpression.Parse("=Sum([Units])");
             var layout = new AccessDesign("Items").CalculatedTextBox("Doubled", doubled, 0, 0, 900, 360);
-            Assert.Throws<InvalidOperationException>(() => application.Forms.Add("Inventory", layout));
+            Assert.Throws<InvalidOperationException>(() => model.Forms.Add("Inventory", layout));
             Assert.Throws<NotSupportedException>(() => layout.CalculatedTextBox("WrongScope", total, 0, 0, 900, 360));
-            Assert.Throws<ArgumentException>(() => application.Forms.Add("Inventory", new AccessDesign("Invalid").Bind(table)
+            Assert.Throws<ArgumentException>(() => model.Forms.Add("Inventory", new AccessDesign("Invalid").Bind(table)
                 .CalculatedTextBox("Unknown", AccessExpression.Parse("=[Missing]"), 0, 0, 900, 360)));
-            application.Forms.Add("Inventory", layout.Bind(table));
+            model.Forms.Add("Inventory", layout.Bind(table));
             layout.GroupBy(table.Columns["Batch"], 480, 480)
                 .CalculatedTextBox("Total", total, 0, 0, 900, 360, AccessSection.GroupFooter);
-            application.Reports.Add("Summary", layout);
+            model.Reports.Add("Summary", layout);
             using var stream = new MemoryStream();
-            application.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var form = reopened.Forms["Inventory"];
@@ -115,7 +116,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
-        public void BuildApplicationExtendsOnlyTheCompleteRelationalCopy(AccessFileFormat format) {
+        public void AddingAFormToARelationalDatabaseKeepsItsTablesAndQueries(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = model.Tables.Add("Items");
             var id = items.Columns.Add("Id", AccessDataType.Int32);
@@ -126,43 +127,45 @@ namespace OfficeIMO.Access.Tests {
             source.Position = 0;
             using var loaded = AccessDocument.Load(source);
             Assert.True(loaded.Capabilities.Single(c => c.Operation == "application.create").IsSupported);
-            using var application = loaded.BuildApplication();
-            application.Forms.Add("Editor", new AccessDesign("Items")
-                .TextBox("ItemId", application.Tables["Items"].Columns["Id"], 100, 100, 900, 360));
+            loaded.Forms.Add("Editor", new AccessDesign("Items")
+                .TextBox("ItemId", loaded.Tables["Items"].Columns["Id"], 100, 100, 900, 360));
             using var output = new MemoryStream();
-            application.Save(output);
+            loaded.Save(output);
             output.Position = 0;
             using var reopened = AccessDocument.Load(output);
             Assert.Equal("Editor", Assert.Single(reopened.Forms).Name);
             Assert.Equal(loaded.Queries["ById"].Sql, reopened.Queries["ById"].Sql);
             Assert.All(loaded.Catalog, entry => Assert.Equal(entry.NativeId, reopened.Catalog[entry.Name].NativeId));
-            Assert.Empty(loaded.ApplicationStreams);
+            Assert.NotEmpty(loaded.ApplicationStreams);
+            Assert.Equal(2, reopened.Queries.Count + reopened.Forms.Count);
             Assert.Equal(original, source.ToArray());
-            Assert.Throws<NotSupportedException>(() => loaded.BuildApplication(new AccessApplicationOptions { IncludeSharedResources = true }));
             source.Position = 0;
             using var partial = AccessDocument.Load(source, new AccessLoadOptions { TableNames = new[] { "Items" } });
             Assert.False(partial.Capabilities.Single(c => c.Operation == "application.create").IsSupported);
-            Assert.Throws<NotSupportedException>(() => partial.BuildApplication());
+            Assert.Throws<NotSupportedException>(() => partial.Forms.Add("Editor", new AccessDesign("Items")));
         }
 
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
-        public void BuildApplicationIsolatesTheSchemaAndKeepsBoundObjects(AccessFileFormat format) {
+        public void TheFirstFormKeepsTheModelObjectsOfANewDatabase(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Inventory" });
             var items = model.Tables.Add("Items");
             var id = items.Columns.Add("Id", AccessDataType.Int32);
             model.Queries.Add("ById", new AccessSelect(id).WhereEqual(id, "MatchId"));
+            var query = model.Queries["ById"];
             using (model.BeginUpdate()) {
-                Assert.Throws<InvalidOperationException>(() => model.BuildApplication());
+                model.Tables.Add("Draft").Columns.Add("Id", AccessDataType.Int32);
+                Assert.Throws<InvalidOperationException>(() => model.Macros.Add("Stop", AccessMacroAction.StopMacro));
             }
-            Assert.Throws<OperationCanceledException>(() => model.BuildApplication(cancellationToken: new System.Threading.CancellationToken(true)));
-            using var application = model.BuildApplication();
-            Assert.Throws<InvalidOperationException>(() => application.BuildApplication());
-            var field = application.Tables["Items"].Columns["Id"];
-            Assert.NotSame(id, field);
-            application.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
+            var field = id;
+            Assert.Null(model.Inspection);
+            model.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
                 .TextBox("ItemId", field, 100, 120, 1100, 360));
+            Assert.Same(items, model.Tables["Items"]);
+            Assert.Same(id, items.Columns["Id"]);
+            Assert.Same(query, model.Queries["ById"]);
+            Assert.Contains("MatchId", query.Sql);
             var grouped = new AccessDesign("Items by ID");
             Assert.Throws<InvalidOperationException>(() => grouped.Label("Title", "Item", 20, 20, 900, 260, AccessSection.GroupHeader));
             grouped.GroupBy(field, 480)
@@ -170,30 +173,28 @@ namespace OfficeIMO.Access.Tests {
                 .Label("Title", "Item", 20, 640, 900, 260);
             Assert.Throws<ArgumentOutOfRangeException>(() => grouped.Label("Outside", "Item", 20, 640, 900, 260, AccessSection.GroupHeader));
             Assert.Throws<ArgumentException>(() => grouped.Label("Number", "Duplicate", 20, 20, 900, 260));
-            Assert.Throws<ArgumentException>(() => application.Forms.Add("Invalid", grouped));
+            Assert.Throws<ArgumentException>(() => model.Forms.Add("Invalid", grouped));
             Assert.Throws<InvalidOperationException>(() => grouped.GroupBy(field, 240));
             Assert.Throws<InvalidOperationException>(() => grouped.Label("End", "End", 0, 0, 100, 100, AccessSection.GroupFooter));
-            var report = application.Reports.Add("ByItem", grouped);
-            Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.GroupFooter, 420));
-            Assert.Throws<ArgumentException>(() => application.Forms["Inventory"].SetSectionHeight(AccessSection.GroupHeader, 500));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(919));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 899));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.GroupHeader, 279));
+            var report = model.Reports.Add("ByItem", grouped);
+            Assert.Throws<KeyNotFoundException>(() => report.Sections[AccessSection.GroupFooter].Height = Twips(420));
+            Assert.Throws<KeyNotFoundException>(() => model.Forms["Inventory"].Sections[AccessSection.GroupHeader].Height = Twips(500));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Width = Twips(919));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.Detail].Height = Twips(899));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.GroupHeader].Height = Twips(279));
             var before = report.Definition;
-            using (application.BeginUpdate()) {
-                report.SetWidth(1200);
-                report.SetSectionHeight(AccessSection.Detail, 900);
-                Assert.Equal(1200, report.Definition!.Width);
+            using (model.BeginUpdate()) {
+                report.Width = Twips(1200);
+                report.Sections[AccessSection.Detail].Height = Twips(900);
+                Assert.Equal(1200, report.Definition!.WidthTwips);
             }
             Assert.Same(before, report.Definition);
-            report.SetWidth(920);
-            report.SetSectionHeight(AccessSection.GroupHeader, 280);
-            report.SetSectionHeight(AccessSection.Detail, 900);
-            application.Macros.Add("Review", AccessMacroAction.StopMacro);
-            Assert.Empty(model.Forms);
-            Assert.Empty(model.Macros);
+            report.Width = Twips(920);
+            report.Sections[AccessSection.GroupHeader].Height = Twips(280);
+            report.Sections[AccessSection.Detail].Height = Twips(900);
+            model.Macros.Add("Review", AccessMacroAction.StopMacro);
             using var stream = new MemoryStream();
-            application.Save(stream);
+            model.Save(stream);
             using var reopened = AccessDocument.Load(stream);
             Assert.Equal(format, reopened.Format);
             Assert.Equal("Inventory", reopened.Properties["AppTitle"]);
@@ -201,9 +202,9 @@ namespace OfficeIMO.Access.Tests {
             var sections = reopened.Reports["ByItem"].Definition!.Children;
             Assert.Equal("Id", sections.Single(n => n.GroupSource != null).GroupSource);
             var header = sections.Single(n => n.Name == "GroupHeader0");
-            Assert.Equal(920, reopened.Reports["ByItem"].Definition!.Width);
-            Assert.Equal(280, header.Height);
-            Assert.Equal(900, sections.Single(n => n.Name == "Detail").Height);
+            Assert.Equal(920, reopened.Reports["ByItem"].Definition!.WidthTwips);
+            Assert.Equal(280, header.HeightTwips);
+            Assert.Equal(900, sections.Single(n => n.Name == "Detail").HeightTwips);
             Assert.Equal("Id", Assert.Single(header.Children).ControlSource);
             Assert.Equal("Title", Assert.Single(sections.Single(n => n.Name == "Detail").Children).Name);
             Assert.Contains(reopened.Dependencies, d => d.Kind == "group-source" && d.TargetObjectId == reopened.Tables["Items"].Columns["Id"].Id);
@@ -217,31 +218,30 @@ namespace OfficeIMO.Access.Tests {
         public void ReportGroupFooterKeepsItsOwnControlsAndRollsBackEdits(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Items").Columns.Add("GroupId", AccessDataType.Int32);
-            using var database = model.BuildApplication();
-            var field = database.Tables["Items"].Columns["GroupId"];
+            var field = model.Tables["Items"].Columns["GroupId"];
             var design = new AccessDesign("Groups");
             Assert.Throws<ArgumentOutOfRangeException>(() => design.GroupBy(field, 480, 0));
             design.GroupBy(field, 480, 320)
                 .Label("Title", "Group", 0, 0, 1000, 400, AccessSection.GroupHeader)
                 .Label("EndNote", "End", 40, 20, 900, 300, AccessSection.GroupFooter);
-            var report = database.Reports.Add("Groups", design);
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.GroupFooter, 319));
-            using (database.BeginUpdate()) {
-                report.SetSectionHeight(AccessSection.GroupFooter, 600);
-                report.SetCaption("Discard", "EndNote");
+            var report = model.Reports.Add("Groups", design);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.GroupFooter].Height = Twips(319));
+            using (model.BeginUpdate()) {
+                report.Sections[AccessSection.GroupFooter].Height = Twips(600);
+                report.Controls["EndNote"].Caption = "Discard";
             }
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("EndNote", 40, 21, 900, 300));
-            report.SetSectionHeight(AccessSection.GroupFooter, 400);
-            report.SetControlBounds("EndNote", 40, 60, 900, 310);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Controls["EndNote"].Bounds = Bounds(40, 21, 900, 300));
+            report.Sections[AccessSection.GroupFooter].Height = Twips(400);
+            report.Controls["EndNote"].Bounds = Bounds(40, 60, 900, 310);
             using var stream = new MemoryStream();
-            database.Save(stream);
+            model.Save(stream);
             using var reopened = AccessDocument.Load(stream);
             var sections = reopened.Reports["Groups"].Definition!.Children;
             var footer = sections.Single(n => n.Name == "GroupFooter1");
-            Assert.Equal(400, footer.Height);
+            Assert.Equal(400, footer.HeightTwips);
             Assert.Equal("End", Assert.Single(footer.Children).Caption);
-            Assert.Equal(60, Assert.Single(footer.Children).Top);
-            Assert.Equal(480, sections.Single(n => n.Name == "GroupHeader0").Height);
+            Assert.Equal(60, Assert.Single(footer.Children).TopTwips);
+            Assert.Equal(480, sections.Single(n => n.Name == "GroupHeader0").HeightTwips);
         }
 
         [Theory]
@@ -250,30 +250,29 @@ namespace OfficeIMO.Access.Tests {
         public void ReportPageSectionsRetainTheirOwnBoundsAndLabels(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var field = model.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
-            using var database = model.BuildApplication();
             var design = new AccessDesign("Items").PageSections(500, 300)
                 .Label("Title", "Summary", 40, 100, 1000, 400, AccessSection.PageHeader)
                 .Label("Notice", "Internal", 80, 10, 800, 200, AccessSection.PageFooter);
-            Assert.Throws<ArgumentException>(() => database.Forms.Add("Invalid", design));
+            Assert.Throws<ArgumentException>(() => model.Forms.Add("Invalid", design));
             Assert.Throws<NotSupportedException>(() => design.TextBox("Field", field, 0, 0, 40, 40, AccessSection.PageHeader));
-            Assert.Throws<ArgumentException>(() => database.Reports.Add("Invalid",
+            Assert.Throws<ArgumentException>(() => model.Reports.Add("Invalid",
                 new AccessDesign("Test").Label("PageFooterSection", "Conflict", 0, 0, 100, 100).PageSections(100, 100)));
-            var report = database.Reports.Add("Summary", design);
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(1039));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.PageHeader, 499));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("Notice", 0, 101, 800, 200));
-            report.SetSectionHeight(AccessSection.PageFooter, 420);
-            report.SetControlBounds("Notice", 0, 220, 800, 200);
-            report.SetCaption("Private", "Notice");
+            var report = model.Reports.Add("Summary", design);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Width = Twips(1039));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.PageHeader].Height = Twips(499));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Controls["Notice"].Bounds = Bounds(0, 101, 800, 200));
+            report.Sections[AccessSection.PageFooter].Height = Twips(420);
+            report.Controls["Notice"].Bounds = Bounds(0, 220, 800, 200);
+            report.Controls["Notice"].Caption = "Private";
             using var stream = new MemoryStream();
-            database.Save(stream);
+            model.Save(stream);
             using var reopened = AccessDocument.Load(stream);
             var sections = reopened.Reports["Summary"].Definition!.Children;
             Assert.Equal("Summary", Assert.Single(sections.Single(n => n.Name == "PageHeaderSection").Children).Caption);
             var footer = sections.Single(n => n.Name == "PageFooterSection");
-            Assert.Equal(420, footer.Height);
+            Assert.Equal(420, footer.HeightTwips);
             var notice = Assert.Single(footer.Children);
-            Assert.Equal(220, notice.Top);
+            Assert.Equal(220, notice.TopTwips);
             Assert.Equal("Private", notice.Caption);
         }
 
@@ -282,17 +281,17 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Application/objects-ace12.accdb", "copy.mdb")]
         public void ConversionReportsIndependentApplicationBlockersEvenWithLossAllowed(string file, string destination) {
             using var document = AccessDocument.Load(Fixture(file));
-            var report = document.AssessSave(destination, new AccessSaveOptions { AllowLoss = true });
+            var report = document.AssessSave(destination, new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.Throws<AccessOperationNotSupportedException>(report.ThrowIfLoss);
             Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.form" && d.ObjectId == document.Forms["FixtureForm"].Id);
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.report" && d.ObjectId == document.Reports.Single().Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.form" && d.Location == document.Forms["FixtureForm"].Id.ToString());
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.report" && d.Location == document.Reports.Single().Id.ToString());
             foreach (var host in document.Forms.Concat(document.Reports))
                 foreach (string feature in new[] { "designer-theme", "section-auto-height", "section-alternate-color" }) {
-                    var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked." + feature && d.ObjectId == host.Id);
+                    var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked." + feature && d.Location == host.Id.ToString());
                     Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
                 }
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.macro" && d.ObjectId == document.Macros["FixtureMacro"].Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.macro" && d.Location == document.Macros["FixtureMacro"].Id.ToString());
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.vba");
         }
 
@@ -314,11 +313,11 @@ namespace OfficeIMO.Access.Tests {
             bytes[start + FindUniquePayload(blob, new byte[] { 100, 0, 53, 0, 0, 0, 159, 0 })] = (byte)kind;
             bytes[start + FindUniquePayload(blob, new byte[] { 48, 0, 0, 0, 147, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0 }) + 18] = 5;
             using var document = AccessDocument.Load(new MemoryStream(bytes));
-            var assessment = document.AssessSave("copy.mdb", new AccessSaveOptions { AllowLoss = true });
+            var assessment = document.AssessSave("copy.mdb", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.Equal(AccessOperationStatus.Unsupported, assessment.Status);
             foreach (string name in new[] { feature, "split-form" }) {
                 var finding = Assert.Single(assessment.Diagnostics, d => d.Code == "access.conversion.blocked." + name);
-                Assert.Equal(document.Forms["BoundForm2"].Id, finding.ObjectId);
+                Assert.Equal(document.Forms["BoundForm2"].Id.ToString(), finding.Location);
                 Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
             }
             using var output = new MemoryStream();
@@ -339,13 +338,13 @@ namespace OfficeIMO.Access.Tests {
             document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
                 AccessDataMacroStatement.Comment("Private validation text"));
             document.AssessSave().ThrowIfLoss();
-            var options = new AccessSaveOptions { Format = format, Profile = profile, AllowLoss = true };
+            var options = new AccessSaveOptions { Format = format, Profile = profile, LossPolicy = OfficeLossPolicy.Report };
             var report = document.AssessSave(options);
             Assert.Equal(AccessOperationStatus.Unsupported, report.Status);
             Assert.True(report.HasLoss);
             Assert.Equal(profile, report.TargetProfile);
             void Finding(string code, Guid owner) {
-                var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion." + code && d.ObjectId == owner);
+                var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion." + code && d.Location == owner.ToString());
                 Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
             }
             Finding(events + ".data-macro", document.Catalog["Contacts"].Id);
@@ -353,10 +352,10 @@ namespace OfficeIMO.Access.Tests {
             Finding(designers + ".embedded-macro", document.Forms["BoundForm1"].Id);
             Finding("blocked.form", document.Forms["BoundForm2"].Id);
             Finding("blocked.designer-theme", document.Reports["BoundReport"].Id);
-            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-theme" && d.ObjectId == document.Forms["BoundForm2"].Id);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-theme" && d.Location == document.Forms["BoundForm2"].Id.ToString());
             Finding("blocked.vba", document.Id);
             Assert.DoesNotContain(report.Diagnostics, d => d.Code.EndsWith(".embedded-macro", StringComparison.Ordinal) &&
-                d.ObjectId == document.Forms["BoundForm2"].Id);
+                d.Location == document.Forms["BoundForm2"].Id.ToString());
             Assert.DoesNotContain(report.Diagnostics, d => d.Message.Contains("Private validation text"));
             using var output = new MemoryStream();
             output.WriteByte(42);
@@ -371,10 +370,10 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Readers/values-ace.accdb", "loss.complex.multivalue")]
         public void ConversionCannotAcceptUnassessedNativeLoss(string file, string feature) {
             using var document = AccessDocument.Load(Fixture(file));
-            var report = document.AssessSave("copy.mdb", new AccessSaveOptions { AllowLoss = true });
+            var report = document.AssessSave("copy.mdb", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion." + feature &&
-                d.LossKind == OfficeConversionLossKind.Unassessed && d.ObjectId.HasValue);
+                d.LossKind == OfficeConversionLossKind.Unassessed && d.Location != null);
         }
 
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
@@ -395,8 +394,7 @@ namespace OfficeIMO.Access.Tests {
             var plan = copy.Reports["Listing"].PrepareReport();
             Assert.True(plan.IsQuery);
             var rows = new[] { new AccessRowValues { ["DisplayName"] = "Supplied name" } };
-            var detail = plan.Evaluate("ContactQuery", rows, System.Globalization.CultureInfo.InvariantCulture,
-                new DateTime(2026, 1, 1)).Single(s => s.Section == AccessSection.Detail);
+            var detail = plan.Evaluate(rows, System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)).Single(s => s.Section == AccessSection.Detail);
             Assert.Equal("Supplied name", detail.Values["Person"]);
         }
 
@@ -503,12 +501,12 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(Fixture(file));
             var macro = document.Macros["FixtureMacro"];
             Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, -1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, 0, 32768));
-            Assert.Throws<ArgumentException>(() => AccessMacroAction.GoToPage(1, down: 10));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, Twips(-1)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, Twips(0), Twips(32768)));
+            Assert.Throws<ArgumentException>(() => AccessMacroAction.GoToPage(1, down: Twips(10)));
             macro.SetActions(AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
-                AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, 0),
-                AccessMacroAction.GoToPage(3, 120, 240), AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
+                AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, Twips(0)),
+                AccessMacroAction.GoToPage(3, Twips(120), Twips(240)), AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
@@ -522,12 +520,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Null(first.Down);
             var second = Assert.IsType<AccessGoToPageAction>(actions[3]);
             Assert.Equal(2, second.Page);
-            Assert.Equal(0, second.Right);
+            Assert.Equal(0, second.RightTwips);
             Assert.Null(second.Down);
             var third = Assert.IsType<AccessGoToPageAction>(actions[4]);
             Assert.Equal(3, third.Page);
-            Assert.Equal(120, third.Right);
-            Assert.Equal(240, third.Down);
+            Assert.Equal(120, third.RightTwips);
+            Assert.Equal(240, third.DownTwips);
             Assert.Same(AccessMacroAction.FindNext, actions[5]);
             Assert.False(Assert.IsType<AccessHourglassAction>(actions[6]).Enabled);
         }
@@ -619,19 +617,19 @@ namespace OfficeIMO.Access.Tests {
             }
             Assert.Same(prior, document.Dependencies);
             Assert.DoesNotContain(discarded.CatalogEntry, document.Catalog);
-            Assert.Throws<InvalidOperationException>(() => discarded.SetCaption("Detached"));
+            Assert.Throws<InvalidOperationException>(() => discarded.Caption = "Detached");
             var form = document.Forms.Add("DirectoryForm", design);
-            form.SetCaption("Complete", "Done");
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("ItemText", 1400, 1300, 2800, 360));
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("ItemText", 5000, 120, int.MaxValue, 360));
+            form.Controls["Done"].Caption = "Complete";
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.Controls["ItemText"].Bounds = Bounds(1400, 1300, 2800, 360));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.Controls["ItemText"].Bounds = Bounds(5000, 120, int.MaxValue, 360));
             var original = form.Definition;
             using (document.BeginUpdate()) {
-                form.SetControlBounds("Done", 4800, 300, 1400, 360);
-                Assert.Equal(300, form.Definition!.Children.Single().Children.Single(c => c.Name == "Done").Top);
+                form.Controls["Done"].Bounds = Bounds(4800, 300, 1400, 360);
+                Assert.Equal(300, form.Definition!.Children.Single().Children.Single(c => c.Name == "Done").TopTwips);
             }
             Assert.Same(original, form.Definition);
-            form.SetControlBounds("ItemText", 1490, 210, 2300, 420);
-            document.Reports.Add("DirectoryReport", design).BindTextBox("ItemText", batches.Columns["Units"]);
+            form.Controls["ItemText"].Bounds = Bounds(1490, 210, 2300, 420);
+            document.Reports.Add("DirectoryReport", design).Controls["ItemText"].Bind(batches.Columns["Units"]);
             Assert.Same(form, document.Forms["DirectoryForm"]);
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -642,10 +640,10 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Complete", controls.Single(c => c.Name == "Done").Caption);
             var text = controls.Single(c => c.Name == "ItemText");
             Assert.Equal("Item", text.ControlSource);
-            Assert.Equal(1490, text.Left);
-            Assert.Equal(210, text.Top);
-            Assert.Equal(2300, text.Width);
-            Assert.Equal(420, text.Height);
+            Assert.Equal(1490, text.LeftTwips);
+            Assert.Equal(210, text.TopTwips);
+            Assert.Equal(2300, text.WidthTwips);
+            Assert.Equal(420, text.HeightTwips);
             Assert.Equal("Units", reopened.Reports["DirectoryReport"].Definition!.Children.Single().Children.Single(c => c.Name == "ItemText").ControlSource);
         }
 
@@ -655,13 +653,12 @@ namespace OfficeIMO.Access.Tests {
         public void EventBindingsStayWithTheirOwnersDuringLayoutEdits(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Batches").Columns.Add("Item", AccessDataType.ShortText);
-            using var document = schema.BuildApplication();
-            var field = document.Tables["Batches"].Columns["Item"];
-            var form = document.Forms.Add("Inventory", new AccessDesign("Items")
+            var field = schema.Tables["Batches"].Columns["Item"];
+            var form = schema.Forms.Add("Inventory", new AccessDesign("Items")
                 .TextBox("Product", field, 100, 100, 2400, 360)
                 .Button("Done", "Close", 2800, 100, 1200, 360));
-            document.Macros.Add("Halt", AccessMacroAction.StopMacro);
-            document.Macros.Add("Quiet", AccessMacroAction.StopAllMacros);
+            schema.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            schema.Macros.Add("Quiet", AccessMacroAction.StopAllMacros);
             form.SetEventBinding(AccessEventKind.Load, "Halt");
             form.SetEventBinding(AccessEventKind.BeforeUpdate, "Quiet");
             form.SetEventBinding(AccessEventKind.BeforeUpdate, "Halt", "Product");
@@ -684,16 +681,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Change, "Quiet", "Done"));
             Assert.Throws<ArgumentException>(() => form.SetEventBinding(AccessEventKind.Current, "Halt", "Product"));
             Assert.Throws<ArgumentException>(() => form.SetEventBinding(AccessEventKind.Exit, "Halt"));
-            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview("Batches", new AccessRowValues { ["Item"] = "Example" },
-                System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)));
-            using (document.BeginUpdate()) {
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview(new AccessRowValues { ["Item"] = "Example" }, System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)));
+            using (schema.BeginUpdate()) {
                 form.SetEventBinding(AccessEventKind.Change, null, "Product");
                 form.SetEventBinding(AccessEventKind.Load, "Quiet");
             }
             form.SetEventBinding(AccessEventKind.Enter, null, "Product");
             form.EditLayout(d => d.Label("Title", "Products", 100, 600, 2400, 360));
             using var buffer = new MemoryStream();
-            document.Save(buffer);
+            schema.Save(buffer);
             buffer.Position = 0;
             using var reopened = AccessDocument.Load(buffer);
             var root = reopened.Forms["Inventory"].Definition!;
@@ -744,7 +740,7 @@ namespace OfficeIMO.Access.Tests {
                 form.SetEventBinding(AccessEventKind.Click, null, "Title");
                 form.SetEventBinding(AccessEventKind.Click, null, "Done");
                 Assert.Empty(form.Definition!.Children.Single().Children.Single(c => c.Name == "Done").EventBindings);
-                form.SetCaption("Changed");
+                form.Caption = "Changed";
             }
             form.SetEventBinding(AccessEventKind.Open, null);
             using var stream = new MemoryStream();
@@ -780,20 +776,19 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void CheckedSaveRequiresTheCurrentMacroTargetAndCompleteCatalog(AccessFileFormat format) {
-            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true, AllowLoss = true };
+            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true, LossPolicy = OfficeLossPolicy.Report };
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
-            using var app = model.BuildApplication();
-            var review = app.Macros.Add("Review", AccessMacroAction.StopMacro);
-            var form = app.Forms.Add("Editor", new AccessDesign("Items").Label("Title", "Items", 0, 0, 1200, 360));
+            var review = model.Macros.Add("Review", AccessMacroAction.StopMacro);
+            var form = model.Forms.Add("Editor", new AccessDesign("Items").Label("Title", "Items", 0, 0, 1200, 360));
             form.SetEventBinding(AccessEventKind.Click, "Missing", "Title");
-            var issue = Assert.Single(app.AssessSave(strict).Diagnostics);
+            var issue = Assert.Single(model.AssessSave(strict).Diagnostics);
             Assert.Equal("access.events.unresolved", issue.Code);
-            Assert.Equal(form.Id, issue.ObjectId);
-            using (app.BeginUpdate()) form.BindMacro(AccessEventKind.Click, review, "Title");
-            Assert.Equal(AccessOperationStatus.Unsupported, app.AssessSave(strict).Status);
+            Assert.Equal(form.Id.ToString(), issue.Location);
+            using (model.BeginUpdate()) form.BindMacro(AccessEventKind.Click, review, "Title");
+            Assert.Equal(AccessOperationStatus.Unsupported, model.AssessSave(strict).Status);
             form.BindMacro(AccessEventKind.Click, review, "Title");
             using var stream = new MemoryStream();
-            app.Save(stream, strict);
+            model.Save(stream, strict);
             stream.Position = 0;
             using var partial = AccessDocument.Load(stream, new AccessLoadOptions { DecodeApplicationObjects = false });
             Assert.Equal("access.events.incomplete-catalog", Assert.Single(partial.AssessSave(strict).Diagnostics).Code);
@@ -836,8 +831,8 @@ namespace OfficeIMO.Access.Tests {
                 action => {
                     var page = Assert.IsType<AccessGoToPageAction>(action);
                     Assert.Equal(2, page.Page);
-                    Assert.Equal(120, page.Right);
-                    Assert.Equal(240, page.Down);
+                    Assert.Equal(120, page.RightTwips);
+                    Assert.Equal(240, page.DownTwips);
                 },
                 action => Assert.Same(AccessMacroAction.StopMacro, action));
         }
@@ -878,19 +873,19 @@ namespace OfficeIMO.Access.Tests {
             if (variant == "orphan") Assert.Empty(title.EventBindings);
             else Assert.Null(Assert.Single(title.EventBindings).EmbeddedMacro);
             var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
-            Assert.Contains(document.AssessSave(strict).Diagnostics, d => d.Code == "access.events.unresolved" && d.ObjectId == form.Id);
-            var audit = AccessAudit.Inspect(document);
+            Assert.Contains(document.AssessSave(strict).Diagnostics, d => d.Code == "access.events.unresolved" && d.Location == form.Id.ToString());
+            var audit = document.Audit();
             var reference = Assert.Single(audit.References, r => r.SourceName == form.Name && r.TargetKind == "embedded-macro");
             Assert.Equal("unresolved", reference.Status);
             var properties = audit.Objects.Single(o => o.Kind == "form" && o.Name == form.Name).Properties;
             int copies = variant == "duplicate-payload" ? 2 : 1;
             Assert.Equal(copies, properties.Count(p => p.Name.StartsWith(reference.SourceMember + ".embeddedMacro.payloads[", StringComparison.Ordinal)));
             Assert.Contains(document.AssessSave("copy.mdb").Diagnostics, d =>
-                d.Code == "access.conversion.loss.embedded-macro" && d.ObjectId == form.Id);
+                d.Code == "access.conversion.loss.embedded-macro" && d.Location == form.Id.ToString());
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));
             Assert.Throws<NotSupportedException>(() => form.SetClickMacro("Title1", AccessMacroAction.Beep));
             Assert.False(document.IsModified);
-            form.SetCaption("New caption");
+            form.Caption = "New caption";
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
@@ -917,7 +912,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(input);
             var form = document.Forms["BoundForm1"];
             Assert.Null(Click(form).EmbeddedMacro);
-            var audit = AccessAudit.Inspect(document);
+            var audit = document.Audit();
             var binding = Assert.Single(audit.References, r => r.SourceName == form.Name && r.Kind == "event-binding");
             Assert.Equal("unresolved", binding.Status);
             Assert.Equal("embedded-macro", binding.TargetKind);
@@ -925,12 +920,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(audit.Objects.Single(o => o.Kind == "form" && o.Name == form.Name).Properties,
                 p => p.Name == binding.SourceMember + ".embeddedMacro.status" && p.Value == "opaque");
             Assert.Contains(document.AssessSave("copy.mdb").Diagnostics, d =>
-                d.Code == "access.conversion.loss.embedded-macro" && d.ObjectId == form.Id);
+                d.Code == "access.conversion.loss.embedded-macro" && d.Location == form.Id.ToString());
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, "Halt", "Title1"));
             Assert.Throws<NotSupportedException>(() => form.SetClickMacro("Title1", AccessMacroAction.Beep));
             Assert.False(document.IsModified);
-            form.SetCaption("New caption");
+            form.Caption = "New caption";
             Assert.Equal(255, Click(form).NativeEmbeddedMacro!.GetBytes()[40]);
         }
 
@@ -944,19 +939,19 @@ namespace OfficeIMO.Access.Tests {
             var click = Assert.Single(Control("Title1").EventBindings).NativeEmbeddedMacro!.GetBytes();
             var dependencies = document.Dependencies;
             using (document.BeginUpdate()) {
-                form.SetCaption("Customer directory");
-                form.BindTextBox("DisplayName1", id);
+                form.Caption = "Customer directory";
+                form.Controls["DisplayName1"].Bind(id);
                 Assert.Equal("Id", Control("DisplayName1").ControlSource);
                 Assert.Contains(document.Dependencies, d => d.Kind == "control-source" && d.TargetObjectId == id.Id);
             }
             Assert.Equal("Synthetic form 1", form.Definition!.Caption);
             Assert.Equal("DisplayName", Control("DisplayName1").ControlSource);
             Assert.Equal(dependencies, document.Dependencies);
-            Assert.Throws<ArgumentException>(() => form.BindTextBox("DisplayName1", document.Tables["Groups"].Columns["Id"]));
-            Assert.Throws<NotSupportedException>(() => form.SetCaption("Wrong property", "DisplayName1"));
-            form.SetCaption("Customer identifier", "Title1");
-            form.BindTextBox("DisplayName1", id);
-            document.Reports["BoundReport"].SetCaption("Customer summary");
+            Assert.Throws<ArgumentException>(() => form.Controls["DisplayName1"].Bind(document.Tables["Groups"].Columns["Id"]));
+            Assert.Throws<NotSupportedException>(() => form.Controls["DisplayName1"].Caption = "Wrong property");
+            form.Controls["Title1"].Caption = "Customer identifier";
+            form.Controls["DisplayName1"].Bind(id);
+            document.Reports["BoundReport"].Caption = "Customer summary";
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
@@ -979,9 +974,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessFormView.Single, form.DefaultView);
             Assert.Equal("Synthetic form " + number, root.Caption);
             Assert.Equal("Contacts", root.RecordSource);
-            Assert.Equal(4800, root.Width);
+            Assert.Equal(4800, root.WidthTwips);
             var detail = Assert.Single(root.Children, n => n.Name == "Detail");
-            Assert.Equal(3600, detail.Height);
+            Assert.Equal(3600, detail.HeightTwips);
             Assert.Collection(detail.Children,
                 label => Assert.Equal("Caption 1", label.Caption),
                 text => Assert.Equal("DisplayName", text.ControlSource),
@@ -992,22 +987,22 @@ namespace OfficeIMO.Access.Tests {
                     Assert.Equal("Table/Query", combo.RowSourceType);
                     Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
                     Assert.Empty(combo.EventBindings);
-                    Assert.Equal(120, combo.Left);
-                    Assert.Equal(1320, combo.Top);
-                    Assert.Equal(3000, combo.Width);
-                    Assert.Equal(360, combo.Height);
+                    Assert.Equal(120, combo.LeftTwips);
+                    Assert.Equal(1320, combo.TopTwips);
+                    Assert.Equal(3000, combo.WidthTwips);
+                    Assert.Equal(360, combo.HeightTwips);
                 });
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id &&
                 d.Kind == "control-source" && d.TargetObjectId == document.Tables["Contacts"].Columns["GroupId"].Id);
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id && d.Kind == "row-source" && d.TargetObjectId == null);
-            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed", "GroupChoice" + number));
+            Assert.Throws<NotSupportedException>(() => form.Controls["GroupChoice" + number].Caption = "Changed");
             var id = document.Tables["Contacts"].Columns["Id"];
-            Assert.Throws<NotSupportedException>(() => form.BindTextBox("GroupChoice" + number, id));
+            Assert.Throws<NotSupportedException>(() => form.Controls["GroupChoice" + number].Bind(id));
             if (number == 1) {
-                Assert.Throws<NotSupportedException>(() => form.BindTextBox("DisplayName1", id));
-                Assert.Throws<NotSupportedException>(() => form.SetTextBoxExpression("DisplayName1", AccessExpression.Parse("=[Id]+1")));
+                Assert.Throws<NotSupportedException>(() => form.Controls["DisplayName1"].Bind(id));
+                Assert.Throws<NotSupportedException>(() => form.Controls["DisplayName1"].Expression = AccessExpression.Parse("=[Id]+1"));
             }
-            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 120, 720, 100, 100));
+            Assert.Throws<NotSupportedException>(() => form.Controls["GroupChoice" + number].Bounds = Bounds(120, 720, 100, 100));
             Assert.False(document.IsModified);
             using var output = new MemoryStream();
             document.Save(output);
@@ -1020,56 +1015,56 @@ namespace OfficeIMO.Access.Tests {
             var form = document.Forms["BoundForm1"];
             var report = document.Reports["BoundReport"];
             using (document.BeginUpdate()) {
-                form.SetControlBounds("GroupChoice1", 160, 1350, 3080, 410);
-                Assert.Throws<ArgumentOutOfRangeException>(() => form.SetWidth(3239));
-                Assert.Throws<ArgumentOutOfRangeException>(() => form.SetSectionHeight(AccessSection.Detail, 1759));
+                form.Controls["GroupChoice1"].Bounds = Bounds(160, 1350, 3080, 410);
+                Assert.Throws<ArgumentOutOfRangeException>(() => form.Width = Twips(3239));
+                Assert.Throws<ArgumentOutOfRangeException>(() => form.Sections[AccessSection.Detail].Height = Twips(1759));
             }
             Assert.False(document.IsModified);
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("Title1", 4799, 0, 2, 100));
-            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("DisplayName1", 120, 1320, 3000, 360));
-            Assert.Throws<ArgumentException>(() => form.SetSectionHeight(AccessSection.PageHeader, 500));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.Controls["Title1"].Bounds = Bounds(4799, 0, 2, 100));
+            Assert.Throws<NotSupportedException>(() => form.Controls["DisplayName1"].Bounds = Bounds(120, 1320, 3000, 360));
+            Assert.Throws<KeyNotFoundException>(() => form.Sections[AccessSection.PageHeader].Height = Twips(500));
             Assert.False(document.IsModified);
 
-            form.SetControlBounds("Title1", 150, 140, 3100, 380);
-            form.SetControlBounds("DisplayName1", 155, 750, 3090, 400);
-            form.SetControlBounds("GroupChoice1", 160, 1350, 3080, 410);
-            form.SetWidth(3250);
-            form.SetSectionHeight(AccessSection.Detail, 1760);
-            report.SetControlBounds("Label0", 110, 150, 3910, 410);
-            report.SetWidth(4020);
-            report.SetSectionHeight(AccessSection.Detail, 560);
-            report.SetSectionHeight(AccessSection.PageHeader, 800);
-            report.SetSectionHeight(AccessSection.PageFooter, 900);
+            form.Controls["Title1"].Bounds = Bounds(150, 140, 3100, 380);
+            form.Controls["DisplayName1"].Bounds = Bounds(155, 750, 3090, 400);
+            form.Controls["GroupChoice1"].Bounds = Bounds(160, 1350, 3080, 410);
+            form.Width = Twips(3250);
+            form.Sections[AccessSection.Detail].Height = Twips(1760);
+            report.Controls["Label0"].Bounds = Bounds(110, 150, 3910, 410);
+            report.Width = Twips(4020);
+            report.Sections[AccessSection.Detail].Height = Twips(560);
+            report.Sections[AccessSection.PageHeader].Height = Twips(800);
+            report.Sections[AccessSection.PageFooter].Height = Twips(900);
 
             using var stream = new MemoryStream();
             document.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var layout = copy.Forms["BoundForm1"].Definition!;
-            Assert.Equal(3250, layout.Width);
+            Assert.Equal(3250, layout.WidthTwips);
             var detail = layout.Children.Single(c => c.Name == "Detail");
-            Assert.Equal(1760, detail.Height);
+            Assert.Equal(1760, detail.HeightTwips);
             var title = detail.Children.Single(c => c.Name == "Title1");
-            Assert.Equal(150, title.Left);
-            Assert.Equal(3100, title.Width);
+            Assert.Equal(150, title.LeftTwips);
+            Assert.Equal(3100, title.WidthTwips);
             var text = detail.Children.Single(c => c.Name == "DisplayName1");
             Assert.Equal("DisplayName", text.ControlSource);
-            Assert.Equal(750, text.Top);
-            Assert.Equal(400, text.Height);
+            Assert.Equal(750, text.TopTwips);
+            Assert.Equal(400, text.HeightTwips);
             var combo = detail.Children.Single(c => c.Name == "GroupChoice1");
             Assert.Equal("GroupId", combo.ControlSource);
             Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
-            Assert.Equal(160, combo.Left);
-            Assert.Equal(1350, combo.Top);
-            Assert.Equal(3080, combo.Width);
-            Assert.Equal(410, combo.Height);
+            Assert.Equal(160, combo.LeftTwips);
+            Assert.Equal(1350, combo.TopTwips);
+            Assert.Equal(3080, combo.WidthTwips);
+            Assert.Equal(410, combo.HeightTwips);
             var printed = copy.Reports["BoundReport"].Definition!;
-            Assert.Equal(4020, printed.Width);
-            Assert.Equal(800, printed.Children.Single(c => c.Name == "PageHeaderSection").Height);
-            Assert.Equal(900, printed.Children.Single(c => c.Name == "PageFooterSection").Height);
+            Assert.Equal(4020, printed.WidthTwips);
+            Assert.Equal(800, printed.Children.Single(c => c.Name == "PageHeaderSection").HeightTwips);
+            Assert.Equal(900, printed.Children.Single(c => c.Name == "PageFooterSection").HeightTwips);
             var body = printed.Children.Single(c => c.Name == "Detail");
-            Assert.Equal(560, body.Height);
-            Assert.Equal(3910, Assert.Single(body.Children).Width);
+            Assert.Equal(560, body.HeightTwips);
+            Assert.Equal(3910, Assert.Single(body.Children).WidthTwips);
         }
 
         [Fact]
@@ -1081,18 +1076,18 @@ namespace OfficeIMO.Access.Tests {
             var form = document.Forms["BoundForm2"];
             var report = document.Reports["BoundReport"];
             using (document.BeginUpdate()) {
-                form.SetCaption("Temporary");
-                report.SetCaption("In progress", "Label0");
+                form.Caption = "Temporary";
+                report.Controls["Label0"].Caption = "In progress";
                 Assert.Equal("Temporary", form.Definition!.Caption);
             }
             Assert.Equal("Synthetic form 2", form.Definition!.Caption);
             Assert.False(document.IsModified);
 
             string longCaption = new string('Q', 128);
-            form.SetCaption("Zażółć", "Title2");
-            form.SetCaption("Contacts");
-            report.SetCaption("Customer summary");
-            report.SetCaption(longCaption, "Label0");
+            form.Controls["Title2"].Caption = "Zażółć";
+            form.Caption = "Contacts";
+            report.Caption = "Customer summary";
+            report.Controls["Label0"].Caption = longCaption;
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
@@ -1105,16 +1100,16 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("SELECT Id, Label FROM Groups; ", detail.Children.Single(n => n.Name == "GroupChoice2").RowSource);
             Assert.Equal("Customer summary", savedReport.Definition!.Caption);
             Assert.Equal(longCaption, savedReport.Definition.Children.Single(n => n.Name == "Detail").Children.Single().Caption);
-            Assert.Equal(360, savedReport.ReadPageSettings(11908, 16840).LeftMargin);
+            Assert.Equal(360, savedReport.ReadPageSettings(11908, 16840).LeftMarginTwips);
             Assert.Equal(original.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != savedForm.StoragePath + "Blob" && stream.Path != savedReport.StoragePath + "Blob")
                     Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
 
-            savedForm.SetCaption("Synthetic form 2");
-            savedForm.SetCaption("Caption 1", "Title2");
-            savedReport.SetCaption("Bound report");
-            savedReport.SetCaption("Synthetic report output", "Label0");
+            savedForm.Caption = "Synthetic form 2";
+            savedForm.Controls["Title2"].Caption = "Caption 1";
+            savedReport.Caption = "Bound report";
+            savedReport.Controls["Label0"].Caption = "Synthetic report output";
             foreach (var stream in copy.ApplicationStreams)
                 Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
@@ -1123,12 +1118,12 @@ namespace OfficeIMO.Access.Tests {
         public void ExpandedAceDesignerTreeAgreesWithIndependentNamedControlsAndSections() {
             using AccessDocument document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             AccessDesigner form = document.Forms["BoundForm1"]; AccessDesignerNode definition = Assert.IsType<AccessDesignerNode>(form.Definition);
-            Assert.Equal("Synthetic form 1", definition.Caption); Assert.Equal("Contacts", definition.RecordSource); Assert.Equal(4800, definition.Width);
+            Assert.Equal("Synthetic form 1", definition.Caption); Assert.Equal("Contacts", definition.RecordSource); Assert.Equal(4800, definition.WidthTwips);
             AccessDesignerNode section = Assert.Single(definition.Children, x => x.NativeKind == 152);
-            Assert.Equal("Detail", section.Name); Assert.Equal(3600, section.Height); Assert.Equal(3, section.Children.Count);
+            Assert.Equal("Detail", section.Name); Assert.Equal(3600, section.HeightTwips); Assert.Equal(3, section.Children.Count);
             Assert.Equal("Caption 1", section.Children.Single(x => x.Name == "Title1").Caption);
             AccessDesignerEvent click = Assert.Single(section.Children.Single(x => x.Name == "Title1").EventBindings);
-            Assert.Equal("Click", click.Name); Assert.Equal("[Embedded Macro]", click.Expression);
+            Assert.Equal(AccessEventKind.Click, click.Kind); Assert.Equal("[Embedded Macro]", click.Expression);
             Assert.Single(click.EmbeddedMacro!.Actions, AccessMacroAction.StopMacro); Assert.Equal(76, click.NativeEmbeddedMacro!.Length);
             Assert.Equal("DisplayName", section.Children.Single(x => x.Name == "DisplayName1").ControlSource);
             AccessDesignerNode combo = section.Children.Single(x => x.Name == "GroupChoice1"); Assert.Equal((ushort)111, combo.NativeKind);
@@ -1143,8 +1138,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("Zażółć gęślą jaźń", document.VbaProject.Modules.Single().Source);
             Assert.Single(document.Macros["AutoExec"].Definition!.Actions, AccessMacroAction.StopMacro);
             AccessDataMacroInfo dataMacro = Assert.Single(document.DataMacros);
-            Assert.Equal(document.Catalog["Contacts"], dataMacro.CatalogEntry); Assert.Equal("AfterInsert", dataMacro.Event);
-            Assert.Contains("Inert synthetic data macro", dataMacro.Xml); Assert.Single(dataMacro.Statements, "Comment");
+            Assert.Equal(document.Catalog["Contacts"], dataMacro.CatalogEntry); Assert.Equal("AfterInsert", dataMacro.Event.ToString());
+            Assert.Contains("Inert synthetic data macro", dataMacro.Xml); Assert.IsType<AccessDataMacroComment>(Assert.Single(dataMacro.Statements!));
             AccessResourceInfo resource = Assert.Single(document.Resources); Assert.Equal("Office Theme", resource.Name); Assert.Equal("thmx", resource.Type);
             Assert.NotNull(resource.Data); Assert.Single(resource.Data!.EnumerateAttachments());
         }
@@ -1177,7 +1172,7 @@ namespace OfficeIMO.Access.Tests {
                 byte[] original = File.ReadAllBytes(Fixture("Application/objects-ace12.accdb")); File.WriteAllBytes(source, original);
                 using AccessDocument document = AccessDocument.Load(source); document.Save(target);
                 Assert.Equal(original, File.ReadAllBytes(target));
-                Assert.Throws<IOException>(() => document.Save(target)); Assert.Equal(original, File.ReadAllBytes(target));
+                Assert.Throws<IOException>(() => document.Save(target, new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail })); Assert.Equal(original, File.ReadAllBytes(target));
                 AccessSaveOptions options = new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace };
                 document.Save(source, options); Assert.Equal(original, File.ReadAllBytes(source));
                 File.WriteAllBytes(source, File.ReadAllBytes(Fixture("ace12.accdb")));
@@ -1261,9 +1256,9 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Null(form.StoragePath);
                 Assert.Null(form.Definition);
                 Assert.Empty(form.Streams);
-                Assert.Contains(assessment.Diagnostics, d => d.ObjectId == form.Id &&
+                Assert.Contains(assessment.Diagnostics, d => d.Location == form.Id.ToString() &&
                     d.Code == "access.conversion.blocked.opaque-designer" && d.LossKind == OfficeConversionLossKind.Unassessed);
-                Assert.Throws<NotSupportedException>(() => form.SetCaption("Unavailable"));
+                Assert.Throws<NotSupportedException>(() => form.Caption = "Unavailable");
             });
             Assert.Equal(directory, document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes());
             Assert.NotNull(document.Reports["BoundReport"].StoragePath); Assert.Single(document.Macros["AutoExec"].Definition!.Actions, AccessMacroAction.StopMacro);
@@ -1289,7 +1284,7 @@ namespace OfficeIMO.Access.Tests {
             document.Reports["BoundReport"].CodeBehind("Public Const InertReport As Long = 79\r\n");
             if (events) document.Reports["BoundReport"].SetEventBinding(AccessEventKind.Open, "=Len(\"inert\")");
             Assert.Equal(forms, document.Forms.ToArray());
-            Assert.All(forms, form => { Assert.Null(form.StoragePath); Assert.Null(form.Definition); Assert.Empty(form.Streams); Assert.All(form.Diagnostics, x => Assert.Equal(form.Id, x.ObjectId)); });
+            Assert.All(forms, form => { Assert.Null(form.StoragePath); Assert.Null(form.Definition); Assert.Empty(form.Streams); Assert.All(form.Diagnostics, x => Assert.Equal(form.Id.ToString(), x.Location)); });
             Assert.Equal(directory, document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes());
             using MemoryStream saved = new MemoryStream(); document.Save(saved);
             using AccessDocument reopened = AccessDocument.Load(new MemoryStream(saved.ToArray()));
@@ -1352,10 +1347,10 @@ namespace OfficeIMO.Access.Tests {
             using var reopened = AccessDocument.Load(stream);
             Assert.Equal(2, reopened.DataMacros.Count);
             var edited = reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Contacts"]);
-            Assert.Equal("AfterInsert", edited.Event);
+            Assert.Equal("AfterInsert", edited.Event.ToString());
             Assert.Contains("One &amp; two\r\n&lt; three", edited.Xml);
-            Assert.Equal("One & two\n< three", Assert.IsType<AccessDataMacroComment>(Assert.Single(edited.Body!)).Text);
-            var assignment = Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!));
+            Assert.Equal("One & two\n< three", Assert.IsType<AccessDataMacroComment>(Assert.Single(edited.Statements!)).Text);
+            var assignment = Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Statements!));
             Assert.Equal("BatchSize", assignment.VariableName);
             Assert.Equal(15, assignment.Value);
             Assert.Equal(document.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes(),
@@ -1399,7 +1394,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(reopened.DataMacros);
             Assert.False(reopened.Catalog["Contacts"].NativePayloads.ContainsKey("LvExtra"));
             reopened.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("New"));
-            Assert.Equal("AfterUpdate", Assert.Single(reopened.DataMacros).Event);
+            Assert.Equal("AfterUpdate", Assert.Single(reopened.DataMacros).Event.ToString());
         }
 
         [Fact]
@@ -1420,16 +1415,16 @@ namespace OfficeIMO.Access.Tests {
             using var reopened = AccessDocument.Load(stream);
             var saved = reopened.DataMacros.Where(m => m.CatalogEntry.Name == "Groups").ToArray();
             Assert.Equal(new[] { "AfterUpdate", "AfterInsert", "AfterDelete", "BeforeChange", "BeforeDelete" },
-                saved.Select(m => m.Event));
-            Assert.Equal(AccessDataMacroEvent.BeforeChange, saved[3].EventKind);
+                saved.Select(m => m.Event.ToString()));
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, saved[3].Event);
             Assert.Equal("ValidateUpdate", saved[3].NativePropertyName);
-            Assert.Equal(3, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[3].Body!)).Value);
-            Assert.Equal(AccessDataMacroEvent.BeforeDelete, saved[4].EventKind);
+            Assert.Equal(3, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[3].Statements!)).Value);
+            Assert.Equal(AccessDataMacroEvent.BeforeDelete, saved[4].Event);
             Assert.Equal("ValidateDelete", saved[4].NativePropertyName);
-            Assert.Equal(comment.Text, Assert.IsType<AccessDataMacroComment>(Assert.Single(saved[4].Body!)).Text);
+            Assert.Equal(comment.Text, Assert.IsType<AccessDataMacroComment>(Assert.Single(saved[4].Statements!)).Text);
             Assert.Equal(events[0].Xml, saved[0].Xml);
             Assert.Equal(events[2].Xml, saved[2].Xml);
-            Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[1].Body!)).Value);
+            Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[1].Statements!)).Value);
         }
 
         [Theory]
@@ -1446,9 +1441,9 @@ namespace OfficeIMO.Access.Tests {
             source.Save(buffer);
             buffer.Position = 0;
             using var reopened = AccessDocument.Load(buffer);
-            var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete);
+            var definition = reopened.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeDelete);
             Assert.Contains("<Condition>[Id]" + symbol + "-2147483648</Condition>", definition.Xml);
-            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Body!));
+            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Statements!));
             Assert.Equal(comparison, condition.Comparison);
             Assert.Equal(int.MinValue, condition.Value);
         }
@@ -1472,10 +1467,10 @@ namespace OfficeIMO.Access.Tests {
             using var buffer = new MemoryStream();
             source.Save(buffer);
             using var copy = AccessDocument.Load(buffer);
-            var macro = copy.DataMacros.Single(m => m.EventKind == tableEvent && m.CatalogEntry == copy.Catalog["Contacts"]);
+            var macro = copy.DataMacros.Single(m => m.Event == tableEvent && m.CatalogEntry == copy.Catalog["Contacts"]);
             Assert.Contains(">CurrentId</Argument><Argument Name=\"Value\">[Id]</Argument>", macro.Xml);
-            Assert.Equal("[Id]", Assert.IsType<AccessDataMacroAssignment<string>>(macro.Body![0]).Value);
-            var test = Assert.IsType<AccessDataMacroNullCheck>(macro.Body[1]);
+            Assert.Equal("[Id]", Assert.IsType<AccessDataMacroAssignment<string>>(macro.Statements![0]).Value);
+            var test = Assert.IsType<AccessDataMacroNullCheck>(macro.Statements[1]);
             var field = Assert.IsType<AccessDataMacroFieldAssignment>(Assert.Single(test.Statements));
             Assert.Equal("CurrentId", field.VariableName);
             Assert.Equal("Id", field.FieldName);
@@ -1506,7 +1501,7 @@ namespace OfficeIMO.Access.Tests {
             source.Save(buffer);
             using var copy = AccessDocument.Load(buffer);
             var definition = copy.DataMacros.Single(x => x.CatalogEntry == copy.Catalog["Groups"]);
-            var body = definition.Body!;
+            var body = definition.Statements!;
             Assert.Equal(5, body.Count);
             var title = Assert.IsType<AccessDataMacroAssignment<string>>(body[0]);
             Assert.Equal("Title", title.VariableName);
@@ -1523,7 +1518,7 @@ namespace OfficeIMO.Access.Tests {
             using var unknown = AccessDocument.Load(new MemoryStream(bytes));
             var opaque = unknown.DataMacros.Single(x => x.CatalogEntry == unknown.Catalog["Groups"]);
             Assert.Contains(">Now()</Argument>", opaque.Xml);
-            Assert.Null(opaque.Body);
+            Assert.Null(opaque.Statements);
             Assert.Throws<NotSupportedException>(() => unknown.Tables["Groups"].SetDataMacro(
                 AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Replacement")));
         }
@@ -1550,8 +1545,8 @@ namespace OfficeIMO.Access.Tests {
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             var macro = Assert.Single(copy.DataMacros);
-            Assert.Equal(AccessDataMacroEvent.BeforeChange, macro.EventKind);
-            var rule = Assert.IsType<AccessDataMacroComparison<bool>>(Assert.Single(macro.Body!));
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, macro.Event);
+            var rule = Assert.IsType<AccessDataMacroComparison<bool>>(Assert.Single(macro.Statements!));
             Assert.Equal("Active", rule.FieldName);
             Assert.False(rule.Value);
             Assert.Equal(5103, Assert.IsType<AccessDataMacroError>(Assert.Single(rule.Statements)).Number);
@@ -1585,10 +1580,10 @@ namespace OfficeIMO.Access.Tests {
             using var buffer = new MemoryStream();
             source.Save(buffer);
             using var copy = AccessDocument.Load(buffer);
-            var macro = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            var macro = copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange);
             Assert.Contains("<Condition>IsNull([Label])</Condition>", macro.Xml);
             Assert.Contains("<Condition>[Label]&lt;&gt;\"=A &amp; &lt;B&gt; \"\"Łódź\"\"\"</Condition>", macro.Xml);
-            var missing = Assert.IsType<AccessDataMacroNullCheck>(Assert.Single(macro.Body!));
+            var missing = Assert.IsType<AccessDataMacroNullCheck>(Assert.Single(macro.Statements!));
             Assert.Equal("Label", missing.FieldName);
             Assert.Equal(5102, Assert.IsType<AccessDataMacroError>(Assert.Single(missing.Statements)).Number);
             var empty = Assert.IsType<AccessDataMacroComparison<string>>(Assert.Single(missing.ElseStatements));
@@ -1602,7 +1597,7 @@ namespace OfficeIMO.Access.Tests {
             int offset = FindUniquePayload(bytes, System.Text.Encoding.Unicode.GetBytes("=A &amp;"));
             bytes[offset + 2] = (byte)'\"';
             using var unknown = AccessDocument.Load(new MemoryStream(bytes));
-            Assert.Null(unknown.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body);
+            Assert.Null(unknown.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange).Statements);
             Assert.Throws<NotSupportedException>(() =>
                 unknown.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, validation));
         }
@@ -1640,7 +1635,7 @@ namespace OfficeIMO.Access.Tests {
             source.Save(buffer);
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
-            var events = copy.DataMacros.ToDictionary(m => m.EventKind!.Value, m => m.Body!);
+            var events = copy.DataMacros.ToDictionary(m => m.Event!.Value, m => m.Statements!);
             decimal Amount(AccessDataMacroStatement s) => Assert.IsType<AccessDataMacroAssignment<decimal>>(s).Value;
             Assert.Collection(events[AccessDataMacroEvent.AfterInsert],
                 s => Assert.Equal(10, Assert.IsType<AccessDataMacroAssignment<int>>(s).Value),
@@ -1674,10 +1669,10 @@ namespace OfficeIMO.Access.Tests {
             source.Save(buffer);
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
-            var rules = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body!;
+            var rules = copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange).Statements!;
             Assert.Equal(limits, rules.Select(r => Assert.IsType<AccessDataMacroComparison<decimal>>(r).Value));
             copy.Tables["Groups"].RemoveDataMacro(AccessDataMacroEvent.BeforeChange);
-            var retained = Assert.Single(copy.DataMacros).Body!;
+            var retained = Assert.Single(copy.DataMacros).Statements!;
             Assert.Equal(10m, Assert.IsType<AccessDataMacroComparison<decimal>>(Assert.Single(retained)).Value);
         }
 
@@ -1702,7 +1697,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(source.IsModified);
             using (source.BeginUpdate()) {
                 table.SetDataMacro(AccessDataMacroEvent.BeforeChange, check);
-                Assert.Contains(source.DataMacros, m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+                Assert.Contains(source.DataMacros, m => m.Event == AccessDataMacroEvent.BeforeChange);
             }
             Assert.False(source.IsModified);
             table.SetDataMacro(AccessDataMacroEvent.BeforeDelete, check);
@@ -1713,7 +1708,7 @@ namespace OfficeIMO.Access.Tests {
             source.Save(buffer);
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
-            var body = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete).Body!;
+            var body = copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeDelete).Statements!;
             var missing = Assert.IsType<AccessDataMacroNullCheck>(Assert.Single(body));
             Assert.Equal(lower, missing.FieldName);
             var comparison = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(missing.ElseStatements));
@@ -1723,7 +1718,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(lower, retained.FieldName);
             Assert.Equal("StoredValue", retained.VariableName);
             copy.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete, assignment);
-            Assert.Equal(2, copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body!.Count);
+            Assert.Equal(2, copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange).Statements!.Count);
         }
 
         [Fact]
@@ -1750,7 +1745,7 @@ namespace OfficeIMO.Access.Tests {
             var macro = Assert.Single(copy.DataMacros);
             Assert.Contains("<Condition>[Active]=[Approved]</Condition>", macro.Xml);
             Assert.Contains("<Condition>[DisplayName]&lt;&gt;[ExpectedName]</Condition>", macro.Xml);
-            var outer = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Body!));
+            var outer = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Statements!));
             var nested = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(outer.ElseStatements));
             Assert.Equal("ExpectedName", nested.OtherFieldName);
             Assert.Equal(AccessComparison.NotEqual, nested.Comparison);
@@ -1778,9 +1773,9 @@ namespace OfficeIMO.Access.Tests {
             using var buffer = new MemoryStream();
             source.Save(buffer);
             using var copy = AccessDocument.Load(buffer);
-            var macro = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            var macro = copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange);
             Assert.Contains("<Condition>[GroupId]&lt;[Id]</Condition>", macro.Xml);
-            var first = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Body!));
+            var first = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Statements!));
             Assert.Equal("GroupId", first.FieldName);
             Assert.Equal("Id", first.OtherFieldName);
             Assert.Equal(AccessComparison.LessThan, first.Comparison);
@@ -1827,7 +1822,7 @@ namespace OfficeIMO.Access.Tests {
             source.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
-            var body = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete).Body!;
+            var body = copy.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeDelete).Statements!;
             Assert.Equal(16, body.Count);
             var nested = Assert.IsType<AccessDataMacroComparison<int>>(body.Last());
             for (int i = 8; i >= 1; i--) {
@@ -1861,8 +1856,8 @@ namespace OfficeIMO.Access.Tests {
             source.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
-            var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
-            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Body!));
+            var definition = reopened.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange);
+            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Statements!));
             Assert.Equal("Id", condition.FieldName);
             Assert.Equal(AccessComparison.Equal, condition.Comparison);
             Assert.Equal(-7, condition.Value);
@@ -1876,7 +1871,7 @@ namespace OfficeIMO.Access.Tests {
             int start = FindUniquePayload(bytes, System.Text.Encoding.Unicode.GetBytes("[Id]=-7"));
             bytes[start + 8] = (byte)'!';
             using var unknown = AccessDocument.Load(new MemoryStream(bytes));
-            Assert.Null(unknown.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body);
+            Assert.Null(unknown.DataMacros.Single(m => m.Event == AccessDataMacroEvent.BeforeChange).Statements);
             Assert.Throws<NotSupportedException>(() => unknown.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, error));
             using var preserved = new MemoryStream();
             unknown.Save(preserved);
@@ -1896,8 +1891,8 @@ namespace OfficeIMO.Access.Tests {
             encoding.GetBytes("Event=\"BeforeDelete\"").CopyTo(bytes, offset);
             using var document = AccessDocument.Load(new MemoryStream(bytes));
             var conflict = document.DataMacros.Single(m => m.CatalogEntry.Name == "Groups");
-            Assert.Equal(AccessDataMacroEvent.BeforeChange, conflict.EventKind);
-            Assert.Null(conflict.Body);
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, conflict.Event);
+            Assert.Null(conflict.Statements);
             Assert.Throws<NotSupportedException>(() => document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, comment));
             using var output = new MemoryStream();
             document.Save(output);
@@ -1914,7 +1909,7 @@ namespace OfficeIMO.Access.Tests {
             bytes[start + 2] = bytes[end + 4] = (byte)'X';
             using var document = AccessDocument.Load(new MemoryStream(bytes));
             var original = Assert.Single(document.DataMacros);
-            Assert.Null(original.Body);
+            Assert.Null(original.Statements);
             Assert.Contains("<Xomment>", original.Xml);
             Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
                 AccessDataMacroStatement.Comment("Cannot replace an unknown statement")));
@@ -1958,26 +1953,26 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(Fixture(fixture));
             var form = document.Forms["FixtureForm"];
             var original = form.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
-            Assert.Throws<ArgumentException>(() => form.SetSectionHeight(AccessSection.FormFooter, 600));
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetWidth(31681));
+            Assert.Throws<KeyNotFoundException>(() => form.Sections[AccessSection.FormFooter].Height = Twips(600));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.Width = Twips(31681));
             Assert.False(document.IsModified);
-            form.SetSectionHeight(AccessSection.Detail, 6100);
-            Assert.Equal(6100, Assert.Single(form.Definition!.Children).Height);
-            form.SetWidth(4100);
-            form.SetSectionHeight(AccessSection.Detail, 500);
+            form.Sections[AccessSection.Detail].Height = Twips(6100);
+            Assert.Equal(6100, Assert.Single(form.Definition!.Children).HeightTwips);
+            form.Width = Twips(4100);
+            form.Sections[AccessSection.Detail].Height = Twips(500);
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
             using var reloaded = AccessDocument.Load(output);
             var saved = reloaded.Forms["FixtureForm"];
-            Assert.Equal(4100, saved.Definition!.Width);
-            Assert.Equal(500, Assert.Single(saved.Definition.Children).Height);
+            Assert.Equal(4100, saved.Definition!.WidthTwips);
+            Assert.Equal(500, Assert.Single(saved.Definition.Children).HeightTwips);
             Assert.Equal("Synthetic OfficeIMO form", saved.Definition.Caption);
             Assert.Equal(original.Count, saved.Streams.Count);
             foreach (var stream in saved.Streams.Where(s => s.Path != saved.StoragePath + "Blob"))
                 Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
-            saved.SetSectionHeight(AccessSection.Detail, 5952);
-            saved.SetWidth(6994);
+            saved.Sections[AccessSection.Detail].Height = Twips(5952);
+            saved.Width = Twips(6994);
             foreach (var stream in saved.Streams)
                 Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
@@ -2004,15 +1999,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(expected, form.Streams.Single(s => s.Path == delta.Path).Payload.GetBytes());
             Assert.Null(form.Definition);
             Assert.Contains(document.AssessSave(strict).Diagnostics,
-                d => d.Code == "access.events.unverified-designer" && d.ObjectId == form.Id);
-            Assert.Throws<NotSupportedException>(() => form.SetCaption("Unresolved"));
-            Assert.Throws<NotSupportedException>(() => form.SetWidth(4100));
-            Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 500));
+                d => d.Code == "access.events.unverified-designer" && d.Location == form.Id.ToString());
+            Assert.Throws<NotSupportedException>(() => form.Caption = "Unresolved");
+            Assert.Throws<NotSupportedException>(() => form.Width = Twips(4100));
+            Assert.Throws<NotSupportedException>(() => form.Sections[AccessSection.Detail].Height = Twips(500));
             var report = document.AssessSave("copy.accdb", strict);
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.events.unverified-designer" && d.ObjectId == form.Id);
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.ObjectId == form.Id);
-            Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked.section-auto-height" && d.ObjectId == form.Id);
-            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.ObjectId == form.Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.events.unverified-designer" && d.Location == form.Id.ToString());
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.Location == form.Id.ToString());
+            Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked.section-auto-height" && d.Location == form.Id.ToString());
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.Location == form.Id.ToString());
             Assert.False(document.IsModified);
             using var output = new MemoryStream();
             document.Save(output);
@@ -2031,7 +2026,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports["FixtureReport"];
             var paper = report.ReadPageSettings();
             Assert.Throws<NotSupportedException>(() => report.CreateUnboundReportPage(paper));
-            Assert.Throws<NotSupportedException>(() => report.SetControlBounds("Label0", 100, 100, 4000, 450));
+            Assert.Throws<NotSupportedException>(() => report.Controls["Label0"].Bounds = Bounds(100, 100, 4000, 450));
             Assert.False(document.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
             Assert.False(document.IsModified);
         }

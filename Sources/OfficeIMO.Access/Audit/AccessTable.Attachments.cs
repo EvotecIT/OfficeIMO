@@ -3,23 +3,26 @@ using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
-    /// <summary>Bounded exports from the native typed model.</summary>
-    public static class AccessExtraction {
+    public sealed partial class AccessTable {
+        /// <summary>
+        /// Exports an attachment column to a new directory. Files get generated names; the stored names are returned in the
+        /// report. The export stops before it passes the row, file or decoded byte limit.
+        /// </summary>
+        public AccessAttachmentExportReport ExportAttachments(string column, string directory, long maxRows = 1_000_000,
+            long maxBytes = 268_435_456, CancellationToken cancellationToken = default) =>
+            AccessExtraction.ExportAttachments(this, column, directory, maxRows, maxBytes, cancellationToken);
+    }
+
+    internal static class AccessExtraction {
         private const int MaximumAttachmentFiles = 10_000;
 
-        /// <summary>
-        /// Exports one attachment column to a new directory. Output names are generated, original file
-        /// names are returned as metadata, and the total decoded bytes and number of output files are bounded.
-        /// </summary>
-        public static AccessAttachmentExportReport ExportAttachments(AccessDocument document, string tableName,
-            string columnName, string outputDirectory, long maxRows = 1_000_000, long maxAttachmentBytes = 268_435_456,
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(document);
+        internal static AccessAttachmentExportReport ExportAttachments(AccessTable table, string columnName, string outputDirectory,
+            long maxRows, long maxAttachmentBytes, CancellationToken cancellationToken) {
+            table.EnsureAttached();
             ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRows);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttachmentBytes);
             cancellationToken.ThrowIfCancellationRequested();
-            AccessTable table = document.Tables[tableName];
             AccessColumn column = table.Columns[columnName];
             if (column.ComplexDefinition is not { Kind: AccessComplexKind.Attachment } definition)
                 throw new NotSupportedException("Select a local, qualified Access attachment column.");
@@ -105,11 +108,49 @@ namespace OfficeIMO.Access {
         }
     }
 
-    /// <summary>A completed attachment export and its deterministic file manifest.</summary>
-    public sealed record AccessAttachmentExportReport(int SchemaVersion, string Table, string Column,
-        IReadOnlyList<AccessAttachmentExportFile> Files, long TotalBytes);
+    /// <summary>A completed attachment export and the files it wrote.</summary>
+    public sealed class AccessAttachmentExportReport {
+        internal AccessAttachmentExportReport(int schemaVersion, string table, string column, IReadOnlyList<AccessAttachmentExportFile> files,
+            long totalBytes) {
+            SchemaVersion = schemaVersion;
+            Table = table;
+            Column = column;
+            Files = files;
+            TotalBytes = totalBytes;
+        }
+        /// <summary>Version of this report layout.</summary>
+        public int SchemaVersion { get; }
+        /// <summary>Exported table.</summary>
+        public string Table { get; }
+        /// <summary>Exported attachment column.</summary>
+        public string Column { get; }
+        /// <summary>Written files in export order.</summary>
+        public IReadOnlyList<AccessAttachmentExportFile> Files { get; }
+        /// <summary>Total bytes written.</summary>
+        public long TotalBytes { get; }
+    }
 
-    /// <summary>One verified output file and its source row, without any source URL or absolute path.</summary>
-    public sealed record AccessAttachmentExportFile(long RowNumber, int AttachmentNumber, string FileName,
-        string? OriginalName, long Bytes, string Sha256);
+    /// <summary>One written file and the row it came from, without its source URL or an absolute path.</summary>
+    public sealed class AccessAttachmentExportFile {
+        internal AccessAttachmentExportFile(long rowNumber, int attachmentNumber, string fileName, string? originalName, long bytes, string sha256) {
+            RowNumber = rowNumber;
+            AttachmentNumber = attachmentNumber;
+            FileName = fileName;
+            OriginalName = originalName;
+            Bytes = bytes;
+            Sha256 = sha256;
+        }
+        /// <summary>One-based row position in the table.</summary>
+        public long RowNumber { get; }
+        /// <summary>One-based position within the row.</summary>
+        public int AttachmentNumber { get; }
+        /// <summary>Generated file name inside the output directory.</summary>
+        public string FileName { get; }
+        /// <summary>Stored attachment name, without any folder.</summary>
+        public string? OriginalName { get; }
+        /// <summary>File size.</summary>
+        public long Bytes { get; }
+        /// <summary>SHA-256 of the written file.</summary>
+        public string Sha256 { get; }
+    }
 }

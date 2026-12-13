@@ -322,11 +322,12 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(files.Source);
             document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
             byte[] original = File.ReadAllBytes(files.Source);
-            Assert.Throws<IOException>(() => document.Save(files.Source));
+            var keep = new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+            Assert.Throws<IOException>(() => document.Save(files.Source, keep));
             Assert.Equal(original, File.ReadAllBytes(files.Source));
 
             File.WriteAllText(files.Destination, "Existing output");
-            Assert.Throws<IOException>(() => document.Save(files.Destination));
+            Assert.Throws<IOException>(() => document.Save(files.Destination, keep));
             Assert.Equal("Existing output", File.ReadAllText(files.Destination));
             File.Delete(files.Destination);
 

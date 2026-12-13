@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
             if (control.NativeKind != 109) throw new NotSupportedException("Expected a label or text box.");
             // A missing Top is the desktop default of zero. A missing TabIndex sorts first.
             var expected = new List<(uint, ushort)> { (96,54) };
-            if (control.Top.HasValue) expected.Add((97,141));
+            if (control.TopTwips.HasValue) expected.Add((97,141));
             expected.Add((98,150));
             expected.Add((99,44));
             if (control.Properties.Any(p => p.NativeCode == 261)) expected.Add((107,261));

@@ -63,6 +63,14 @@ namespace OfficeIMO.Access {
         private string? _sql;
         internal AccessQueryDefinition(AccessDocument document, string name, string sql) : this(document, name, sql ?? throw new ArgumentNullException(nameof(sql)), Array.Empty<AccessQueryRecord>()) { }
         internal AccessQueryDefinition(AccessDocument document, string name, string? sql, AccessQueryRecord[] records) : base(document, name) { _sql = sql; NativeRecords = Array.AsReadOnly(records); }
+        // A typed model query becomes its stored definition. SQL and records then come from the database.
+        internal void BindNative(string? sql, AccessQueryRecord[] records, int flags) {
+            Model = null;
+            _sql = sql;
+            NativeRecords = Array.AsReadOnly(records);
+            NativeFlags = flags;
+        }
+
         /// <summary>Renames a modeled query or a qualified native query. No SQL or VBA text is rewritten.</summary>
         public void Rename(string name) {
             EnsureAttached();

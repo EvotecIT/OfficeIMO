@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint {
             bool RemoveProjectRelationships = false, IReadOnlyCollection<string>? RecoveryParts = null,
             int ExistingProjectCount = 0);
 
-        private bool MutatePackageVbaProject(byte[]? project, OfficeVbaWriteOptions? sourceOptions = null) {
+        private bool MutatePackageVbaProject(byte[]? project, OfficeVbaEditOptions? sourceOptions = null) {
             EnsureWritableForSave();
             if (EditablePackage is not { } package || !TryPlanPackageVbaMutation(package, project == null,
                 out PackageVbaMutation? plan, preserveNonSignatureParts: sourceOptions != null)) {
@@ -19,13 +19,13 @@ namespace OfficeIMO.PowerPoint {
             }
             if (plan == null) return false;
             if (sourceOptions != null) {
-                if (sourceOptions.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(sourceOptions.MaximumRecoveryBytes));
+                if (sourceOptions.MaxRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(sourceOptions.MaxRecoveryBytes));
                 if (plan.RecoveryParts is { } parts) {
                     if (PackageVbaBytesMatch(package, plan.Project, project!)) return false;
-                    if (plan.RemovedRelationships.Count != 0 && !sourceOptions.AllowSignatureRemoval) {
+                    if (plan.RemovedRelationships.Count != 0 && !sourceOptions.RemoveSignatures) {
                         throw new InvalidOperationException("Changing the VBA project invalidates its signatures. Explicit signature removal is required.");
                     }
-                    ValidatePackageVbaRecovery(package, parts, sourceOptions.MaximumRecoveryBytes);
+                    ValidatePackageVbaRecovery(package, parts, sourceOptions.MaxRecoveryBytes);
                 }
             }
 

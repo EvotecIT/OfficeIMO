@@ -1,7 +1,7 @@
 using System.Globalization;
 
 namespace OfficeIMO.Access {
-    public static partial class AccessAudit {
+    internal static partial class AccessAudit {
         private static void AddResources(IReadOnlyList<AccessResourceInfo> resources, List<AccessAuditObject> objects,
             CancellationToken cancellation) {
             var ids = new HashSet<int>();

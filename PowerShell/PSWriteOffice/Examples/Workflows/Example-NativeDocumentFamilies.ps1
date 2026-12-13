@@ -30,7 +30,7 @@ try {
 $database = New-OfficeAccess -Title Contacts
 try {
     $contacts = $database | Add-OfficeAccessTable -Name Contacts -PassThru
-    $contacts | Add-OfficeAccessColumn -Name Id -Type AutoNumber
+    $contacts | Add-OfficeAccessColumn -Name Id -Type AutoNumber -PrimaryKey
     $contacts | Add-OfficeAccessColumn -Name Name -MaxLength 100
     $contacts | Add-OfficeAccessColumn -Name Active -Type Boolean
     @(

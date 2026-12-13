@@ -60,7 +60,7 @@ namespace OfficeIMO.Access {
                 if (name == null) SetPresent(true);
                 else table.Name = oldName;
             }
-            if (Inspection == null) {
+            if (NativeDatabase == null) {
                 Apply();
                 try {
                     if (name != null)

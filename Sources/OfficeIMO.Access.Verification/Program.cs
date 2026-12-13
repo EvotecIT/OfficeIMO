@@ -29,9 +29,8 @@ if (args.Length == 2 && args[0] == "--verify-sales-compound") {
 
 if (args.Length == 3 && args[0] == "--new-shared-png") {
     if (File.Exists(args[2])) throw new IOException("Supply a new destination.");
-    using var model = AccessDocument.Create();
-    model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
-    using var app = model.BuildApplication(new AccessApplicationOptions { IncludeSharedResources = true });
+    using var app = AccessDocument.Create(new AccessCreateOptions { IncludeSharedResources = true });
+    app.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
     app.Resources.AddPng("SalesLogo", ReadSharedPng(args[1]));
     app.Save(args[2]);
     return;
@@ -399,7 +398,7 @@ if (args.Length == 3 && args[0] == "--reject-binary-conversion") {
     if (input.Tables["Blobs"].Columns["Payload"].DataType != AccessDataType.Binary)
         throw new InvalidDataException("Expected a DAO binary field.");
     try {
-        input.Save(args[2], new AccessSaveOptions { AllowLoss = true });
+        input.Save(args[2], new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         throw new InvalidDataException("A short binary field was widened during conversion.");
     } catch (AccessOperationNotSupportedException failure) when (!File.Exists(args[2]) &&
         failure.Report.Diagnostics.Any(item => item.Message.Contains("Payload"))) { }
@@ -415,7 +414,9 @@ if (args.Length == 3 && args[0] == "--convert-tables") {
             throw new InvalidDataException("A conversion with known loss was published in strict mode.");
         } catch (AccessOperationNotSupportedException) when (!File.Exists(args[2])) { }
     }
-    var result = input.Save(args[2], new AccessSaveOptions { AllowLoss = conversionAssessment.HasLoss });
+    var result = input.Save(args[2], new AccessSaveOptions {
+        LossPolicy = conversionAssessment.HasLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
+    });
     if (result.HasLoss != conversionAssessment.HasLoss) throw new InvalidDataException("The conversion report differs from the conversionAssessment.");
     Console.WriteLine(JsonSerializer.Serialize(result));
     return;
@@ -468,9 +469,10 @@ if (args.Length == 2 && args[0] == "--check-message") {
         if (navigation?.Count != 7 || navigation[0] is not AccessHourglassAction { Enabled: true } ||
             navigation[1] != AccessMacroAction.ShowAllRecords ||
             navigation[2] is not AccessGoToPageAction { Page: 1, Right: null, Down: null } ||
-            navigation[3] is not AccessGoToPageAction { Page: 2, Right: 0, Down: null } ||
-            navigation[4] is not AccessGoToPageAction { Page: 3, Right: 120, Down: 240 } ||
-            navigation[5] != AccessMacroAction.FindNext || navigation[6] is not AccessHourglassAction { Enabled: false })
+            navigation[3] is not AccessGoToPageAction { Page: 2, Right: { } edge, Down: null } ||
+            navigation[4] is not AccessGoToPageAction { Page: 3, Right: { } right, Down: { } down } ||
+            navigation[5] != AccessMacroAction.FindNext || navigation[6] is not AccessHourglassAction { Enabled: false } ||
+            edge != OfficeLength.Zero || right != Twips(120) || down != Twips(240))
             throw new InvalidDataException($"Changed navigation arguments in {name}.");
     }
     var batch = document.Macros["BatchNotice"].Definition?.Actions;
@@ -510,7 +512,7 @@ if (args.Length == 3 && args[0] is "--edit-macro" or "--append-opaque") {
         document.Macros[existing].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
     }
     document.Macros.Add("BrowseItems", AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
-        AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, 0), AccessMacroAction.GoToPage(3, 120, 240),
+        AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, OfficeLength.Zero), AccessMacroAction.GoToPage(3, Twips(120), Twips(240)),
         AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
     document.Macros.Add("BatchNotice", Enumerable.Range(0, 32).Select(i =>
         AccessMacroAction.MessageBox(new string('M', 255), new string('T', 255), (AccessMessageIcon)(16 * (i % 5)))).ToArray());
@@ -531,9 +533,9 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
     }
     if (document.Macros["StopReview"].Definition?.Actions.Single() != AccessMacroAction.StopMacro ||
         !document.GetVbaProject().GetModule("Form_DirectoryForm").Source.Contains("Private Sub Title_Click()") ||
-        !controls.Single(x => x.Name == "Title").EventBindings.Any(x => x.Name == "Click" && x.Expression == "[Event Procedure]") ||
-        !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Name == "AfterUpdate" && x.Expression == "StopReview") ||
-        !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
+        !controls.Single(x => x.Name == "Title").EventBindings.Any(x => x.Kind == AccessEventKind.Click && x.Expression == "[Event Procedure]") ||
+        !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Kind == AccessEventKind.AfterUpdate && x.Expression == "StopReview") ||
+        !report.EventBindings.Any(x => x.Kind == AccessEventKind.Open && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
         (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
             controls.Single(c => c.Name == "ClassNote").Caption != "Inventory record" ||
@@ -544,12 +546,12 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
             controls.Single(c => c.Name == "UnitPair").ControlSource != "=[Units]*2" ||
             report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "GroupTotal").ControlSource != "=Sum([Units])" ||
             report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "Weighted").ControlSource != "=Sum([Units]*[GroupId])" ||
-            !report.Children.Any(n => n.Name == "PageHeaderSection" && n.Height == 540 && n.Children.Any(c => c.Caption == "Batch summary")) ||
-            !report.Children.Any(n => n.Name == "PageFooterSection" && n.Height == 420 && n.Children.Any(c => c.Caption == "Internal")) ||
-            !report.Children.Any(n => n.Name == "GroupFooter1" && n.Height == 450 && n.Children.Any(c => c.Caption == "End of batch" && c.Top == 30)) ||
+            !report.Children.Any(n => n.Name == "PageHeaderSection" && Twips(n.Height) == 540 && n.Children.Any(c => c.Caption == "Batch summary")) ||
+            !report.Children.Any(n => n.Name == "PageFooterSection" && Twips(n.Height) == 420 && n.Children.Any(c => c.Caption == "Internal")) ||
+            !report.Children.Any(n => n.Name == "GroupFooter1" && Twips(n.Height) == 450 && n.Children.Any(c => c.Caption == "End of batch" && Twips(c.Top) == 30)) ||
             !report.Children.Any(n => n.Name == "GroupHeader0" && n.Children.Any(c => c.Name == "GroupNumber" && c.ControlSource == "GroupId")))) ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
-        !controls.Single(x => x.Name == "Done").EventBindings.Any(x => x.Name == "Click" && x.Expression == "StopReview") ||
+        !controls.Single(x => x.Name == "Done").EventBindings.Any(x => x.Kind == AccessEventKind.Click && x.Expression == "StopReview") ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
         report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
         throw new InvalidDataException("Access-resaved designer controls or bindings changed.");
@@ -582,7 +584,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("DropHeader", "Remove", 120, 20, 1200, 340, AccessSection.FormHeader)
             .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 4600, 650, 300, 300));
         OfficeIMO.Access.Verification.ApplicationProbe.AddEvents(form, summary, args[1] == "accdb");
-        form.SetControlBounds("Available", 4800, 660, 315, 315);
+        form.Controls["Available"].Bounds = Bounds(4800, 660, 315, 315);
         form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "Available");
         form.SetEventBinding(AccessEventKind.Click, "StopReview", "Available");
         OfficeIMO.Access.Verification.ApplicationProbe.AddUnionDesigners(document);
@@ -617,10 +619,10 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("ClassNote", "Inventory record", 120, 690, 1300, 360)
             .TextBox("Received", document.Tables["Batches"].Columns["ReceivedOn"], 120, 1060, 2700, 240)
             .TextBox("CostText", field, 3300, 1060, 2400, 240));
-        form.BindTextBox("CostText", document.Tables["Batches"].Columns["Cost"]);
-        form.SetSectionHeight(AccessSection.FormHeader, 600);
-        form.SetSectionHeight(AccessSection.FormFooter, 630);
-        form.SetControlBounds("FormTitle", 180, 90, 3000, 390);
+        form.Controls["CostText"].Bind(document.Tables["Batches"].Columns["Cost"]);
+        form.Sections[AccessSection.FormHeader].Height = Twips(600);
+        form.Sections[AccessSection.FormFooter].Height = Twips(630);
+        form.Controls["FormTitle"].Bounds = Bounds(180, 90, 3000, 390);
         form.SetEventBinding(AccessEventKind.Click, "StopReview", "FormDone");
         summary.EditLayout(d => d.RemoveControl("TemporaryButton")
             .ReportSections(480, 420)
@@ -632,31 +634,31 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("ReportNote", "Inventory detail", 200, 820, 1800, 360));
         OfficeIMO.Access.Verification.ApplicationProbe.EditWithEventProcedures(document);
     }
-    form.SetCaption("Complete", "Done");
-    form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
-    form.SetSectionHeight(AccessSection.Detail, 1320);
-    form.SetWidth(6900);
-    document.Reports["DirectoryReport"].SetWidth(7800);
-    document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.Detail, 1650);
+    form.Controls["Done"].Caption = "Complete";
+    form.Controls["ItemText"].Bounds = Bounds(1500, 170, 2600, 380);
+    form.Sections[AccessSection.Detail].Height = Twips(1320);
+    form.Width = Twips(6900);
+    document.Reports["DirectoryReport"].Width = Twips(7800);
+    document.Reports["DirectoryReport"].Sections[AccessSection.Detail].Height = Twips(1650);
     if (args[0] == "--new-application") {
-        document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.GroupHeader, 600);
-        document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.GroupFooter, 450);
-        document.Reports["DirectoryReport"].SetControlBounds("GroupEnd", 120, 30, 2300, 350);
-        document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.PageHeader, 540);
-        document.Reports["DirectoryReport"].SetControlBounds("PageNote", 170, 40, 1820, 280);
+        document.Reports["DirectoryReport"].Sections[AccessSection.GroupHeader].Height = Twips(600);
+        document.Reports["DirectoryReport"].Sections[AccessSection.GroupFooter].Height = Twips(450);
+        document.Reports["DirectoryReport"].Controls["GroupEnd"].Bounds = Bounds(120, 30, 2300, 350);
+        document.Reports["DirectoryReport"].Sections[AccessSection.PageHeader].Height = Twips(540);
+        document.Reports["DirectoryReport"].Controls["PageNote"].Bounds = Bounds(170, 40, 1820, 280);
     }
-    document.Reports["DirectoryReport"].SetControlBounds("ReportItem", 1700, 250, 3200, 420);
+    document.Reports["DirectoryReport"].Controls["ReportItem"].Bounds = Bounds(1700, 250, 3200, 420);
     if (args[0] == "--new-application")
-        document.Reports["DirectoryReport"].SetControlBounds("GroupNumber", 240, 30, 2100, 390);
-    document.Reports["DirectoryReport"].BindTextBox("ReportItem", document.Tables["Batches"].Columns["Units"]);
+        document.Reports["DirectoryReport"].Controls["GroupNumber"].Bounds = Bounds(240, 30, 2100, 390);
+    document.Reports["DirectoryReport"].Controls["ReportItem"].Bind(document.Tables["Batches"].Columns["Units"]);
     if (args[0] == "--new-application") {
         using var buffer = new MemoryStream();
         document.Save(buffer);
         buffer.Position = 0;
         using var loaded = AccessDocument.Load(buffer);
-        loaded.Forms["DirectoryForm"].SetTextBoxExpression("FormTotal", AccessExpression.Parse("=Sum([Units])"));
-        loaded.Forms["DirectoryForm"].SetTextBoxExpression("UnitPair", AccessExpression.Parse("=[Units]*2"));
-        loaded.Reports["DirectoryReport"].SetTextBoxExpression("GroupTotal", AccessExpression.Parse("=Sum([Units])"));
+        loaded.Forms["DirectoryForm"].Controls["FormTotal"].Expression = AccessExpression.Parse("=Sum([Units])");
+        loaded.Forms["DirectoryForm"].Controls["UnitPair"].Expression = AccessExpression.Parse("=[Units]*2");
+        loaded.Reports["DirectoryReport"].Controls["GroupTotal"].Expression = AccessExpression.Parse("=Sum([Units])");
         loaded.Save(args[2]);
     } else document.Save(args[2]);
     return;
@@ -665,31 +667,31 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
 if (args.Length == 3 && args[0] == "--edit-captions") {
     using var document = AccessDocument.Load(args[1]);
     if (document.Profile != AccessFormatProfile.Ace12) throw new InvalidDataException("Expected ACE 12.");
-    document.Forms["FixtureForm"].SetCaption("Directory");
-    document.Reports["FixtureReport"].SetCaption("Summary");
+    document.Forms["FixtureForm"].Caption = "Directory";
+    document.Reports["FixtureReport"].Caption = "Summary";
     document.Save(args[2]);
     return;
 }
 
 if (args.Length == 2 && args[0] == "--verify-data-macros") {
     using var document = AccessDocument.Load(args[1]);
-    var events = document.DataMacros.Where(m => m.CatalogEntry == document.Catalog["Groups"]).ToDictionary(m => m.Event);
-    var macro = events["AfterInsert"];
-    if (events.Count != 5 || events["BeforeChange"].Body is not { Count: 2 } change ||
+    var events = document.DataMacros.Where(m => m.CatalogEntry == document.Catalog["Groups"]).ToDictionary(m => m.Event!.Value);
+    var macro = events[AccessDataMacroEvent.AfterInsert];
+    if (events.Count != 5 || events[AccessDataMacroEvent.BeforeChange].Statements is not { Count: 2 } change ||
         change[0] is not AccessDataMacroAssignment<int> { VariableName: "NewSize", Value: 42 } ||
         change[1] is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.Equal, Value: 7 } rule ||
         rule.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Group & item must match." } ||
         rule.ElseStatements.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 0 } nested ||
         nested.Statements.Single() is not AccessDataMacroError { Number: 5110 } ||
         nested.ElseStatements.Single() is not AccessDataMacroAssignment<int> { VariableName: "Fallback", Value: 17 } ||
-        events["BeforeDelete"].Body is not { Count: 6 } delete ||
+        events[AccessDataMacroEvent.BeforeDelete].Statements is not { Count: 6 } delete ||
         !delete.Cast<AccessDataMacroComparison<int>>().Select(c => c.Comparison).SequenceEqual(Enum.GetValues<AccessComparison>()) ||
         delete.Cast<AccessDataMacroComparison<int>>().Any(c => c.Statements.Single() is not AccessDataMacroError { Number: 5102, Description: null }) ||
-        events["AfterUpdate"].Body?.Single() is not AccessDataMacroComment { Text: "Keep update" } ||
-        events["AfterDelete"].Body?.Single() is not AccessDataMacroComment { Text: "Keep delete" })
+        events[AccessDataMacroEvent.AfterUpdate].Statements?.Single() is not AccessDataMacroComment { Text: "Keep update" } ||
+        events[AccessDataMacroEvent.AfterDelete].Statements?.Single() is not AccessDataMacroComment { Text: "Keep delete" })
         throw new InvalidDataException("The Access-imported table events changed.");
-    if (macro.Event != "AfterInsert" || macro.Body?.Count != 2 || macro.Body[0] is not AccessDataMacroComment { Text: "Synthetic group" } ||
-        macro.Body[1] is not AccessDataMacroAssignment<int> { VariableName: "BatchSize", Value: 12 })
+    if (macro.Event != AccessDataMacroEvent.AfterInsert || macro.Statements?.Count != 2 || macro.Statements[0] is not AccessDataMacroComment { Text: "Synthetic group" } ||
+        macro.Statements[1] is not AccessDataMacroAssignment<int> { VariableName: "BatchSize", Value: 12 })
         throw new InvalidDataException("The Access-imported macro changed its event or actions.");
     return;
 }
@@ -729,15 +731,15 @@ if (args.Length == 3 && args[0] == "--data-macros") {
 if (args.Length == 3 && args[0] == "--edit-designer") {
     using var document = AccessDocument.Load(args[1]);
     var form = document.Forms["BoundForm1"];
-    form.SetCaption("Customer directory");
-    form.SetCaption("Customer identifier", "Title1");
+    form.Caption = "Customer directory";
+    form.Controls["Title1"].Caption = "Customer identifier";
     form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"),
         AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords, AccessMacroAction.GoToPage(3, 120, 240),
         AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false), AccessMacroAction.StopMacro);
-    form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
+    form.Controls["DisplayName1"].Bind(document.Tables["Contacts"].Columns["Id"]);
     var report = document.Reports["BoundReport"];
-    report.SetCaption("Customer summary");
-    report.SetCaption("Customer records", "Label0");
+    report.Caption = "Customer summary";
+    report.Controls["Label0"].Caption = "Customer records";
     document.Save(args[2]);
     return;
 }
@@ -790,7 +792,7 @@ AccessOperationReport assessment = database.AssessSave("contacts.accdb");
 assessment.RequireCurrent(database);
 ExpectUnsupported(() => assessment.ThrowIfLoss());
 ExpectUnsupported(() => database.Save("contacts.accdb"));
-ExpectUnsupported(() => database.AssessSave("contacts.mdb", new AccessSaveOptions { AllowLoss = false }).ThrowIfLoss());
+ExpectUnsupported(() => database.AssessSave("contacts.mdb", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Fail }).ThrowIfLoss());
 
 foreach (string file in new[] { "jet4.mdb", "ace12.accdb" }) {
     using AccessDocument source = await AccessDocument.LoadAsync(Path.Combine(corpus, file), new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });

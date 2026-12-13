@@ -21,7 +21,7 @@ namespace OfficeIMO.Access {
         /// <summary>Object name in the current document.</summary>
         public string Name { get; internal set; }
         /// <summary>Diagnostics specific to this modeled object.</summary>
-        public IReadOnlyList<AccessDiagnostic> Diagnostics { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessDiagnostic>());
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; internal set; } = Array.AsReadOnly(Array.Empty<OfficeDiagnostic>());
     }
 
     /// <summary>A named, document-owned collection. NotDecoded catalogs must not be interpreted as empty databases.</summary>
@@ -75,7 +75,7 @@ namespace OfficeIMO.Access {
             if (Document.Queries.Any(q => StringComparer.OrdinalIgnoreCase.Equals(q.Name, name)))
                 throw new ArgumentException("Tables and saved queries share a namespace.", nameof(name));
             var table = new AccessTable(Document, name);
-            if (Document.Inspection == null) AddItem(table);
+            if (Document.NativeDatabase == null) AddItem(table);
             else Document.AddNativeTable(table);
             return table;
         }

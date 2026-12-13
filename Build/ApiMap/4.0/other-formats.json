@@ -27,7 +27,7 @@
         "AccessApplicationObject.SetEventBinding(...)",
         "AccessApplicationObject.SetCodeBehind(...)"
       ],
-      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`."
+      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Items in `document.Forms` and `document.Reports` are `AccessDesigner` objects. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- `AccessDesignerNode.Width` and `Height` return `OfficeLength?` instead of a number of twips. `AccessDesignerEvent.Name` is now the enum `Kind`.\n- Items in `document.Macros` are `AccessMacro` objects. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, `AccessDataMacroInfo.Event` is now an `AccessDataMacroEvent`, null for an unrecognized event. `NativePropertyName` keeps the stored key. `Statements` contains `AccessDataMacroStatement` objects instead of strings and is null when the definition is not recognized."
     },
     {
       "id": "access-row-edits",
@@ -40,12 +40,34 @@
     },
     {
       "id": "access-associated-saves",
-      "title": "Access associated saves",
-      "action": "remove",
+      "title": "Access save options",
+      "action": "change",
       "old": [
-        "FileConflictPolicy"
+        "AccessSaveOptions.FileConflictPolicy",
+        "AccessSaveOptions.AllowLoss"
       ],
-      "replacement": "Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying."
+      "replacement": "`AccessSaveOptions` derives from `OfficeOutputOptions`, like the save options of the other formats. Saving to a path now replaces an existing file, where 3.x refused it. Set `FileConflict = OfficeFileConflictPolicy.Fail` to keep the refusal. A save still fails when content would be lost. `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`.\n\nA loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.",
+      "new": [
+        "AccessSaveOptions.FileConflict",
+        "AccessSaveOptions.LossPolicy"
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "database.Save(\"copy.accdb\", new AccessSaveOptions { AllowLoss = true });",
+        "after": "database.Save(\"copy.accdb\", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report, FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
+    },
+    {
+      "id": "access-diagnostics",
+      "title": "Access diagnostics",
+      "action": "change",
+      "old": [
+        "AccessDiagnostic"
+      ],
+      "new": [
+        "OfficeDiagnostic"
+      ],
+      "replacement": "`AccessDocument.Diagnostics`, `AccessOperationReport.Diagnostics` and the diagnostics on tables, columns and queries contain `OfficeDiagnostic` objects. `Code` and `Message` keep their names. `Location` identifies the affected object where `ObjectId` did."
     },
     {
       "id": "opendocument-set-methods",

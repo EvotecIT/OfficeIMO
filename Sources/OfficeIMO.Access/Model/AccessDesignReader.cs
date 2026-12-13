@@ -29,7 +29,7 @@ namespace OfficeIMO.Access {
             AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellation = default) {
             ValidateMode(mode);
             var sections = new Dictionary<AccessSection, AccessDesignerNode>();
-            if (host.Definition is not { NativeKind: 151, RecordSource: null, Width: > 0 } root ||
+            if (host.Definition is not { NativeKind: 151, RecordSource: null, WidthTwips: > 0 } root ||
                 root.Properties.Any(p => p.NativeCode == 156))
                 throw new NotSupportedException("Choose a decoded report without a record source.");
             if (root.ExtendedCompact) {
@@ -110,7 +110,7 @@ namespace OfficeIMO.Access {
             var root = host.Definition;
             if (root is { ExtendedCompact: true })
                 throw new NotSupportedException("This compact designer does not support structural editing or rendering.");
-            if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption is not string caption)
+            if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.WidthTwips is not int width || root.Caption is not string caption)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {
                 ValidateEvents(host, node, purpose == Purpose.Edit || storedLayout, handlers);
@@ -161,7 +161,7 @@ namespace OfficeIMO.Access {
                     158 => AccessSection.GroupFooter,
                     _ => throw new NotSupportedException($"Unsupported report section {node.NativeKind}.")
                 };
-                if (sections.ContainsKey(section) || node.Height == null)
+                if (sections.ContainsKey(section) || node.HeightTwips == null)
                     throw new NotSupportedException($"Expected one explicit {section} section.");
                 if (section is AccessSection.GroupHeader or AccessSection.GroupFooter ||
                     root.NativeKind == 151 && section == AccessSection.Detail && HasDetailKeepTogether(node))
@@ -170,7 +170,7 @@ namespace OfficeIMO.Access {
                 sections.Add(section, node);
             }
 
-            int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.Height : null;
+            int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.HeightTwips : null;
             var layout = new AccessDesign(caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
             if (hasMargins) AccessNativeReportSettings.RestoreMargins(root, layout);
@@ -221,8 +221,8 @@ namespace OfficeIMO.Access {
             foreach (var section in sections) {
                 foreach (var control in section.Value.Children) {
                     if (desktopReport) AccessNativeDesigner.ValidateExpandedReportControl(control);
-                    if (control.Children.Count != 0 || control.Name is not string name || control.Left is not int x ||
-                        (!desktopReport && !control.Top.HasValue) || control.Width is not int w || control.Height is not int h)
+                    if (control.Children.Count != 0 || control.Name is not string name || control.LeftTwips is not int x ||
+                        (!desktopReport && !control.TopTwips.HasValue) || control.WidthTwips is not int w || control.HeightTwips is not int h)
                         throw new NotSupportedException("Controls require explicit names and bounds without nested objects.");
                     int y = control.LayoutTop;
                     void CheckInput(ushort sourceCode) {
@@ -282,7 +282,7 @@ namespace OfficeIMO.Access {
                 fields[6] is not { NativeType: 11, NativeDefaultWidth: 0xffff0000 } metadata ||
                 !metadata.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.BitmapMetadata()) ||
                 !control.TryDecodeBitmap(out var bitmap, cancellation, allowIndexed) ||
-                bitmap!.Width * AccessDesign.ImageTwipsPerPixel != control.Width || bitmap.Height * AccessDesign.ImageTwipsPerPixel != control.Height)
+                bitmap!.Width * AccessDesign.ImageTwipsPerPixel != control.WidthTwips || bitmap.Height * AccessDesign.ImageTwipsPerPixel != control.HeightTwips)
                 throw new NotSupportedException("Expected a native-size ACE 12 embedded bitmap.");
             return fields[5];
         }

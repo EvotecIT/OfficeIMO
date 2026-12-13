@@ -1,5 +1,5 @@
 namespace OfficeIMO.Access {
-    public static partial class AccessAudit {
+    internal static partial class AccessAudit {
         private static void AddActions(List<AccessAuditProperty> properties, string path, AccessActionMacroInfo definition) {
             // Action names come from the decoder. Arguments can contain arbitrary user content.
             for (int i = 0; i < definition.Actions.Count; i++)
@@ -30,13 +30,13 @@ namespace OfficeIMO.Access {
                 .ToLookup(t => t.NativeDefinitionPage!.Value);
             foreach (var macro in document.DataMacros) {
                 cancellationToken.ThrowIfCancellationRequested();
-                string name = macro.CatalogEntry.Name + "." + macro.Event;
+                string name = macro.CatalogEntry.Name + "." + (macro.Event?.ToString() ?? macro.NativePropertyName);
                 var properties = new List<AccessAuditProperty>();
                 Add(properties, "definitionSha256", DigestText(macro.Xml));
-                bool decoded = macro.Body != null && macro.EventKind.HasValue;
+                bool decoded = macro.Statements != null && macro.Event.HasValue;
                 var matches = tables[macro.CatalogEntry.NativeId].Take(2).ToArray();
                 var table = matches.Length == 1 && matches[0].Name == macro.CatalogEntry.Name ? matches[0] : null;
-                if (decoded) Visit(macro.Body!, "body");
+                if (decoded) Visit(macro.Statements!, "body");
                 objects.Add(new AccessAuditObject("data-macro", name, decoded ? "decoded" : "opaque", properties.ToArray()));
 
                 void Field(string member, string field) {

@@ -4,18 +4,19 @@ namespace OfficeIMO.Access {
         private readonly bool _report;
         internal AccessDesignerCollection(AccessDocument document, bool report) : base(document) { _report = report; }
 
-        /// <summary>Remove a qualified form or report without code-behind, including its controls and event bindings.</summary>
-        /// <remarks>Referenced macros and record sources remain in the database. Removal does not securely erase old pages.</remarks>
-        public void Remove(string name, CancellationToken cancellationToken = default) =>
-            Document.RemoveApplicationObject(this[name], cancellationToken);
+        /// <summary>Removes a form or report with its controls and event bindings.</summary>
+        /// <remarks>Macros and record sources it used stay in the database, and old pages are not securely erased.
+        /// A designer with attached code is kept unless <paramref name="removeCodeBehind"/> is set; its class and event
+        /// handlers are then removed in the same edit. No procedure is compiled or run.</remarks>
+        /// <param name="name">Form or report name.</param>
+        /// <param name="removeCodeBehind">Also removes the attached class module.</param>
+        /// <param name="options">VBA edit limits and signature handling, used when a class is removed.</param>
+        /// <param name="cancellationToken">Stops before the edit is applied.</param>
+        public void Remove(string name, bool removeCodeBehind = false, OfficeVbaEditOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            Document.RemoveApplicationObject(this[name], cancellationToken, removeCodeBehind, options);
 
-        /// <summary>Remove a designer together with its attached document class and event handlers in one native edit.</summary>
-        /// <remarks>Requires a verified class and the supported reference-free handler subset on every designer.
-        /// Use Remove for a designer without a class. No procedure is compiled or executed.</remarks>
-        public void RemoveWithCodeBehind(string name, OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) =>
-            Document.RemoveApplicationObject(this[name], cancellationToken, removeClass: true, options: options);
-
-        /// <summary>Creates a designer with a Detail section. Dimensions are in twips (1,440 per inch).</summary>
+        /// <summary>Adds a form or report with the given design.</summary>
         public AccessDesigner Add(string name, AccessDesign design) =>
             Document.AddDesigner(_report, name, design ?? throw new ArgumentNullException(nameof(design)));
     }

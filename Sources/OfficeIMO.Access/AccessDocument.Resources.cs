@@ -6,7 +6,10 @@ namespace OfficeIMO.Access {
             20, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0, (byte)'p', 0, (byte)'n', 0, (byte)'g', 0, 0, 0
         };
 
-        internal AccessResourceInfo AddResourcePng(string name, byte[] png, CancellationToken token) {
+        internal AccessResourceInfo AddResourcePng(string name, byte[] png, CancellationToken token) =>
+            WithApplicationStorage(target => target.AddResourcePngCore(name, png, token), token);
+
+        private AccessResourceInfo AddResourcePngCore(string name, byte[] png, CancellationToken token) {
             EnsureMutationAllowed();
             token.ThrowIfCancellationRequested();
             AccessDesign.ValidateName(name);
@@ -16,14 +19,14 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase;
             if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) || native is not { DecodeApplicationObjects: true, SelectedTables: null,
                     ResourceDefinition.Kind: AccessComplexKind.Attachment })
-                throw new NotSupportedException("Load a complete ACE 12 or ACE 14 database with a shared resource catalog.");
+                throw new NotSupportedException("The database has no shared resource catalog. Set IncludeSharedResources when creating it, or load a complete ACE 12 or ACE 14 database that has one.");
             ValidateSourceIdentity(token);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var table = native.Definition(Catalog["MSysResources"].NativeId, "MSysResources", token);
             var storage = native.ResourceAttachments();
-            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
+            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes);
             AccessNativeWriter plan;
             int id, parent;
             using (native.PreserveMutationMetadataAllowance())
@@ -54,7 +57,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Choose a local ACE 12 or ACE 14 PNG image with unambiguous resource storage.");
 
             ValidateSourceIdentity(token);
-            var options = ApplicationWriteOptions();
+            var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var current = native.ResourceAttachments(data.Definition);
@@ -82,7 +85,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Expected a complete raw PNG attachment.");
             if (original.SequenceEqual(encoded)) return;
 
-            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
+            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = AccessNativeWriter.BuildBinaryReplacements(native, current, field,
@@ -90,9 +93,9 @@ namespace OfficeIMO.Access {
             InstallResource(plan, options, limit, resource.NativeId, encoded, token);
         }
 
-        private AccessResourceInfo InstallResource(AccessNativeWriter plan, OfficeVbaWriteOptions options, long limit,
+        private AccessResourceInfo InstallResource(AccessNativeWriter plan, OfficeVbaEditOptions options, long limit,
             int id, byte[] encoded, CancellationToken token, string? addedName = null, int parent = 0) {
-            CheckRecoveryBudget(options.MaximumRecoveryBytes, checked(2 * plan.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
+            CheckRecoveryBudget(options.MaxRecoveryBytes, checked(2 * plan.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(plan, limit, token);
             var updated = candidate.Resources.ToDictionary(r => r.NativeId);
             var saved = updated[id];

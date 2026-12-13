@@ -11,7 +11,7 @@ Adds a typed field before rows are appended.
 ## SYNTAX
 ### Table (Default)
 ```powershell
-Add-OfficeAccessColumn [-Name] <string> [-Table <AccessTable>] [-Type <AccessDataType>] [-MaxLength <Int32>] [-AutoNumberSeed <int>] [-Precision <int>] [-Scale <int>] [-PassThru] [<CommonParameters>]
+Add-OfficeAccessColumn [-Name] <string> [-Table <AccessTable>] [-Type <AccessDataType>] [-MaxLength <Int32>] [-AutoNumberSeed <int>] [-Precision <int>] [-Scale <int>] [-PrimaryKey] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,6 +22,12 @@ Adds a typed field before rows are appended.
 ### EXAMPLE 1
 ```powershell
 $table | Add-OfficeAccessColumn -Name DisplayName -Type ShortText -MaxLength 120
+```
+
+
+### EXAMPLE 2
+```powershell
+$table | Add-OfficeAccessColumn -Name ContactId -Type AutoNumber -PrimaryKey
 ```
 
 
@@ -96,6 +102,22 @@ Decimal precision.
 
 ```yaml
 Type: Int32
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PrimaryKey
+Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Table
 Aliases: None
 Possible values:

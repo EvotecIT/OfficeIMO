@@ -10,18 +10,18 @@ namespace OfficeIMO.Access {
             table.NativeProperties = new AccessOpaqueValue(0, bytes, "Persisted table/column property map; retained without expression evaluation.");
             OfficeByteView data = new OfficeByteView(bytes);
             if (data.Length < 4 || data[0] != 'M' || data[1] != 'R' || data[2] != '2' || data[3] != 0) {
-                table.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic("access.properties.opaque", "Unqualified property-map signature is retained exactly.", table.Id) }); return;
+                table.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.properties.opaque", "Unqualified property-map signature is retained exactly.", table.Id) }); return;
             }
             const int maximumPropertyDiagnostics = 4096;
-            List<AccessDiagnostic>? diagnostics = null;
+            List<OfficeDiagnostic>? diagnostics = null;
             int addedDiagnostics = 0;
             void AddDiagnostic(string code, string message) {
-                diagnostics ??= new List<AccessDiagnostic>(table.Diagnostics);
+                diagnostics ??= new List<OfficeDiagnostic>(table.Diagnostics);
                 if (addedDiagnostics < maximumPropertyDiagnostics) {
-                    diagnostics.Add(new AccessDiagnostic(code, message, table.Id));
+                    diagnostics.Add(AccessDiagnostics.Create(code, message, table.Id));
                     addedDiagnostics++;
                 } else if (addedDiagnostics == maximumPropertyDiagnostics) {
-                    diagnostics.Add(new AccessDiagnostic("access.properties.diagnostics-truncated", "Additional property diagnostics were omitted; exact native property bytes remain available.", table.Id));
+                    diagnostics.Add(AccessDiagnostics.Create("access.properties.diagnostics-truncated", "Additional property diagnostics were omitted; exact native property bytes remain available.", table.Id));
                     addedDiagnostics++;
                 }
             }

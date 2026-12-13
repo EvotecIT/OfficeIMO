@@ -293,7 +293,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             string id = "access-" + extension;
             string[] extensions = { "." + extension };
             AddNativeLifecycle(rows, id, "OfficeIMO.Access", format,
-                "AccessDocument.Create / Load / BeginUpdate / AssessSave / Save / AccessAudit.Inspect", evidence,
+                "AccessDocument.Create / Load / BeginUpdate / AssessSave / Save / Audit / CompareTo", evidence,
                 extensions, Array.Empty<OfficeOperationKind>(),
                 limitedSupported: new[] { OfficeOperationKind.Read, OfficeOperationKind.Inspect, OfficeOperationKind.Preserve },
                 partial: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit },
@@ -303,8 +303,8 @@ public static partial class OfficeOperationCapabilityCatalog {
                 evidence, extensions, "Jet 4 and ACE 12 table databases only. Caption and description omissions require explicit permission.", otherFormat);
             AddProfileLifecycleRow(rows, id, "OfficeIMO.Workflows", format,
                 OfficeOperationKind.Export, OfficeOperationSupportState.Supported,
-                "AccessDataWorkflow.ExportTable / ExportAttachments", "AccessCommandTests table and attachment exports",
-                extensions, "Local scalar tables to CSV or XLSX. Selected attachment fields export separately to new directories.");
+                "AccessTableExtensions.SaveAsCsv / SaveAsExcel", "AccessCommandTests table and attachment exports",
+                extensions, "Local scalar tables to CSV or XLSX. Attachment fields export separately with AccessTable.ExportAttachments.");
         }
     }
 

@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
             streams.Add(path, new AccessStorageStream(path, bytes, nativeId));
         }
         private void AddApplicationDiagnostic(string code, string message) => _document.Diagnostics = Array.AsReadOnly(
-            _document.Diagnostics.Concat(new[] { new AccessDiagnostic(code, message) }).ToArray());
+            _document.Diagnostics.Concat(new[] { AccessDiagnostics.Create(code, message) }).ToArray());
         private sealed class StorageRecord {
             internal StorageRecord(int id, string name, int parentId, int type, byte[]? bytes) { Id = id; Name = name; ParentId = parentId; Type = type; Bytes = bytes; }
             internal int Id, ParentId, Type; internal string Name; internal byte[]? Bytes;

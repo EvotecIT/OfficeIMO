@@ -56,13 +56,21 @@ namespace OfficeIMO.Access {
         internal int? GroupFooterHeight { get; private set; }
 
 #pragma warning disable RS0026 // A table column and a query output name select different grouping sources.
-        /// <summary>Groups a report by integer, Single, Double, Date/Time, Currency or General Legacy Short Text values with a header and optional footer measured in twips.</summary>
-        public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
+        /// <summary>Groups a report by integer, Single, Double, Date/Time, Currency or General Legacy Short Text values with a header and optional footer.</summary>
+        public AccessDesign GroupBy(AccessColumn field, OfficeLength headerHeight, OfficeLength? footerHeight = null,
+            AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
+            GroupBy(field, AccessTwips.From(headerHeight, nameof(headerHeight)), AccessTwips.From(footerHeight, nameof(footerHeight)), keepTogether);
+
+        internal AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
             AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
             GroupBy(new ReportKey(field ?? throw new ArgumentNullException(nameof(field))), headerHeight, footerHeight, keepTogether);
 
-        /// <summary>Groups a report by a named output of the bound saved query. Section heights are in twips.</summary>
-        public AccessDesign GroupBy(string outputName, int headerHeight, int? footerHeight = null,
+        /// <summary>Groups a report by a named output of the bound saved query.</summary>
+        public AccessDesign GroupBy(string outputName, OfficeLength headerHeight, OfficeLength? footerHeight = null,
+            AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
+            GroupBy(outputName, AccessTwips.From(headerHeight, nameof(headerHeight)), AccessTwips.From(footerHeight, nameof(footerHeight)), keepTogether);
+
+        internal AccessDesign GroupBy(string outputName, int headerHeight, int? footerHeight = null,
             AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
             GroupBy(QueryKey(outputName), headerHeight, footerHeight, keepTogether);
 #pragma warning restore RS0026

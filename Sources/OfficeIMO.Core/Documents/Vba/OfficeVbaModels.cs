@@ -46,21 +46,21 @@ public sealed class OfficeVbaReference {
 /// <summary>Limits the materialized compound streams and expanded module source.</summary>
 public sealed class OfficeVbaReadOptions {
     /// <summary>Gets or sets the maximum input and aggregate compound-stream bytes; defaults to 64 MiB.</summary>
-    public int MaximumProjectBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxProjectBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Gets or sets the aggregate expanded directory and source limit; defaults to 64 MiB.</summary>
-    public int MaximumExpandedBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxExpandedBytes { get; set; } = 64 * 1024 * 1024;
 }
 
 /// <summary>Controls explicit signature invalidation and bounded VBA output.</summary>
-public sealed class OfficeVbaWriteOptions {
+public sealed class OfficeVbaEditOptions {
     /// <summary>Gets or sets whether a document adapter may remove its existing VBA signatures; defaults to rejection.</summary>
-    public bool AllowSignatureRemoval { get; set; }
+    public bool RemoveSignatures { get; set; }
     /// <summary>Gets or sets the maximum complete compound-file output size; defaults to 64 MiB.</summary>
-    public int MaximumProjectBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxProjectBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Gets or sets the aggregate existing VBA payload and child-part bytes retained for document-adapter recovery; defaults to 64 MiB.</summary>
-    public int MaximumRecoveryBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxRecoveryBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Gets or sets the aggregate expanded directory and source limit; defaults to 64 MiB.</summary>
-    public int MaximumExpandedBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxExpandedBytes { get; set; } = 64 * 1024 * 1024;
 }
 
 /// <summary>Reports the compound artifact and the consequences of a VBA write.</summary>
