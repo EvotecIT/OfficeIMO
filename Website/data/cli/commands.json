@@ -5736,24 +5736,76 @@
     },
     {
       "id": "report",
-      "title": "Report definitions",
-      "summary": "Check report definitions or export an RDL or RDLC with local JSON data.",
+      "title": "Reports",
+      "summary": "Check and export Crystal Reports, RDL and RDLC files without a report server.",
       "docsUrl": "/docs/cli/extract-and-inspect/#inspect-and-export-reports",
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo report inspect <input> | export <input> <data.json> <output.pdf|output.xlsx>"
+        "officeimo report inspect <input> | export <input> <output> [--data <file.json>] [--saved-data] [--parameter <name>=<value>]"
       ],
       "subcommands": [],
-      "keyOptions": [],
+      "keyOptions": [
+        {
+          "name": "--data",
+          "value": "<file.json>",
+          "description": "JSON file with rows by dataset name, and optionally parameter values."
+        },
+        {
+          "name": "--parameter",
+          "value": "<name>",
+          "description": "A report parameter as name=value. Repeat it for more parameters or values."
+        },
+        {
+          "name": "--saved-data",
+          "value": "Use",
+          "description": "Use the rows saved in a Crystal report."
+        },
+        {
+          "name": "--format-key-file",
+          "value": "<file>",
+          "description": "File with the 16-byte key for encrypted Crystal reports."
+        },
+        {
+          "name": "--dataset",
+          "value": "<name>",
+          "description": "Dataset written to a CSV file."
+        },
+        {
+          "name": "--excel-layout",
+          "value": "<data|pages>",
+          "description": "data for tables of rows (default) or pages for one worksheet per page."
+        },
+        {
+          "name": "--html-layout",
+          "value": "<pages|responsive>",
+          "description": "pages or responsive."
+        },
+        {
+          "name": "--require-no-loss",
+          "value": "Fail",
+          "description": "Fail instead of listing differences from the report."
+        },
+        {
+          "name": "--force",
+          "value": "Replace",
+          "description": "Replace an existing output."
+        }
+      ],
       "inputFormats": [
         "rdl",
         "rdlc",
         "rpt"
       ],
       "outputFormats": [
+        "csv",
+        "docx",
+        "html",
+        "json",
         "pdf",
-        "xlsx"
+        "rtf",
+        "xlsx",
+        "xml"
       ],
       "resultFormats": [
         "json"
