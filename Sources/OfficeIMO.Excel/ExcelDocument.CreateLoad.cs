@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required first parameter keeps the overloads unambiguous.
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls;

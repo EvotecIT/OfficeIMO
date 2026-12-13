@@ -399,7 +399,7 @@ public sealed partial class EarlyBiffImportTests {
             Assert.Equal(raw, originalStream.ToArray());
 
             using var destination = new MemoryStream();
-            NotSupportedException refusal = Assert.Throws<NotSupportedException>(() => fromFile.Save(destination));
+            OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => fromFile.Save(destination));
             Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), refusal.Message);
             Assert.Throws<NotSupportedException>(() => fromFile.Save(destination,
                 new ExcelSaveOptions { Password = "validation", Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report }));

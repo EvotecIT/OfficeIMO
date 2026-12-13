@@ -415,6 +415,7 @@ OfficeIMO.Access.AccessDocument.DataMacros.get -> System.Collections.Generic.IRe
 OfficeIMO.Access.AccessDocument.Dependencies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDependency!>!
 OfficeIMO.Access.AccessDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessDocument.Dispose() -> void
+OfficeIMO.Access.AccessDocument.FilePath.get -> string?
 OfficeIMO.Access.AccessDocument.Format.get -> OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessDocument.Forms.get -> OfficeIMO.Access.AccessDesignerCollection!
 OfficeIMO.Access.AccessDocument.GetVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeVbaProject!
@@ -965,6 +966,7 @@ static OfficeIMO.Access.AccessRowEdit.ChangeKey(int key, int newKey) -> OfficeIM
 static OfficeIMO.Access.AccessRowEdit.Delete(int key, bool cascade = false) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessRowEdit.Insert(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessRowEdit.Update(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
+static OfficeIMO.Access.AccessSaveOptionsFluent.Configure(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<OfficeIMO.Access.AccessSaveOptions!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Access.AccessSaveOptions!
@@ -978,4 +980,3 @@ static OfficeIMO.Access.AccessSelect.All(OfficeIMO.Access.AccessTable! table) ->
 static OfficeIMO.Access.AccessTotals.GroupBy(OfficeIMO.Access.AccessColumn! field) -> OfficeIMO.Access.AccessTotals!
 ~override OfficeIMO.Access.AccessBounds.Equals(object obj) -> bool
 ~override OfficeIMO.Access.AccessBounds.ToString() -> string
-OfficeIMO.Access.AccessDocument.FilePath.get -> string?
