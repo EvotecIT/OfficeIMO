@@ -74,7 +74,7 @@ Accept wildcard characters: False
 ```
 
 ### -LossPolicy
-Fail blocks known loss and is the default. Report publishes the messages and lists each loss in the result.
+Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.
 
 ```yaml
 Type: OfficeLossPolicy
