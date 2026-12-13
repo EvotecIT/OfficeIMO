@@ -11,6 +11,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using OfficeIMO;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -270,7 +271,6 @@ if (results.Count == 0) throw new InvalidDataException("Missing report reference
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {
     access = Hash(typeof(AccessDocument).Assembly.Location),
     workflows = Hash(typeof(AccessReportExtensions).Assembly.Location),
-    reportingHtml = Hash(typeof(ReportHtmlExtensions).Assembly.Location),
     pdf = Hash(typeof(PdfDocument).Assembly.Location),
     font = Hash(args[2]), culture = culture.Name, results
 }, new JsonSerializerOptions { WriteIndented = true }));
