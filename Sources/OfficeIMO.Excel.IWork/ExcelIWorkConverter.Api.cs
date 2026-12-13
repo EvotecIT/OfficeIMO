@@ -72,6 +72,6 @@ public static partial class ExcelIWorkConverter {
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using NumbersToExcelResult result = package.ToExcel(effective, cancellationToken);
-        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes()), result.Report);
+        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes(new ExcelSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), result.Report);
     }
 }

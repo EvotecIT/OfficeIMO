@@ -15,7 +15,7 @@
       "old": "IWorkSourceDocument.ToPowerPointDocument(IWorkConversionOptions)",
       "kind": "method",
       "action": "merge",
-      "new": "IWorkSourceDocument.ToPowerPoint(IWorkConversionOptions options, CancellationToken); ToPowerPointAsync; SaveAsPowerPoint(path | stream); SaveAsPowerPointAsync",
+      "new": "IWorkSourceDocument.ToPowerPoint(KeynotePowerPointExportOptions options[, out OfficeConversionReport report], CancellationToken); ToPowerPointAsync; SaveAsPowerPoint(path | stream); SaveAsPowerPointAsync",
       "reason": "Converters use the shared shape: To{Target}(options[, out OfficeConversionReport], ct), To{Target}Async returning OfficeConversionResult<T>, and SaveAs{Target}(path | stream) returning OfficeConversionReport. Result, Bytes and Stream twins are removed.",
       "category": "conversion",
       "replacement": "ToPowerPoint returns partial reconstructions with their report; use ToPowerPointResult(...).RequireCompleteEditableReconstruction() for the previous strict behaviour.",
@@ -34,8 +34,8 @@
       "old": "IWorkConversionOptions parameter",
       "kind": "type",
       "action": "change",
-      "new": "OfficeIMO.IWork.IWorkConversionOptions, which derives from OfficeOutputOptions",
-      "reason": "The three iWork converters share one options type with the common loss, conflict and size settings.",
+      "new": "OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions { ConversionOptions, FailOnLoss }",
+      "reason": "Converter options are named {Source}{Target}ExportOptions.",
       "category": "options",
       "applied": true
     }

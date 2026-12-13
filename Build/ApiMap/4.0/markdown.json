@@ -245,6 +245,10 @@
           "new": "UnsupportedContent = OfficeUnsupportedContentMode.Keep"
         },
         {
+          "old": "AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)",
+          "new": "AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)"
+        },
+        {
           "old": "MaximumSchemaEvaluations",
           "new": "MaxSchemaEvaluations"
         }

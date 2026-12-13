@@ -230,6 +230,7 @@ namespace OfficeIMO.Word {
         private sealed class CarriedComments {
             private readonly Dictionary<string, OfficeXmlNode> _sourceComments = new(StringComparer.Ordinal);
             // How many comments of each author and text the target has; each one stands for one source comment.
+            private readonly Dictionary<string, string> _targetComments = new(StringComparer.Ordinal);
             private readonly Dictionary<string, int> _targetSignatures = new(StringComparer.Ordinal);
             private readonly Func<OfficeXmlNode> _targetRoot;
             private readonly WordPartView? _sourcePart;
@@ -258,6 +259,7 @@ namespace OfficeIMO.Word {
                 if (targetComments.IsNone) return;
                 foreach (OfficeXmlNode comment in targetComments.Children(W, "comment")) {
                     string signature = Signature(comment);
+                    if (comment.Attribute(W, "id") is { } targetId) _targetComments[targetId] = signature;
                     _targetSignatures[signature] = _targetSignatures.TryGetValue(signature, out int count) ? count + 1 : 1;
                     if (int.TryParse(comment.Attribute(W, "id"), System.Globalization.NumberStyles.Integer,
                             System.Globalization.CultureInfo.InvariantCulture, out int id) && id >= _nextId) {
@@ -307,6 +309,35 @@ namespace OfficeIMO.Word {
                 if (!_targetSignatures.TryGetValue(signature, out int count) || count == 0) return false;
                 _targetSignatures[signature] = count - 1;
                 return true;
+            }
+
+            internal HashSet<string> PrepareBoxComments(List<OfficeXmlNode> originals, List<OfficeXmlNode> boxed) {
+                foreach (var paragraph in boxed) ReleaseCarriedMarkers(paragraph);
+                var retained = new HashSet<string>(StringComparer.Ordinal);
+                var targets = BoxMarkers(boxed, "commentReference");
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var marker in BoxMarkers(originals, "commentRangeStart", "commentRangeEnd", "commentReference")) {
+                    if (marker.Attribute(W, "id") is not { } sourceId || !seen.Add(sourceId) || !_sourceComments.TryGetValue(sourceId, out var comment)) continue;
+                    string signature = Signature(comment);
+                    foreach (var reference in targets) {
+                        if (reference.Attribute(W, "id") is not { } id || !_targetComments.TryGetValue(id, out var other) ||
+                            other != signature || !retained.Add(id)) continue;
+                        // The comment itself is already present. Restore only its anchors
+                        // in the deleted content, leaving the edited anchors in the box.
+                        _ids[sourceId] = id;
+                        break;
+                    }
+                }
+                return retained;
+            }
+
+            private void ReleaseCarriedMarkers(OfficeXmlNode paragraph) {
+                foreach (var marker in paragraph.DescendantElements(excludeUnknownContent: false).Where(IsCommentMarker).ToList()) {
+                    if (marker.Attribute(W, "id") is not { } id || !_copies.ContainsKey(id) ||
+                        !_placed.Remove(marker.LocalName + "\u001f" + id)) continue;
+                    var node = marker.Is(W, "commentReference") && IsCommentReferenceRun(marker.Parent) ? marker.Parent : marker;
+                    node.RemoveKeepingLeadingMarkup();
+                }
             }
 
             /// <summary>Records a marker of a carried comment; false when one of that kind is already placed.</summary>

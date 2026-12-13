@@ -29,7 +29,7 @@ public sealed partial class StudioDocumentTabHost : ObservableObject, IDisposabl
     internal void SelectRelativeTab(bool previous) => Core.SelectRelativeTab(previous);
     internal void MoveTab(StudioDocumentTabViewModel tab, int index) => Core.MoveTab(tab, index);
     internal bool CanPublishPath(string path) => Core.CanPublishPath(path);
-    internal bool CanPublishBookPath(MainWindowViewModel? owner, string path) => Core.CanPublishBookPath(owner, path);
+    internal bool CanPublishBookPath(MainWindowViewModel? owner, string path) => owner?.ProjectWorkbench.OwnsPath(path) != true && Core.CanPublishBookPath(owner, path);
     internal bool CanPublishDirectory(string path) => Core.CanPublishDirectory(path);
     internal bool CanDocumentOwnPath(MainWindowViewModel? document, string path, MainWindowViewModel? ignoreBookOwner = null) =>
         Core.CanDocumentOwnPath(document, path, ignoreBookOwner);

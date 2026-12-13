@@ -15,11 +15,11 @@ public sealed class ProjectRetainedReferenceCostTests {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek();
         document.Settings.StartDate = Monday;
         var resource = document.Resources.AddWork("Engineer"); resource.DisplayId = 1; resource.IsNull = false; resource.Cost = 125; resource.ActualCost = 25; resource.RemainingCost = 100;
-        var options = new ProjectSaveOptions { Format = format, AllowLoss = format == ProjectFileFormat.Mpx4 };
+        var options = new ProjectSaveOptions { Format = format, LossPolicy = format == ProjectFileFormat.Mpx4 ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
         using var stream = new MemoryStream(); document.Save(stream, options); stream.Position = 0;
         using var copy = ProjectDocument.Load(stream); Assert.Equal(100m, copy.Resources.Single(r => r.Name == "Engineer").RemainingCost);
         copy.Resources.Single(r => r.Name == "Engineer").RemainingCost = 50;
-        options.AllowLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Report;
         using var edited = new MemoryStream(); copy.Save(edited, options); edited.Position = 0;
         using var reopened = ProjectDocument.Load(edited); Assert.Equal(50m, reopened.Resources.Single(r => r.Name == "Engineer").RemainingCost);
     }
@@ -31,7 +31,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         var resource = document.Resources.AddWork("Engineer"); resource.RemainingCost = 100;
         document.Assignments.Add(task, resource); string before = document.ToXml();
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
-        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_COST_RECALCULATION_INCOMPLETE" && d.Location.EndsWith("/RemainingCost"));
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_COST_RECALCULATION_INCOMPLETE" && d.Location?.EndsWith("/RemainingCost") == true);
         Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result)); Assert.Equal(before, document.ToXml());
     }
 

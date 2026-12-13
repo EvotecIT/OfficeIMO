@@ -197,7 +197,7 @@ public sealed class LatexToMarkdownReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
     /// <summary>True when at least one feature was not converted exactly.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
     /// <summary>Throws when the conversion reported a lossy mapping.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("LaTeX-to-Markdown conversion reported one or more lossy mappings.", this);
 
@@ -233,7 +233,7 @@ public sealed class MarkdownToLatexReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
     /// <summary>True when at least one feature was not converted exactly.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
     /// <summary>Throws when the conversion reported a lossy mapping.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("Markdown-to-LaTeX conversion reported one or more lossy mappings.", this);
 }

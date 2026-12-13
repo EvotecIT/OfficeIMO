@@ -39,6 +39,7 @@ try {
         [ordered]@{
             uid = $task.UniqueID; id = $task.ID; name = $task.Name
             outlineLevel = $task.OutlineLevel; summary = $task.Summary
+            parentUid = if ($task.OutlineLevel -gt 1) { $task.OutlineParent.UniqueID } else { 0 }
             durationMinutes = $task.Duration; workMinutes = $task.Work; cost = $task.Cost
             actualDurationMinutes = $task.ActualDuration; remainingDurationMinutes = $task.RemainingDuration
             critical = $task.Critical; totalSlackMinutes = $task.TotalSlack; freeSlackMinutes = $task.FreeSlack
@@ -58,8 +59,16 @@ try {
             number1 = $task.Number1; number2 = $task.Number2; number3 = $task.Number3; flag1 = [bool]$task.Flag1; date1 = [string]$task.Date1
         }
     })
+    # Project returns quantities for materials and minutes for labor through the same COM property.
+    $materialUids = @{}
     $resources = @($project.Resources | Where-Object { $null -ne $_ } | ForEach-Object {
-        [ordered]@{ uid = $_.UniqueID; name = $_.Name; type = [int]$_.Type; standardRate = [string]$_.StandardRate; workMinutes = $_.Work; cost = $_.Cost; number1 = $_.Number1; text1 = [string]$_.Text1 }
+        $resourceRow = [ordered]@{ uid = $_.UniqueID; name = $_.Name; type = [int]$_.Type; standardRate = [string]$_.StandardRate; workMinutes = $_.Work; cost = $_.Cost; number1 = $_.Number1; text1 = [string]$_.Text1 }
+        if ($resourceRow.type -eq 1) {
+            $materialUids[[string]$resourceRow.uid] = $true
+            $resourceRow.materialQuantity = $resourceRow.workMinutes
+            $resourceRow.Remove('workMinutes')
+        }
+        $resourceRow
     })
     $calendars = @($project.BaseCalendars | ForEach-Object {
         [ordered]@{ name = $_.Name; exceptions = @($_.Exceptions | ForEach-Object {
@@ -67,7 +76,7 @@ try {
         }) }
     })
     $assignments = @($project.Tasks | Where-Object { $null -ne $_ } | ForEach-Object { $_.Assignments } | Where-Object { $null -ne $_ } | ForEach-Object {
-        [ordered]@{
+        $assignmentRow = [ordered]@{
             uid = $_.UniqueID; taskUid = $_.TaskUniqueID; resourceUid = $_.ResourceUniqueID
             units = $_.Units; cost = $_.Cost; workMinutes = $_.Work
             start = [string]$_.Start; finish = [string]$_.Finish
@@ -75,6 +84,15 @@ try {
             baselineStart = [string]$_.BaselineStart; baselineFinish = [string]$_.BaselineFinish
             baselineWorkMinutes = $_.BaselineWork; baselineCost = $_.BaselineCost
         }
+        if ($materialUids.ContainsKey([string]$assignmentRow.resourceUid)) {
+            $assignmentRow.materialQuantity = $assignmentRow.workMinutes
+            $assignmentRow.Remove('workMinutes')
+            foreach ($prefix in 'actual', 'remaining', 'baseline') {
+                $assignmentRow[$prefix + 'MaterialQuantity'] = $assignmentRow[$prefix + 'WorkMinutes']
+                $assignmentRow.Remove($prefix + 'WorkMinutes')
+            }
+        }
+        $assignmentRow
     })
         return [ordered]@{ tasks = $tasks; resources = $resources; calendars = $calendars; assignments = $assignments }
     }
@@ -98,7 +116,15 @@ try {
     if (!$app.FileSaveAs($reexport, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.xml')) {
         throw 'Microsoft Project did not export the XML readback.'
     }
+    # Project exports its compatibility baseline calendar but hides it in BaseCalendars.
+    $export = New-Object System.Xml.XmlDocument
+    $export.XmlResolver = $null
+    $export.Load($reexport)
+    $exportedCalendars = @($export.Project.Calendars.Calendar | Where-Object { $_.IsBaseCalendar -eq '1' } | ForEach-Object {
+        [ordered]@{ uid = [int]$_.UID; name = [string]$_.Name; exceptionCount = $_.SelectNodes('./*[local-name()="Exceptions"]/*[local-name()="Exception"]').Count }
+    })
     $result = [ordered]@{
+        exportedCalendars = $exportedCalendars
         producer = 'Microsoft Project'; version = $app.Version; applicationAlertsEnabled = [bool]$ApplicationAlerts
         edition = [int]$app.Edition; comBuild = [string]$app.Build
         build = (Get-Item (Join-Path $app.Path 'WINPROJ.EXE')).VersionInfo.FileVersion
@@ -112,7 +138,16 @@ try {
     if ($ExpectedPath) {
         # An expected file contains selected records and properties; omitted fields remain observable in readback.json.
         $expected = Get-Content -LiteralPath $ExpectedPath -Raw | ConvertFrom-Json
-        foreach ($section in @('tasks', 'resources', 'calendars', 'assignments')) {
+        if ($expected.PSObject.Properties['taskCount'] -and $expected.taskCount -ne $observed.tasks.Count) {
+            throw "Expected $($expected.taskCount) tasks, observed $($observed.tasks.Count)."
+        }
+        if ($expected.PSObject.Properties['assignmentLinks']) {
+            $links = @($observed.assignments | ForEach-Object { "$($_.taskUid)/$($_.resourceUid)" } | Sort-Object)
+            if (($links -join ',') -cne (($expected.assignmentLinks | Sort-Object) -join ',')) {
+                throw "Assignment relationships differ. Expected $($expected.assignmentLinks), observed $links."
+            }
+        }
+        foreach ($section in @('tasks', 'resources', 'calendars', 'exportedCalendars', 'assignments')) {
             foreach ($record in @($expected.$section | Where-Object { $null -ne $_ })) {
                 $key = if ($record.PSObject.Properties['uid']) { 'uid' } else { 'name' }
                 $actual = @($result[$section] | Where-Object { $_[$key] -eq $record.$key })

@@ -5,5 +5,4 @@ OfficeIMO.Access.AccessSaveOptions
 OfficeIMO.Data.Conversions.DataConversionOptions
 OfficeIMO.OfficeConversionOptions
 OfficeIMO.OfficeVbaWriteOptions
-OfficeIMO.Project.ProjectSaveOptions
 OfficeIMO.Rtf.RtfSaveOptions

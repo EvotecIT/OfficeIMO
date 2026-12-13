@@ -21,7 +21,7 @@ public sealed class RtfConversionReport : OfficeConversionReport {
             GetLossKind(diagnostic))).ToArray());
 
     /// <summary>Whether the report contains a flattened, omitted, blocked, or error condition.</summary>
-    public override bool HasLoss => _diagnostics.Any(static diagnostic => GetLossKind(diagnostic) != OfficeConversionLossKind.None);
+    public override bool HasLoss => base.HasLoss || _diagnostics.Any(static diagnostic => GetLossKind(diagnostic) != OfficeConversionLossKind.None);
 
     /// <summary>Adds a conversion diagnostic.</summary>
     public RtfConversionDiagnostic Add(

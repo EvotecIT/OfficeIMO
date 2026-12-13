@@ -98,7 +98,7 @@ public static partial class WordRtfConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -106,7 +106,7 @@ public static partial class WordRtfConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -116,7 +116,7 @@ public static partial class WordRtfConverterExtensions {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using WordDocument value = document.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes()), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -128,7 +128,7 @@ public static partial class WordRtfConverterExtensions {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using WordDocument value = document.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes()), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -162,7 +162,7 @@ public static partial class WordRtfConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -170,7 +170,7 @@ public static partial class WordRtfConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -180,7 +180,7 @@ public static partial class WordRtfConverterExtensions {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes()), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -192,7 +192,7 @@ public static partial class WordRtfConverterExtensions {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes()), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }

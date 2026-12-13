@@ -17,8 +17,7 @@ public static partial class OfficeOcrConversionExtensions {
         PdfHtmlExportOptions effective = PdfHtmlExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = ReadOcrHtml(source, effective, cancellationToken);
-        report = CompleteHtml(result, effective, timer.Elapsed);
-        return result.Value;
+        return OfficeConversionOutput.CompleteText(result.Value, CompleteHtml(result, effective, timer.Elapsed), effective, null, out report);
     }
 
     /// <summary>Returns HTML and its completed fidelity findings together.</summary>

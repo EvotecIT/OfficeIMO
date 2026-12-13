@@ -19,7 +19,7 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("converted.docx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options)` returns the document together with the typed Pages projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsWord` writes the document and returns the report, and its `LossPolicy = OfficeLossPolicy.Fail` option rejects reported loss.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options)` returns the document together with the typed Pages projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsWord` writes the document and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 

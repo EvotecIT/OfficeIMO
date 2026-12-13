@@ -4,7 +4,7 @@ namespace OfficeIMO.Project;
 
 internal static partial class ProjectXmlCodec {
     private static readonly string[] DayOrder = "DayType DayWorking TimePeriod WorkingTimes".Split(' ');
-    private static readonly string[] ExceptionOrder = "EnteredByOccurrences TimePeriod Occurrences Name Type Period DaysOfWeek MonthItem MonthPosition Month DayWorking WorkingTimes".Split(' ');
+    private static readonly string[] ExceptionOrder = "EnteredByOccurrences TimePeriod Occurrences Name Type Period DaysOfWeek MonthItem MonthPosition Month MonthDay DayWorking WorkingTimes".Split(' ');
     private static void ReadCalendar(ProjectCalendar calendar, XElement element, ProjectLoadOptions options,
         ref int entities, CancellationToken token) {
         var ns = element.Name.Namespace;
@@ -23,7 +23,10 @@ internal static partial class ProjectXmlCodec {
             ReadWorkingTimes(item.WorkingTimes, day, calendar.Document, options, ref entities, token);
         }
         var legacyByPattern = new Dictionary<string, Queue<ProjectWeekDay>>(StringComparer.Ordinal);
+        var legacyEnds = new Dictionary<DateTime, DateTime?>();
         foreach (var day in calendar.WeekDays.Where(day => day.Day == null)) {
+            if (day.FromDate is DateTime first)
+                legacyEnds[first] = legacyEnds.ContainsKey(first) ? null : day.ToDate;
             token.ThrowIfCancellationRequested();
             string key = CalendarPattern(day.FromDate, day.ToDate, day.IsWorking, day.WorkingTimes, token);
             if (!legacyByPattern.TryGetValue(key, out var queue)) { queue = new Queue<ProjectWeekDay>(); legacyByPattern.Add(key, queue); }
@@ -39,6 +42,42 @@ internal static partial class ProjectXmlCodec {
             item.FromDate = period?.Element(ns + "FromDate") is XElement from ? ProjectXmlValue.ParseDate(from.Value) : (DateTime?)null;
             item.ToDate = period?.Element(ns + "ToDate") is XElement to ? ProjectXmlValue.ParseDate(to.Value) : (DateTime?)null;
             ReadWorkingTimes(item.WorkingTimes, exception, calendar.Document, options, ref entities, token);
+            int Field(string name) => int.TryParse((string?)exception.Element(ns + name),
+                System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : -1;
+            int type = Field("Type");
+            if (type is >= 2 and <= 6 && item.FromDate is DateTime start)
+                item.AcceptPattern(ProjectCalendarPattern.Decode(start, Field("Occurrences"), type,
+                    type is 2 or 3 ? 12 : Field("Period"), type == 6 ? Field("DaysOfWeek") : 0,
+                    type is 2 or 3 ? Field("Month") : 0, type is 2 or 4 ? Field("MonthDay") : 0,
+                    type is 3 or 5 ? Field("MonthPosition") : 0, type is 3 or 5 ? Field("MonthItem") : 0));
+            if (item.Pattern != null) {
+                // Consume only producer-supplied mirrors. The first missing row ends the scan
+                // so a distant end date cannot expand into thousands of generated records.
+                var source = calendar.Document.Source!;
+                var rows = new List<(XElement Row, int Covered)>();
+                int covered = 0;
+                while (covered < item.Pattern.Count) {
+                    var date = item.Pattern.Occurrence(covered);
+                    token.ThrowIfCancellationRequested();
+                    // Project groups adjacent days into one range. Check the last occurrence
+                    // directly so one legacy row never requires expanding the whole series.
+                    if (!legacyEnds.TryGetValue(date, out var end) || !end.HasValue ||
+                        end.Value.TimeOfDay != TimeSpan.FromMinutes(1439)) break;
+                    int last = covered + (end.Value.Date - date).Days;
+                    if (last < covered || last >= item.Pattern.Count || item.Pattern.Occurrence(last) != end.Value.Date) break;
+                    string dayKey = CalendarPattern(date, end, item.IsWorking, item.WorkingTimes, token);
+                    if (!legacyByPattern.TryGetValue(dayKey, out var matches) || matches.Count == 0) break;
+                    var row = matches.Dequeue();
+                    covered = last + 1;
+                    rows.Add((source.Element(row)!, covered));
+                    mirrored.Add(row);
+                }
+                if (rows.Count != 0) {
+                    source.RecurrenceMirrors.Add(item, rows);
+                    if (covered != item.Pattern.Count) source.PartialMirrors.Add(item);
+                }
+                continue;
+            }
             string key = CalendarPattern(item.FromDate, item.ToDate, item.IsWorking, item.WorkingTimes, token);
             if (legacyByPattern.TryGetValue(key, out var queue) && queue.Count != 0) {
                 var mirror = queue.Dequeue();
@@ -92,16 +131,35 @@ internal static partial class ProjectXmlCodec {
             WritePeriod(document, exception, result, exception.FromDate, exception.ToDate, DayOrder);
             ReplaceContainer(result, "WorkingTimes", "WorkingTime", exception.WorkingTimes.Select(t => WriteWorkingTime(t, document, token, legacy: true)), DayOrder);
             return result;
-        })), CalendarOrder);
+        })).Concat(calendar.Exceptions.SelectMany(exception =>
+            document.Source != null && document.Source.RecurrenceMirrors.TryGetValue(exception, out var rows)
+                ? rows.Take(exception.RetainedMirrorCount).Select(row => new XElement(row.Row)) : Enumerable.Empty<XElement>())), CalendarOrder);
         ReplaceContainer(node, "Exceptions", "Exception", calendar.Exceptions.Select(exception => {
             token.ThrowIfCancellationRequested();
             var result = NewNode(document, exception, "Exception");
             ProjectXmlFields.Apply(document, exception, result, "Name", exception.Name, ExceptionOrder);
             ProjectXmlFields.Apply(document, exception, result, "DayWorking", ProjectXmlValue.Boolean(exception.IsWorking), ExceptionOrder);
             WritePeriod(document, exception, result, exception.FromDate, exception.ToDate, ExceptionOrder);
-            if (document.Source?.Element(exception) == null) {
-                ProjectXmlFields.Apply(document, exception, result, "Type", "1", ExceptionOrder);
-                ProjectXmlFields.Apply(document, exception, result, "EnteredByOccurrences", "0", ExceptionOrder);
+            if (exception.PatternReplaced) {
+                foreach (string field in ExceptionOrder)
+                    if (field is not ("TimePeriod" or "Name" or "DayWorking" or "WorkingTimes"))
+                        result.Elements(result.Name.Namespace + field).Remove();
+            }
+            if (exception.PatternReplaced || document.Source?.Element(exception) == null) {
+                void Number(string name, int number) => ProjectXmlFields.Apply(document, exception, result, name, ProjectXmlValue.Integer(number), ExceptionOrder);
+                Number("Type", exception.Pattern?.Type ?? 1);
+                Number("EnteredByOccurrences", exception.Pattern == null ? 0 : 1);
+                if (exception.Pattern is { } pattern) {
+                    Number("Occurrences", pattern.Count);
+                    if (pattern.Type is 2 or 3) Number("Month", pattern.Month);
+                    else Number("Period", pattern.Period);
+                    if (pattern.Type == 6) Number("DaysOfWeek", pattern.Mask);
+                    else if (pattern.Type is 2 or 4) Number("MonthDay", pattern.Day);
+                    else {
+                        Number("MonthItem", pattern.Item);
+                        Number("MonthPosition", pattern.Position);
+                    }
+                }
             }
             ReplaceContainer(result, "WorkingTimes", "WorkingTime", exception.WorkingTimes.Select(t => WriteWorkingTime(t, document, token)), ExceptionOrder);
             return result;

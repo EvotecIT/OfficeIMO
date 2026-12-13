@@ -3209,8 +3209,8 @@
       "synopsis": "Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelHtmlOptionsCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelHtmlOptionsCommand.cs#L30"
+      "sourceLine": 26,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelHtmlOptionsCommand.cs#L26"
     },
     {
       "name": "New-OfficeExcelImageOptions",
@@ -3533,8 +3533,8 @@
       "synopsis": "Creates native semantic or positioned PDF-to-HTML export settings.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfHtmlOptionsCommand.cs",
-      "sourceLine": 18,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfHtmlOptionsCommand.cs#L18"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfHtmlOptionsCommand.cs#L16"
     },
     {
       "name": "New-OfficePdfImageOptions",
@@ -3659,8 +3659,8 @@
       "synopsis": "Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointHtmlOptionsCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointHtmlOptionsCommand.cs#L19"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointHtmlOptionsCommand.cs#L17"
     },
     {
       "name": "New-OfficePowerPointImageOptions",
@@ -3728,11 +3728,11 @@
     {
       "name": "New-OfficeRtfHtmlOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates settings for converting RTF to HTML through the Word document model.",
+      "synopsis": "Creates native WordHtmlExportOptions settings for document operations.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Rtf/NewOfficeRtfHtmlOptionsCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Rtf/NewOfficeRtfHtmlOptionsCommand.cs#L14"
+      "sourceLine": 11,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Rtf/NewOfficeRtfHtmlOptionsCommand.cs#L11"
     },
     {
       "name": "New-OfficeRtfMarkdownOptions",
@@ -3830,8 +3830,8 @@
       "synopsis": "Creates native Word-to-HTML options for Convert-OfficeDocument.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordHtmlOptionsCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordHtmlOptionsCommand.cs#L15"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordHtmlOptionsCommand.cs#L13"
     },
     {
       "name": "New-OfficeWordImageOptions",
@@ -3848,8 +3848,8 @@
       "synopsis": "Creates native Word-to-Markdown options for Convert-OfficeDocument.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordMarkdownOptionsCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordMarkdownOptionsCommand.cs#L14"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/NewOfficeWordMarkdownOptionsCommand.cs#L13"
     },
     {
       "name": "New-OfficeWordOpenDocumentOptions",

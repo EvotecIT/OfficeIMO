@@ -61,8 +61,11 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects a section, optionally including conflict and historical pages.</summary>
-    public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(section);
+    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
+    public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) =>
+        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(section, options);
+
+    internal static string Project(OneNoteSection section, OneNoteMarkdownExportOptions options) {
         OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
         if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section },
@@ -78,8 +81,11 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects a notebook and its section-group hierarchy.</summary>
-    public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(notebook);
+    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
+    public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) =>
+        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(notebook, options);
+
+    internal static string Project(OneNoteNotebook notebook, OneNoteMarkdownExportOptions options) {
         OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
         if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth,

@@ -5,14 +5,14 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 5675 public types, 1294 authoring receivers, 28124 members
-- netstandard2.0: 5664 public types, 1294 authoring receivers, 28111 members
+- net10.0: 5690 public types, 1294 authoring receivers, 28154 members
+- netstandard2.0: 5679 public types, 1294 authoring receivers, 28141 members
 
 ## Treatments by package
 
 | Package | rename | generate | generate-nested | generate-verb | keep-action | keep-copy | keep-add | keep-lifecycle | keep-conversion | keep-selector | keep-property | keep-fluent | keep | retire | decision | total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [OfficeIMO](OfficeIMO.json) |  | 121 |  | 2 | 1 |  |  | 17 | 3 | 1 | 38 | 1 | 42 |  | 21 | 247 |
+| [OfficeIMO](OfficeIMO.json) |  | 121 |  | 2 | 1 |  |  | 18 | 3 | 1 | 38 | 1 | 42 |  | 21 | 248 |
 | [OfficeIMO.Access](OfficeIMO.Access.json) | 2 | 21 |  |  | 8 |  | 10 | 25 |  | 51 | 64 | 24 | 83 |  |  | 288 |
 | [OfficeIMO.Archives](OfficeIMO.Archives.json) |  | 84 |  | 2 | 3 |  | 3 | 17 |  | 4 |  | 1 | 2 |  | 1 | 117 |
 | [OfficeIMO.AsciiDoc](OfficeIMO.AsciiDoc.json) |  | 58 |  |  | 5 |  | 3 | 21 | 4 | 85 |  |  | 2 |  |  | 178 |
@@ -39,7 +39,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Pdf.Word](OfficeIMO.Pdf.Word.json) |  | 28 |  |  | 5 |  |  | 4 | 13 | 1 |  | 27 | 3 |  |  | 81 |
 | [OfficeIMO.PowerPoint](OfficeIMO.PowerPoint.json) | 3 | 483 | 21 | 2 | 329 | 23 | 139 | 110 | 23 | 399 |  | 1181 | 67 |  | 26 | 2806 |
 | [OfficeIMO.PowerPoint.Pdf](OfficeIMO.PowerPoint.Pdf.json) |  | 12 |  |  |  | 1 |  | 2 | 7 |  |  | 22 | 3 |  |  | 47 |
-| [OfficeIMO.Project](OfficeIMO.Project.json) | 3 | 286 | 6 | 1 | 40 | 1 | 12 | 36 | 8 | 74 |  | 277 | 19 |  | 3 | 766 |
+| [OfficeIMO.Project](OfficeIMO.Project.json) | 8 | 288 | 6 | 1 | 41 | 1 | 14 | 37 | 8 | 80 |  | 284 | 23 |  | 4 | 795 |
 | [OfficeIMO.Publisher](OfficeIMO.Publisher.json) |  | 22 |  |  | 16 |  | 9 | 21 | 7 | 8 |  | 30 | 2 |  |  | 115 |
 | [OfficeIMO.Rtf](OfficeIMO.Rtf.json) | 2 | 502 | 41 |  | 75 |  | 75 | 77 | 15 | 95 |  | 619 | 13 |  | 1 | 1515 |
 | [OfficeIMO.Rtf.Pdf](OfficeIMO.Rtf.Pdf.json) |  | 12 |  | 1 |  |  |  | 4 | 21 |  |  | 24 | 1 |  |  | 63 |
@@ -51,7 +51,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 16 |  |  | 2 | 2 |  | 4 | 21 | 3 |  | 54 | 4 |  |  | 106 |
 | [OfficeIMO.Word.Rtf](OfficeIMO.Word.Rtf.json) |  | 5 |  |  | 2 |  |  | 4 | 14 | 2 |  | 6 | 1 |  |  | 34 |
 | [OfficeIMO.Xps](OfficeIMO.Xps.json) |  | 7 |  |  | 16 |  | 8 | 10 | 10 | 17 |  |  |  |  |  | 68 |
-| **All** | 23 | 7618 | 259 | 54 | 2101 | 142 | 1037 | 1773 | 516 | 3638 | 169 | 9740 | 914 |  | 140 | 28124 |
+| **All** | 28 | 7620 | 259 | 54 | 2102 | 142 | 1039 | 1775 | 516 | 3644 | 169 | 9747 | 918 |  | 141 | 28154 |
 
 ## Decisions by reason
 
@@ -60,7 +60,7 @@ Every `decision` row carries one of these codes in `flags`.
 | Code | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
 | `returns-other` | 45 | 17 | `ContentLineComponent.SetProperty`, `ContentLineComponent.SetTemporalValue`, `ContentLineComponent.SetVCardText`, `MapiPropertyBag.SetNull`, `OutlookUserPropertyCollection.SetDuration`, `OutlookUserPropertyCollection.SetKeywords` |
-| `use-prefix` | 35 | 27 | `ArchiveReaderOptions.UseTrustedInputLimits`, `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `OutlookVoteOption.UseUsReplyHeaders`, `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, `ExcelReaderOptions.UseCachedFormulaResult` |
+| `use-prefix` | 36 | 28 | `ArchiveReaderOptions.UseTrustedInputLimits`, `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `OutlookVoteOption.UseUsReplyHeaders`, `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, `ExcelReaderOptions.UseCachedFormulaResult` |
 | `conversion-request` | 21 | 1 | `OfficeConverter.Convert`, `OfficeConverter.ConvertAsync` |
 | `with-mutates` | 19 | 6 | `ExcelPivotFilter.WithWholeDay`, `PdfParagraph.WithBaseDirection`, `PdfTextEncodingDiagnostic.WithFieldName`, `PdfTextRun.WithText`, `PdfTextRun.WithTextCase`, `PowerPointDesignBrief.WithCreativeDirectionPack` |
 | `bare-set` | 12 | 7 | `MapiPropertyBag.Set`, `MapiPropertyPatch.Set`, `OutlookReminder.Set`, `OutlookUserPropertyCollection.Set`, `EmailStoreCategoryList.Set`, `EmailStoreConfigurationDictionary.Set` |
@@ -78,11 +78,11 @@ What PowerForge.Generators produces for each member once its receiver is marked 
 
 | Form | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `generated` | 7616 | 915 | `AccessColumn.AllowZeroLength`, `AccessColumn.IsRequired`, `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile` |
+| `generated` | 7618 | 915 | `AccessColumn.AllowZeroLength`, `AccessColumn.IsRequired`, `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile` |
 | `generated-configure` | 241 | 134 | `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body`, `EmailDocument.MessageMetadata`, `EmailMailboxEntry.Document` |
 | `generated-collection` | 200 | 80 | `ObjectFlattenerOptions.ExpandProperties`, `OfficeInkStroke.RecognitionAlternatives`, `OfficeRemoteImageLoadOptions.AllowedHosts`, `ContentLineComponent.Components`, `ContentLineComponent.Properties`, `ContentLineParameter.Values` |
 | `configure` | 54 | 36 | `ArchiveExtractionOptions.IncludeFile`, `ArchiveTraversalOptions.IncludeFile`, `RowMappingColumnOptions.TypeConverter`, `OfficeChangeSetOptions.NewPageNumber`, `OfficeChangeSetOptions.OldPageNumber`, `OfficeFontFaceCollection.FontVariationResolver` |
-| `[FluentMutator]` | 22 | 15 | `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `EpubPublication.SetContentXml`, `EpubPublication.SetMetadataProperty`, `ExcelGroupShape.SetSize`, `ExcelImage.SetHyperlink` |
+| `[FluentMutator]` | 27 | 19 | `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `EpubPublication.SetContentXml`, `EpubPublication.SetMetadataProperty`, `ExcelGroupShape.SetSize`, `ExcelImage.SetHyperlink` |
 | `[Fluent]` | 17 | 7 | `OdgPage.Background`, `OdgPage.MasterBackground`, `PdfCreateOptions.PageSetup`, `PdfPageSetup.EvenPageFooter`, `PdfPageSetup.EvenPageHeader`, `PdfPageSetup.FirstPageFooter` |
 | `PFF015` | 3 | 3 | `HtmlRenderRequest.Options`, `DetailsBlock.ChildBlocks`, `TableCell.ChildBlocks` |
 | `[Fluent("Name")]` | 2 | 2 | `PdfTextRunDefaults.StrikeStyle`, `PowerPointTextRun.StrikeStyle` |
@@ -94,10 +94,12 @@ Set-style configuration methods that become property-named extensions, by family
 
 | Current | 4.0 | Overloads | Receivers |
 | --- | --- | ---: | ---: |
+| `SetRichNotes` | `RichNotes` | 3 | 3 |
 | `SetCustomFieldLookupValue` | `CustomFieldLookupValue` | 2 | 1 |
 | `SetRawData` | `RawData` | 2 | 2 |
 | `SetSize` | `Size` | 2 | 2 |
 | `SetContentXml` | `ContentXml` | 1 | 1 |
+| `SetCustomFieldValue` | `CustomFieldValue` | 1 | 1 |
 | `SetCustomGeometry` | `CustomGeometry` | 1 | 1 |
 | `SetEventBinding` | `EventBinding` | 1 | 1 |
 | `SetFileReference` | `FileReference` | 1 | 1 |
@@ -112,4 +114,5 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetOutlineCodeValue` | `OutlineCodeValue` | 1 | 1 |
 | `SetPagesBodyParagraphText` | `PagesBodyParagraphText` | 1 | 1 |
 | `SetPreviewImage` | `PreviewImage` | 1 | 1 |
+| `SetRecurrence` | `Recurrence` | 1 | 1 |
 | `SetVbaProject` | `VbaProject` | 1 | 1 |

@@ -28,6 +28,21 @@ public sealed class JupyterMarkdownProjectionTests {
     }
 
     [Fact]
+    public async Task EveryMarkdownFormStopsAtTheSameOutputLimit() {
+        using JupyterDocument notebook = JupyterDocument.Create();
+        notebook.AddMarkdownCell("Za\u017c\u00f3\u0142\u0107");
+        int size = Encoding.UTF8.GetByteCount(notebook.ToMarkdownText());
+        var exact = new JupyterMarkdownExportOptions { MaxOutputBytes = size };
+        var tooSmall = new JupyterMarkdownExportOptions { MaxOutputBytes = size - 1 };
+
+        using var destination = new MemoryStream();
+        await notebook.SaveAsMarkdownAsync(destination, exact);
+        Assert.Equal(notebook.ToMarkdownText(exact), Encoding.UTF8.GetString(destination.ToArray()));
+        Assert.Throws<OfficeConversionException>(() => notebook.ToMarkdownText(tooSmall));
+        await Assert.ThrowsAsync<OfficeConversionException>(() => notebook.SaveAsMarkdownAsync(new MemoryStream(), tooSmall));
+    }
+
+    [Fact]
     public void ProjectedImagesUseStandardBase64WhenTheSourceHasUnusedBits() {
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes("""
