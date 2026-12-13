@@ -114,6 +114,18 @@ var byChange = new AccessUnion(change, history, all: true).OrderBy(price, true);
 database.Queries.Add("ByChange", byChange);
 ```
 
+To sort a UNION by a date component, give the component an alias in the first projection. Use the original column to select the sort key. The second branch supplies a matching Int16 field.
+
+```csharp
+var currentYear = new AccessSelect(posted)
+    .As(posted, "ReportYear", AccessExpression.Parse("=Year([Posted])"));
+var byYear = new AccessUnion(currentYear, new AccessSelect(archivedYear), all: true)
+    .OrderBy(posted, descending: true);
+database.Queries.Add("ByYear", byYear);
+```
+
+For Short Text, `=UCase(Trim([Title]))` produces Short Text and `=Len(Trim([Title]))` produces Int32. Supply query results under their aliases when preparing a report.
+
 Use `Fix` to truncate, `Int` to round down or `Sgn` to return the sign as an Int16. Functions can wrap the entire field or calculation, including another supported function.
 
 `new AccessSelect(price).As(price, "HalfPrice", AccessExpression.Parse("=[Price]/2"))` can be combined with a Double field in a UNION. When evaluating a report, supply `HalfPrice` as a `double` even though `Price` is Currency. `PrepareReport().RequiredFields` lists the expected types under the output names.

@@ -30,25 +30,28 @@ namespace OfficeIMO.Access {
         // The same restricted syntax is used for authored expressions and native query records.
         internal static string Unwrap(string expression, out string[] functions) {
             var names = new List<string>();
-            while (expression.Length >= 5 && expression[3] == '(' && expression[expression.Length - 1] == ')') {
-                string name = expression.Substring(0, 3).ToUpperInvariant() switch {
-                    "ABS" => "Abs", "FIX" => "Fix", "INT" => "Int", "SGN" => "Sgn", _ => ""
+            while (expression.Length >= 5 && expression[expression.Length - 1] == ')') {
+                int open = expression.IndexOf('(');
+                if (open is < 3 or > 6) break;
+                string name = expression.Substring(0, open).ToUpperInvariant() switch {
+                    "ABS" => "Abs", "FIX" => "Fix", "INT" => "Int", "SGN" => "Sgn",
+                    "LEN" => "Len", "TRIM" => "Trim", "LTRIM" => "LTrim", "RTRIM" => "RTrim",
+                    "UCASE" => "UCase", "LCASE" => "LCase", "YEAR" => "Year", "MONTH" => "Month",
+                    "DAY" => "Day", "HOUR" => "Hour", "MINUTE" => "Minute", "SECOND" => "Second", _ => ""
                 };
                 if (name.Length == 0) break;
                 if (names.Count >= 32) throw new NotSupportedException("The calculation exceeds the nesting limit.");
                 names.Add(name);
-                expression = expression.Substring(4, expression.Length - 5);
+                expression = expression.Substring(open + 1, expression.Length - open - 2);
             }
             functions = names.ToArray();
             return expression;
         }
 
         internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified, string[] functions) {
-            static bool Supports(AccessColumn field) => field.DataType is AccessDataType.Byte or AccessDataType.Int16
-                or AccessDataType.Int32 or AccessDataType.Boolean or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double;
             NotSupportedException Invalid() => new NotSupportedException(
                 "Use local numeric or Yes/No operands and positive literal divisors.");
-            if (!Supports(first)) throw Invalid();
+            if (suffix.Length != 0 && !IsNumeric(first.DataType)) throw Invalid();
             var terms = new List<(string, AccessColumn?, string?)>();
             string prefix = qualified ? $"[{first.Table.Name}].[" : "[";
             int position = 0;
@@ -68,7 +71,7 @@ namespace OfficeIMO.Access {
                     if (end <= position || end - position > 64) throw Invalid();
                     string name = suffix.Substring(position, end - position);
                     var field = first.Table.Columns.FirstOrDefault(c => c.Name == name);
-                    if (field == null || !Supports(field)) throw Invalid();
+                    if (field == null || !IsNumeric(field.DataType)) throw Invalid();
                     AccessNativeWriter.ValidateName(field.Name);
                     terms.Add((op, field, null));
                     position = end + 1;
@@ -88,16 +91,35 @@ namespace OfficeIMO.Access {
             }
             var type = terms.Count == 0 ? first.DataType : InferType(first.DataType, terms);
             for (int i = functions.Length - 1; i >= 0; i--) {
-                type = functions[i] switch {
-                    "Abs" => AccessDataType.Double,
-                    "Sgn" => AccessDataType.Int16,
-                    _ when type is AccessDataType.Boolean or AccessDataType.Int16 => AccessDataType.Int16,
-                    _ when type == AccessDataType.Byte => AccessDataType.Int32,
-                    _ when type == AccessDataType.Single => AccessDataType.Double,
-                    _ => type
-                };
+                type = ApplyFunction(functions[i], type);
             }
             return new AccessProjectionCalculation(terms.ToArray(), functions, type);
+        }
+
+        private static bool IsNumeric(AccessDataType type) => type is AccessDataType.Byte or AccessDataType.Int16
+            or AccessDataType.Int32 or AccessDataType.Boolean or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double;
+
+        private static AccessDataType ApplyFunction(string function, AccessDataType input) {
+            switch (input) {
+                case AccessDataType.ShortText:
+                    if (function == "Len") return AccessDataType.Int32;
+                    if (function is "Trim" or "LTrim" or "RTrim" or "UCase" or "LCase") return input;
+                    break;
+                case AccessDataType.DateTime:
+                    if (function is "Year" or "Month" or "Day" or "Hour" or "Minute" or "Second") return AccessDataType.Int16;
+                    break;
+                case var _ when IsNumeric(input):
+                    if (function == "Abs") return AccessDataType.Double;
+                    if (function == "Sgn") return AccessDataType.Int16;
+                    if (function is "Fix" or "Int") return input switch {
+                        AccessDataType.Boolean => AccessDataType.Int16,
+                        AccessDataType.Byte => AccessDataType.Int32,
+                        AccessDataType.Single => AccessDataType.Double,
+                        _ => input
+                    };
+                    break;
+            }
+            throw new NotSupportedException($"Cannot project {function} over {input}.");
         }
 
         // Infer metadata only. In DAO a Currency operand wins over Double for

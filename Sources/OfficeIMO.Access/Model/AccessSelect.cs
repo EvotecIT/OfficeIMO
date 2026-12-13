@@ -19,8 +19,8 @@ namespace OfficeIMO.Access {
         /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "", Array.Empty<string>());
 
-        /// <summary>Replace an explicit numeric output with a named calculation. The output type follows the operators and numeric operands.</summary>
-        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =Abs([Code] Mod 10). Wrap the result in Abs, Fix, Int or Sgn.</remarks>
+        /// <summary>Replace an explicit output with a named calculation. The output type follows the operators, operands and functions.</summary>
+        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =Abs([Code] Mod 10). Use Len, Trim, LTrim, RTrim, UCase or LCase on Short Text and Year, Month, Day, Hour, Minute or Second on Date/Time. Wrap numeric results in Abs, Fix, Int or Sgn.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));

@@ -531,6 +531,50 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void TextAndCalendarUnionAliasesBindSuppliedResultsAfterReopen(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Samples").Columns;
+            var title = fields.Add("Title", AccessDataType.ShortText, 40);
+            var code = fields.Add("Code", AccessDataType.ShortText, 20);
+            var date = fields.Add("Posted", AccessDataType.DateTime);
+            var source = new AccessSelect(title, code, date);
+            var projected = source.As(title, "Display", AccessExpression.Parse("=UCase(Trim([Title]))"))
+                .As(code, "SizeId", AccessExpression.Parse("=Len(RTrim([Code]))"))
+                .As(date, "PeriodId", AccessExpression.Parse("=month([Posted])"));
+            Assert.Throws<NotSupportedException>(() => source.As(title, "Invalid", AccessExpression.Parse("=Year([Title])")));
+            Assert.Throws<NotSupportedException>(() => source.As(date, "Invalid", AccessExpression.Parse("=Len([Posted])")));
+            Assert.Throws<NotSupportedException>(() => source.As(code, "Invalid", AccessExpression.Parse("=Trim(Len([Code]))")));
+            Assert.Throws<ArgumentException>(() => new AccessUnion(projected, source));
+            var prior = new AccessSelect(title, fields.Add("WidthId", AccessDataType.Int32), fields.Add("MonthId", AccessDataType.Int16));
+            model.Queries.Add("Listing", new AccessUnion(projected, prior, all: true).OrderBy(date).ThenBy(title));
+            date.Rename("Recorded");
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Samples"].Columns;
+            app.Reports.Add("Summary", new AccessDesign("Readings", 7200, 420).Bind(app.Queries["Listing"])
+                .TextBox("Heading", columns["Title"], 0, 0, 2000, 360)
+                .TextBox("LengthValue", columns["Code"], 2200, 0, 1500, 360)
+                .TextBox("MonthValue", columns["Recorded"], 3900, 0, 1500, 360));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.Contains("Month([Samples].[Recorded]) AS [PeriodId]", copy.Queries["Listing"].Sql);
+            var plan = copy.Reports["Summary"].PrepareReport();
+            Assert.Equal(AccessDataType.ShortText, plan.RequiredFields["Display"]);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["SizeId"]);
+            Assert.Equal(AccessDataType.Int16, plan.RequiredFields["PeriodId"]);
+            var row = new AccessRowValues { ["Display"] = "CUSTOM", ["SizeId"] = 6, ["PeriodId"] = (short)9 };
+            var detail = plan.Evaluate("Listing", new[] { row }, Culture, Clock).Single(s => s.Section == AccessSection.Detail);
+            Assert.Equal("CUSTOM", detail.Values["Heading"]);
+            Assert.Equal(6, detail.Values["LengthValue"]);
+            Assert.Equal(9, detail.Values["MonthValue"]);
+            row["PeriodId"] = new DateTime(2025, 9, 1);
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Listing", new[] { row }, Culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void NumericFunctionAliasesKeepQueryTypesAndOrderingAfterReopen(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var fields = model.Tables.Add("Samples").Columns;

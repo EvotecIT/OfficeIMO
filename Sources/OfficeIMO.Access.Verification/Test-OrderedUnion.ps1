@@ -38,6 +38,11 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
              $query.Fields.Item(1).Name -cne 'Length' -or $query.Fields.Item(1).Type -ne 7)) {
             throw "Unexpected Currency or Double output for $Name."
         }
+        if ($Name -match 'Parts(Select|Union)$' -and
+            ($query.Fields.Item(0).Name -cne 'LabelSize' -or $query.Fields.Item(0).Type -ne 4 -or
+             $query.Fields.Item(1).Name -cne 'PeriodId' -or $query.Fields.Item(1).Type -ne 3)) {
+            throw "Unexpected length or calendar result for $Name."
+        }
         if ($Name -match 'Function(Select|Union)$' -and
             ($query.Fields.Item(0).Name -cne 'Magnitude' -or $query.Fields.Item(0).Type -ne 7 -or
              $query.Fields.Item(1).Name -cne 'DirectionValue' -or $query.Fields.Item(1).Type -ne 3)) {
@@ -68,6 +73,8 @@ function Get-ScalarOrdering($Direction) {
     $ratio = if ($Direction) { '[Items].[Code]/2' } else { '[Items].[Price]/1000' }
     $amount = if ($Direction) { '*[Items].[Rate]-[Items].[Price]' } else { '+[Items].[Code]/2' }
     $length = if ($Direction) { '*[Items].[Price]-[Items].[LevelId]' } else { '+[Items].[Price]*[Items].[Rate]' }
+    $size = if ($Direction) { 'Len(UCase([Items].[Item label]))' } else { 'Len(Trim([Items].[Item label]))' }
+    $period = if ($Direction) { 'Minute([Items].[Recorded])' } else { 'Year([Items].[Recorded])' }
     $magnitude = if ($Direction) { 'Abs(Fix([Items].[Price]))' } else { 'Abs([Items].[Price]-[Items].[Code])' }
     $sign = if ($Direction) { 'Int([Items].[Sold])' } else { 'Sgn([Items].[Sold])' }
     $bucket = if ($Direction) { '[Items].[Weight]+[Items].[Rate]\3' } else { '[Items].[Weight]*[Items].[Price] Mod 10' }
@@ -83,6 +90,8 @@ function Get-ScalarOrdering($Direction) {
         ScalarUnion = "$projection UNION ALL $projection ORDER BY $combined;"
         ScaledSelect = "SELECT [Items].[Rate]$scale AS Scaled FROM Items ORDER BY [Items].[Rate]$Direction;"
         RatioUnion = "SELECT $ratio AS [Ratio] FROM [Items] UNION ALL SELECT [Items].[Distance] FROM [Items] ORDER BY [Ratio]$Direction;"
+        PartsSelect = "SELECT $size AS LabelSize, $period AS PeriodId FROM Items ORDER BY [Items].[Recorded]$Direction;"
+        PartsUnion = "SELECT $size AS [LabelSize], $period AS [PeriodId] FROM [Items] UNION ALL SELECT [Items].[Code], [Items].[Weight] FROM [Items] ORDER BY [PeriodId]$Direction, [LabelSize];"
         FunctionSelect = "SELECT $magnitude AS Magnitude, $sign AS DirectionValue FROM Items ORDER BY [Items].[Price]$Direction;"
         FunctionUnion = "SELECT $magnitude AS [Magnitude], $sign AS [DirectionValue] FROM [Items] UNION ALL SELECT [Items].[Distance], [Items].[Weight] FROM [Items] ORDER BY [Magnitude]$Direction, [DirectionValue];"
         BucketSelect = "SELECT $bucket AS Bucket, $adjusted AS Adjusted FROM Items ORDER BY [Items].[Weight]$Direction;"
@@ -100,6 +109,8 @@ function Test-ScalarOrdering($Database, $Direction, $Prefix = '') {
     Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion 128 9
     Test-QueryDefinition $Database "${Prefix}ScaledSelect" $expected.ScaledSelect 0 1
     Test-QueryDefinition $Database "${Prefix}RatioUnion" $expected.RatioUnion 128 1
+    Test-QueryDefinition $Database "${Prefix}PartsSelect" $expected.PartsSelect 0
+    Test-QueryDefinition $Database "${Prefix}PartsUnion" $expected.PartsUnion
     Test-QueryDefinition $Database "${Prefix}FunctionSelect" $expected.FunctionSelect 0
     Test-QueryDefinition $Database "${Prefix}FunctionUnion" $expected.FunctionUnion
     Test-QueryDefinition $Database "${Prefix}BucketSelect" $expected.BucketSelect 0
@@ -136,7 +147,7 @@ try {
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 29) { throw 'DAO did not persist all definitions.' }
+                if ($db.QueryDefs.Count -ne 33) { throw 'DAO did not persist all definitions.' }
                 Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 12
                 Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 12
                 Test-ScalarOrdering $db ''
