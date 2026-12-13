@@ -111830,7 +111830,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -111905,7 +111905,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -112004,7 +112004,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -112154,7 +112154,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -112217,7 +112217,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -112339,7 +112339,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -112438,7 +112438,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -192593,7 +192593,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193088,7 +193088,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193595,7 +193595,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -226128,7 +226128,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -226225,7 +226225,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -227808,7 +227808,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228281,7 +228281,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228766,7 +228766,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Refuse every connection to a printer that is not encrypted.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

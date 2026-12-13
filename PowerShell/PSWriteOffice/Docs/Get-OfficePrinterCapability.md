@@ -77,7 +77,7 @@ Accept wildcard characters: False
 ```
 
 ### -RequireEncryption
-Refuse every connection to a printer that is not encrypted.
+Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.
 
 ```yaml
 Type: SwitchParameter
