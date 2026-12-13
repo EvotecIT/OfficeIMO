@@ -3695,13 +3695,30 @@
       "workingDirectory": "."
     },
     {
+      "task": "exec",
+      "id": "refresh-api-cross-links",
+      "dependsOn": [
+        "merge-xref",
+        "sync-reference-navigation"
+      ],
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-ApiCrossLinks.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
       "task": "build",
       "id": "build-site-xref-refresh",
       "dependsOn": [
         "merge-xref",
         "sync-reference-navigation",
         "deploy-theme-css",
-        "refresh-releases"
+        "refresh-releases",
+        "refresh-api-cross-links"
       ],
       "config": "./site.json",
       "out": "./_site",
