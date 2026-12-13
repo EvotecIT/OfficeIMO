@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Markdown;
 
 namespace OfficeIMO.OneNote.Markdown;
@@ -13,15 +14,31 @@ public static partial class OneNoteMarkdownConverterExtensions {
     private static OneNoteMarkdownConversionResult ConvertToMarkdownWithEvidence(OneNoteSection section, OneNoteMarkdownExportOptions? options, out string text) {
         ArgumentNullException.ThrowIfNull(section);
         OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-        text = OneNoteMarkdownProjection.ToMarkdown(section, operation);
+        text = OneNoteMarkdownProjection.Project(section, operation);
         return new OneNoteMarkdownConversionResult(MarkdownDocument.Parse(text, CreateLoadOptions()), OneNoteMarkdownDiagnosticCollector.Collect(section, operation, resolvedAssets));
     }
 
     private static OneNoteMarkdownConversionResult ConvertToMarkdownWithEvidence(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options, out string text) {
         ArgumentNullException.ThrowIfNull(notebook);
         OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-        text = OneNoteMarkdownProjection.ToMarkdown(notebook, operation);
+        text = OneNoteMarkdownProjection.Project(notebook, operation);
         return new OneNoteMarkdownConversionResult(MarkdownDocument.Parse(text, CreateLoadOptions()), OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets));
+    }
+
+    internal static string ConvertToMarkdownText(OneNoteSection section, OneNoteMarkdownExportOptions? options) {
+        ArgumentNullException.ThrowIfNull(section);
+        OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
+        string text = OneNoteMarkdownProjection.Project(section, operation);
+        return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
+            OneNoteMarkdownDiagnosticCollector.Collect(section, operation, resolvedAssets)), operation, null, out _);
+    }
+
+    internal static string ConvertToMarkdownText(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options) {
+        ArgumentNullException.ThrowIfNull(notebook);
+        OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
+        string text = OneNoteMarkdownProjection.Project(notebook, operation);
+        return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
+            OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets)), operation, null, out _);
     }
 
     // Note text such as "Name: Bob" is a paragraph, not a definition term; reading consecutive
@@ -31,10 +48,10 @@ public static partial class OneNoteMarkdownConverterExtensions {
     private static OneNoteMarkdownExportOptions CreateTrackedOptions(
         OneNoteMarkdownExportOptions? options,
         out HashSet<OneNoteBinaryElement> resolvedAssets) {
-        OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).Clone();
+        OneNoteMarkdownExportOptions operation = OneNoteMarkdownExportOptions.CreateEffective(options);
         resolvedAssets = new HashSet<OneNoteBinaryElement>();
-        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedImages);
-        operation.EmbedImages = false;
+        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedsImages);
+        operation.ImageExportMode = OfficeImageExportMode.Placeholder;
         operation.AssetUriResolver = resolver;
         if (resolver == null) return operation;
 

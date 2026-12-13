@@ -93,6 +93,17 @@ public sealed class ConversionPairRoutesTests {
     }
 
     [Fact]
+    public async Task RoutesApplyTheOutputLimitOfTheirConversionOptions() {
+        var settings = new OfficeWorkflowRouteOptions {
+            RtfWord = new() { MaxOutputBytes = 1 }, WordOpenDocument = new() { MaxOutputBytes = 1 }
+        };
+        await Assert.ThrowsAsync<OfficeConversionException>(() =>
+            ConvertFileAsync("rtf-docx", ".rtf", Encoding.ASCII.GetBytes(@"{\rtf1\ansi Marker\par}"), ".docx", settings));
+        await Assert.ThrowsAsync<OfficeConversionException>(() =>
+            ConvertFileAsync("docx-odt", ".docx", CreateOfficeDocument(".docx"), ".odt", settings));
+    }
+
+    [Fact]
     public async Task WordRtfPairUsesNativeWordSaveAndRtfReadContracts() {
         var (rtf, _) = await ConvertFileAsync("docx-rtf", ".docx", CreateOfficeDocument(".docx"), ".rtf");
         var (word, _) = await ConvertFileAsync("rtf-docx", ".rtf", rtf, ".docx");
@@ -168,7 +179,7 @@ public sealed class ConversionPairRoutesTests {
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.AsciiDoc,
                 new OfficeConversionOptions { FailOnLoss = true, RouteOptions = new OfficeWorkflowRouteOptions {
-                    MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { PreserveUnsupportedAsSource = false }
+                    MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }
                 } }));
         Assert.True(error.Report.HasLoss);
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -202,14 +213,14 @@ public sealed class ConversionPairRoutesTests {
     [Fact]
     public void RouteSnapshotsPreserveLossThresholdsWithoutSharingMutableLoadLimits() {
         var original = new OfficeWorkflowRouteOptions {
-            WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported },
+            WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail },
             RtfLoad = new RtfLoadOptions(),
             AsciiDocLoad = new AsciiDocParseOptions { MaxTableCellCount = 11 }
         };
         OfficeWorkflowRouteOptions odf = original.ForRoute("docx-odt");
-        Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument!.LossPolicy);
-        original.WordOpenDocument.LossPolicy = OdfConversionLossPolicy.ReportOnly;
-        Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument.LossPolicy);
+        Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument!.LossPolicy);
+        original.WordOpenDocument.LossPolicy = OfficeLossPolicy.Report;
+        Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument.LossPolicy);
         OfficeWorkflowRouteOptions rtf = original.ForRoute("rtf-markdown");
         original.RtfLoad.Limits.MaxDepth = 3;
         Assert.NotEqual(3, rtf.RtfLoad!.Limits.MaxDepth);

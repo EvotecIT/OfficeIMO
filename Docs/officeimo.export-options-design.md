@@ -484,8 +484,8 @@ Each options type must be able to grow later without breaking callers.
   - `HtmlConversionDocumentOptions.UntrustedDefaults`.
   - Duplicate pairs: `CsvSaveOptions.DelimiterText`, `CslRenderOptions.RequireNoDataLoss`
     and `OfficeMathRenderOptions.Dpi`.
-- Shared XML pieces: OPML and DocBook share one XML save options type and one
-  document-model limits group.
+- OPML and DocBook keep their own save options and document-model limits. OPML
+  has no tables or text budget, so a shared type would offer limits it ignores.
 
 ### Format-specific fixes
 
@@ -627,6 +627,9 @@ Each item below comes with the exact code location in the review notes.
     export, so they don't derive from `OfficeOutputOptions`. They follow every
     other rule (sealed, settable, `Clone()`, validated at the call, `Max…` and
     non-negative names), and the contract test lists them as setting groups.
+    So are `DjVuRenderOptions`, which renders a page into an in-memory raster,
+    and `DocBookConversionOptions` and `OpmlConversionOptions`, which limit the
+    projection to and from the shared document model.
 20. **Pages, slides, sheets and chapters are chosen by `PageSelector` only.**
     Formats whose parts have names resolve the selector against those names
     as well as positions (`"Summary,Data"`, `"all,!Archive"`), so Excel's

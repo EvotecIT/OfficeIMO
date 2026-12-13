@@ -44,36 +44,123 @@ public sealed class LatexMarkdownConversionDiagnostic {
     public MarkdownSourceSpan? MarkdownSpan { get; }
 }
 
-/// <summary>LaTeX-to-Markdown options.</summary>
-public sealed class LatexMarkdownExportOptions {
-    /// <summary>Creates an independent copy of these conversion settings.</summary>
-    public LatexMarkdownExportOptions Clone() => (LatexMarkdownExportOptions)MemberwiseClone();
+/// <summary>LaTeX-to-Markdown conversion behavior.</summary>
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class LatexMarkdownExportOptions : OfficeOutputOptions {
+    private MarkdownSaveOptions _output = new MarkdownSaveOptions();
 
-    /// <summary>Rejects conversion when the completed report describes fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>What to write for unsupported LaTeX content: its source as a LaTeX code block, or nothing.</summary>
+    public OfficeUnsupportedContentMode UnsupportedContent { get; set; }
 
-    /// <summary>Preserves unsupported source in visible <c>latex</c> code blocks.</summary>
-    public bool PreserveUnsupportedAsSource { get; set; } = true;
-    /// <summary>Includes preamble title, author, date, and document class as YAML front matter.</summary>
+    /// <summary>Includes supported preamble facts in front matter.</summary>
     public bool IncludePreambleAsFrontMatter { get; set; } = true;
+
+    /// <summary>
+    /// Markdown writer settings, including the encoding and line break, used when the conversion saves. The shared settings of
+    /// this object (loss policy, file conflict, output byte limit) replace the ones on this nested object for the call.
+    /// </summary>
+    public MarkdownSaveOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Creates an independent copy.</summary>
+    public LatexMarkdownExportOptions Clone() => (LatexMarkdownExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new LatexMarkdownExportOptions {
+            UnsupportedContent = UnsupportedContent,
+            IncludePreambleAsFrontMatter = IncludePreambleAsFrontMatter,
+            Output = _output.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Markdown");
+        if (Progress != null) throw new ArgumentException("LaTeX to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(OfficeUnsupportedContentMode), UnsupportedContent)) throw new ArgumentOutOfRangeException(nameof(UnsupportedContent));
+        _output.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on; the nested writer options take this object's shared settings.</summary>
+    internal static LatexMarkdownExportOptions CreateEffective(LatexMarkdownExportOptions? options) {
+        LatexMarkdownExportOptions effective = options?.Clone() ?? new LatexMarkdownExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective.Validate();
+        return effective;
+    }
 }
 
-/// <summary>Markdown-to-LaTeX options.</summary>
-public sealed class MarkdownLatexExportOptions {
-    /// <summary>Creates an independent copy of these conversion settings.</summary>
-    public MarkdownLatexExportOptions Clone() => (MarkdownLatexExportOptions)MemberwiseClone();
+/// <summary>Markdown-to-LaTeX conversion behavior.</summary>
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class MarkdownLatexExportOptions : OfficeOutputOptions {
+    private LatexWriterOptions _output = new LatexWriterOptions();
 
-    /// <summary>Rejects conversion when the completed report describes fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
-
-    /// <summary>Generated document class.</summary>
+    /// <summary>Document class emitted in the preamble.</summary>
     public string DocumentClass { get; set; } = "article";
-    /// <summary>Output line ending.</summary>
-    public string LineEnding { get; set; } = "\n";
-    /// <summary>Promotes the first H1 to <c>\title</c> and <c>\maketitle</c>.</summary>
+
+    /// <summary>Treats the first level-one heading as document title when no title metadata exists.</summary>
     public bool FirstHeadingIsTitle { get; set; } = true;
-    /// <summary>Preserves unsupported Markdown in a verbatim environment.</summary>
-    public bool PreserveUnsupportedAsSource { get; set; } = true;
+
+    /// <summary>What to write for Markdown content LaTeX cannot express: its source in a verbatim block, or nothing.</summary>
+    public OfficeUnsupportedContentMode UnsupportedContent { get; set; }
+
+    /// <summary>
+    /// LaTeX writer settings, including the encoding and line break, used when the conversion saves. A null
+    /// <see cref="LatexWriterOptions.NewLine"/> writes LF. The shared settings of
+    /// this object (loss policy, file conflict, output byte limit) replace the ones on this nested object for the call.
+    /// </summary>
+    public LatexWriterOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>The line break the generated source uses.</summary>
+    internal string LineBreak => _output.NewLine ?? "\n";
+
+    /// <summary>Creates an independent copy.</summary>
+    public MarkdownLatexExportOptions Clone() => (MarkdownLatexExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new MarkdownLatexExportOptions {
+            DocumentClass = DocumentClass,
+            FirstHeadingIsTitle = FirstHeadingIsTitle,
+            UnsupportedContent = UnsupportedContent,
+            Output = _output.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("LaTeX");
+        if (Progress != null) throw new ArgumentException("Markdown to LaTeX reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(OfficeUnsupportedContentMode), UnsupportedContent)) throw new ArgumentOutOfRangeException(nameof(UnsupportedContent));
+        if (string.IsNullOrWhiteSpace(DocumentClass) || DocumentClass.Any(static character => !char.IsLetter(character))) {
+            throw new ArgumentException("DocumentClass must be a simple alphabetic class name.", nameof(DocumentClass));
+        }
+        _output.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on; the nested writer options take this object's shared settings.</summary>
+    internal static MarkdownLatexExportOptions CreateEffective(MarkdownLatexExportOptions? options) {
+        MarkdownLatexExportOptions effective = options?.Clone() ?? new MarkdownLatexExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective.Validate();
+        return effective;
+    }
 }
 
 /// <summary>Markdown result from LaTeX.</summary>
@@ -110,7 +197,7 @@ public sealed class LatexToMarkdownReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
     /// <summary>True when at least one feature was not converted exactly.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
     /// <summary>Throws when the conversion reported a lossy mapping.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("LaTeX-to-Markdown conversion reported one or more lossy mappings.", this);
 
@@ -146,7 +233,7 @@ public sealed class MarkdownToLatexReport : OfficeConversionReport {
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
     /// <summary>True when at least one feature was not converted exactly.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != LatexMarkdownConversionOutcome.Converted);
     /// <summary>Throws when the conversion reported a lossy mapping.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("Markdown-to-LaTeX conversion reported one or more lossy mappings.", this);
 }

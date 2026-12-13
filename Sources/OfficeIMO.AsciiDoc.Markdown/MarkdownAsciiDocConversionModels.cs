@@ -1,21 +1,61 @@
 namespace OfficeIMO.AsciiDoc.Markdown;
 
-/// <summary>Options for canonical Markdown-to-AsciiDoc conversion.</summary>
-public sealed class MarkdownAsciiDocExportOptions {
-    /// <summary>Creates an independent copy of these conversion settings.</summary>
-    public MarkdownAsciiDocExportOptions Clone() => (MarkdownAsciiDocExportOptions)MemberwiseClone();
+/// <summary>Markdown-to-AsciiDoc conversion behavior.</summary>
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class MarkdownAsciiDocExportOptions : OfficeOutputOptions {
+    private AsciiDocWriterOptions _output = new AsciiDocWriterOptions();
 
-    /// <summary>Rejects conversion when the completed report describes fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
-
-    /// <summary>Output line ending. Defaults to LF.</summary>
-    public string LineEnding { get; set; } = "\n";
-
-    /// <summary>Treats the first Markdown H1 as the AsciiDoc document title. Defaults to true.</summary>
+    /// <summary>Treats the first level-one heading as the AsciiDoc document title.</summary>
     public bool FirstLevelOneHeadingIsDocumentTitle { get; set; } = true;
 
-    /// <summary>Preserves unsupported Markdown source inside a visible AsciiDoc listing block.</summary>
-    public bool PreserveUnsupportedAsSource { get; set; } = true;
+    /// <summary>What to write for Markdown blocks AsciiDoc cannot express: their source as an AsciiDoc source block, or nothing.</summary>
+    public OfficeUnsupportedContentMode UnsupportedContent { get; set; }
+
+    /// <summary>
+    /// AsciiDoc writer settings, including the encoding and line break, used when the conversion saves. A null
+    /// <see cref="AsciiDocWriterOptions.NewLine"/> writes LF. The shared settings of
+    /// this object (loss policy, file conflict, output byte limit) replace the ones on this nested object for the call.
+    /// </summary>
+    public AsciiDocWriterOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>The line break the generated source uses.</summary>
+    internal string LineBreak => _output.NewLine ?? "\n";
+
+    /// <summary>Creates an independent copy.</summary>
+    public MarkdownAsciiDocExportOptions Clone() => (MarkdownAsciiDocExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new MarkdownAsciiDocExportOptions {
+            FirstLevelOneHeadingIsDocumentTitle = FirstLevelOneHeadingIsDocumentTitle,
+            UnsupportedContent = UnsupportedContent,
+            Output = _output.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("AsciiDoc");
+        if (Progress != null) throw new ArgumentException("Markdown to AsciiDoc reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(OfficeUnsupportedContentMode), UnsupportedContent)) throw new ArgumentOutOfRangeException(nameof(UnsupportedContent));
+        _output.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on; the nested writer options take this object's shared settings.</summary>
+    internal static MarkdownAsciiDocExportOptions CreateEffective(MarkdownAsciiDocExportOptions? options) {
+        MarkdownAsciiDocExportOptions effective = options?.Clone() ?? new MarkdownAsciiDocExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective.Validate();
+        return effective;
+    }
 }
 
 /// <summary>Diagnostic emitted while converting Markdown semantics to AsciiDoc.</summary>
@@ -102,7 +142,7 @@ public sealed class MarkdownToAsciiDocReport : OfficeConversionReport {
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
 
     /// <summary>True when at least one feature was not converted exactly.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != AsciiDocMarkdownConversionOutcome.Converted);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.Outcome != AsciiDocMarkdownConversionOutcome.Converted);
 
     /// <summary>Throws when the conversion reported a lossy mapping.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("Markdown-to-AsciiDoc conversion reported one or more lossy mappings.", this);

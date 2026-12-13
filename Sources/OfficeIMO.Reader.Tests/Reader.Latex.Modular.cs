@@ -132,7 +132,7 @@ public sealed class ReaderLatexModularTests {
         LatexDocument document = LatexDocument.Parse(source, new LatexParseOptions { Profile = LatexDocumentProfile.PreserveOnly }).Document;
         ReaderChunk[] chunks = LatexReaderAdapter.Read(document, readerOptions: new ReaderOptions { MaxChars = 32 },
             latexOptions: new ReaderLatexOptions { ChunkByBlock = blocks, MarkdownOptions = new LatexMarkdownExportOptions {
-                IncludePreambleAsFrontMatter = false, PreserveUnsupportedAsSource = preserve
+                IncludePreambleAsFrontMatter = false, UnsupportedContent = preserve ? OfficeIMO.OfficeUnsupportedContentMode.Keep : OfficeIMO.OfficeUnsupportedContentMode.Omit
             } }).ToArray();
         Assert.Equal(preserve ? source : string.Empty, string.Concat(chunks.Select(static chunk => chunk.Text)));
         Assert.Contains(chunks.SelectMany(static chunk => chunk.Warnings ?? Array.Empty<string>()), static warning => warning.StartsWith("LATEXMD297:", StringComparison.Ordinal));
@@ -632,7 +632,7 @@ public sealed class ReaderLatexModularTests {
         LatexDocument document = LatexDocument.Parse("\\begin{document}\\begin{custom}Important\\end{custom}\\end{document}").Document;
         ReaderChunk[] chunks = LatexReaderAdapter.Read(document, latexOptions: new ReaderLatexOptions {
             ChunkByBlock = blocks,
-            MarkdownOptions = new OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }
+            MarkdownOptions = new OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }
         }).ToArray();
         Assert.Contains(chunks.SelectMany(static chunk => chunk.Warnings ?? Array.Empty<string>()), static warning => warning.StartsWith("LATEXMD299:", StringComparison.Ordinal));
         Assert.All(chunks, static chunk => Assert.Equal(string.Empty, chunk.Text));

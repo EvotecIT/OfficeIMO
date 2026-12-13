@@ -3,9 +3,11 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.Jupyter.Markdown;
 
 /// <summary>Controls presentation of stored notebook cells and outputs in Markdown.</summary>
-public sealed class JupyterMarkdownExportOptions {
-    private int _maxImageBytes = 5 * 1024 * 1024;
-
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Includes code inputs. This setting is independent of saved outputs.</summary>
     public bool IncludeCode { get; set; } = true;
 
@@ -27,21 +29,43 @@ public sealed class JupyterMarkdownExportOptions {
     /// <summary>Shows an explicit author label above the notebook content.</summary>
     public string? Author { get; set; }
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when conversion reports unrequested fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
-
     /// <summary>Maximum decoded size, in bytes, of each notebook image or attachment.</summary>
-    public int MaxImageBytes {
-        get => _maxImageBytes;
-        set {
-            if (value < 1) throw new ArgumentOutOfRangeException(nameof(value));
-            _maxImageBytes = value;
-        }
-    }
+    public int MaxImageBytes { get; set; } = 5 * 1024 * 1024;
 
     internal Func<JupyterOutput, string, IMarkdownBlock?>? OutputRenderer { get; set; }
     internal Func<JupyterChartPreview, string, IMarkdownBlock?>? ChartRenderer { get; set; }
 
-    /// <summary>Creates an independent snapshot of these options.</summary>
-    public JupyterMarkdownExportOptions Clone() => (JupyterMarkdownExportOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy.</summary>
+    public JupyterMarkdownExportOptions Clone() => (JupyterMarkdownExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new JupyterMarkdownExportOptions {
+            IncludeCode = IncludeCode,
+            IncludeOutputs = IncludeOutputs,
+            IncludeExecutionCounts = IncludeExecutionCounts,
+            PreserveMarkdownSource = PreserveMarkdownSource,
+            Title = Title,
+            Author = Author,
+            MaxImageBytes = MaxImageBytes,
+            OutputRenderer = OutputRenderer,
+            ChartRenderer = ChartRenderer
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Markdown");
+        if (Progress != null) throw new ArgumentException("Jupyter to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxImageBytes), MaxImageBytes, "MaxImageBytes must be positive.");
+    }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static JupyterMarkdownExportOptions CreateEffective(JupyterMarkdownExportOptions? options) {
+        JupyterMarkdownExportOptions effective = options?.Clone() ?? new JupyterMarkdownExportOptions();
+        effective.Validate();
+        return effective;
+    }
 }

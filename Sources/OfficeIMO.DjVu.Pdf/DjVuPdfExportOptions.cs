@@ -86,7 +86,7 @@ public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
         if (PdfOptions.MaxGeneratedOutputBytes != null)
             throw new ArgumentException("Set MaxOutputBytes on DjVuPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
         _ = RenderOptions.Snapshot();
-        if (RenderOptions.Region.HasValue || !RenderOptions.ApplyRotation)
+        if (RenderOptions.Region.HasValue || RenderOptions.Rotation != DjVuImageRotation.Declared)
             throw new ArgumentException("PDF conversion requires complete, display-oriented page images.", nameof(RenderOptions));
         if (MaxImageBytesPerPage <= 0 || MaxImageBytesPerPage > ImageBytesPerPageCeiling) throw new ArgumentOutOfRangeException(nameof(MaxImageBytesPerPage));
         if (MaxTotalImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTotalImageBytes));

@@ -70,7 +70,7 @@ public class OfficeMarkupTextFormattingTests {
 
         var powerPointSource = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         powerPointSource.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
-        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false }, out OfficeIMO.OfficeConversionReport conversionReport2);
+        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }, out OfficeIMO.OfficeConversionReport conversionReport2);
         var powerPointReport = (OfficeMarkupPowerPointConversionReport)conversionReport2;
 
         var wordSource = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
@@ -96,7 +96,7 @@ public class OfficeMarkupTextFormattingTests {
         source.Blocks.Add(new OfficeMarkupSheetBlock("Invalid for presentations"));
 
         OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
-            source.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false }));
+            source.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }));
         OfficeMarkupPowerPointConversionReport report = Assert.IsType<OfficeMarkupPowerPointConversionReport>(exception.Report);
         Assert.Contains(report.NativeDiagnostics, diagnostic =>
             diagnostic.Severity == OfficeMarkupDiagnosticSeverity.Error);

@@ -25,7 +25,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var document = AreaCaption(area, paragraphAlignment, line, length);
             string source = document.GetXml("content.xml").ToString();
             foreach (var read in RoundTrips(document)) {
-                var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+                var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
                 var frame = Assert.Single(Frames(drawing));
                 Assert.Equal(measuredWidth, frame.Text.Width, 6);
                 Assert.Equal("First item\nSecond item", frame.Text.PlainText);
@@ -54,7 +54,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         foreach (string paragraphAlignment in new[] { "left", "center", "right" }) {
             var document = AreaCaption(area, paragraphAlignment, false, 0);
             foreach (var read in RoundTrips(document)) {
-                var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+                var result = read.Pages[0].ToDrawing().RequireSupported();
                 var frame = Assert.Single(Frames(result.Value));
                 Assert.InRange(frame.X, 0, 200); Assert.InRange(frame.Y, 0, 200);
                 bool differs = area is "left" or "right" || area == "justify" && paragraphAlignment != "center";

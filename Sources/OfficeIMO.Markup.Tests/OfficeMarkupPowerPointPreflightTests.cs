@@ -7,6 +7,34 @@ using Xunit;
 namespace OfficeIMO.Markup.Tests;
 
 public class OfficeMarkupPowerPointPreflightTests {
+    [Theory]
+    [InlineData(".potx", "template", false)]
+    [InlineData(".ppsx", "slideshow", true)]
+    public async Task APathSaveWritesThePresentationTypeOfItsExtension(string extension, string expected, bool asynchronous) {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-markup-" + Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            OfficeMarkupDocument document = OfficeMarkupParser.Parse("---\nprofile: presentation\n---\n\n# Title\n\nText\n").Document;
+            string path = Path.Combine(directory, "converted" + extension);
+
+            OfficeConversionReport report = asynchronous ? await document.SaveAsPowerPointAsync(path) : document.SaveAsPowerPoint(path);
+
+            Assert.Equal(expected, PresentationType(path));
+            Assert.Equal(path, report.OutputPath);
+
+            // The binary writer refuses this styled slide, so no PPTX may end up under the .ppt name.
+            string binary = Path.Combine(directory, "converted.ppt");
+            await Assert.ThrowsAsync<OfficeConversionException>(async () => _ = asynchronous ? await document.SaveAsPowerPointAsync(binary) : document.SaveAsPowerPoint(binary));
+            Assert.False(File.Exists(binary));
+        } finally { Directory.Delete(directory, recursive: true); }
+
+        static string PresentationType(string file) {
+            byte[] bytes = File.ReadAllBytes(file);
+            using var package = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
+            using var types = new StreamReader(package.GetEntry("[Content_Types].xml")!.Open());
+            return System.Text.RegularExpressions.Regex.Match(types.ReadToEnd(), "presentationml\\.(\\w+)\\.main\\+xml").Groups[1].Value;
+        }
+    }
+
     [Fact]
     public void DefaultMarkupPreflightSkipsPairwiseCollisionScanUnlessExplicitlyRequested() {
         const string markup = """
@@ -28,10 +56,10 @@ Second overlapping box
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
 
-        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false }, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }, out OfficeIMO.OfficeConversionReport conversionReport1);
         var boundedReport = (OfficeMarkupPowerPointConversionReport)conversionReport1;
         var explicitCollisionScan = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
+                MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = true,
                     IncludeVisualSnapshotDiagnostics = false
@@ -70,7 +98,7 @@ This shape is outside the slide.
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
         var result = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
+                MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = false,
                     DetectMissingVisualAssets = false,
@@ -93,8 +121,8 @@ This shape is outside the slide.
         using var output = new MemoryStream();
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() =>
             parsed.Document.SaveAsPowerPoint(output, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
-                FailOnLoss = true,
+                MermaidDiagramsAsImages = false,
+                LossPolicy = OfficeLossPolicy.Fail,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = false,
                     DetectMissingVisualAssets = false,
@@ -130,7 +158,7 @@ title: Report Demo
             OfficeConversionReport conversion = parsed.Document.SaveAsPowerPoint(
                 presentationPath,
                 new MarkupPowerPointExportOptions {
-                    RenderMermaidDiagrams = false,
+                    MermaidDiagramsAsImages = false,
                     PreflightOptions = new PowerPointDeckPreflightOptions {
                         DetectShapeCollisions = false,
                         IncludeVisualSnapshotDiagnostics = false
@@ -176,7 +204,7 @@ A deliberately long paragraph that cannot fit inside the very short slide used b
             Assert.Throws<PowerPointDeckPreflightException>(() =>
                 parsed.Document.SaveAsPowerPoint(presentationPath,
                     new MarkupPowerPointExportOptions {
-                        RenderMermaidDiagrams = false,
+                        MermaidDiagramsAsImages = false,
                         SlideHeightInches = 1D,
                         FailOnPreflightFindings = true,
                         PreflightOptions = new PowerPointDeckPreflightOptions {

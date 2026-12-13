@@ -21,7 +21,7 @@ public sealed class OpenDocumentConversionContracts {
             new OdfConversionResult<DisposableProbe>(first, report).ThrowIfLoss());
         Assert.Throws<OdfConversionLossException>(() =>
             new OdfConversionResult<DisposableProbe>(second, report)
-                .GetValue(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+                .GetValue(OfficeLossPolicy.Fail));
 
         Assert.True(first.IsDisposed);
         Assert.True(second.IsDisposed);
@@ -384,7 +384,7 @@ public sealed class OpenDocumentConversionContracts {
         using var package = new MemoryStream(ods.ToBytes());
         OdsDocument reopened = OdsDocument.Load(package);
         OdfConversionResult<ExcelDocument> toExcel = reopened.ConvertToExcelWithEvidence(new ExcelOpenDocumentConversionOptions {
-            MaximumExpandedCells = 1000
+            MaxCells = 1000
         });
         using ExcelDocument roundTrip = toExcel.Value;
         Assert.Throws<InvalidOperationException>(() => roundTrip.Save());
@@ -504,7 +504,7 @@ public sealed class OpenDocumentConversionContracts {
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
         OdfConversionResult<PowerPointDocument> toPowerPoint = reopened.ConvertToPowerPointWithEvidence(
             new PowerPointOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             });
         using PowerPointDocument roundTrip = toPowerPoint.Value;
         Assert.Empty(roundTrip.ValidateDocument());

@@ -12,7 +12,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         var (document, page, line) = Line(120);
         line.StrokeWidth = P(strokeWidth); line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(width);
         line.StrokeStartMarkerCentered = line.StrokeEndMarkerCentered = center;
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var shaft = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()).Shape;
         double consumed = width*1.5*(center ? .5 : 1), trim = consumed - width/15;
         Assert.Equal(trim, shaft.PathCommands[0].Point.X, 8);

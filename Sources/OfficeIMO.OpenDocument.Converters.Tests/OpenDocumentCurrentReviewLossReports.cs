@@ -250,7 +250,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -319,7 +319,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -535,7 +535,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
             Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
                 new PowerPointOpenDocumentConversionOptions {
-                    LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                    LossPolicy = OfficeLossPolicy.Fail
                 }));
         } finally {
             if (File.Exists(path)) File.Delete(path);
@@ -652,7 +652,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         source.AddSheet("Data").Range("A1:A100").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumRows = 10 });
+            new ExcelOpenDocumentConversionOptions { MaxRows = 10 });
         OdsSheet sheet = conversion.Value.Sheets.Single();
 
         Assert.NotNull(sheet.Cell(9, 0).ValidationName);
@@ -674,7 +674,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         sheet.Range("B1:C1").Validation().List(new[] { "One", "Two" });
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumExpandedCells = 1 });
+            new ExcelOpenDocumentConversionOptions { MaxCells = 1 });
         OdsSheet converted = conversion.Value.Sheets.Single();
 
         Assert.NotNull(converted.Cell(0, 0).ValidationName);
@@ -692,7 +692,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         sheet.Range("A1:B2").Merge();
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumExpandedCells = 4 });
+            new ExcelOpenDocumentConversionOptions { MaxCells = 4 });
         OdsCellRun anchor = conversion.Value.Sheets.Single().RowRuns
             .Single(run => run.StartRow == 0).CellRuns.Single(run => run.StartColumn == 0);
 
@@ -792,7 +792,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             });
         using ExcelDocument target = conversion.Value;
 
@@ -815,7 +815,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             });
         using ExcelDocument target = conversion.Value;
 
@@ -875,12 +875,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
     [Fact]
-    public void OdpConvertedLinksNotesAndMasterPassStrictSkippedOrUnsupportedPolicy() {
+    public void OdpConvertedLinksNotesAndMasterAreNeitherSkippedNorUnsupported() {
         OdpPresentation source = OdpPresentation.Create();
         OdpMasterPage master = source.AddMasterPage("Brand");
         OdpSlide slide = source.AddSlide("Source");
@@ -889,10 +889,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             .AddParagraph().AddHyperlink("Web", "https://example.test/");
         slide.GetOrCreateSpeakerNotes().AddParagraph("Presenter note");
 
-        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
-            });
+        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
 
         Assert.False(conversion.Report.HasSkippedOrUnsupported, Describe(conversion.Report));
@@ -960,7 +957,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() =>
             persisted.ConvertToPowerPointWithEvidence(new PowerPointOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 

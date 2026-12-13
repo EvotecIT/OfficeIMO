@@ -64,7 +64,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             }
             plans.Add(plan);
         }
-        if (newCells > options.MaximumExpandedCells - materializedCells) {
+        if (newCells > options.MaxCells - materializedCells) {
             truncated = true;
             return 0;
         }
@@ -101,7 +101,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             || parsed.End != null && (!parsed.End.IsCell || parsed.End.SheetName != null)) return false;
         SpreadsheetCellReference end = parsed.End ?? parsed.Start;
         if (parsed.Start.Row > end.Row || parsed.Start.Column > end.Column
-            || end.Row > options.MaximumRows || end.Column > options.MaximumColumns) return false;
+            || end.Row > options.MaxRows || end.Column > options.MaxColumns) return false;
         firstRow = checked((int)parsed.Start.Row!.Value);
         firstColumn = parsed.Start.Column!.Value;
         lastRow = checked((int)end.Row!.Value);

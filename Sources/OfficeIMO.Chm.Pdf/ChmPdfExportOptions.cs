@@ -13,7 +13,7 @@ public sealed class ChmPdfExportOptions : OfficeOutputOptions {
     private ChmConversionOptions _conversionOptions = new ChmConversionOptions();
     private HtmlPdfExportOptions _htmlPdfOptions = new HtmlPdfExportOptions();
 
-    /// <summary>Topic selection, HTML and output limits shared with the other CHM converters.</summary>
+    /// <summary>Topic selection and HTML limits shared with the other CHM converters. The output settings of this conversion replace the ones set here.</summary>
     public ChmConversionOptions ConversionOptions {
         get => _conversionOptions;
         set => _conversionOptions = value ?? throw new ArgumentNullException(nameof(value));
@@ -52,6 +52,9 @@ public sealed class ChmPdfExportOptions : OfficeOutputOptions {
     /// <summary>The validated copy one conversion works on, with this call's shared settings on the topic options.</summary>
     internal static ChmPdfExportOptions CreateEffective(ChmPdfExportOptions? options) {
         ChmPdfExportOptions effective = (options ?? new ChmPdfExportOptions()).Clone();
+        effective.CopyOutputOptionsTo(effective.ConversionOptions);
+        // Loss is reported and rejected once, for the whole conversion.
+        effective.ConversionOptions.LossPolicy = OfficeLossPolicy.Report;
         effective.CopyOutputOptionsTo(effective.HtmlPdfOptions);
         effective.Validate();
         return effective;

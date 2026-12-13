@@ -139,6 +139,21 @@ namespace OfficeIMO.Word {
                 .ToArray();
 
             if (matches.Count != 0) MarkRevisionMutation();
+            ResolveCandidates(operation, matches, filter);
+            return new WordRevisionOperationReport(operation, matchedInfo);
+        }
+
+        // Resolve only the cloned subtree. No package writes or document-wide revision inventory.
+        internal static OfficeXmlNode ResolveCellCopy(OfficeXmlNode cell, WordRevisionOperationKind operation) {
+            var copy = cell.Clone(preserveMarkup: true);
+            var matches = new List<RevisionCandidate>();
+            CollectRevisionCandidates(new RevisionStory(copy, default, string.Empty), matches);
+            ResolveCandidates(operation, matches, WordRevisionFilter.All(), copy);
+            return copy;
+        }
+
+        private static void ResolveCandidates(WordRevisionOperationKind operation, List<RevisionCandidate> matches,
+            WordRevisionFilter filter, OfficeXmlNode scope = default) {
             var paragraphJoins = new List<OfficeXmlNode>();
             foreach (RevisionCandidate match in matches) {
                 if (match.Element.Parent.Exists && match.Element.IsInside(match.Story)) {
@@ -146,10 +161,8 @@ namespace OfficeIMO.Word {
                 }
             }
             foreach (OfficeXmlNode paragraph in paragraphJoins) {
-                if (paragraph.IsAttached) RemoveParagraphMark(paragraph);
+                if (scope.Exists ? paragraph.IsInside(scope) : paragraph.IsAttached) RemoveParagraphMark(paragraph);
             }
-
-            return new WordRevisionOperationReport(operation, matchedInfo);
         }
 
         /// <summary>Whether any part that can hold a tracked change holds one.</summary>
@@ -177,16 +190,17 @@ namespace OfficeIMO.Word {
             var candidates = new List<RevisionCandidate>();
 
             foreach (RevisionStory story in EnumerateRevisionStories(mainPart)) {
-                foreach (OfficeXmlNode element in story.Root.DescendantElements(excludeUnknownContent: true)) {
-                    if (!TryGetResolvableRevision(element, out WordReviewRevisionType revisionType) || IsInsidePropertyChange(element, story.Root)) {
-                        continue;
-                    }
+                CollectRevisionCandidates(story, candidates);
+            }
+            return candidates;
+        }
 
-                    candidates.Add(new RevisionCandidate(element, revisionType, story.LocationKind, story.PartUri, story.Root));
+        private static void CollectRevisionCandidates(RevisionStory story, List<RevisionCandidate> candidates) {
+            foreach (OfficeXmlNode element in story.Root.DescendantElements(excludeUnknownContent: true)) {
+                if (TryGetResolvableRevision(element, out var type) && !IsInsidePropertyChange(element, story.Root)) {
+                    candidates.Add(new RevisionCandidate(element, type, story.LocationKind, story.PartUri, story.Root));
                 }
             }
-
-            return candidates;
         }
 
         private static IEnumerable<RevisionStory> EnumerateRevisionStories(WordPartView mainPart) {

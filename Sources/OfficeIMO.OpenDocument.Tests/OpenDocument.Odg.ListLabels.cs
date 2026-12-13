@@ -161,7 +161,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         }
         var result = document.Pages[0].ToDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal("Retained body", text.PlainText); Assert.Null(text.Paragraphs[0].Label); Assert.True(result.Report.HasSkippedOrUnsupported);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         Assert.Equal("Retained body", shape.Paragraphs[0].Text);
     }
 

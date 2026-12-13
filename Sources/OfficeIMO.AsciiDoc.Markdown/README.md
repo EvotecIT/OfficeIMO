@@ -24,7 +24,7 @@ string asciiDoc = ((MarkdownToAsciiDocReport)report).GeneratedSource;
 
 The bridge maps typed inline content, metadata, lists and compound children, definitions, admonitions, structured tables and spans, images, code metadata, anchors, and STEM where the target model can carry them. Constructs without a safe equivalent are preserved visibly or omitted according to options, with source-located diagnostics.
 
-`SaveAsMarkdown` and `SaveAsAsciiDoc` write to a path or caller-owned stream and return the conversion report. `ToMarkdownAsync` and `ToAsciiDocAsync` return the model and report together as `OfficeConversionResult<T>`. Set `FailOnLoss` on the conversion options to reject diagnosed loss before saving.
+`SaveAsMarkdown` and `SaveAsAsciiDoc` write to a path or caller-owned stream and return the conversion report. `ToMarkdownAsync` and `ToAsciiDocAsync` return the model and report together as `OfficeConversionResult<T>`. Set `LossPolicy = OfficeLossPolicy.Fail` on the conversion options to reject diagnosed loss before saving.
 
 The adapter never participates in native AsciiDoc parsing or round-trip writing.
 

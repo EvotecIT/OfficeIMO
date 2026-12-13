@@ -281,7 +281,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -481,7 +481,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         source.AddSheet("Visible").Cell(0, 0).Number(3);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(new ExcelOpenDocumentConversionOptions {
-            MaximumExpandedCells = 1
+            MaxCells = 1
         });
         using ExcelDocument target = conversion.Value;
 
@@ -517,7 +517,7 @@ public sealed class OpenDocumentConversionLossReportTests {
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
             IncludeBasicStyles = false,
-            MaximumExpandedCells = 1
+            MaxCells = 1
         });
         OdsDocument target = conversion.Value;
 

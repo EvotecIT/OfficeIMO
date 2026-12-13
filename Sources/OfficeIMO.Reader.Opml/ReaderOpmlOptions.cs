@@ -26,10 +26,6 @@ internal static class ReaderOpmlOptionsCloner {
         }, ValidationOptions = new OpmlValidationOptions {
             MaxDetailedDiagnosticsPerCode = validation.MaxDetailedDiagnosticsPerCode,
             ValidateWebAddressesAndFlags = validation.ValidateWebAddressesAndFlags
-        }, ConversionOptions = new OpmlConversionOptions {
-            MaxStructureDepth = conversion.MaxStructureDepth,
-            MaxStructureNodes = conversion.MaxStructureNodes,
-            MaxDetailedDiagnosticsPerCode = conversion.MaxDetailedDiagnosticsPerCode
-        } };
+        }, ConversionOptions = conversion.Clone() };
     }
 }

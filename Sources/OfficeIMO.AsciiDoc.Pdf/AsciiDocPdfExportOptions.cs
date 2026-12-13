@@ -46,6 +46,7 @@ public sealed class AsciiDocPdfExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("AsciiDoc PDF");
         if (Progress != null) throw new ArgumentException("AsciiDoc to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        _projectionOptions.Validate();
         _markdownOptions.Validate();
     }
 

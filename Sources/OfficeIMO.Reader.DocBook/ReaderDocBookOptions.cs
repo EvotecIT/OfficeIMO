@@ -20,14 +20,6 @@ internal static class ReaderDocBookOptionsCloner {
         return new ReaderDocBookOptions { IncludeDiagnostics = source.IncludeDiagnostics, ReadOptions = new DocBookLoadOptions {
             MaxInputBytes = read.MaxInputBytes, MaxCharacters = read.MaxCharacters, MaxDepth = read.MaxDepth,
             MaxElements = read.MaxElements, MaxAttributes = read.MaxAttributes, MaxCharactersFromEntities = read.MaxCharactersFromEntities
-        }, ConversionOptions = new DocBookConversionOptions {
-            MaxStructureDepth = conversion.MaxStructureDepth,
-            MaxStructureNodes = conversion.MaxStructureNodes,
-            MaxTotalTextCharacters = conversion.MaxTotalTextCharacters,
-            MaxTableColumns = conversion.MaxTableColumns,
-            MaxTableRows = conversion.MaxTableRows,
-            MaxTableCells = conversion.MaxTableCells,
-            MaxDetailedDiagnosticsPerCode = conversion.MaxDetailedDiagnosticsPerCode
-        } };
+        }, ConversionOptions = conversion.Clone() };
     }
 }

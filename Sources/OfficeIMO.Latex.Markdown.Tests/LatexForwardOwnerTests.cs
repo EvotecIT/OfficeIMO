@@ -41,7 +41,7 @@ public sealed class LatexForwardOwnerTests {
         var resultReport = (LatexToMarkdownReport)conversionReport2;
         Assert.Equal("\\setcounter{enumi}{4}", Assert.Single(result.Blocks.OfType<CodeBlock>()).Content);
         Assert.Contains(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "list-content" && diagnostic.Outcome == LatexMarkdownConversionOutcome.SourceFallback);
-        var omitted = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport3);
+        var omitted = LatexDocument.Parse(Wrap(source)).Document.ToMarkdown(new LatexMarkdownExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }, out OfficeIMO.OfficeConversionReport conversionReport3);
         var omittedReport = (LatexToMarkdownReport)conversionReport3;
         Assert.Empty(omitted.Blocks.OfType<CodeBlock>());
         Assert.Contains(omittedReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "list-content" && diagnostic.Outcome == LatexMarkdownConversionOutcome.Omitted);
@@ -138,7 +138,7 @@ public sealed class LatexForwardOwnerTests {
         LatexMarkdownConversionDiagnostic diagnostic = Assert.Single(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Code == "LATEXMD297");
         Assert.StartsWith("command:", diagnostic.Feature);
         Assert.Equal(LatexMarkdownConversionOutcome.SourceFallback, diagnostic.Outcome);
-        var omitted = LatexDocument.Parse(Wrap("Before " + command + " After")).Document.ToMarkdown(new LatexMarkdownExportOptions { PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport13);
+        var omitted = LatexDocument.Parse(Wrap("Before " + command + " After")).Document.ToMarkdown(new LatexMarkdownExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }, out OfficeIMO.OfficeConversionReport conversionReport13);
         var omittedReport = (LatexToMarkdownReport)conversionReport13;
         Assert.Empty(omitted.Blocks.OfType<CodeBlock>());
         Assert.Equal(2, omitted.Blocks.OfType<ParagraphBlock>().Count());

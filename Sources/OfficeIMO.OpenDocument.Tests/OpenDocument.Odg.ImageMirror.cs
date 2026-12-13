@@ -23,7 +23,7 @@ public class OpenDocumentOdgImageMirrorTests {
                 var page = read.Pages[i];
                 Assert.Equal(mirror, page.Shapes[0].Mirror);
                 Assert.Equal(bytes, page.Shapes[0].GetImageBytes());
-                var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+                var drawing = page.ToDrawing().RequireSupported().Value;
                 var projection = Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>()).Projection;
                 var parity = i == 0 ? OdfImageMirror.HorizontalOnOddPages : OdfImageMirror.HorizontalOnEvenPages;
                 Assert.Equal((mirror & (OdfImageMirror.Horizontal | parity)) != 0, projection.FlipHorizontal);
@@ -37,7 +37,7 @@ public class OpenDocumentOdgImageMirrorTests {
         var (_, page, image, _) = Scene();
         image.Crop = Insets(-30, 0, 0, 0);
         image.Mirror = OdfImageMirror.Vertical;
-        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var drawing = page.ToDrawing().RequireSupported().Value;
         var raster = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), raster.GetPixel(45, 45));
         Assert.Equal(0, raster.GetPixel(45, 95).A);
@@ -47,7 +47,7 @@ public class OpenDocumentOdgImageMirrorTests {
     public void HorizontalMirrorReversesTheCroppedSourceWithoutChangingTheResource() {
         var (document, page, image, bytes) = Scene(); image.Crop = Insets(0, 30, 0, 0); image.Mirror = OdfImageMirror.Horizontal;
         foreach (OdgDocument read in RoundTrips(document)) {
-            var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+            var drawing = read.Pages[0].ToDrawing().RequireSupported().Value;
             var projected = Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>());
             Assert.True(projected.Projection.FlipHorizontal); Assert.Equal(.25, projected.Projection.SourceCrop.Right, 4);
             var raster = OfficeDrawingRasterRenderer.Render(drawing);
@@ -61,7 +61,7 @@ public class OpenDocumentOdgImageMirrorTests {
     [Fact]
     public void NegativeCropMarginsReflectInsideTheOriginalFrameAndRetainOpacity() {
         var (_, page, image, _) = Scene(); image.Crop = Insets(0, 0, 0, -30); image.Mirror = OdfImageMirror.Horizontal; image.ImageOpacity = .5;
-        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var drawing = page.ToDrawing().RequireSupported().Value;
         var projected = Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal(100, projected.Projection.RotationCenterX); Assert.Equal(70, projected.Projection.RotationCenterY);
         var raster = OfficeDrawingRasterRenderer.Render(drawing);
@@ -71,7 +71,7 @@ public class OpenDocumentOdgImageMirrorTests {
     [Fact]
     public void MirroringAnEmptyCropDoesNotCreatePixels() {
         var (_, page, image, _) = Scene(); image.Crop = Insets(0,-150,0,150); image.Mirror = OdfImageMirror.Horizontal;
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":image-mirror") && m.Status == OdfConversionMappingStatus.Converted);
     }
@@ -102,7 +102,7 @@ public class OpenDocumentOdgImageMirrorTests {
         Assert.False(projected.Projection.FlipHorizontal); Assert.Equal(.25,projected.Projection.SourceCrop.Right,4);
         Assert.Contains(result.Report.Mappings,m=>m.Feature.EndsWith(":image-mirror") && m.Status==OdfConversionMappingStatus.Unsupported);
         Assert.Equal(bytes,image.GetImageBytes()); Assert.Equal(before,document.GetXml("content.xml").ToString());
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
