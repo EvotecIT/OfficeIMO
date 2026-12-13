@@ -13,7 +13,11 @@ public partial class MarkdownDocument {
     public string ToMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) =>
         options?.OnReport == null
             ? WriteMarkdown(options, cancellationToken)
-            : OfficeReportDelivery.Complete(options, "Markdown", () => WriteMarkdown(options, cancellationToken));
+            : OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+                // Text leaves out only what the options ask for, so it reports that instead of refusing it the way a save does.
+                report = AssessNativeSave(options);
+                return WriteMarkdown(options, cancellationToken);
+            });
 
     internal string WriteMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

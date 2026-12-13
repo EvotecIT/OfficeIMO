@@ -511,6 +511,16 @@ HTML text
     }
 
     [Fact]
+    public void ToMarkdown_ReportsTheFrontMatterItOmits() {
+        MarkdownDocument document = MarkdownReader.Parse("---\ntitle: Report\n---\n\nText\n");
+        OfficeConversionReport? report = null;
+        var options = new MarkdownSaveOptions { FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit, OnReport = value => report = value };
+
+        Assert.Equal("Text", document.ToMarkdown(options).Trim());
+        Assert.Equal("FrontMatter", Assert.Single(report!.Diagnostics).Location);
+    }
+
+    [Fact]
     public void MarkdownWriteOptions_CreateProfile_Maps_Named_Output_Profiles() {
         Assert.Empty(MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.OfficeIMO).BlockRenderExtensions);
         Assert.Equal(MarkdownFrontMatterRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).FrontMatterRendering);

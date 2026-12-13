@@ -146,8 +146,13 @@ public sealed partial class YamlDocument {
     public string ToString(YamlSaveOptions? options) {
         if (options is null) return PreservedText();
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
-        return OfficeReportDelivery.Complete(options, "YAML", () =>
-            OfficeOutputBytes.Check(effective.Reformat ? JoinSegments(CollectSegments(effective)) : PreservedText(), null, effective));
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            // Finding the comments a reformat drops takes another read, so it happens only when a callback receives them.
+            OfficeSaveReport? saved = options.OnReport == null ? null : new OfficeSaveReport("YAML");
+            string text = OfficeOutputBytes.Check(effective.Reformat ? JoinSegments(CollectSegments(effective, saved)) : PreservedText(), null, effective);
+            report = saved?.ToStream("YAML", _parts.Count)!;
+            return text;
+        });
     }
 
     private string PreservedText() {

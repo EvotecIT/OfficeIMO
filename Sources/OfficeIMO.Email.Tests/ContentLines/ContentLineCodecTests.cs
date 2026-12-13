@@ -17,6 +17,22 @@ public sealed class ContentLineCodecTests {
     }
 
     [Fact]
+    public void CharactersTheEncodingCannotHoldAreReportedOrRefused() {
+        VCardDocument card = VCardDocument.Parse("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Zażółć\r\nEND:VCARD\r\n");
+        IcsDocument calendar = IcsDocument.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Zażółć//EN\r\nEND:VCALENDAR\r\n");
+        var reports = new List<OfficeConversionReport>();
+        var ascii = new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add };
+
+        Assert.Contains("FN:Za????", card.Serialize(ascii));
+        Assert.Contains("Za????", calendar.Serialize(ascii));
+        reports.Add(card.Save(new MemoryStream(), new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Equal(3, reports.Count);
+        Assert.All(reports, report => Assert.True(report.HasLoss));
+        Assert.Throws<OfficeConversionException>(() => card.ToBytes(new ContentLineSaveOptions { Encoding = Encoding.ASCII }));
+    }
+
+    [Fact]
     public void MalformedInputTokensAreReportedAsInvalidData() {
         Assert.Throws<InvalidDataException>(() => IcsDocument.Parse(
             "BEGIN:VCAL ENDAR\r\nVERSION:2.0\r\nEND:VCAL ENDAR\r\n"));

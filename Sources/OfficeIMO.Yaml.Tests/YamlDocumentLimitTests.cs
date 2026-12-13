@@ -41,7 +41,9 @@ public class YamlDocumentLimitTests {
         using YamlDocument document = YamlDocument.Parse(yaml);
         Assert.Equal(yaml, document.ToString(new YamlSaveOptions()));
         Assert.Throws<OfficeConversionException>(() => document.ToString(new YamlSaveOptions { Reformat = true }));
-        string output = document.ToString(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report });
+        OfficeConversionReport? report = null;
+        string output = document.ToString(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+        Assert.Equal("Comments", Assert.Single(report!.Diagnostics).Location);
         Assert.Contains("# note", output);
         Assert.DoesNotContain("after a", output);
 
