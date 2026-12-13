@@ -3,28 +3,21 @@ namespace OfficeIMO.Access.Verification;
 // Compare the named objects, not physical storage slots. Compaction can move
 // streams and a desktop design save can introduce unnamed control defaults.
 internal static class SalesDesignerProbe {
-    internal static void Compare(string source, string copy, bool captionsChanged) {
+    internal static void Compare(string source, string copy, bool captionsChanged, bool desktopSource) {
         using var before = AccessDocument.Load(source);
         using var after = AccessDocument.Load(copy);
         var review = Path.GetFileName(source).StartsWith("Edited", StringComparison.Ordinal)
             ? AccessEventKind.DoubleClick : AccessEventKind.Click;
-        SalesApplicationProbe.VerifyDefinitions(before, source, review, sharedResources: true);
-        SalesApplicationProbe.VerifyDefinitions(after, copy, review, sharedResources: true);
+        var origin = desktopSource ? SalesOrigin.Access : SalesOrigin.NewModel;
+        SalesApplicationProbe.VerifyDefinitions(before, source, review, origin);
+        SalesApplicationProbe.VerifyDefinitions(after, copy, review, origin);
         if (before.Profile != after.Profile || before.Tables.Count != after.Tables.Count || after.DataMacros.Count != 0 ||
             after.Tables.Any(t => t.IsLinked) || after.AssessSave(new AccessSaveOptions {
                 RequireResolvedDesignerEvents = true
             }).Status != AccessOperationStatus.Supported)
             throw new InvalidDataException($"Changed Sales profile, table catalog or unresolved event in {copy}.");
-        foreach (var table in before.Tables) {
-            var audit = AccessAudit.Compare(before, after, table.Name, maxRows: 10);
-            if (audit.RowChanges.Count != 0)
-                throw new InvalidDataException($"Changed {table.Name} data in {copy}.");
-            if (audit.ObjectChanges.Any(c => c.Kind == "relationship"))
-                throw new InvalidDataException($"Changed Sales relationships in {copy}.");
-        }
-        foreach (var query in before.Queries)
-            if (after.Queries[query.Name].Sql != query.Sql)
-                throw new InvalidDataException($"Changed {query.Name} query in {copy}.");
+        CompareRelational(before, after);
+        if (!captionsChanged) SalesApplicationProbe.VerifyStreams(before, after, copy);
         var project = after.GetVbaProject();
         foreach (var module in before.GetVbaProject().Modules) {
             var saved = project.GetModule(module.Name);
@@ -33,6 +26,22 @@ internal static class SalesDesignerProbe {
         }
         foreach (var host in before.Forms) Check(host, after.Forms[host.Name], captionsChanged);
         foreach (var host in before.Reports) Check(host, after.Reports[host.Name], captionsChanged);
+    }
+
+    internal static void CompareRelational(AccessDocument before, AccessDocument after) {
+        if (before.Tables.Count != after.Tables.Count || before.Queries.Count != after.Queries.Count ||
+            before.Relationships.Count != after.Relationships.Count)
+            throw new InvalidDataException("Changed table, query or relationship inventory.");
+        foreach (var table in before.Tables) {
+            var audit = AccessAudit.Compare(before, after, table.Name, maxRows: 10);
+            if (audit.RowChanges.Count != 0)
+                throw new InvalidDataException($"Changed {table.Name} data.");
+            if (audit.ObjectChanges.Any(c => c.Kind == "relationship"))
+                throw new InvalidDataException("Changed Sales relationships.");
+        }
+        foreach (var query in before.Queries)
+            if (after.Queries[query.Name].Sql != query.Sql)
+                throw new InvalidDataException($"Changed {query.Name} query.");
     }
 
     private static void Check(AccessDesigner source, AccessDesigner copy, bool captionsChanged) {

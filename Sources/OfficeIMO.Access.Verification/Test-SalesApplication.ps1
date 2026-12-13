@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesPrint.ps1')
+. (Join-Path $PSScriptRoot 'Test-SalesDao.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesDesigners.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
@@ -65,87 +66,6 @@ function Test-MonthlyRevenue($queries) {
         $totals.Fields.Item('LowAmount').Type -ne 5 -or $totals.Fields.Item('HighAmount').Type -ne 5 -or
         $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*Count(*Amount*) AS PricedCount*Min(*Amount*) AS LowAmount*Max(*Amount*) AS HighAmount*GROUP BY*SalesMonth*') {
         throw "Unexpected grouped query definition $($totals.SQL)"
-    }
-}
-
-function New-DaoSales($Engine, $Path, $Format) {
-    $db = $Engine.CreateDatabase($Path, ';LANGID=0x0409;CP=1252;COUNTRY=0', $Format)
-    try {
-        $db.Execute('CREATE TABLE Customers (CustomerId COUNTER PRIMARY KEY, Company TEXT(80), City TEXT(40), Active YESNO)')
-        $db.Execute('CREATE TABLE Employees (EmployeeId COUNTER PRIMARY KEY, FullName TEXT(80))')
-        $db.Execute('CREATE TABLE Products (ProductId COUNTER PRIMARY KEY, Sku TEXT(20), Price CURRENCY, Stock LONG)')
-        $db.Execute('CREATE TABLE Orders (OrderId COUNTER PRIMARY KEY, CustomerId LONG REFERENCES Customers (CustomerId), EmployeeId LONG REFERENCES Employees (EmployeeId), OrderedOn DATETIME, SalesMonth LONG, OrderStatus TEXT(20), Amount CURRENCY)')
-        $db.Execute('CREATE TABLE OrderLines (LineId COUNTER PRIMARY KEY, OrderId LONG REFERENCES Orders (OrderId), ProductId LONG REFERENCES Products (ProductId), Units LONG, UnitPrice CURRENCY)')
-        $db.Execute("INSERT INTO Customers (Company, City, Active) VALUES ('Atelier','Łódź',True)")
-        $db.Execute("INSERT INTO Customers (Company, Active) VALUES ('Bakery',False)")
-        $db.Execute("INSERT INTO Employees (FullName) VALUES ('Anna Nowak')")
-        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P01',2.50,40)")
-        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P02',7,16)")
-        foreach ($values in "1,1,#2026-01-10#,202601,'Open',12","2,1,#2026-01-10#,202601,'Open',5","1,1,#2026-02-10#,202602,'Open',21","2,1,#2026-02-10#,202602,'Open',Null") {
-            $db.Execute("INSERT INTO Orders (CustomerId,EmployeeId,OrderedOn,SalesMonth,OrderStatus,Amount) VALUES ($values)")
-        }
-        foreach ($values in '1,1,2,2.50','1,2,1,7','2,1,2,2.50','3,2,3,7') {
-            $db.Execute("INSERT INTO OrderLines (OrderId,ProductId,Units,UnitPrice) VALUES ($values)")
-        }
-        $queries = @{
-            OrderSearch = 'PARAMETERS Buyer Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [Buyer] ORDER BY [Orders].[OrderId] DESC;'
-            InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
-            MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Gross, Count([Orders].[Amount]) AS Priced, Min([Orders].[Amount]) AS Smallest, Max([Orders].[Amount]) AS Largest FROM Orders GROUP BY [Orders].[SalesMonth];'
-            OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [CustomerId];'
-            ChangeStatus = 'PARAMETERS IdToChange Long, StatusText Text(255); UPDATE Orders SET OrderStatus = [StatusText] WHERE [Orders].[OrderId] = [IdToChange];'
-        }
-        foreach ($name in $queries.Keys) {
-            $query = $db.CreateQueryDef($name, $queries[$name])
-            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)
-        }
-    } finally { $db.Close() }
-}
-
-function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, $Probe) {
-    $source = Join-Path $Folder "DaoSales.$Extension"
-    $edited = Join-Path $Folder "EditedDaoSales.$Extension"
-    New-DaoSales $Engine $source $Format
-    $before = (Get-FileHash -LiteralPath $source).Hash
-    $app = Join-Path $Folder "DaoApplication.$Extension"
-    dotnet $Probe --edit-dao-sales $source $edited $app | Out-Host
-    if ($LASTEXITCODE) { throw "Cannot edit DAO Sales definitions in $source." }
-    if ($before -ne (Get-FileHash -LiteralPath $source).Hash) { throw "Editing changed $source." }
-    $hash = (Get-FileHash -LiteralPath $edited).Hash
-    $copy = Join-Path $Copies "EditedDaoSales.$Extension"
-    Copy-CompactedSales $Engine $edited $copy $hash
-    $views = @(Get-ChildItem -LiteralPath $Folder -Filter "Sales.$Extension-*.svg" -File)
-    if ($views.Count -ne 10) { throw "Expected ten Sales previews for $Extension." }
-    foreach ($view in $views) {
-        $counterpart = Join-Path $Folder ($view.Name -replace '^Sales', 'DaoApplication')
-        if ((Get-FileHash -LiteralPath $view.FullName).Hash -ne (Get-FileHash -LiteralPath $counterpart).Hash) {
-            throw "DAO-derived application differs from the original Sales preview in $counterpart."
-        }
-    }
-    $appHash = (Get-FileHash -LiteralPath $app).Hash
-    $appCopy = Join-Path $Copies "DaoApplication.$Extension"
-    Copy-CompactedSales $Engine $app $appCopy $appHash
-    foreach ($path in $edited,$copy,$app,$appCopy) {
-        $db = Open-AccessFixture $Engine $path
-        try {
-            Test-SalesQueries $db.QueryDefs
-            if ($path -in $app,$appCopy) {
-                Test-SalesModules $db $false
-                $null = Test-SalesDesigners $db ($Extension -eq 'mdb') $false
-            }
-            Test-SalesMonthlyAmounts $db
-            Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
-            $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
-            try {
-                if ($rows.Fields.Item(0).Value -ne 4) { throw "Unexpected order status in $path." }
-            } finally { $rows.Close() }
-        } finally { $db.Close() }
-    }
-    if ($appHash -ne (Get-FileHash -LiteralPath $app).Hash) { throw "DAO changed $app." }
-    if ($hash -ne (Get-FileHash -LiteralPath $edited).Hash) { throw "DAO changed $edited." }
-    [pscustomobject]@{
-        Format = $Extension; DaoVersion = $Engine.Version; SourceSha256 = $before
-        ApplicationSha256 = $appHash; CompactedApplicationSha256 = (Get-FileHash -LiteralPath $appCopy).Hash
-        EditedSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
     }
 }
 
@@ -292,7 +212,7 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     Test-SalesBindings $blobs $Compact $Edited
 }
 
-function Test-SalesCatalog($Database) {
+function Test-SalesObjects($Database) {
     $objects = @{
         Forms = 'CustomerEditor','OrderEditor','LineEditor'
         Reports = 'Invoice','MonthlySales','CustomerDirectory','SalesCover'
@@ -306,6 +226,10 @@ function Test-SalesCatalog($Database) {
             if ($items.Item($name).Name -cne $name) { throw "Missing $kind object $name." }
         }
     }
+}
+
+function Test-SalesCatalog($Database) {
+    Test-SalesObjects $Database
     foreach ($link in 'Customers Orders CustomerId','Employees Orders EmployeeId','Orders OrderLines OrderId','Products OrderLines ProductId') {
         $parent, $child, $key = $link.Split(' ')
         $relation = $Database.Relations.Item($parent + $child)
@@ -528,6 +452,8 @@ try {
     )
     $daoSales | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'dao-sales.json') -Encoding UTF8
     $files = 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb'
+    Test-DesktopSalesRoundTrip $engine $directory $copies $probe | ConvertTo-Json |
+        Set-Content -LiteralPath (Join-Path $root 'desktop-base.json') -Encoding UTF8
     $results = Test-SalesFiles $engine $directory $files
     Test-SalesMacroStorage $engine $directory $copies $probe
     $printFiles = Test-SalesPrintCopies $engine $directory $copies $files

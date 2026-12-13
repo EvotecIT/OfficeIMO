@@ -4,6 +4,8 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Access.Verification;
 
+internal enum SalesOrigin { NewModel, Dao, Access }
+
 // Exercise the public authoring surface as one application. All data is synthetic.
 // No saved query, macro, handler or startup action runs during verification.
 internal static class SalesApplicationProbe {
@@ -61,7 +63,7 @@ internal static class SalesApplicationProbe {
         VerifyViews(copy, path, edited, Path.Combine(directory, name));
     }
 
-    private static void Edit(AccessDocument loaded, string edited) {
+    private static void Edit(AccessDocument loaded, string edited, SalesOrigin origin = SalesOrigin.NewModel) {
         void ApplyChanges() {
             var order = loaded.Forms["OrderEditor"];
             order.SetEventBinding(AccessEventKind.Click, null, "Review");
@@ -70,7 +72,7 @@ internal static class SalesApplicationProbe {
             loaded.Reports["SalesCover"].SetCaption("Sales summary");
             loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
             if (loaded.Format == AccessFileFormat.Accdb) {
-                loaded.Resources.Single().ReplacePng(Logo(true));
+                if (origin == SalesOrigin.NewModel) loaded.Resources.Single().ReplacePng(Logo(true));
                 loaded.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
             }
             loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
@@ -99,7 +101,7 @@ internal static class SalesApplicationProbe {
             loaded.Forms["OrderEditor"].Definition!.Children.Single(c => c.Name == "Detail").Children
                 .Single(c => c.Name == "Review").EventBindings.Single().Kind != AccessEventKind.Click ||
             !loaded.GetVbaProject().GetModule("SalesConstants").Source.Contains("VersionNumber As Long = 1") ||
-            loaded.Format == AccessFileFormat.Accdb && !loaded.Resources.Single().Data!
+            origin == SalesOrigin.NewModel && loaded.Format == AccessFileFormat.Accdb && !loaded.Resources.Single().Data!
                 .EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(false)))
             throw new InvalidDataException("Sales application rollback left a partial change.");
 
@@ -112,7 +114,7 @@ internal static class SalesApplicationProbe {
         if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
             reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
             throw new InvalidDataException("Edited host captions did not persist.");
-        Verify(reopened, edited, AccessEventKind.DoubleClick);
+        Verify(reopened, edited, AccessEventKind.DoubleClick, origin);
     }
 
     internal static void VerifyCompaction(string originals, string compacted) {
@@ -221,6 +223,31 @@ internal static class SalesApplicationProbe {
                 ["Units"] = units, ["UnitPrice"] = product == 1 ? 2.50m : 7m });
     }
 
+    internal static void ExtendDesktopSales(string source, string application, string edited) {
+        using var baseline = AccessDocument.Load(source);
+        using var app = AccessDocument.Load(source);
+        string storage = app.Format == AccessFileFormat.Mdb ? "MSysAccessObjects" : "MSysAccessStorage";
+        if (!app.SystemTables.Any(t => t.Name == storage) || app.Forms.Count + app.Reports.Count +
+            app.Macros.Count + app.DataMacros.Count + app.VbaProject.Modules.Count != 0 ||
+            app.Tables.Count != 5 || app.Relationships.Count != 6 || app.Queries.Count != 5)
+            throw new InvalidDataException("Expected the populated Access-produced Sales catalog without designers.");
+        var navigation = app.Relationships.Where(r => r.Parent.Table.IsSystem)
+            .Select(r => (r.Parent.Table.Name, r.Parent.Name, r.Child.Table.Name, r.Child.Name, r.NativeFlags))
+            .ToHashSet();
+        if (!navigation.SetEquals(new[] {
+                ("MSysNavPaneGroupCategories", "Id", "MSysNavPaneGroups", "GroupCategoryID", 4352),
+                ("MSysNavPaneGroups", "Id", "MSysNavPaneGroupToObjects", "GroupID", 4352)
+            })) throw new InvalidDataException("Unexpected Access navigation relationships.");
+        DefineDesigners(app);
+        app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+        using var reopened = AccessDocument.Load(application);
+        Verify(reopened, application, AccessEventKind.Click, SalesOrigin.Access);
+        CheckCatalogCopy(baseline, reopened);
+        Edit(reopened, edited, SalesOrigin.Access);
+        using var changed = AccessDocument.Load(edited);
+        CheckCatalogCopy(baseline, changed);
+    }
+
     internal static void EditDaoSales(string source, string destination, string application) {
         using var original = AccessDocument.Load(source);
         using var model = AccessDocument.Load(source);
@@ -255,13 +282,15 @@ internal static class SalesApplicationProbe {
         DefineDesigners(app);
         app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(application);
-        Verify(reopened, application, AccessEventKind.Click, sharedResources: false);
+        Verify(reopened, application, AccessEventKind.Click, SalesOrigin.Dao);
+        CheckCatalogCopy(saved, reopened);
+    }
+
+    private static void CheckCatalogCopy(AccessDocument saved, AccessDocument reopened) {
         foreach (var item in saved.Catalog)
             if (reopened.Catalog[item.Name].NativeId != item.NativeId)
                 throw new InvalidDataException($"Changed native identifier for {item.Name}.");
-        foreach (var table in saved.Tables)
-            if (AccessAudit.Compare(saved, reopened, table.Name, maxRows: 10).RowChanges.Count != 0)
-                throw new InvalidDataException($"Changed data in {table.Name}.");
+        SalesDesignerProbe.CompareRelational(saved, reopened);
     }
 
     private static void DefineQueries(AccessDocument model, bool reportsOnly = false, bool replace = false) {
@@ -387,21 +416,23 @@ internal static class SalesApplicationProbe {
         return image;
     }
 
-    private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent, bool sharedResources = true) {
-        VerifyDefinitions(app, path, reviewEvent, sharedResources);
+    private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent, SalesOrigin origin = SalesOrigin.NewModel) {
+        VerifyDefinitions(app, path, reviewEvent, origin);
         VerifyViews(app, path, reviewEvent == AccessEventKind.DoubleClick);
         Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.VbaProject.Modules.Count} modules");
     }
 
-    internal static void VerifyDefinitions(AccessDocument app, string path, AccessEventKind reviewEvent, bool sharedResources) {
-        if (sharedResources && app.Format == AccessFileFormat.Accdb) {
+    internal static void VerifyDefinitions(AccessDocument app, string path, AccessEventKind reviewEvent, SalesOrigin origin) {
+        if (origin == SalesOrigin.NewModel && app.Format == AccessFileFormat.Accdb) {
             var logo = app.Resources.Single();
             if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
                 !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
         } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected shared resource.");
         var modules = app.GetVbaProject();
-        if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
+        if (app.Relationships.Count != (origin == SalesOrigin.Access ? 6 : 4) ||
+            app.Relationships.Count(r => !r.Parent.Table.IsSystem && !r.Child.Table.IsSystem) != 4 ||
+            app.Queries.Count != 5 || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || modules.Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");
         int version = reviewEvent == AccessEventKind.Click ? 1 : 2;

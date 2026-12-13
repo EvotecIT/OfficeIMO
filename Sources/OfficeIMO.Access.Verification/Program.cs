@@ -38,9 +38,15 @@ if (args.Length == 3 && args[0] == "--verify-sales-macros") {
     return;
 }
 
-if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave") {
+if (args.Length == 4 && args[0] == "--extend-desktop-sales") {
+    OfficeIMO.Access.Verification.SalesApplicationProbe.ExtendDesktopSales(args[1], args[2], args[3]);
+    return;
+}
+
+if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave" or "--verify-desktop-sales-copy") {
     try {
-        OfficeIMO.Access.Verification.SalesDesignerProbe.Compare(args[1], args[2], args[0] == "--verify-sales-resave");
+        OfficeIMO.Access.Verification.SalesDesignerProbe.Compare(args[1], args[2],
+            captionsChanged: args[0] == "--verify-sales-resave", desktopSource: args[0] == "--verify-desktop-sales-copy");
     } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException or KeyNotFoundException) {
         Console.Error.WriteLine(ex.Message);
         Environment.ExitCode = 1;

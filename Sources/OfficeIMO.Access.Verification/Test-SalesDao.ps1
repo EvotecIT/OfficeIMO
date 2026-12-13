@@ -1,0 +1,180 @@
+﻿# Synthetic DAO inputs for both relational files and existing Access application storage.
+function New-DaoSales($Engine, $Path, $Format, [switch]$Desktop) {
+    if ($Desktop) {
+        $db = Open-AccessFixture $Engine $Path -Writable -Exclusive
+    } else {
+        $db = $Engine.CreateDatabase($Path, ';LANGID=0x0409;CP=1252;COUNTRY=0', $Format)
+    }
+    try {
+        $db.Execute('CREATE TABLE Customers (CustomerId COUNTER PRIMARY KEY, Company TEXT(80), City TEXT(40), Active YESNO)')
+        $db.Execute('CREATE TABLE Employees (EmployeeId COUNTER PRIMARY KEY, FullName TEXT(80))')
+        $db.Execute('CREATE TABLE Products (ProductId COUNTER PRIMARY KEY, Sku TEXT(20), Price CURRENCY, Stock LONG)')
+        $db.Execute('CREATE TABLE Orders (OrderId COUNTER PRIMARY KEY, CustomerId LONG REFERENCES Customers (CustomerId), EmployeeId LONG REFERENCES Employees (EmployeeId), OrderedOn DATETIME, SalesMonth LONG, OrderStatus TEXT(20), Amount CURRENCY)')
+        $db.Execute('CREATE TABLE OrderLines (LineId COUNTER PRIMARY KEY, OrderId LONG REFERENCES Orders (OrderId), ProductId LONG REFERENCES Products (ProductId), Units LONG, UnitPrice CURRENCY)')
+        $db.Execute("INSERT INTO Customers (Company, City, Active) VALUES ('Atelier','Łódź',True)")
+        $db.Execute("INSERT INTO Customers (Company, Active) VALUES ('Bakery',False)")
+        $db.Execute("INSERT INTO Employees (FullName) VALUES ('Anna Nowak')")
+        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P01',2.50,40)")
+        $db.Execute("INSERT INTO Products (Sku,Price,Stock) VALUES ('P02',7,16)")
+        foreach ($values in "1,1,#2026-01-10#,202601,'Open',12","2,1,#2026-01-10#,202601,'Open',5","1,1,#2026-02-10#,202602,'Open',21","2,1,#2026-02-10#,202602,'Open',Null") {
+            $db.Execute("INSERT INTO Orders (CustomerId,EmployeeId,OrderedOn,SalesMonth,OrderStatus,Amount) VALUES ($values)")
+        }
+        foreach ($values in '1,1,2,2.50','1,2,1,7','2,1,2,2.50','3,2,3,7') {
+            $db.Execute("INSERT INTO OrderLines (OrderId,ProductId,Units,UnitPrice) VALUES ($values)")
+        }
+        if ($Desktop) {
+            $queries = Get-SalesReportSql
+            $queries.OrderSearch = 'PARAMETERS CustomerKey Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [CustomerKey] ORDER BY [Orders].[OrderId];'
+            $queries.OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [OrderStatus];'
+            $queries.ChangeStatus = 'PARAMETERS OrderKey Long, NewStatus Text(255); UPDATE Orders SET OrderStatus = [NewStatus] WHERE [Orders].[OrderId] = [OrderKey];'
+        } else {
+            $queries = @{
+                OrderSearch = 'PARAMETERS Buyer Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [Buyer] ORDER BY [Orders].[OrderId] DESC;'
+                InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
+                MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Gross, Count([Orders].[Amount]) AS Priced, Min([Orders].[Amount]) AS Smallest, Max([Orders].[Amount]) AS Largest FROM Orders GROUP BY [Orders].[SalesMonth];'
+                OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [CustomerId];'
+                ChangeStatus = 'PARAMETERS IdToChange Long, StatusText Text(255); UPDATE Orders SET OrderStatus = [StatusText] WHERE [Orders].[OrderId] = [IdToChange];'
+            }
+        }
+        foreach ($name in $queries.Keys) {
+            $query = $db.CreateQueryDef($name, $queries[$name])
+            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)
+        }
+    } finally { $db.Close() }
+}
+
+function Test-SalesViews($Folder, $Original, $Target, $Candidate) {
+    $views = @(Get-ChildItem -LiteralPath $Folder -Filter "$Original-*.svg" -File)
+    if ($views.Count -ne 10) { throw "Expected ten Sales previews for $Original." }
+    foreach ($view in $views) {
+        $counterpart = Join-Path $Target ($Candidate + $view.Name.Substring($Original.Length))
+        if ((Get-FileHash -LiteralPath $view.FullName).Hash -ne (Get-FileHash -LiteralPath $counterpart).Hash) {
+            throw "Changed Sales preview in $counterpart."
+        }
+    }
+}
+
+# The Jet desktop fixture uses a compound file split over 3992-byte records.
+# DAO reads the ordered carrier, including its allocation header at ID zero.
+function Get-SalesCompoundHash($Database) {
+    $rows = $Database.OpenRecordset('SELECT [ID],[Data] FROM [MSysAccessObjects] ORDER BY [ID]', 4)
+    $bytes = [IO.MemoryStream]::new()
+    try {
+        $id = 0
+        while (!$rows.EOF) {
+            $field = $rows.Fields.Item(1)
+            if ($id -ge 256 -or $rows.Fields.Item(0).Value -ne $id -or $field.FieldSize() -ne 3992) {
+                throw 'Unexpected Jet Sales storage record.'
+            }
+            $chunk = [byte[]]$field.GetChunk(0, 3992)
+            if ($chunk.Length -ne 3992 -or ($id -eq 1 -and [BitConverter]::ToString($chunk, 0, 8) -ne 'D0-CF-11-E0-A1-B1-1A-E1')) {
+                throw 'Missing or incomplete Jet Sales compound file.'
+            }
+            $bytes.Write($chunk, 0, $chunk.Length)
+            $id++
+            $rows.MoveNext()
+        }
+        if ($id -lt 2) { throw 'Empty Jet Sales compound file.' }
+        $bytes.Position = 0
+        return (Get-FileHash -InputStream $bytes -Algorithm SHA256).Hash
+    } finally { $bytes.Dispose(); $rows.Close() }
+}
+
+function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
+    $directory = (New-Item -ItemType Directory -Path (Join-Path $Folder 'desktop-base')).FullName
+    $compacted = (New-Item -ItemType Directory -Path (Join-Path $Copies 'desktop-base')).FullName
+    $fixtures = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/CodeBehind'
+    $manifest = Get-Content -LiteralPath (Join-Path $fixtures 'manifest.json') -Raw | ConvertFrom-Json
+    foreach ($extension in 'mdb','accdb') {
+        $profile = if ($extension -eq 'mdb') { 'jet4' } else { 'ace12' }
+        $name = "empty-application-$profile.$extension"
+        $fixture = Join-Path $fixtures $name
+        $expected = @($manifest.files | Where-Object path -CEQ $name)
+        $fixtureHash = (Get-FileHash -LiteralPath $fixture).Hash
+        if ($expected.Count -ne 1 -or $expected[0].sha256 -ne $fixtureHash -or $expected[0].profile -ne $profile) {
+            throw "Unexpected desktop fixture $name."
+        }
+        $source = Join-Path $directory "Original.$extension"
+        [IO.File]::Copy($fixture, $source)
+        New-DaoSales $Engine $source -Desktop
+        $baseline = (Get-FileHash -LiteralPath $source).Hash
+        $app = Join-Path $directory "Sales.$extension"
+        $edit = Join-Path $directory "EditedSales.$extension"
+        dotnet $Probe --extend-desktop-sales $source $app $edit | Out-Host
+        if ($LASTEXITCODE) { throw "Cannot extend the $profile desktop fixture." }
+        foreach ($path in $app,$edit) {
+            $file = [IO.Path]::GetFileName($path)
+            Test-SalesViews $Folder $file $directory $file
+            $hash = (Get-FileHash -LiteralPath $path).Hash
+            $copy = Join-Path $compacted $file
+            Copy-CompactedSales $Engine $path $copy $hash
+            $compoundHash = $null
+            foreach ($candidate in $path,$copy) {
+                $db = Open-AccessFixture $Engine $candidate
+                try {
+                    Test-SalesObjects $db
+                    Test-SalesQueries $db.QueryDefs
+                    Test-SalesMonthlyAmounts $db
+                    if ($extension -eq 'accdb') {
+                        Test-SalesModules $db ($path -eq $edit)
+                        $null = Test-SalesDesigners $db $false ($path -eq $edit)
+                    } else {
+                        $current = Get-SalesCompoundHash $db
+                        if ($candidate -eq $path) { $compoundHash = $current }
+                        elseif ($compoundHash -ne $current) { throw "Changed Jet compound storage in $copy." }
+                    }
+                } finally { $db.Close() }
+            }
+            dotnet $Probe --verify-desktop-sales-copy $path $copy | Out-Host
+            if ($LASTEXITCODE) { throw "Changed $profile application after compaction of $file." }
+            if ($hash -ne (Get-FileHash -LiteralPath $path).Hash -or $baseline -ne (Get-FileHash -LiteralPath $source).Hash -or
+                $fixtureHash -ne (Get-FileHash -LiteralPath $fixture).Hash) { throw "Changed source for $file." }
+            [pscustomobject]@{
+                File = $file; DaoVersion = $Engine.Version; FixtureSha256 = $fixtureHash; SourceSha256 = $baseline
+                ApplicationSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
+                JetCompoundSha256 = $compoundHash
+            }
+        }
+    }
+}
+
+function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, $Probe) {
+    $source = Join-Path $Folder "DaoSales.$Extension"
+    $edited = Join-Path $Folder "EditedDaoSales.$Extension"
+    New-DaoSales $Engine $source $Format
+    $before = (Get-FileHash -LiteralPath $source).Hash
+    $app = Join-Path $Folder "DaoApplication.$Extension"
+    dotnet $Probe --edit-dao-sales $source $edited $app | Out-Host
+    if ($LASTEXITCODE) { throw "Cannot edit DAO Sales definitions in $source." }
+    if ($before -ne (Get-FileHash -LiteralPath $source).Hash) { throw "Editing changed $source." }
+    $hash = (Get-FileHash -LiteralPath $edited).Hash
+    $copy = Join-Path $Copies "EditedDaoSales.$Extension"
+    Copy-CompactedSales $Engine $edited $copy $hash
+    Test-SalesViews $Folder "Sales.$Extension" $Folder "DaoApplication.$Extension"
+    $appHash = (Get-FileHash -LiteralPath $app).Hash
+    $appCopy = Join-Path $Copies "DaoApplication.$Extension"
+    Copy-CompactedSales $Engine $app $appCopy $appHash
+    foreach ($path in $edited,$copy,$app,$appCopy) {
+        $db = Open-AccessFixture $Engine $path
+        try {
+            Test-SalesQueries $db.QueryDefs
+            if ($path -in $app,$appCopy) {
+                Test-SalesModules $db $false
+                $null = Test-SalesDesigners $db ($Extension -eq 'mdb') $false
+            }
+            Test-SalesMonthlyAmounts $db
+            Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
+            $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
+            try {
+                if ($rows.Fields.Item(0).Value -ne 4) { throw "Unexpected order status in $path." }
+            } finally { $rows.Close() }
+        } finally { $db.Close() }
+    }
+    if ($appHash -ne (Get-FileHash -LiteralPath $app).Hash) { throw "DAO changed $app." }
+    if ($hash -ne (Get-FileHash -LiteralPath $edited).Hash) { throw "DAO changed $edited." }
+    [pscustomobject]@{
+        Format = $Extension; DaoVersion = $Engine.Version; SourceSha256 = $before
+        ApplicationSha256 = $appHash; CompactedApplicationSha256 = (Get-FileHash -LiteralPath $appCopy).Hash
+        EditedSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
+    }
+}
