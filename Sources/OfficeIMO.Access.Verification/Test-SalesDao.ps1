@@ -56,7 +56,7 @@ function Test-SalesViews($Folder, $Original, $Target, $Candidate) {
 
 # The Jet desktop fixture uses a compound file split over 3992-byte records.
 # DAO reads the ordered carrier, including its allocation header at ID zero.
-function Get-SalesCompoundHash($Database) {
+function Test-SalesCompoundStorage($Database, $Path, $Probe, [bool]$Edited) {
     $rows = $Database.OpenRecordset('SELECT [ID],[Data] FROM [MSysAccessObjects] ORDER BY [ID]', 4)
     $bytes = [IO.MemoryStream]::new()
     try {
@@ -75,8 +75,29 @@ function Get-SalesCompoundHash($Database) {
             $rows.MoveNext()
         }
         if ($id -lt 2) { throw 'Empty Jet Sales compound file.' }
+        # Exclude the Jet allocation record. Windows enumerates the stream tree
+        # and compares each stream with OfficeIMO before returning its own bytes.
+        $carrier = [Convert]::ToBase64String($bytes.GetBuffer(), 3992, [int]$bytes.Length - 3992)
+        $json = $carrier | dotnet $Probe --verify-sales-compound $Path
+        if ($LASTEXITCODE) { throw "Cannot verify Jet structured storage in $Path." }
+        $result = $json | ConvertFrom-Json
+        $sources = @{}
+        $blobs = @{}
+        foreach ($entry in $result.Payloads.PSObject.Properties) {
+            if ($entry.Name -cmatch '^VBA/VBAProject/VBA/(SalesConstants|SalesItem|Form_CustomerEditor|Report_SalesCover)$') {
+                $sources.Add($Matches[1], [Convert]::FromBase64String($entry.Value))
+            } elseif ($entry.Name -cmatch '^(Forms|Reports|Scripts)/[0-9]+/Blob$') {
+                $blobs.Add($entry.Name, [BitConverter]::ToString([Convert]::FromBase64String($entry.Value)))
+            }
+        }
+        if ($blobs.Count -ne 8) { throw "Missing Jet application objects in $Path." }
+        Test-SalesModuleSources $sources $Edited
+        $null = Test-SalesBindings $blobs $true $Edited
         $bytes.Position = 0
-        return (Get-FileHash -InputStream $bytes -Algorithm SHA256).Hash
+        return [pscustomobject]@{
+            Hash = (Get-FileHash -InputStream $bytes -Algorithm SHA256).Hash
+            StreamCount = $result.StreamCount
+        }
     } finally { $bytes.Dispose(); $rows.Close() }
 }
 
@@ -143,7 +164,7 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
             $hash = (Get-FileHash -LiteralPath $path).Hash
             $copy = Join-Path $compacted $file
             Copy-CompactedSales $Engine $path $copy $hash
-            $compoundHash = $null
+            $compound = $null
             foreach ($candidate in $path,$copy) {
                 $db = Open-AccessFixture $Engine $candidate
                 try {
@@ -154,9 +175,9 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
                         Test-SalesModules $db $isEdited
                         $null = Test-SalesDesigners $db $false $isEdited
                     } else {
-                        $current = Get-SalesCompoundHash $db
-                        if ($candidate -eq $path) { $compoundHash = $current }
-                        elseif ($compoundHash -ne $current) { throw "Changed Jet compound storage in $copy." }
+                        $current = Test-SalesCompoundStorage $db $candidate $Probe $isEdited
+                        if ($candidate -eq $path) { $compound = $current }
+                        elseif ($compound.Hash -ne $current.Hash -or $compound.StreamCount -ne $current.StreamCount) { throw "Changed Jet compound storage in $copy." }
                     }
                 } finally { $db.Close() }
             }
@@ -170,7 +191,8 @@ function Test-DesktopSalesRoundTrip($Engine, $Folder, $Copies, $Probe) {
                 SourceSha256 = if ($isCombined) { $before } else { $baseline }
                 ReplacedQueriesInTransaction = $isCombined
                 ApplicationSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
-                JetCompoundSha256 = $compoundHash
+                JetCompoundSha256 = if ($compound) { $compound.Hash } else { $null }
+                WindowsStructuredStorageStreams = if ($compound) { $compound.StreamCount } else { $null }
                 AlternateSha256 = $before; ReplacedSha256 = $after
                 CompactedQueriesSha256 = (Get-FileHash -LiteralPath $compactQueries).Hash
             }

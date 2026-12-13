@@ -4,6 +4,18 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--verify-sales-compound") {
+    if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+    try {
+        OfficeIMO.Access.Verification.SalesCompoundProbe.Verify(args[1]);
+    } catch (Exception ex) when (ex is IOException or InvalidDataException or FormatException or ArgumentException or
+        System.Runtime.InteropServices.COMException or InvalidOperationException) {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--new-shared-png") {
     if (File.Exists(args[2])) throw new IOException("Supply a new destination.");
     using var model = AccessDocument.Create();

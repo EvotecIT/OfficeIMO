@@ -297,7 +297,7 @@ function Expand-SalesModule([byte[]]$Bytes) {
     return [Text.Encoding]::ASCII.GetString($output.ToArray())
 }
 
-function Test-SalesModules($Database, [bool]$Edited) {
+function Test-SalesModuleSources($Sources, [bool]$Edited) {
     $version = if ($Edited) { 2 } else { 1 }
     $modifier = if ($Edited) { 'ByRef ' } else { '' }
     $expected = @{
@@ -309,23 +309,32 @@ function Test-SalesModules($Database, [bool]$Edited) {
             "Private Sub CityText_AfterUpdate()`r`nEnd Sub`r`n"
     }
     if ($Edited) { $expected.SalesItem += "Private ItemNumber As Long`r`n" }
+    if ($Sources.Count -ne $expected.Count) { throw 'Unexpected Sales source inventory.' }
+    foreach ($name in $expected.Keys) {
+        $bytes = $Sources[$name]
+        if ($bytes.Length -lt 5 -or $bytes.Length -gt 4099) { throw "Unexpected source stream $name." }
+        $source = Expand-SalesModule $bytes
+        if (!$source.StartsWith("Attribute VB_Name = `"$name`"`r`n", [StringComparison]::Ordinal) -or
+            ($source -creplace '\A(?:Attribute VB_[^\r\n]+\r\n)+','') -cne $expected[$name]) {
+            throw "Unexpected inert VBA source for $name."
+        }
+    }
+}
+
+function Test-SalesModules($Database, [bool]$Edited) {
+    $sources = @{}
     $rows = $Database.OpenRecordset("SELECT [Name], [Lv] FROM [MSysAccessStorage] WHERE [Name] IN ('SalesConstants','SalesItem','Report_SalesCover','Form_CustomerEditor')", 4)
     try {
         while (!$rows.EOF) {
             $name = $rows.Fields.Item(0).Value
             $field = $rows.Fields.Item(1)
             $size = [int]$field.FieldSize()
-            if (!$expected.ContainsKey($name) -or $size -lt 5 -or $size -gt 4099) { throw "Unexpected source stream $name." }
-            $source = Expand-SalesModule ($field.GetChunk(0, $size))
-            if (!$source.StartsWith("Attribute VB_Name = `"$name`"`r`n", [StringComparison]::Ordinal) -or
-                ($source -creplace '\A(?:Attribute VB_[^\r\n]+\r\n)+','') -cne $expected[$name]) {
-                throw "Unexpected inert VBA source for $name."
-            }
-            $expected.Remove($name)
+            if ($size -lt 5 -or $size -gt 4099) { throw "Unexpected source stream $name." }
+            $sources.Add($name, [byte[]]$field.GetChunk(0, $size))
             $rows.MoveNext()
         }
-        if ($expected.Count) { throw 'Missing Sales source streams.' }
     } finally { $rows.Close() }
+    Test-SalesModuleSources $sources $Edited
 }
 
 function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
