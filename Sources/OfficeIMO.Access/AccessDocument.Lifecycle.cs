@@ -32,7 +32,7 @@ namespace OfficeIMO.Access {
         /// <summary>Inspects a bounded native file without opening Access or executing active content.</summary>
         public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = OpenRegularInput(path, cancellationToken);
+            using Stream stream = OpenRegularInput(path, cancellationToken);
             AccessInspection inspection = InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
             ValidateSourcePath(path, inspection); return inspection;
         }
@@ -67,7 +67,7 @@ namespace OfficeIMO.Access {
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
         public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
-            using FileStream stream = OpenRegularInput(path, cancellationToken);
+            using Stream stream = OpenRegularInput(path, cancellationToken);
             AccessDocument document = FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }
         /// <summary>Loads caller-owned input into a bounded immutable snapshot without retaining or closing the stream.</summary>
@@ -77,7 +77,7 @@ namespace OfficeIMO.Access {
         /// <summary>Asynchronously snapshots a bounded file and inspects its native header.</summary>
         public static async Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = OpenRegularInput(path, cancellationToken);
+            using Stream stream = OpenRegularInput(path, cancellationToken);
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }
@@ -250,7 +250,7 @@ namespace OfficeIMO.Access {
             }
             bool replacingSource = _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace;
             if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed, itemsWritten: 0);
-            using FileStream? source = replacingSource ? null : LockOfflineSource(cancellationToken);
+            using AccessLockedInput? source = replacingSource ? null : LockOfflineSource(cancellationToken);
             string writtenIdentity = string.Empty;
             long writtenLength = 0;
             await WriteOffline(path, stream => {
@@ -277,7 +277,7 @@ namespace OfficeIMO.Access {
             var report = Assess(null, AccessSaveOptions.Prepare(options), cancellationToken, out var conversion);
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             ValidateSourceIdentity(cancellationToken); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream? source = LockOfflineSource(cancellationToken, converting: conversion != null);
+            using AccessLockedInput? source = LockOfflineSource(cancellationToken, converting: conversion != null);
             void Write(Stream destination) {
                 if (conversion != null) conversion.Write(destination, cancellationToken);
                 else WriteNative(destination, cancellationToken);

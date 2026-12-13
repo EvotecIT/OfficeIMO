@@ -1,14 +1,13 @@
 using System.Security.Cryptography;
-using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private FileStream? LockOfflineSource(CancellationToken cancellationToken, bool converting = false) {
+        private AccessLockedInput? LockOfflineSource(CancellationToken cancellationToken, bool converting = false) {
             if (Inspection == null || _path == null || (!converting && _mutation == null)) return null;
             EnsureOfflineAccessSource(_path);
-            var source = OpenRegularInput(_path, cancellationToken, writing: true);
+            var source = (AccessLockedInput)OpenRegularInput(_path, cancellationToken, writing: true);
             try {
                 ValidateOfflineSource(_path, source, cancellationToken);
                 return source;
@@ -17,8 +16,6 @@ namespace OfficeIMO.Access {
                 throw;
             }
         }
-
-        private static bool WindowsFileSharing => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
         // Encoding is synchronous. An asynchronous save encodes into memory and awaits only the file writes.
         private static async Task WriteOffline(string path, Action<Stream> write, CancellationToken token,
@@ -45,8 +42,8 @@ namespace OfficeIMO.Access {
 
             // Windows denies competing writers while allowing atomic replacement.
             // Unix needs an exclusive advisory lock. Reuse this handle for both identity checks.
-            using var original = OpenRegularInput(path, token, writing: true, replacing: true);
-            var identity = OfficePathIdentity.GetMetadata(path, original.SafeFileHandle).Identity;
+            using var original = (AccessLockedInput)OpenRegularInput(path, token, writing: true, replacing: true);
+            var identity = OfficePathIdentity.GetMetadata(path, original.Handle).Identity;
             bool Matches(string current) {
                 try {
                     EnsureOfflineAccessSource(path);
@@ -62,12 +59,7 @@ namespace OfficeIMO.Access {
             await OfficeFileCommit.WriteIfUnchangedAsync(path, StageAsync, Matches, token).ConfigureAwait(false);
         }
 
-        // The shared Unix regular-file opener returns an already-open descriptor. FileStream
-        // does not acquire advisory locks on that path. Lock that same descriptor until close.
-        [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
-        private static extern int LockUnixFile(Microsoft.Win32.SafeHandles.SafeFileHandle handle, int operation);
-
-        internal static FileStream OpenRegularInput(string path, CancellationToken token, bool writing = false, bool replacing = false) {
+        internal static Stream OpenRegularInput(string path, CancellationToken token, bool writing = false, bool replacing = false) {
             token.ThrowIfCancellationRequested();
             if (!OfficePathIdentity.SupportsPhysicalIdentity) {
                 if (writing) throw new PlatformNotSupportedException("Offline Access editing requires file identity and locking.");
@@ -76,18 +68,8 @@ namespace OfficeIMO.Access {
             // Preserve the managed missing-file and missing-directory exceptions before a native open.
             _ = File.GetAttributes(path);
             string physical = OfficePathIdentity.ResolvePhysicalPath(path);
-            var stream = OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920,
-                replacing ? FileShare.Read | FileShare.Delete : FileShare.Read);
-            if (WindowsFileSharing) return stream;
-            try {
-                const int shared = 1, exclusive = 2, nonBlocking = 4;
-                if (LockUnixFile(stream.SafeFileHandle, (writing ? exclusive : shared) | nonBlocking) != 0)
-                    throw new IOException("Unable to lock the Access file for offline use.", Marshal.GetLastWin32Error());
-                return stream;
-            } catch {
-                stream.Dispose();
-                throw;
-            }
+            return new AccessLockedInput(OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920,
+                replacing ? FileShare.Read | FileShare.Delete : FileShare.Read), exclusive: writing);
         }
 
         // Staging consumers also check the original and the final filename, including numbered copies.
@@ -101,7 +83,7 @@ namespace OfficeIMO.Access {
             if (File.Exists(sidecar)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
         }
 
-        private void ValidateOfflineSource(string path, FileStream source, CancellationToken cancellationToken) {
+        private void ValidateOfflineSource(string path, AccessLockedInput source, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             EnsureOfflineAccessSource(path);
             source.Position = 0;
@@ -110,7 +92,7 @@ namespace OfficeIMO.Access {
             cancellationToken.ThrowIfCancellationRequested();
             if (!string.Equals(fingerprint, _savedSourceIdentity ?? Inspection!.Sha256, StringComparison.OrdinalIgnoreCase) ||
                 (OfficePathIdentity.SupportsPhysicalIdentity && !OfficePathIdentity.AreIdentitiesEquivalent(
-                    OfficePathIdentity.GetMetadata(path).Identity, OfficePathIdentity.GetMetadata(path, source.SafeFileHandle).Identity)))
+                    OfficePathIdentity.GetMetadata(path).Identity, OfficePathIdentity.GetMetadata(path, source.Handle).Identity)))
                 throw new IOException("The Access source changed after loading.");
         }
     }
