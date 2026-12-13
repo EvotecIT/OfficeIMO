@@ -89,6 +89,7 @@ foreach (string diagnostic in structure.Diagnostics)
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Load("report.xps");

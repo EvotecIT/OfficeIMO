@@ -176,6 +176,7 @@ the explicit opt-out below and assemble the resulting PDFs.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Xps;
 using OfficeIMO.Workflows;
 
