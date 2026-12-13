@@ -145,7 +145,6 @@ void RenderSales() {
         if (!Hash(path).Equals(entry.GetProperty("Sha256").GetString(), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"Changed sales database {file}.");
         using var database = AccessDocument.Load(path);
-        var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
         var products = Read("Products", 2, "ProductId", "Sku").ToDictionary(r => (int)r["ProductId"]!, r => r["Sku"]);
         var lines = Read("OrderLines", 4, "OrderId", "ProductId", "Units", "UnitPrice");
         foreach (var line in lines) {
@@ -181,6 +180,7 @@ void RenderSales() {
         }
 
         void Render(string report, AccessRowValues[] rows, string suffix = "") {
+            var paper = database.Reports[report].ReadPageSettings(11908, 16840);
             var plan = database.Reports[report].PrepareReport(report == "SalesCover"
                 ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
             var page = plan.Paginate(plan.RecordSource, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();

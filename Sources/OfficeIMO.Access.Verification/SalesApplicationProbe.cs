@@ -403,7 +403,7 @@ internal static class SalesApplicationProbe {
         var orders = app.Tables["Orders"].Columns;
         var lines = app.Tables["OrderLines"].Columns;
         var products = app.Tables["Products"].Columns;
-        var invoice = new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
+        var invoice = new AccessDesign("Invoice", 7200, 500).PageMargins(360, 360, 360, 360).Bind(app.Queries["InvoiceLines"])
             .GroupBy(lines["OrderId"], 900, 600, AccessGroupKeepTogether.WholeGroup)
             .Label("InvoiceTitle", "Invoice", 100, 0, 1200, 360, AccessSection.GroupHeader)
             .TextBox("InvoiceNumber", lines["OrderId"], 1500, 0, 1800, 360, AccessSection.GroupHeader)
@@ -420,16 +420,16 @@ internal static class SalesApplicationProbe {
         if (app.Format == AccessFileFormat.Accdb)
             invoice.EmbeddedImage("InvoiceLogo", LogoImage(false, 2), 6640, 0, AccessSection.GroupHeader);
         app.Reports.Add("Invoice", invoice);
-        app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500)
+        app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500).PageMargins(360, 360, 360, 360)
             .GroupBy(orders["SalesMonth"], 420, 420)
             .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
             .TextBox("Sale", orders["Amount"], 100, 0, 1800, 360)
             .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Format(Sum([Amount]),\"Currency\")"), 100, 0, 1800, 360, AccessSection.GroupFooter));
-        app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500)
+        app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500).PageMargins(360, 360, 360, 360)
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
             .TextBox("Location", customers["City"], 3200, 0, 2600, 360)
             .CheckBox("ActiveCustomer", customers["Active"], 6000, 100, 360, 360));
-        return app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7800, 420)
+        return app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7800, 420).PageMargins(360, 360, 360, 360)
             .Bind(app.Queries["MonthlyRevenue"])
             .ReportSections(870, 60).GroupBy("PricedCount", 60).OrderBy("Revenue")
             .Label("TitleText", "Sales Management", 100, 0, 3600, 360, AccessSection.ReportHeader)
@@ -591,7 +591,7 @@ internal static class SalesApplicationProbe {
         void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
             var plan = app.Reports[report].PrepareReport(fullApplication == null && report == "SalesCover"
                 ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
-            var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+            var paper = app.Reports[report].ReadPageSettings(11908, 16840);
             var page = plan.Paginate(source, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
             var values = page.Sections.Where(s => s.Content.Values.ContainsKey(control))
                 .Select(s => s.Content.Values[control]).ToArray();

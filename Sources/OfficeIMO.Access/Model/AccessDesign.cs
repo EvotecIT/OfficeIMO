@@ -281,6 +281,19 @@ namespace OfficeIMO.Access {
             return this;
         }
 
+        internal (int Left, int Top, int Right, int Bottom)? Margins { get; private set; }
+
+        /// <summary>Stores single-column report margins in twips without selecting paper or a printer.</summary>
+        /// <remarks>Use ReadPageSettings(width, height) with the oriented sheet dimensions when paginating.</remarks>
+        public AccessDesign PageMargins(int left, int top, int right, int bottom) {
+            if (left is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(left));
+            if (top is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(top));
+            if (right is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(right));
+            if (bottom is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(bottom));
+            Margins = (left, top, right, bottom);
+            return this;
+        }
+
         internal int PageHeaderHeight { get; private set; }
         internal int PageFooterHeight { get; private set; }
 

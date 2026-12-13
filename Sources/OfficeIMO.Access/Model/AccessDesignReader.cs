@@ -132,6 +132,8 @@ namespace OfficeIMO.Access {
                 if (host.DefaultView == null) throw new NotSupportedException("Unsupported default form view.");
                 if (root.Properties.Any(p => p.NativeCode == 147)) rootCodes.Add(147);
             }
+            bool hasMargins = root.NativeKind == 151 && root.Properties.Any(p => p.NativeCode == 189);
+            if (hasMargins) rootCodes.Add(189);
             Check(root, rootCodes.ToArray());
             if (root.NativeKind == 150 && !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 152 }) &&
                 !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 153, 152, 154 }))
@@ -171,6 +173,7 @@ namespace OfficeIMO.Access {
             int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.Height : null;
             var layout = new AccessDesign(caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
+            if (hasMargins) AccessNativeReportSettings.RestoreMargins(root, layout);
             if (root.NativeKind == 151) layout.KeepDetailTogether(HasDetailKeepTogether(sections[AccessSection.Detail]));
             if (host.DefaultView is AccessFormView view) layout.FormView(view);
             if (Height(AccessSection.ReportHeader).HasValue != Height(AccessSection.ReportFooter).HasValue)
@@ -291,6 +294,7 @@ namespace OfficeIMO.Access {
 
         private static bool IsSupported(AccessDesignerProperty property) => property.NativeCode switch {
             75 or 175 or 176 => property.NativeType == 1 && property.Payload.Length == 0,
+            189 => property.NativeId == 234 && property.NativeType == 11 && property.NativeDefaultWidth == 0 && property.Payload.Length == 56,
             147 => property.NativeType == 2 && property.Value is byte,
             376 => property.NativeType == 9 && property.Payload.Length == 16,
             20 => property.NativeType == 10 && property.Value is string,

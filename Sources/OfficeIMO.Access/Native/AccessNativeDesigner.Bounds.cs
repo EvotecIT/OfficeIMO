@@ -68,7 +68,8 @@ namespace OfficeIMO.Access {
             bool desktopReport = edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
             bool expanded = edit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
             if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
-                !desktopReport && !expanded && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
+                !desktopReport && !expanded && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) &&
+                    !(root.NativeKind == 151 && p.NativeCode == 189) && !IsEventCode(p.NativeCode) &&
                     !(root.NativeKind == 150 && p.NativeCode == 147)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
             var sections = expanded ? root.Children.Skip(1).ToArray() :

@@ -170,7 +170,7 @@ namespace OfficeIMO.Access {
             try { applyEdit(); }
             finally { layout.DesktopForm = false; }
             if (source != layout.Source || layout.Query != null || view != layout.View ||
-                pages != (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether) ||
+                layout.Margins != null || pages != (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether) ||
                 layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
                 throw new NotSupportedException("Desktop control edits retain the source, view and sections.");
             if (layout.RequestedTabOrders.Keys.Any(s => root.NativeKind != 150 || s != AccessSection.Detail))

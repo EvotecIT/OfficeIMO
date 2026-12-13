@@ -574,6 +574,8 @@ The plan snapshots the layout and does not open a database or execute saved quer
 
 ### Draw report pages
 
+To save margins on a new Jet 4 or ACE 12 report, add `.PageMargins(left: 360, top: 360, right: 360, bottom: 360)` to its `AccessDesign`. This sets quarter-inch margins in twips. For a report that supports structural editing, use `report.EditLayout(layout => layout.PageMargins(360, 480, 360, 480))` to change them. Supply the sheet dimensions when you paginate, for example with `report.ReadPageSettings(width: 11908, height: 16840)` for portrait A4.
+
 For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins in twips from the file. It supports the 116 standard Windows paper codes from 1 through 118, excluding reserved values 48 and 49. Explicit dimensions take precedence over a paper code. See the [supported paper codes](SUPPORT.md#fixed-height-report-pages) for exact coverage. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(width: 11908, height: 16840)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
 
 Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.

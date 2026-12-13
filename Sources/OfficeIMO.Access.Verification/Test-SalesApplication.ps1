@@ -84,6 +84,16 @@ function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
         if ($matchesFound.Count -ne 1) { throw "Expected one designer containing $Control." }
         return $matchesFound[0]
     }
+    # Match the single-column PrtMip in both desktop reference databases.
+    [byte[]]$marginRecord = if ($Compact) { 234,56 } else { 234,0,0,0,189,0,11,0,0,0,0,0,0,0,56,0,0,0 }
+    foreach ($number in 360,360,360,360,0,7200,4320,1,1,360,0,1953,1,1) {
+        $marginRecord += [BitConverter]::GetBytes([int]$number)
+    }
+    foreach ($marker in 'InvoiceNumber','MonthlyTotal','ActiveCustomer','OrderTally') {
+        if (!(HostBlob $marker).Contains([BitConverter]::ToString($marginRecord))) {
+            throw "Unexpected report margins for $marker."
+        }
+    }
     $invoice = HostBlob 'InvoiceNumber'
     $monthly = HostBlob 'MonthlyTotal'
     if (!$invoice.Contains((StringRecord 221 27 '=Format([Units]*[UnitPrice],"Currency")')) -or

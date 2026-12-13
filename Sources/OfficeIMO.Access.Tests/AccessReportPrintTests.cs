@@ -10,6 +10,62 @@ namespace OfficeIMO.Access.Tests {
             return stream.ToArray();
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, "Application/objects-jet4.mdb")]
+        [InlineData(AccessFileFormat.Accdb, "Application/objects-ace12.accdb")]
+        public void AuthoredMarginsMatchDesktopRecordsAndSurviveLayoutEdits(AccessFileFormat format, string fixture) {
+            using var desktop = Load(fixture);
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 5000, 800).PageMargins(360, 360, 360, 360)
+                .Label("Title", "Items", 100, 100, 1200, 360);
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Invalid", design));
+            var report = app.Reports.Add("Listing", design);
+            static byte[] Record(AccessDesigner host) =>
+                host.Definition!.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
+            Assert.Equal(Record(desktop.Reports.Single()), Record(report));
+            Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
+            using (app.BeginUpdate()) {
+                report.EditLayout(edit => edit.PageMargins(200, 300, 400, 500));
+                Assert.Equal(300, report.ReadPageSettings(11908, 16840).TopMargin);
+            }
+            Assert.Equal(Record(desktop.Reports.Single()), Record(report));
+            report.EditLayout(edit => edit.PageMargins(200, 300, 400, 500));
+            report.EditLayout(edit => edit.Label("Extra", "More", 1600, 100, 1200, 360));
+            report.SetWidth(4800);
+            using var saved = AccessDocument.Load(new MemoryStream(Save(app)));
+            var copy = saved.Reports.Single();
+            var sheet = copy.ReadPageSettings(11908, 16840);
+            Assert.Equal((200, 300, 400, 500), (sheet.LeftMargin, sheet.TopMargin, sheet.RightMargin, sheet.BottomMargin));
+            Assert.Null(sheet.Columns);
+            Assert.Throws<ArgumentOutOfRangeException>(() => copy.ReadPageSettings(600, 16840));
+            Assert.Contains(copy.Definition!.Children.Single().Children, c => c.Name == "Extra");
+            var section = Assert.Single(copy.CreateUnboundReportPage(sheet).Sections);
+            Assert.Equal((200, 300), (section.Left, section.Top));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void AddingMarginsRetainsBothEarlyAndLateReportEvents(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            using var app = model.BuildApplication();
+            var report = app.Reports.Add("Listing", new AccessDesign("Items").Label("Title", "Items", 0, 0, 1200, 360));
+            var macro = app.Macros.Add("Review", AccessMacroAction.StopMacro);
+            report.BindMacro(AccessEventKind.Open, macro);
+            report.BindMacro(AccessEventKind.Load, macro);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.EditLayout(edit => edit.PageMargins(0, -1, 0, 0)));
+            Assert.Throws<NotSupportedException>(() => report.ReadPageSettings(11908, 16840));
+            report.EditLayout(edit => edit.PageMargins(0, 180, 240, 300));
+            using var saved = AccessDocument.Load(new MemoryStream(Save(app)));
+            var copy = saved.Reports.Single();
+            Assert.Equal(180, copy.ReadPageSettings(11908, 16840).TopMargin);
+            Assert.Empty(saved.ValidateDesignerEvents());
+            var bindings = copy.Definition!.EventBindings;
+            Assert.Equal(new[] { AccessEventKind.Open, AccessEventKind.Load }, bindings.Select(b => b.Kind));
+            Assert.All(bindings, b => Assert.Equal("Review", b.Expression));
+        }
+
         private static AccessReportPageSettings Labels(int width = 5000, int height = 1800) =>
             new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 300, 120, width, height));

@@ -22,8 +22,8 @@ namespace OfficeIMO.Access {
                 EnsureMutationAllowed();
                 cancellation.ThrowIfCancellationRequested();
                 ValidateSourceIdentity(cancellation);
-                if (!report && (layout.DetailKeptTogether || layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
-                    throw new ArgumentException("Detail pagination, ordering, grouping, page sections and report sections require a report.", nameof(edit));
+                if (!report && (layout.Margins != null || layout.DetailKeptTogether || layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
+                    throw new ArgumentException("Page margins, detail pagination, ordering, grouping, page sections and report sections require a report.", nameof(edit));
                 layout.Validate(this);
             }
             if (host.Definition is { ExtendedCompact: true } root) {

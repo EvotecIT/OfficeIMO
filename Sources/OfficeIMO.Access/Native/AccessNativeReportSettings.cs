@@ -2,6 +2,24 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal static class AccessNativeReportSettings {
+        // Access 16 single-column PrtMip. DefaultSize leaves the stored item dimensions unused.
+        internal static byte[] SingleColumnMargins((int Left, int Top, int Right, int Bottom) margins) {
+            using var stream = new MemoryStream(56);
+            using var writer = new BinaryWriter(stream);
+            foreach (int value in new[] { margins.Left, margins.Top, margins.Right, margins.Bottom,
+                0, 7200, 4320, 1, 1, 360, 0, 1953, 1, 1 })
+                writer.Write(value);
+            return stream.ToArray();
+        }
+
+        internal static void RestoreMargins(AccessDesignerNode report, AccessDesign layout) {
+            byte[] data = PrintRecord(report).Payload.GetBytes();
+            var margins = (Left: I32(data, 0), Top: I32(data, 4), Right: I32(data, 8), Bottom: I32(data, 12));
+            if (!data.SequenceEqual(SingleColumnMargins(margins)))
+                throw new NotSupportedException("Structural editing requires the single-column report margin layout.");
+            layout.PageMargins(margins.Left, margins.Top, margins.Right, margins.Bottom);
+        }
+
         internal static AccessReportPageSettings Read(AccessDesignerNode report, (int Width, int Height)? sheet = null) {
             // PrtMip stores left, top, right and bottom as consecutive signed twip values.
             byte[] data = PrintRecord(report).Payload.GetBytes();

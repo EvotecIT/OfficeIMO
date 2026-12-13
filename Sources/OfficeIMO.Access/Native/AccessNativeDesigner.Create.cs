@@ -94,10 +94,11 @@ namespace OfficeIMO.Access {
                 writer.Write(value.Length);
                 writer.Write(value);
             }
-            void Events(string key) {
+            void Events(string key, uint start = 0, uint end = uint.MaxValue) {
                 if (state == null || !state.Events.TryGetValue(key, out var bindings)) return;
                 foreach (var binding in bindings)
-                    Property((int)binding.NativeId, (short)binding.NativeCode, 12, 4, binding.Payload.GetBytes());
+                    if (binding.NativeId >= start && binding.NativeId < end)
+                        Property((int)binding.NativeId, (short)binding.NativeCode, 12, 4, binding.Payload.GetBytes());
             }
             void Marker(byte value) {
                 if (compact) writer.Write(value);
@@ -115,7 +116,13 @@ namespace OfficeIMO.Access {
             Property(208, 376, 9, 0, Identity("$root"));
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.RecordSource!));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
-            Events("$root");
+            if (layout.Margins is { } margins) {
+                if (!report) throw new ArgumentException("Page margins require a report.", nameof(layout));
+                // Compact property IDs are ordered. Open precedes PrtMip, Load follows it.
+                Events("$root", end: 234);
+                Property(234, 189, 11, 0, AccessNativeReportSettings.SingleColumnMargins(margins));
+                Events("$root", start: 235);
+            } else Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
             int sectionCount = 1 + (formSections || reportSections ? 2 : 0) + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
             int childCount = sectionCount + (layout.GroupField != null ? 1 : 0) + (layout.OrderField != null ? 1 : 0);
@@ -191,7 +198,7 @@ namespace OfficeIMO.Access {
                     WriteControl(writer, unicode, Property, control.Kind, control.Name,
                         control.Field != null ? control.Output ?? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
                         control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
-                        compact, Events, tabs.TryGetValue(control.Name, out int tab) ? tab : 0);
+                        compact, key => Events(key), tabs.TryGetValue(control.Name, out int tab) ? tab : 0);
                     Marker(253);
                 }
             }
