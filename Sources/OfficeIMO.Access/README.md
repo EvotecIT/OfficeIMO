@@ -211,6 +211,8 @@ For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for
 
 Call `BuildApplication()` on a new relational model or on a freshly loaded Jet 4 or ACE 12 relational database. It returns a separate editable database in memory. Bind controls to fields from that copy and save it to a new path. For a database that already contains application storage, edit the loaded application directly.
 
+Application edits reserve recovery space for the source, staged file, reopened copy and any retained undo snapshots. The default budget is 64 MiB. For larger applications, set `MaxRecoveryBytes` on `AccessLoadOptions` when loading the file or on `AccessApplicationOptions` when calling `BuildApplication`. A build inherits the source budget unless you override it. Operations that accept explicit `OfficeVbaWriteOptions` use the supplied `MaximumRecoveryBytes` instead.
+
 For an existing relational file, load the complete database with application decoding enabled. Save and reload any pending changes first. OfficeIMO adds storage to a copy of the native pages, preserving table, relationship and query identifiers. This requires local tables, built-in permissions and supported local query definitions. Shared resource creation requires a new ACE 12 model.
 
 <!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="BuildApplication" -->

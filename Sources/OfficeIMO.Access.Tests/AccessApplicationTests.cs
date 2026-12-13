@@ -4,6 +4,40 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
         [Fact]
+        public void ApplicationEditsHonorLoadAndBuildRecoveryLimits() {
+            using var model = AccessDocument.Create();
+            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            using var limited = model.BuildApplication(new AccessApplicationOptions { MaxRecoveryBytes = 1 });
+            Assert.Throws<InvalidDataException>(() => limited.Macros.Add("Halt", AccessMacroAction.StopMacro));
+            Assert.Empty(limited.Macros);
+            using var bytes = new MemoryStream();
+            limited.Save(bytes);
+            bytes.Position = 0;
+            using var restricted = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = checked((int)bytes.Length * 2) });
+            Assert.Throws<InvalidDataException>(() => restricted.Macros.Add("Halt", AccessMacroAction.StopMacro));
+            Assert.Empty(restricted.Macros);
+            bytes.Position = 0;
+            using var writable = AccessDocument.Load(bytes, new AccessLoadOptions { MaxRecoveryBytes = 128 * 1024 * 1024 });
+            writable.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            Assert.Single(writable.Macros);
+        }
+
+        [Fact]
+        public void MissingCalculationInputLeavesTableBindingIntact() {
+            using var model = AccessDocument.Create();
+            var items = model.Tables.Add("Items");
+            var id = items.Columns.Add("ItemId", AccessDataType.Int32);
+            items.Columns.Add("Amount", AccessDataType.Currency);
+            model.Queries.Add("Identifiers", new AccessSelect(id));
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items").Bind(app.Tables["Items"])
+                .CalculatedTextBox("Price", AccessExpression.Parse("=[Amount]"), 0, 0, 1500, 360);
+            Assert.Throws<ArgumentException>(() => design.Bind(app.Queries["Identifiers"]));
+            var report = app.Reports.Add("Listing", design);
+            Assert.Equal(AccessDataType.Currency, report.PrepareReport().RequiredFields["Amount"]);
+        }
+
+        [Fact]
         public void DesignerRecordLimitPreservesTheLastEditableForm() {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
             model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);

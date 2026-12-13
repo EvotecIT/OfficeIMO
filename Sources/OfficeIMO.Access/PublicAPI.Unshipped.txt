@@ -13,6 +13,8 @@ OfficeIMO.Access.AccessApplicationOptions
 OfficeIMO.Access.AccessApplicationOptions.AccessApplicationOptions() -> void
 OfficeIMO.Access.AccessApplicationOptions.IncludeSharedResources.get -> bool
 OfficeIMO.Access.AccessApplicationOptions.IncludeSharedResources.set -> void
+OfficeIMO.Access.AccessApplicationOptions.MaxRecoveryBytes.get -> int?
+OfficeIMO.Access.AccessApplicationOptions.MaxRecoveryBytes.set -> void
 OfficeIMO.Access.AccessApplicationOptionsFluent
 OfficeIMO.Access.AccessAttachment
 OfficeIMO.Access.AccessAttachment.FileName.get -> string?
@@ -618,6 +620,8 @@ OfficeIMO.Access.AccessLoadOptions.MaxMetadataBytes.get -> int
 OfficeIMO.Access.AccessLoadOptions.MaxMetadataBytes.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxPages.get -> int
 OfficeIMO.Access.AccessLoadOptions.MaxPages.set -> void
+OfficeIMO.Access.AccessLoadOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.Access.AccessLoadOptions.MaxRecoveryBytes.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxRows.get -> long
 OfficeIMO.Access.AccessLoadOptions.MaxRows.set -> void
 OfficeIMO.Access.AccessLoadOptions.MaxValueBytes.get -> int
@@ -967,6 +971,7 @@ static OfficeIMO.Access.AccessAction.DeleteWhereEqual(OfficeIMO.Access.AccessCol
 static OfficeIMO.Access.AccessAction.UpdateWhereEqual(OfficeIMO.Access.AccessColumn! field, string! parameterName, OfficeIMO.Access.AccessColumn! target, string! valueParameter) -> OfficeIMO.Access.AccessAction!
 static OfficeIMO.Access.AccessAggregateScope.ForExpressions(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessExpression!>! expressions, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Globalization.CultureInfo? culture = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAggregateScope!
 static OfficeIMO.Access.AccessApplicationOptionsFluent.IncludeSharedResources(this OfficeIMO.Access.AccessApplicationOptions! accessApplicationOptions, bool value = true) -> OfficeIMO.Access.AccessApplicationOptions!
+static OfficeIMO.Access.AccessApplicationOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessApplicationOptions! accessApplicationOptions, int? value) -> OfficeIMO.Access.AccessApplicationOptions!
 static OfficeIMO.Access.AccessAttachmentExportFile.operator !=(OfficeIMO.Access.AccessAttachmentExportFile? left, OfficeIMO.Access.AccessAttachmentExportFile? right) -> bool
 static OfficeIMO.Access.AccessAttachmentExportFile.operator ==(OfficeIMO.Access.AccessAttachmentExportFile? left, OfficeIMO.Access.AccessAttachmentExportFile? right) -> bool
 static OfficeIMO.Access.AccessAttachmentExportReport.operator !=(OfficeIMO.Access.AccessAttachmentExportReport? left, OfficeIMO.Access.AccessAttachmentExportReport? right) -> bool
@@ -1034,6 +1039,7 @@ static OfficeIMO.Access.AccessLoadOptionsFluent.MaxChainLength(this OfficeIMO.Ac
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxMetadataBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxPages(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
+static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRows(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.PackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.OfficePackageSecurityOptions? value) -> OfficeIMO.Access.AccessLoadOptions!

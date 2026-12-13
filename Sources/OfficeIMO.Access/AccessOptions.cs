@@ -28,6 +28,9 @@ namespace OfficeIMO.Access {
     /// <summary>Native storage to include when building an editable application.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessApplicationOptions {
+        /// <summary>Default recovery budget for subsequent application edits. Inherits the source budget when omitted.</summary>
+        public int? MaxRecoveryBytes { get; set; }
+
         /// <summary>Include an empty shared resource catalog for embedded images. Requires ACCDB.</summary>
         public bool IncludeSharedResources { get; set; }
     }
@@ -64,6 +67,9 @@ namespace OfficeIMO.Access {
     /// <summary>Bounded native inspection and document ownership options.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessLoadOptions : DocumentLoadOptions {
+        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots.</summary>
+        public int MaxRecoveryBytes { get; set; } = 64 * 1024 * 1024;
+
         /// <summary>Decode qualified native catalogs and schema. Rows and long values remain lazy. False retains header-only inspection.</summary>
         public bool DecodeCatalog { get; set; } = true;
         /// <summary>Decode bounded application carriers, designers and VBA after the catalog. False retains their NotDecoded status while preserving the whole snapshot.</summary>
@@ -87,6 +93,7 @@ namespace OfficeIMO.Access {
         internal void Validate() {
             if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxRecoveryBytes, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxCatalogObjects, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxMetadataBytes, 63);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxValueBytes, 1);

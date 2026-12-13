@@ -10,7 +10,7 @@ namespace OfficeIMO.Access {
             ValidateSourceIdentity(default);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
             EditDesignerString(host, native, controlName, 126, "[Embedded Macro]", "event.macro",
-                new OfficeVbaWriteOptions(), default, macro);
+                ApplicationWriteOptions(), default, macro);
         }
 
         internal void SetEventBinding(AccessDesigner host, AccessEventKind eventKind, string? expression, string? controlName,
@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
                 if (properties[AccessNativeDatabase.HostModuleValueOffset(properties)] != 1)
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
-            options ??= new OfficeVbaWriteOptions();
+            options ??= ApplicationWriteOptions();
             string? requiredHandler = null;
             if (verifyProcedure) {
                 var root = host.Definition ?? throw new NotSupportedException("A decoded designer is required.");
@@ -72,7 +72,7 @@ namespace OfficeIMO.Access {
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
             ValidateSourceIdentity(default);
-            var options = new OfficeVbaWriteOptions();
+            var options = ApplicationWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             var design = AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Editing designer dimensions requires Jet 4 or ACE 12.");
             ValidateSourceIdentity(cancellation);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
-            var options = new OfficeVbaWriteOptions();
+            var options = ApplicationWriteOptions();
             ValidateNativeApplicationMutation(options);
             var blob = GetDesignerBlob(host, native, compactEdit, options, cancellation);
             byte[]? delta = null;
@@ -153,7 +153,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("A calculated field name conflicts with a section or control name.");
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             EditDesignerString(host, native, controlName, 27, expression.Source, "designer.expression",
-                new OfficeVbaWriteOptions(), cancellation);
+                ApplicationWriteOptions(), cancellation);
         }
 
         private AccessNativeDatabase RequireEditableDesigner(AccessDesigner host, CancellationToken cancellation) {
@@ -168,7 +168,7 @@ namespace OfficeIMO.Access {
         internal void EditCaption(AccessDesigner host, string? controlName, string text, CancellationToken cancellation) {
             var native = RequireEditableDesigner(host, cancellation);
             AccessDesign.ValidateCaption(text);
-            EditDesignerString(host, native, controlName, 17, text, "designer.caption", new OfficeVbaWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 17, text, "designer.caption", ApplicationWriteOptions(), cancellation);
         }
 
         internal void BindTextBox(AccessDesigner host, string controlName, AccessColumn? field, string? outputName,
@@ -190,7 +190,7 @@ namespace OfficeIMO.Access {
                     (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                 throw new ArgumentException("Choose a supported field from the record source.", nameof(field));
             if (output.Name != field.Name) AccessDesign.ValidateBindingName(output.Name);
-            EditDesignerString(host, native, controlName, 27, output.Name, "designer.bind", new OfficeVbaWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 27, output.Name, "designer.bind", ApplicationWriteOptions(), cancellation);
         }
 
         internal void EditComboBoxRowSource(AccessDesigner host, string controlName, AccessColumn valueField,
@@ -216,7 +216,7 @@ namespace OfficeIMO.Access {
                 && c.Field?.DataType == AccessDataType.Int32))
                 throw new NotSupportedException("Choose a combo box bound to an Int32 field.");
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
-            EditDesignerString(host, native, controlName, 91, sql, "designer.combo-source", new OfficeVbaWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 91, sql, "designer.combo-source", ApplicationWriteOptions(), cancellation);
         }
 
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,

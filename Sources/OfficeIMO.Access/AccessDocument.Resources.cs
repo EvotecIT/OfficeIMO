@@ -18,7 +18,7 @@ namespace OfficeIMO.Access {
                     ResourceDefinition.Kind: AccessComplexKind.Attachment })
                 throw new NotSupportedException("Load a complete ACE 12 or ACE 14 database with a shared resource catalog.");
             ValidateSourceIdentity(token);
-            var options = new OfficeVbaWriteOptions();
+            var options = ApplicationWriteOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var table = native.Definition(Catalog["MSysResources"].NativeId, "MSysResources", token);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Choose a local ACE 12 or ACE 14 PNG image with unambiguous resource storage.");
 
             ValidateSourceIdentity(token);
-            var options = new OfficeVbaWriteOptions();
+            var options = ApplicationWriteOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var current = native.ResourceAttachments(data.Definition);

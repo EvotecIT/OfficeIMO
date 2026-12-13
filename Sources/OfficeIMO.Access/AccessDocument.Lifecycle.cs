@@ -23,6 +23,8 @@ namespace OfficeIMO.Access {
         /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
         public AccessDocument BuildApplication(AccessApplicationOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessApplicationOptions();
+            int recoveryLimit = options.MaxRecoveryBytes ?? _applicationRecoveryLimit;
+            ArgumentOutOfRangeException.ThrowIfLessThan(recoveryLimit, 1);
             EnsureNotDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             if (HasActiveUpdate || ApplicationStreams.Count != 0)
@@ -39,11 +41,13 @@ namespace OfficeIMO.Access {
                 long limit = new AccessLoadOptions().MaxInputBytes;
                 var writer = AccessNativeWriter.StartTableEdit(source, limit, cancellationToken);
                 writer.AddApplicationStorage(source);
-                return OpenCandidate(writer, limit, cancellationToken);
+                var application = OpenCandidate(writer, limit, cancellationToken);
+                application._applicationRecoveryLimit = recoveryLimit;
+                return application;
             }
             if (options.IncludeSharedResources && Format != AccessFileFormat.Accdb)
                 throw new NotSupportedException("Shared application resources require ACCDB.");
-            var load = new AccessLoadOptions();
+            var load = new AccessLoadOptions { MaxRecoveryBytes = recoveryLimit };
             var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellationToken, application: options);
             // Each saved query can occupy many MSysQueries rows. Only raise the
             // reopen limit for the known record count of this generated file.
@@ -88,6 +92,7 @@ namespace OfficeIMO.Access {
             AccessInspection inspection = InspectBytes(bytes, options, cancellationToken);
             if (path != null) ValidateSourcePath(path, inspection);
             AccessDocument document = new AccessDocument(inspection.Format, options.AccessMode, inspection);
+            document._applicationRecoveryLimit = options.MaxRecoveryBytes;
             document._inputLimit = options.MaxInputBytes; document._pageLimit = options.MaxPages;
             try {
                 AccessNativeDatabase native = new AccessNativeDatabase(document, bytes, options);
