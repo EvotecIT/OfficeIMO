@@ -3,6 +3,7 @@ namespace OfficeIMO.Reporting;
 /// <summary>A parameter declared by a report definition.</summary>
 public sealed class ReportParameter {
     private readonly HashSet<object>? _choiceValues;
+    private readonly IReadOnlyList<ReportParameterChoice> _choices;
 
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null, bool isOptional = false,
@@ -16,9 +17,8 @@ public sealed class ReportParameter {
         AllowsMultipleValues = allowsMultipleValues;
         AllowsRange = allowsRange;
         AllowsCustomValues = allowsCustomValues;
-        var ordered = choices?.ToArray() ?? Array.Empty<ReportParameterChoice>();
-        Choices = Array.AsReadOnly(ordered);
-        if (ordered.Length != 0 && !allowsCustomValues) _choiceValues = new HashSet<object>(ordered.Select(choice => choice.Value));
+        _choices = choices is null ? Array.Empty<ReportParameterChoice>() : new ReportReadOnlyList<ReportParameterChoice>(choices);
+        if (_choices.Count != 0 && !allowsCustomValues) _choiceValues = new HashSet<object>(_choices.Select(choice => choice.Value));
     }
 
     /// <summary>Gets the name used when binding the parameter.</summary>
@@ -35,14 +35,22 @@ public sealed class ReportParameter {
     /// <summary>Gets whether supplied date values and endpoints must have no time component.</summary>
     public bool IsDateOnly { get; internal init; }
     internal bool AllowsCustomValues { get; }
-    internal double? Minimum { get; }
-    internal double? Maximum { get; }
-    internal int? MaxLength { get; }
-    internal IReadOnlyList<ReportParameterChoice> Choices { get; }
+    /// <summary>Gets the inclusive lower bound for each numeric value, or null when none applies.</summary>
+    public double? Minimum { get; }
+    /// <summary>Gets the inclusive upper bound for each numeric value, or null when none applies.</summary>
+    public double? Maximum { get; }
+    /// <summary>Gets the maximum number of UTF-16 code units per text value, or null when none applies.</summary>
+    public int? MaxLength { get; }
+    /// <summary>Gets whether each supplied value must be one of the declared choices.</summary>
+    public bool RestrictsToChoices => _choiceValues is not null;
+
+    /// <summary>Returns the declared choices in order. Values and labels may contain sensitive report data.</summary>
+    public IReadOnlyList<ReportParameterChoice> GetChoices() => _choices;
+
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, Choices, IsOptional, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, IsOptional, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
             SavedValue = (value, isFixed), IsDateOnly = IsDateOnly
         };
 
@@ -54,4 +62,13 @@ public sealed class ReportParameter {
     }
 }
 
-internal sealed record ReportParameterChoice(object Value, string Label);
+/// <summary>One input option declared by a report, independent of any saved selection.</summary>
+public sealed class ReportParameterChoice {
+    internal ReportParameterChoice(object value, string label) => (Value, Label) = (value, label);
+
+    /// <summary>Gets the typed value to supply when binding the parameter.</summary>
+    public object Value { get; }
+
+    /// <summary>Gets the display label, or an empty string when the report provides no label.</summary>
+    public string Label { get; }
+}

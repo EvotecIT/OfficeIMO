@@ -45,6 +45,15 @@ internal sealed class ReportScope {
     internal string? GroupKey => _recordGroup?.Key;
     internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
+    internal static string FormatDate(DateTime value, string? format, CultureInfo culture, string location) {
+        try {
+            return value.ToString(format, culture);
+        } catch (ArgumentOutOfRangeException error) {
+            throw new ReportException("REPORT_DATE_CALENDAR", location,
+                $"The date cannot be displayed with the calendar for '{culture.Name}'.", error);
+        }
+    }
+
     private CultureInfo CreateGregorianCulture() {
         if (Culture.DateTimeFormat.Calendar is GregorianCalendar) return Culture;
         var calendar = Culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault();
@@ -60,6 +69,14 @@ internal sealed class ReportScope {
     internal object? CurrentFieldValue { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
+    internal double LinkedTotal => _state.ChildBands?.LinkedTotal ??
+        throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked total was not prepared.");
+
+    internal double LinkedRunningValue => Rows.Count == 1 && _state.LinkedValues?.TryGetValue(Rows[0], out double value) == true
+        ? value : throw new ReportException("REPORT_SUBREPORT_SCOPE", "Detail", "The linked running value requires a selected child row.");
+
+    internal void BindLinkedValues(IReadOnlyDictionary<DataRow, double> values) => _state.LinkedValues = values;
+
     internal ReportBand? ChildBand(ReportSubreportSite site) {
         var row = site.Band == ReportBandKind.Detail && Rows.Count == 1 ? Rows[0] : null;
         if (_state.ChildBands is { } bands && bands.TryGetBand(site, row, out var band)) return band;
@@ -70,6 +87,13 @@ internal sealed class ReportScope {
         new(_state, rows, name, this);
 
     internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
+
+    internal IReadOnlyList<double>? FormulaNumbers { get; private init; }
+
+    internal ReportScope WithFormulaNumbers(IReadOnlyList<double> values) =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            FormulaNumbers = values, CurrentFieldValue = CurrentFieldValue
+        };
 
     internal ReportScope WithCurrentFieldValue(object? value) =>
         new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
@@ -123,6 +147,16 @@ internal sealed class ReportScope {
 
     internal object? ParameterValue(string name) =>
         _state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) ? value : null;
+
+    // Prepared reports can be reused. Picture charges belong to a single execution,
+    // shared by all group and record scopes created during that run.
+    internal bool TrySpendPicture(long bytes, long pixels, long maximumBytes, long maximumPixels) {
+        if (bytes < 0 || pixels < 0 || bytes > maximumBytes - _state.PictureBytes
+            || pixels > maximumPixels - _state.PicturePixels) return false;
+        _state.PictureBytes += bytes;
+        _state.PicturePixels += pixels;
+        return true;
+    }
 
     internal void SpendWork(long work) {
         if (work > _state.RemainingWork) {
@@ -272,6 +306,9 @@ internal sealed class ReportScope {
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }
         internal ReportPreparedSubreports? ChildBands { get; }
+        internal IReadOnlyDictionary<DataRow, double>? LinkedValues { get; set; }
+        internal long PictureBytes { get; set; }
+        internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }

@@ -7,6 +7,75 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CurrencyAliasesQuotientsAndMixedBranchesPreserveCheckedNumberValues() {
+        var price = Reference("Items.Price", 0, 2);
+        byte[] formulas = [
+            .. Calculated("Quoted", "{Items.Price}", CrystalSavedFieldType.Number, false, true, [price]),
+            .. Calculated("Each", "{Items.Price} / 10", CrystalSavedFieldType.Number, false, true, [price]),
+            .. Calculated("Override", "If {Items.Label} = 'X' Then 2.5 Else {Items.Price}", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Label", 0, 1), price])
+        ];
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas,
+            extraFields: Field("Price", CrystalSavedFieldType.Currency)), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Price", typeof(decimal));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(int slot, object value, string label = "A") =>
+            program.ComputedFields[slot].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(label, value)), default);
+
+        Assert.Equal(12.3456d, Evaluate(7, 12.3456m));
+        Assert.Equal(-1.25d, Evaluate(8, -12.5m));
+        Assert.Equal(12.3456d, Evaluate(9, 12.3456m));
+        Assert.Equal(2.5d, Evaluate(9, DBNull.Value, "X"));
+        foreach (int slot in new[] { 7, 8, 9 }) {
+            Assert.Null(Evaluate(slot, DBNull.Value));
+            Assert.Equal("CRYSTAL_FORMULA_RANGE",
+                Assert.Throws<ReportException>(() => Evaluate(slot, 922337203685477.5807m)).Code);
+        }
+    }
+
+    [Fact]
+    public void CurrencyThresholdUsesTheTypedDefaultAndRejectsAnInexactNumberResult() {
+        var formula = Calculated("Premium", "If {Items.Price} > 50 Then {Items.Price}",
+            CrystalSavedFieldType.Number, false, true, [Reference("Items.Price", 0, 2)]);
+        var program = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32,
+            extraFields: Field("Price", CrystalSavedFieldType.Currency)), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Price", typeof(decimal));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(decimal price) => program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(price)), default);
+        Assert.Equal(0d, Evaluate(50m));
+        Assert.Equal(50.0001d, Evaluate(50.0001m));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(50.00001m)).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(decimal.MinValue)).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(922337203685477.5807m)).Code);
+    }
+
+    [Fact]
+    public void CurrencyProductsAndSumsPreserveFourPlacesAndPropagateMissingRows() {
+        var formula = Calculated("Subtotal", "{Items.Code} * {Items.Price} - {Items.Discount}",
+            CrystalSavedFieldType.Currency, false, true,
+            [Reference("Items.Code", 0, 0), Reference("Items.Price", 0, 2), Reference("Items.Discount", 0, 3)]);
+        var fields = new byte[][] { Field("Price", CrystalSavedFieldType.Currency), Field("Discount", CrystalSavedFieldType.Currency) };
+        var program = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32,
+            extraFields: fields.SelectMany(field => field).ToArray()), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Price", typeof(decimal));
+        rows.Columns.Add("Items.Discount", typeof(decimal));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(DataRow row) => program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(row), default);
+        Assert.Equal(2702159776422.3002m, Evaluate(rows.Rows.Add(3, 900719925474.1001m, .0001m)));
+        Assert.Null(Evaluate(rows.Rows.Add(2, DBNull.Value, .01m)));
+        const decimal maximum = 922337203685477.5807m;
+        Assert.Equal(maximum, Evaluate(rows.Rows.Add(1, maximum, 0m)));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(rows.Rows.Add(1, maximum, -.0001m))).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(rows.Rows.Add(2, maximum, maximum))).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(rows.Rows.Add(2, decimal.MaxValue, 0m))).Code);
+    }
+
+    [Fact]
     public void CurrencyConditionalsFeedBoundArithmeticWithoutLosingOrderOrNulls() {
         byte[] formulas = [
             .. Calculated("Billed amount", "If ({Items.Label} = {Items.Currency} Or {Items.Label} = '##') Then {Items.Code} Else {Items.Foreign}",

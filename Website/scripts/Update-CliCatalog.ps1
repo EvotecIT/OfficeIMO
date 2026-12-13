@@ -30,6 +30,7 @@ $docsUrls = [ordered]@{
     'inspect'     = '/docs/cli/extract-and-inspect/#inspect-a-file'
     'archive'     = '/docs/cli/extract-and-inspect/#inspect-and-extract-archives'
     'html'        = '/docs/cli/html/'
+    'report'      = '/docs/cli/extract-and-inspect/#inspect-and-export-reports'
     'reader'      = '/docs/cli/extract-and-inspect/'
     'markup'      = '/docs/cli/markup/'
     'tabular'     = '/docs/cli/convert/#spreadsheets-and-delimited-files'

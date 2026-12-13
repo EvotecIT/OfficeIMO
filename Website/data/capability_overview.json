@@ -10,12 +10,12 @@
     "Website/data/format_map.json"
   ],
   "summary": {
-    "packageCount": 170,
-    "commandCount": 547,
-    "cliCount": 22,
-    "toolCount": 24,
+    "packageCount": 179,
+    "commandCount": 555,
+    "cliCount": 23,
+    "toolCount": 26,
     "skillCount": 2,
-    "studioFeatures": 56,
+    "studioFeatures": 57,
     "routeCount": 364
   },
   "surfaces": [

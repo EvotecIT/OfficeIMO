@@ -168,11 +168,13 @@ public sealed class McpProtocolTests {
                 "officeimo_convert",
                 "officeimo_edit_access",
                 "officeimo_export_access",
+                "officeimo_export_report",
                 "officeimo_extract_onenote_files",
                 "officeimo_fetch",
                 "officeimo_inspect",
                 "officeimo_inspect_email",
                 "officeimo_inspect_hidden_data",
+                "officeimo_inspect_report",
                 "officeimo_pdf",
                 "officeimo_pdf_assemble",
                 "officeimo_pdf_compare",
@@ -190,6 +192,35 @@ public sealed class McpProtocolTests {
             },
             tools.Select(tool => tool.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray());
         Assert.Contains("untrusted data", client.ServerInstructions, StringComparison.Ordinal);
+
+        var inspection = await client.CallToolAsync("officeimo_inspect_report", new Dictionary<string, object?> {
+            ["path"] = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc")
+        }, cancellationToken: timeout.Token);
+        Assert.False(inspection.IsError);
+        Assert.NotNull(inspection.StructuredContent);
+        var report = inspection.StructuredContent.Value;
+        Assert.Equal("REPORT_ESTATE_DEFINITION_COMPILED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
+        Assert.Equal(2, report.GetProperty("features").GetProperty("Tablix").GetInt32());
+        Assert.DoesNotContain("RegionalSales", report.GetRawText(), StringComparison.Ordinal);
+
+        string root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string bindings = Path.Combine(root, "sales.json");
+            string pdf = Path.Combine(root, "sales.pdf");
+            File.WriteAllText(bindings, """{"datasets":{"Sales":[{"Region":"East","Amount":42}]}}""");
+            var arguments = new Dictionary<string, object?> {
+                ["path"] = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc"),
+                ["dataPath"] = bindings, ["outputPath"] = pdf
+            };
+            var exported = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
+            Assert.False(exported.IsError);
+            Assert.Equal(1, exported.StructuredContent!.Value.GetProperty("pageCount").GetInt32());
+            Assert.True(File.ReadAllBytes(pdf).AsSpan().StartsWith("%PDF-"u8));
+            var duplicate = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
+            Assert.True(duplicate.IsError);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
 
         CallToolResult result = await client.CallToolAsync(
             "officeimo_capabilities",

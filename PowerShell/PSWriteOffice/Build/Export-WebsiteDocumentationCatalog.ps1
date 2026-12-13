@@ -63,7 +63,7 @@ $familyDefinitions = @(
         id = 'conversion'; title = 'Cross-format operations'; description = 'Convert, compare, merge, split, validate, repair, protect and render documents of any supported format, inspect what a file contains, and list what this installation can read and write.'
         docs = 'automation-patterns'; examples = "$examplesRoot/Workflows"
         samples = @('Convert-OfficeDocument', 'Get-OfficeDocumentInfo', 'Merge-OfficeDocument', 'Export-OfficeDocumentImage')
-        nouns = @('OfficeConversion', 'OfficeVisual')
+        nouns = @('OfficeConversion', 'OfficeVisual', 'OfficeReport')
         commands = @('Convert-OfficeDocument', 'Compare-OfficeDocument', 'Get-OfficeDocumentCapability', 'Get-OfficeDocumentInfo',
             'Merge-OfficeDocument', 'Split-OfficeDocument', 'Test-OfficeDocument', 'Repair-OfficeDocument', 'Protect-OfficeDocument',
             'Unprotect-OfficeDocument', 'ConvertTo-OfficeDocumentImage', 'Export-OfficeDocumentImage')

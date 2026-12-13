@@ -3,9 +3,49 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
+    private bool TryReadReportTotal(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader attributes, CrystalFormulaTokens.Token first) {
+        if (attributes.Remaining != 19 || attributes.PeekByte(4) != 1) return false;
+        if (IsWord(first, "Sum")) {
+            bool declared = references.Length == 1 && references[0].Pool == 2
+                && references[0].Name.StartsWith("Sum of @", StringComparison.Ordinal);
+            if (!declared && references.Length != 0) return false;
+            var tokens = new CrystalFormulaTokens(source, name);
+            tokens.Read();
+            if (tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: "(" } || tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Field } input) return false;
+            bool calculated = input.Text.StartsWith("@", StringComparison.Ordinal);
+            if (!declared && calculated) return false;
+            Require((declared ? calculated : IsSimpleQualifiedField(input.Text))
+                && tokens.Read() is { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: ")" }
+                && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End
+                && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
+                && attributes.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Unqualified report sum");
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
+                declared ? null : input.Text, true, false, declared ? input.Text : null, RequiresReportSummary: true));
+            return true;
+        }
+
+        if (references.Any(reference => reference.Pool != 1)
+            || !(IsWord(first, "ToText") || first.Kind == CrystalFormulaTokens.TokenKind.Field)) return false;
+        var type = ReadDeclarativeType(metadata);
+        Require((type == CrystalSavedFieldType.String && IsWord(first, "ToText")
+                || type == CrystalSavedFieldType.Number && first.Kind == CrystalFormulaTokens.TokenKind.Field)
+            && attributes.Consume([0, 0, 1, 0, 1, .. new byte[11]]) && attributes.ReadNarrow() is 0 or 1
+            && attributes.Matches([0, 0]), "Report total formula attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null, true, false,
+            RequiresReportSummary: true));
+        return true;
+    }
+
     private CrystalDeclarativeFormula BindScopedSummaryFormula(DeclarativeSource source) {
         var bound = new Dictionary<(ReportSummaryOperation Operation, string Field, bool InGroup), ReportRecordSummary>();
+        var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
         foreach (var reference in source.References) {
+            if (reference.Pool == 0) {
+                Require(!fields.ContainsKey(reference.Name), "Duplicate scoped formula field");
+                fields.Add(reference.Name, DeclarativeOperand(reference, _ => throw Unsupported("Scoped formula field")));
+                continue;
+            }
             var summary = _sums.Find(item => item.Index == reference.Index);
             Require(summary is { AsPercentageOfReport: false, Operation: ReportSummaryOperation.Sum or ReportSummaryOperation.Count },
                 "Unresolved scoped formula summary");
@@ -18,10 +58,22 @@ internal sealed partial class CrystalReportProgram {
             Require(!bound.ContainsKey(key), "Ambiguous scoped formula summary");
             bound.Add(key, summary);
         }
+        if (bound.Values.Any(summary => summary.InGroup) && _group is { } group
+            && fields.TryGetValue(group.Field, out var keyOperand) && keyOperand.Type == CrystalSavedFieldType.String) {
+            // A group band has one key even when there is no ambient detail record.
+            fields[group.Field] = new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false,
+                (scope, _) => scope.GroupKey ?? throw Unsupported("Missing group name"),
+                Definition: new ReportExpressionDefinition.GroupKey());
+        }
         var used = new HashSet<int>();
-        var expression = CrystalDeclarativeFormula.Compile(source.Name, source.Source, source.Type,
-            (_, _) => throw Unsupported("Scoped formula operands must name declared summaries"), resolveSummary: Resolve);
-        Require(used.Count == bound.Count && (expression.UsesGroupSummary || expression.UsesReportSummary),
+        var usedFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var expression = CrystalDeclarativeFormula.Compile(source.Name, source.Source, source.Type, (symbol, kind) => {
+            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !fields.TryGetValue(symbol, out var operand))
+                throw Unsupported("Scoped formula operands must name declared fields or summaries");
+            usedFields.Add(symbol);
+            return operand;
+        }, resolveSummary: Resolve);
+        Require(usedFields.Count == fields.Count && used.Count == bound.Count && (expression.UsesGroupSummary || expression.UsesReportSummary),
             "Unused scoped formula summary");
         return expression;
 

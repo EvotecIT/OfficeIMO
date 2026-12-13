@@ -113,6 +113,29 @@ officeimo inspect report.docx --max-output-characters 4000
 
 `inspect` is a shortcut for `officeimo agent inspect`. The other `agent` commands search and fetch inside documents and mailboxes; see [MCP and agents](/docs/cli/mcp-and-agents/#agent-commands).
 
+## Inspect and export reports
+
+Run `report inspect` on a local RPT, RDL or RDLC file to see its source hash, feature counts and result for each output format.
+
+```shell
+officeimo report inspect RegionalSales.rdlc
+```
+
+The JSON code `REPORT_ESTATE_DEFINITION_COMPILED` means the definition compiled for that output. Rendering still depends on the data you supply. The CLI accepts no Crystal format key and cannot inspect encrypted definitions.
+
+To export an RDL or RDLC, supply a JSON file with the dataset and field names from the report. For example, save this as `sales.json` for a report that expects a `Sales` dataset with `Region` and `Amount` fields.
+
+```json
+{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}
+```
+
+```shell
+officeimo report export RegionalSales.rdlc sales.json sales.pdf
+officeimo report export RegionalSales.rdlc sales.json sales.xlsx
+```
+
+Each export writes a new file and returns a JSON summary on standard output. Choose a new destination if the file already exists. Neither command executes report queries.
+
 ## Access databases
 
 `officeimo access` leaves the source MDB or ACCDB unchanged. Use it to see which tables, forms, reports, macros and modules the file contains, recover one local table or attachment column, or compare the decoded inventories of two copies.

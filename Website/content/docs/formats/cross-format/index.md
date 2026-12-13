@@ -99,7 +99,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 ## PowerShell cmdlets
 
-44 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+50 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Cross-format operations
 
@@ -107,6 +107,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 | --- | --- | --- |
 | Read and inspect | [`Get-OfficeDocumentCapability`](/api/powershell/get-officedocumentcapability/) | Lists installed reading, conversion and protection capabilities from their canonical catalogs. |
 | Read and inspect | [`Get-OfficeDocumentInfo`](/api/powershell/get-officedocumentinfo/) | Inspects format, native counts and encryption without changing a source or reopening a live document. |
+| Read and inspect | [`Get-OfficeReportInfo`](/api/powershell/get-officereportinfo/) | Checks report definitions and returns compilation codes without running queries or reading saved rows. |
 | Read and inspect | [`Import-OfficeConversionReport`](/api/powershell/import-officeconversionreport/) | Reads saved conversion run reports without executing jobs or changing outputs. |
 | Edit and organize | [`Merge-OfficeDocument`](/api/powershell/merge-officedocument/) | Combines documents of the same native format in input order. |
 | Edit and organize | [`Split-OfficeDocument`](/api/powershell/split-officedocument/) | Splits PDF files into consecutive groups, selected ranges or top-level bookmarked chapters. |
@@ -114,6 +115,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 | Convert, export and publish | [`ConvertTo-OfficeDocumentImage`](/api/powershell/convertto-officedocumentimage/) | Renders native pages, slides, sheets, ranges or charts to image results without writing files. |
 | Convert, export and publish | [`ConvertTo-OfficeVisual`](/api/powershell/convertto-officevisual/) | Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation. |
 | Convert, export and publish | [`Export-OfficeDocumentImage`](/api/powershell/export-officedocumentimage/) | Renders native pages, slides, sheets, ranges or charts and saves each image atomically. |
+| Convert, export and publish | [`Export-OfficeReport`](/api/powershell/export-officereport/) | Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file. |
 | Validate, protect and compare | [`Compare-OfficeDocument`](/api/powershell/compare-officedocument/) | Compares native document content or rendered pages and optionally publishes a review artifact. |
 | Validate, protect and compare | [`Protect-OfficeDocument`](/api/powershell/protect-officedocument/) | Adds native password encryption or editing restrictions to a document. |
 | Validate, protect and compare | [`Repair-OfficeDocument`](/api/powershell/repair-officedocument/) | Runs native workbook repairs in place, into a copy, or on a caller-owned model. |
@@ -124,8 +126,12 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
+| Read and inspect | [`Find-OfficeEntity`](/api/powershell/find-officeentity/) | Finds identifiers in text or the extracted text of a supported document. |
 | Read and inspect | [`Get-OfficeDocumentProvenance`](/api/powershell/get-officedocumentprovenance/) | Collects structural, text-integrity, and optional provider verification evidence for a file. |
+| Read and inspect | [`Get-OfficeEntityScheme`](/api/powershell/get-officeentityscheme/) | Lists registered identifier schemes and their validation rules. |
 | Edit and organize | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | Writes a copy of a file without its metadata and hidden data, and reports what happened to each item. |
+| Validate, protect and compare | [`Protect-OfficeText`](/api/powershell/protect-officetext/) | Masks recognized identifiers in each input string. |
+| Validate, protect and compare | [`Test-OfficeEntity`](/api/powershell/test-officeentity/) | Checks an identifier against a local scheme and reports its validation status. |
 | Settings for other commands | [`New-OfficeDocumentProvenanceOptions`](/api/powershell/new-officedocumentprovenanceoptions/) | Creates structural, Unicode integrity and optional content-credential verification policy. |
 | Settings for other commands | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) | Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Sanitize remove. |
 

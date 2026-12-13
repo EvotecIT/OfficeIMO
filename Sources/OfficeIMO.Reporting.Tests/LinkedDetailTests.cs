@@ -27,6 +27,9 @@ public sealed class LinkedDetailTests {
             }, condition),
         }, parentDataset);
         var exchange = ReportLinkedDataSerializer.Write(plan);
+        var unconditional = exchange.Replace("{Parent.Count}=0", "False");
+        Assert.NotEqual(exchange, unconditional);
+        CrystalReportImport.ReadLinkedDataExchange(unconditional);
         var restored = CrystalReportImport.ReadLinkedDataExchange(exchange);
         string wrongChoiceType = exchange.Replace("\"value\":\"Due\"", "\"value\":7");
         Assert.NotEqual(exchange, wrongChoiceType);

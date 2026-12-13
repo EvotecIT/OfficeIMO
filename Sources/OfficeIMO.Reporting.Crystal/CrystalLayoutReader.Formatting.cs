@@ -10,7 +10,7 @@ internal sealed partial class CrystalLayoutReader {
         0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box\0")
     ];
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString,
-        string? ToolTip, string? Hyperlink, bool FixedFooterParagraph);
+        string? ToolTip, string? Hyperlink, bool FixedFooterParagraph, bool AlternateAlignment);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
         int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false, int sizingOption = 1) =>
@@ -20,20 +20,22 @@ internal sealed partial class CrystalLayoutReader {
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1) =>
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false, bool hierarchyHeader = false) =>
         ReadObjectFormatProperties(records.ReadRecord(0x00fd, Schema), out canGrow, out visibility, supportsVisibility,
             expectedTail, conditionCount, allowZeroExtension, validateGrowthOptions, supportsDisplayString,
-            allowLegacyProperties, supportsToolTip, repositorySnapshot, sizingOption);
+            allowLegacyProperties, supportsToolTip, repositorySnapshot, sizingOption, allowAlternateAlignment, hierarchyHeader);
 
     private int ReadObjectFormatProperties(CrystalRecordReader wrapper, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1) {
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false, bool hierarchyHeader = false) {
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
         Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");
         int alignment = format.ReadNarrow();
-        Require(alignment is >= 0 and <= 3 && format.ReadNarrow() == 6, "Object alignment");
+        int secondaryAlignment = format.ReadNarrow();
+        bool alternate = allowAlternateAlignment && alignment == 2 && secondaryAlignment == 7;
+        Require(alignment is >= 0 and <= 3 && (secondaryAlignment == 6 || alternate), "Object alignment");
         Require(format.ReadUInt16() == sizingOption && format.ReadUInt16() == 0, "Object sizing options");
         int grow = format.ReadUInt16();
         Require(grow is 0 or 1, "Growing object");
@@ -60,8 +62,10 @@ internal sealed partial class CrystalLayoutReader {
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1
                 && format.Matches([0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
-            Require(fixedFooterParagraph || format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
-                && (format.Remaining == 0 || format.Matches([0, 0])), "Growing text object options");
+            bool hierarchyText = hierarchyHeader && visible == 1 && alignment == 1
+                && format.Remaining == FitToBoxObjectFormatTail.Length;
+            Require(fixedFooterParagraph || (hierarchyText ? format.Matches(FitToBoxObjectFormatTail) : format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
+                && (format.Remaining == 0 || format.Matches([0, 0]))), "Growing text object options");
         }
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
@@ -84,7 +88,7 @@ internal sealed partial class CrystalLayoutReader {
             nextProperty = displayStringSlot + 1;
         }
         ReadUnsetReferences(wrapper, conditionCount - nextProperty);
-        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip ?? linkHint, hyperlink, fixedFooterParagraph);
+        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip ?? linkHint, hyperlink, fixedFooterParagraph, alternate);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }
@@ -193,14 +197,14 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
         EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None,
-        bool allowLegacyClipping = false) {
+        bool allowLegacyClipping = false, bool allowHtmlHeader = false) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
         bool clipOverflow = false;
@@ -258,53 +262,70 @@ internal sealed partial class CrystalLayoutReader {
             if (explicitFormat is null) numberFormat = dateFormat;
         }
         var time = records.ReadRecord(0x00f7, Schema);
-        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time);
+        bool compactDataTime = false;
+        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time, out compactDataTime);
         var dateTime = records.ReadRecord(0x00f5, Schema);
         bool appendTwelveHourClock = false;
         if (dataRefresh == DataRefreshField.Time || type == CrystalSavedFieldType.Date || shortPrintDate ||
             (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
-            byte order = dataRefresh == DataRefreshField.Time ? (byte)3 : type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
+            byte order = dataRefresh == DataRefreshField.Time && !compactDataTime ? (byte)3
+                : compactDataTime || type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
             var combined = dateTime.ReadRecord(0x00f4, Schema);
             Require(combined.Remaining == 8, "Combined date and time");
             int storedOrder = combined.ReadNarrow();
             appendTwelveHourClock = systemShortDate && dataRefresh == DataRefreshField.None && time.Remaining > 0 && storedOrder == 0;
             Require((appendTwelveHourClock || storedOrder == order) && combined.Matches([0, 0, 0, 3, 32, 32, 0]),
                 "Combined date and time");
-            if (appendTwelveHourClock) ReadTwelveHourClock(time);
+            if (appendTwelveHourClock) appendTwelveHourClock = ReadCombinedClock(time);
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");
         }
+        bool inlineHtml = false;
         var stringWrapper = records.ReadRecord(0x00fb, Schema);
         if (type == CrystalSavedFieldType.String) {
             var format = stringWrapper.ReadRecord(0x00fa, Schema);
             Require(format.ReadNarrow() == 1 && format.ReadInt32() == 0 && format.ReadInt32() == 0 && format.ReadInt32() == 0
-                && format.ReadUInt16() == 0 && format.ReadNarrow() == 0 && format.ReadNarrow() == 0
-                && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
+                && format.ReadUInt16() == 0, "Styled string fields");
+            int interpretation = format.ReadNarrow();
+            inlineHtml = interpretation == 2 && allowHtmlHeader && _isVersionFourteen && !_subreport && !strictEmbedded;
+            Require((interpretation == 0 || inlineHtml) && format.ReadNarrow() == 0 && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
             ReadUnsetReferences(stringWrapper, 7);
-            Require(!strictEmbedded || (format.Remaining == 0 && stringWrapper.Remaining == 0),
+            Require(!(strictEmbedded || inlineHtml) || (format.Remaining == 0 && stringWrapper.Remaining == 0),
                 "Additional embedded text options");
         }
         var end = records.ReadRecord(0x00eb, Schema);
-        Require(!(strictEmbedded || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
+        Require(!(strictEmbedded || inlineHtml || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
-            suppressZero, appendTwelveHourClock, clipOverflow);
+            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
     }
 
-    private void ReadTwelveHourClock(CrystalRecordReader wrapper) {
+    private bool ReadCombinedClock(CrystalRecordReader wrapper) {
         var format = wrapper.ReadRecord(0x00f6, Schema);
-        Require(format.Consume([0, 1, 1, 0, 0]) && ReadString(format) == "AM" && ReadString(format) == "PM"
+        // All three components carry the no-hour, no-minute and no-second selectors.
+        int style = format.ReadNarrow();
+        bool hidden = _isVersionFourteen && style == 1;
+        Require((hidden ? format.Consume([1, 2, 2, 2]) : style == 0 && format.Consume([1, 1, 0, 0]))
+            && ReadString(format) == (hidden ? "" : "AM") && ReadString(format) == (hidden ? "" : "PM")
             && ReadString(format) == ":" && ReadString(format) == ":" && format.Remaining == 0,
             "Combined date and time clock style");
         ReadUnsetReferences(wrapper, 9);
         Require(wrapper.Remaining == 0, "Additional combined clock options");
+        return !hidden;
     }
 
-    private string ReadDataTimeFormat(CrystalRecordReader wrapper) {
+    private string ReadDataTimeFormat(CrystalRecordReader wrapper, out bool compact) {
         var format = wrapper.ReadRecord(0x00f6, Schema);
         Require(format.Consume([1, 1]), "Data time clock style");
         int hour = format.ReadNarrow();
-        Require(hour is 0 or 1 && format.Consume([0, 2]) && ReadString(format) == " am" && ReadString(format) == " pm"
-            && ReadString(format) == ":" && ReadString(format).Length == 0 && format.Remaining == 0, "Data time display style");
+        Require(hour is 0 or 1 && format.Consume([0, 2]), "Data time display style");
+        string am = ReadString(format);
+        string pm = ReadString(format);
+        string minutes = ReadString(format);
+        string seconds = ReadString(format);
+        // The compact 24-hour form keeps an unused seconds separator and has no AM/PM labels.
+        compact = _isVersionFourteen && hour == 0 && am.Length == 0 && pm.Length == 0 && seconds == ":";
+        Require(minutes == ":" && format.Remaining == 0 && (compact || (am == " am" && pm == " pm" && seconds.Length == 0)),
+            "Data time display style");
         ReadUnsetReferences(wrapper, 9);
         Require(wrapper.Remaining == 0, "Additional data time options");
         return hour == 0 ? @"hh\:mm" : @"h\:mm";
@@ -329,9 +350,14 @@ internal sealed partial class CrystalLayoutReader {
 
         Require(width == 37, "Unqualified date style width");
         Require(year == 1, "Unqualified date style");
-        if (order == 1 && explicitFormat is null or "d") {
-            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+        bool specialShortDate = _isVersionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
+        bool weeklyShortDate = order == 0 && type == CrystalSavedFieldType.DateTime && explicitFormat is null
+            && _dataset.Execution?.Group?.Child?.IsCalendarWeek == true;
+        if (specialShortDate || weeklyShortDate || (order == 1 && explicitFormat is null or "d")) {
+            byte separator = _isVersionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d"
+                && format.PeekByte(14) == '/' ? (byte)'/' : (byte)'-';
+            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, separator, 0,
+                0, 0, 0, 2, separator, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
             return ("d", true, false);
         }
 
@@ -376,7 +402,20 @@ internal sealed partial class CrystalLayoutReader {
         int decimals = format.ReadUInt16();
         int rounding = format.ReadNarrow();
         bool unit = decimals == 0 && rounding == 11;
-        Require(grouping is 0 or 1 && (leadingZero == 1 || (digitsOnly && unit && leadingZero == 0)),
+        // This profile stores empty separators, an empty zero format and no leading digit.
+        // Leave the numeric scalar intact and use the run culture for the visible separators.
+        bool nestedAmount = _isVersionFourteen && HasNestedBands && (grouping, decimals, rounding) == (1, 2, 9);
+        if ((IsIntegerFieldGroup || nestedAmount) && type == CrystalSavedFieldType.Number && !embeddedCalculated && !isPageNumber
+            && !suppressZero && negativeStyle == 1 && leadingZero == 0 && (grouping, decimals, rounding) is (0, 1, 10) or (1, 2, 9)) {
+            Require(format.Consume(new byte[4]) && ReadString(format).Length == 0 && ReadString(format).Length == 0
+                && ReadString(format).Length == 0 && format.Consume(new byte[6]) && ReadString(format).Length == 0
+                && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group number separators or display options");
+            ReadUnsetReferences(wrapper, 14);
+            Require(wrapper.Remaining == 0, "Group number conditions");
+            return (grouping == 0 ? "#.0" : "#,###.00", null, false, false);
+        }
+        Require(grouping is 0 or 1 && (leadingZero == 1 || (unit && (digitsOnly || (negativeStyle == 1 && type == CrystalSavedFieldType.Number
+                && !suppressZero && grouping == 0)) && leadingZero == 0)),
             "Numeric grouping or leading zero");
         Require(!digitsOnly || unit, "Digits-only number formatting");
         bool integral = requiresNonNegativeInteger || bracketed;

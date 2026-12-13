@@ -62,6 +62,11 @@ internal sealed partial class RdlWriter {
     private (XElement? Element, double Height) WriteCrossTabPageHeader(ReportCrossTabPageHeader header,
         PositionedBinding binding, double width, double top, double bodyCapacity) {
         const string location = "Crystal cross-tab page header";
+        if (header.TrailingSpace is not null) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_BLANK_BANDS", OfficeDiagnosticSeverity.Warning,
+                "The editable matrix omits the blank detail for each record and the trailing report footer space.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
         if (header.Items.All(item => item is ReportPositionedBandItem { Items.Count: 0, CanReserveHeight: true,
                 HasSectionSuppression: false, Background: null, BackgroundRgb: null, UnderlaysFollowing: false,
                 PageBreakBefore: ReportPageBreak.None, RestartPageNumberAfter: false, PrintAtPageBottom: false })) {
