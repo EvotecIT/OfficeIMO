@@ -423,7 +423,7 @@ namespace OfficeIMO.Word {
                             OfficeXmlNode cell = cells[cellIndex];
                             if (moves.PictureCells.Contains(cell)) continue;
                             if (finding.ChangeKind == WordComparisonChangeKind.Inserted && cell.Child(W, "tbl").Exists) {
-                                foreach (var paragraph in ChildrenW(cell, "p")) TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
+                                foreach (var paragraph in CellParagraphs(cell).ToList()) TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
                             } else if (!TryTrackCellWords(sourceTables, tableIndex, cell, finding, result, options)) {
                                 RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
                                 if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
@@ -547,7 +547,7 @@ namespace OfficeIMO.Word {
             var editedTables = ChildrenW(target, "tbl");
             if (originalTables.Count != editedTables.Count) {
                 // A removed table is placed later using its source paragraph index.
-                TrackGroup(ChildrenW(source, "p"), ChildrenW(target, "p"), default);
+                TrackGroup(CellParagraphs(source).ToList(), CellParagraphs(target).ToList(), default);
             } else {
                 // A retained table separates independent groups of paragraphs.
                 // Extra lines after a table must not be restored before it.
@@ -560,10 +560,13 @@ namespace OfficeIMO.Word {
             return true;
 
             static List<List<OfficeXmlNode>> Groups(OfficeXmlNode cell) {
+                // Use the same paragraphs and compatibility branch as the cell
+                // comparison. Their outer blocks determine which side of a table they occupy.
+                var paragraphs = CellParagraphs(cell).ToLookup(p => TopLevelChild(cell, p));
                 var groups = new List<List<OfficeXmlNode>> { new() };
                 foreach (var child in cell.Children()) {
                     if (child.Is(W, "tbl")) groups.Add(new());
-                    if (child.Is(W, "p")) groups.Last().Add(child);
+                    groups.Last().AddRange(paragraphs[child]);
                 }
                 return groups;
             }
@@ -923,15 +926,17 @@ namespace OfficeIMO.Word {
             if (RedlineStories.Active is not { } stories || source.IsNone || !HasDescendant(source, W, "sdt") ||
                 HasDescendant(target, W, "sdt") || source.Children().ToList().Any(child =>
                     child.NamespaceId != W || child.LocalName is not ("tcPr" or "p" or "sdt"))) return false;
-            var edited = ChildrenW(target, "p");
+            var edited = CellParagraphs(target).ToList();
             foreach (var block in source.Children()) {
                 if (block.Is(W, "sdt")) stories.RestoreCellControl(target, block);
                 if (!block.Is(W, "p")) continue;
                 stories.RestoreCellParagraph(target, block);
             }
+            // Move each replacement block once, keeping wrapped paragraphs inside it.
+            foreach (var block in edited.Select(p => TopLevelChild(target, p)).Distinct().ToList()) {
+                target.Tree!.MoveWithLeadingMarkup(block.Node, target.Node, OfficeXmlTree.NoNode);
+            }
             foreach (var paragraph in edited) {
-                // Keep the removed blocks before their replacement.
-                target.Tree!.MoveWithLeadingMarkup(paragraph.Node, target.Node, OfficeXmlTree.NoNode);
                 RedlineStories.SplitPictureRuns(paragraph);
                 TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
             }

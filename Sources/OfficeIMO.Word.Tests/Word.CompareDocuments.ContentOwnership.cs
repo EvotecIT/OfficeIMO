@@ -25,6 +25,12 @@ namespace OfficeIMO.Tests {
         [InlineData("block")]
         [InlineData("nestedPicture")]
         [InlineData("nestedLast")]
+        [InlineData("wrappedCustom")]
+        [InlineData("wrappedChoice")]
+        [InlineData("wrappedFallback")]
+        [InlineData("wrappedControl")]
+        [InlineData("wrappedAddedTable")]
+        [InlineData("wrappedInsertedCell")]
         [InlineData("fallbackTable")]
         [InlineData("mixedPicture")]
         [InlineData("cellPicture")]
@@ -189,6 +195,32 @@ namespace OfficeIMO.Tests {
                     case "block":
                         if (edited) body.Append(Line("New title"), Line("New value"));
                         else body.Append(Group(Line("Old title"), Line("Old value")));
+                        break;
+                    case "wrappedCustom":
+                    case "wrappedChoice":
+                    case "wrappedFallback":
+                    case "wrappedControl":
+                    case "wrappedAddedTable":
+                    case "wrappedInsertedCell":
+                        var lineInCell = Line(edited ? "Revised" : "Original");
+                        Element wrapped = new CustomXmlBlock(lineInCell) { Element = "item" };
+                        if (scenario is "wrappedChoice" or "wrappedFallback") {
+                            bool fallback = scenario == "wrappedFallback";
+                            lineInCell.Remove();
+                            var selected = new DocumentFormat.OpenXml.AlternateContentChoice(fallback ? Line("Unused") : lineInCell)
+                                { Requires = "feature" };
+                            selected.AddNamespaceDeclaration("feature", fallback ? "urn:example:future" :
+                                "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
+                            wrapped = new DocumentFormat.OpenXml.AlternateContent(selected,
+                                new DocumentFormat.OpenXml.AlternateContentFallback(fallback ? lineInCell : Line("Unused")));
+                        }
+                        if (scenario == "wrappedInsertedCell") {
+                            var retainedRow = Row(Line("Anchor"));
+                            if (edited) retainedRow.Append(new TableCell(wrapped, Grid(Row(Line("New"))), Line("End")));
+                            body.Append(Grid(retainedRow));
+                        } else if (scenario == "wrappedControl") body.Append(Grid(Row(edited ? wrapped : Group(Line("Original")))));
+                        else if (scenario == "wrappedAddedTable" && !edited) body.Append(Grid(Row(wrapped, Line("End"))));
+                        else body.Append(Grid(Row(wrapped, Grid(Row(Line("Retained"))), Line("End"))));
                         break;
                     case "fallbackTable":
                         var choice = new DocumentFormat.OpenXml.AlternateContentChoice(Grid(Row(Line("Unavailable")))) { Requires = "future" };
@@ -394,6 +426,14 @@ namespace OfficeIMO.Tests {
                         Assert.Contains("Last note", owner.EndnotesPart!.Endnotes!.Elements<Endnote>().Single(n => n.Id!.Value == last).InnerText);
                     } else if (scenario == "cellMath") Assert.Equal("x+y", restored.Descendants<M.OfficeMath>().Single().InnerText);
                     else Assert.Equal("North", restored.Descendants<TextBoxContent>().Single().InnerText);
+                }
+                if (scenario.StartsWith("wrapped", System.StringComparison.Ordinal)) {
+                    static string[] CellLines(Body content) => content.Descendants<Paragraph>()
+                        .Where(p => p.InnerText.Length > 0 && p.InnerText != "Unused")
+                        .Select(p => p.Ancestors<TableCell>().Count() + "/" + p.InnerText).ToArray();
+                    Assert.Equal(CellLines(original), CellLines(actual));
+                    if (scenario == "wrappedControl" && !accept)
+                        Assert.Equal("Original", actual.Descendants<SdtBlock>().Single().InnerText);
                 }
                 if (scenario == "fallbackTable") {
                     Assert.Equal(original.Descendants<DocumentFormat.OpenXml.AlternateContentFallback>().Single().InnerText,
