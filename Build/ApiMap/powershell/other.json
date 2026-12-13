@@ -268,7 +268,7 @@
       "status": "existing",
       "synopsis": "Saves a live diagram to its own path or to -Path.",
       "outputType": [
-        "OfficeIMO.Visio.VisioDocument"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -297,6 +297,16 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -3043,7 +3053,7 @@
       "status": "existing",
       "synopsis": "Saves a project through the native codec, reporting anything the target format cannot carry.",
       "outputType": [
-        "OfficeIMO.Project.ProjectDocument"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -4629,8 +4639,7 @@
       "status": "existing",
       "synopsis": "Writes a native database.",
       "outputType": [
-        "OfficeIMO.Access.AccessDocument",
-        "OfficeIMO.OfficeConversionReport",
+        "System.IO.FileInfo",
         "OfficeIMO.Access.AccessOperationReport"
       ],
       "shouldProcess": true,
@@ -4667,13 +4676,13 @@
               "mandatory": false
             },
             {
-              "name": "AsReport",
+              "name": "Assess",
               "type": "switch",
               "mandatory": false
             },
             {
-              "name": "Assess",
-              "type": "switch",
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5292,7 +5301,7 @@
       "status": "existing",
       "synopsis": "Saves a message as .eml, .msg or .emlx (from -Format or the extension).",
       "outputType": [
-        "OfficeIMO.Email.EmailWriteResult"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -5319,13 +5328,23 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailWriterOptions",
+              "type": "OfficeIMO.Email.EmailSaveOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailWriterOptions (EmailWriterOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailSaveOptions (EmailSaveOptions), routed by type; hashtables accepted."
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5351,7 +5370,7 @@
       "status": "existing",
       "synopsis": "Saves a mailbox as mbox.",
       "outputType": [
-        "OfficeIMO.Email.EmailWriteResult"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -5373,13 +5392,23 @@
             },
             {
               "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxWriterOptions",
+              "type": "OfficeIMO.Email.EmailMailboxSaveOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxWriterOptions (EmailMailboxWriterOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxSaveOptions (EmailMailboxSaveOptions), routed by type; hashtables accepted."
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5394,7 +5423,7 @@
         {
           "title": "Rewrite an archive in mboxrd format",
           "description": "Saves a copy that quotes From lines unambiguously for long-term storage.",
-          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -Options $options -PassThru"
+          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -Options $options -PassThru"
         }
       ]
     },
@@ -5925,12 +5954,12 @@
       ]
     },
     {
-      "name": "New-OfficeEmailWriterOptions",
+      "name": "New-OfficeEmailSaveOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates per-message write settings.",
       "outputType": [
-        "OfficeIMO.Email.EmailWriterOptions"
+        "OfficeIMO.Email.EmailSaveOptions"
       ],
       "parameterSets": [
         {
@@ -5981,12 +6010,12 @@
         {
           "title": "Allow lossy conversion",
           "description": "Lets a save continue when the target format cannot carry every property.",
-          "code": "$options = New-OfficeEmailWriterOptions -AllowLoss"
+          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss"
         },
         {
           "title": "Convert .msg to .eml with Bcc kept",
           "description": "Keeps the Bcc header in the archive copy and accepts properties that MIME cannot store.",
-          "code": "$options = New-OfficeEmailWriterOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -Options $options"
+          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -Options $options"
         }
       ]
     },
@@ -6041,12 +6070,12 @@
       ]
     },
     {
-      "name": "New-OfficeEmailMailboxWriterOptions",
+      "name": "New-OfficeEmailMailboxSaveOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates mailbox write settings around a per-message policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailMailboxWriterOptions"
+        "OfficeIMO.Email.EmailMailboxSaveOptions"
       ],
       "parameterSets": [
         {
@@ -6055,7 +6084,7 @@
           "parameters": [
             {
               "name": "MessageOptions",
-              "type": "EmailWriterOptions",
+              "type": "EmailSaveOptions",
               "mandatory": false,
               "pipeline": "value"
             },
@@ -6071,12 +6100,12 @@
         {
           "title": "Write mboxrd",
           "description": "Creates mailbox writer options for the mboxrd variant.",
-          "code": "$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd"
+          "code": "$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd"
         },
         {
           "title": "Write a mailbox with message settings",
           "description": "Uses the preserved raw source of each message where possible.",
-          "code": "$message = New-OfficeEmailWriterOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxWriterOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
+          "code": "$message = New-OfficeEmailSaveOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
         }
       ]
     },
@@ -7666,12 +7695,12 @@
     {
       "old": "New-OfficeEmailWriterOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailWriterOptions",
+      "action": "rename",
+      "new": "New-OfficeEmailSaveOptions",
       "parameters": {
         "ConversionLossPolicy": "AllowLoss"
       },
-      "hint": "New-OfficeEmailWriterOptions -AllowLoss",
+      "hint": "New-OfficeEmailSaveOptions -AllowLoss",
       "reason": "Native saves fail on loss by default (old Block); the -AllowLoss switch replaces -ConversionLossPolicy Warn/Allow and writes with a warning per loss."
     },
     {
@@ -7683,8 +7712,10 @@
     {
       "old": "New-OfficeEmailMailboxWriterOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailMailboxWriterOptions"
+      "action": "rename",
+      "new": "New-OfficeEmailMailboxSaveOptions",
+      "hint": "New-OfficeEmailMailboxSaveOptions -Variant Mboxrd",
+      "reason": "Save settings are named after Save-OfficeEmailMailbox, which takes them."
     },
     {
       "old": "New-OfficeConfluenceSession",

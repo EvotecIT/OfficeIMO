@@ -430,6 +430,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -515,12 +520,6 @@
             },
             {
               "name": "ValidateOpenXml",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoFastPackageWriter",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"

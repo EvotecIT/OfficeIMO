@@ -341,6 +341,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -3756,6 +3761,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -4710,7 +4720,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Saves an OpenDocument document to its original path or to a new path.",
-      "outputType": "OfficeIMO.OpenDocument.OdfSaveResult",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -4737,16 +4749,20 @@
               "pipeline": "none"
             },
             {
-              "name": "FailOnLoss",
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
+              "name": "AllowLoss",
               "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -4761,7 +4777,7 @@
         {
           "title": "Save an archive copy and check for loss",
           "description": "Fails if any content cannot be written and returns the save result.",
-          "code": "$doc = Open-OfficeOpenDocument -Path .\\Reports\\Budget.ods\nSave-OfficeOpenDocument -Document $doc -Path .\\Archive\\Budget-2026.ods -FailOnLoss -PassThru\nClose-OfficeOpenDocument -Document $doc"
+          "code": "$doc = Open-OfficeOpenDocument -Path .\\Reports\\Budget.ods\nSave-OfficeOpenDocument -Document $doc -Path .\\Archive\\Budget-2026.ods -PassThru -ReportVariable report\nClose-OfficeOpenDocument -Document $doc"
         }
       ]
     },
@@ -4848,7 +4864,7 @@
         {
           "title": "Keep a signed document valid",
           "description": "Refuse saves that would invalidate an existing signature.",
-          "code": "$doc = Open-OfficeOpenDocument -Path .\\Contracts\\Signed.odt\n$options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation\nSave-OfficeOpenDocument -Document $doc -Path .\\Contracts\\Signed-Copy.odt -Options $options -FailOnLoss"
+          "code": "$doc = Open-OfficeOpenDocument -Path .\\Contracts\\Signed.odt\n$options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation\nSave-OfficeOpenDocument -Document $doc -Path .\\Contracts\\Signed-Copy.odt -Options $options"
         }
       ]
     },
@@ -5608,7 +5624,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Saves an EPUB publication to its original path or to a new path.",
-      "outputType": "OfficeIMO.Epub.EpubWriteReport",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -5665,6 +5683,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -6149,7 +6172,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Writes a OfficeIMO.AsciiDoc.AsciiDocDocument to a file.",
-      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -6186,6 +6211,16 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -6387,7 +6422,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Writes a OfficeIMO.Latex.LatexDocument to a file.",
-      "outputType": "OfficeIMO.Latex.LatexDocument",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -6424,6 +6461,16 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -10111,6 +10158,16 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -11177,6 +11234,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
