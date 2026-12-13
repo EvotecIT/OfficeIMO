@@ -42,4 +42,15 @@ public sealed class OfficeVisualPdfConversionTests {
         Assert.Contains("Service Health", text);
         Assert.Contains("Worker", text);
     }
+
+    [Fact]
+    public void FailingReportCallbackLeavesTheCallersDocumentOpen() {
+        VisualArtifact artifact = TableArtifact.Create("status").AddColumn("state", "State").AddRow("api", "Healthy").ToVisualArtifact();
+        using PdfDocument document = PdfDocument.Create();
+
+        Assert.Throws<InvalidOperationException>(() => document.AddVisualArtifact(artifact,
+            new() { OnReport = _ => throw new InvalidOperationException() }));
+
+        Assert.NotEmpty(document.ToBytes());
+    }
 }

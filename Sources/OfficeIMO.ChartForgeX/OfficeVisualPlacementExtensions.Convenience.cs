@@ -46,10 +46,15 @@ public static partial class OfficeVisualPlacementExtensions {
             document.AddVisualArtifact(conversion, align, spacingBefore, spacingAfter, style, linkUri, linkContents));
 
     /// <summary>Converts the visual, places it and delivers its fidelity report through the options.</summary>
-    private static T Place<T>(VisualArtifact artifact, OfficeVisualConversionOptions? options, Func<OfficeVisualConversionResult, T> place) =>
+    private static T Place<T>(VisualArtifact artifact, OfficeVisualConversionOptions? options, Func<OfficeVisualConversionResult, T> place) {
+        // The placed value can be the caller's document, which must stay open when the callback throws.
+        T placed = default!;
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
             OfficeVisualConversionResult conversion = artifact.ToOfficeVisual(options);
             report = conversion.Report;
-            return place(conversion);
+            placed = place(conversion);
+            return true;
         });
+        return placed;
+    }
 }
