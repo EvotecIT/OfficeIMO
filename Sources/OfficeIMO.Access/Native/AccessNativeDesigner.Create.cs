@@ -110,7 +110,9 @@ namespace OfficeIMO.Access {
 
             void Section(short kind, string name, AccessSection section, int height) {
                 writer.Write(kind);
-                if (section is AccessSection.GroupHeader or AccessSection.GroupFooter) Property(0, 75, 1, 1, Array.Empty<byte>());
+                if (section is AccessSection.GroupHeader or AccessSection.GroupFooter ||
+                    section == AccessSection.Detail && layout.DetailKeptTogether)
+                    Property(0, 75, 1, 1, Array.Empty<byte>());
                 Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)height)));
                 Property(223, 20, 10, 4, unicode.GetBytes(name));
                 Property(231, 376, 9, 0, Identity("section:" + name));

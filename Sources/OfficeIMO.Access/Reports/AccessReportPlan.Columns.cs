@@ -44,7 +44,7 @@ namespace OfficeIMO.Access {
             AccessReportPage Finish() {
                 cancellation.ThrowIfCancellationRequested();
                 if (footer != null) page.Add(footer, settings.LeftMargin, bottom, footer.Layout.Height!.Value);
-                var result = new AccessReportPage(number++, settings, culture, page.Placements);
+                var result = new AccessReportPage(number++, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
                 page = new PageContents();
                 return result;
             }

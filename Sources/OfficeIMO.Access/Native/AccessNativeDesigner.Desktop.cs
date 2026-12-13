@@ -22,7 +22,8 @@ namespace OfficeIMO.Access {
             if (root.NativeKind == 150)
                 layout.FormView(host.DefaultView ?? throw new NotSupportedException("Unknown form view."));
             else
-                layout.PageSections(sections[0].Height ?? 0, sections[2].Height ?? 0);
+                layout.PageSections(sections[0].Height ?? 0, sections[2].Height ?? 0)
+                    .KeepDetailTogether(AccessDesignReader.HasDetailKeepTogether(sections[1]));
 
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var section in sections) {
@@ -159,11 +160,11 @@ namespace OfficeIMO.Access {
             layout.DesktopForm = root.NativeKind == 150;
             var source = layout.Source;
             var view = layout.View;
-            var pages = (layout.PageHeaderHeight, layout.PageFooterHeight);
+            var pages = (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether);
             try { applyEdit(); }
             finally { layout.DesktopForm = false; }
             if (source != layout.Source || layout.Query != null || view != layout.View ||
-                pages != (layout.PageHeaderHeight, layout.PageFooterHeight) ||
+                pages != (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether) ||
                 layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
                 throw new NotSupportedException("Desktop control edits retain the source, view and sections.");
             var added = layout.Controls.Where(c => !old.ContainsKey(c.Name) || layout.Removed.Contains(c.Name)).ToArray();

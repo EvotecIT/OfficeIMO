@@ -3,9 +3,12 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         internal static void ReadDesktopReportSections(AccessDesignerNode root,
-            Dictionary<AccessSection, AccessDesignerNode> sections) {
+            Dictionary<AccessSection, AccessDesignerNode> sections, bool boundCompact = false) {
             var bands = DesktopSections(root);
-            RequireReportProperties(root);
+            RequireReportProperties(root, boundCompact);
+            var labelCodes = boundCompact
+                ? new ushort[] { 54, 141, 150, 44, 20, 17, 376 }
+                : new ushort[] { 54, 141, 150, 44, 20, 17, 376, 587, 588, 589, 590 };
             RequireReportProperties(root.Children[0]);
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var section in bands) {
@@ -18,11 +21,10 @@ namespace OfficeIMO.Access {
                         !names.Add(name) || names.Count > 754 || label.Caption == null ||
                         label.Left is not int x || label.Top is not int y ||
                         label.Width is not int width || label.Height is not int h ||
-                        !label.Properties.Select(p => p.NativeCode).SequenceEqual(new ushort[] {
-                            54, 141, 150, 44, 20, 17, 376, 587, 588, 589, 590 }))
+                        !label.Properties.Select(p => p.NativeCode).SequenceEqual(labelCodes))
                         throw new NotSupportedException("Expected a named static label with explicit bounds.");
                     AccessDesign.ValidateBounds(root.Width!.Value, height, x, y, width, h);
-                    RequireLabelBounds(label, x, y, width, h);
+                    if (!boundCompact) RequireLabelBounds(label, x, y, width, h);
                 }
             }
         }
@@ -30,7 +32,7 @@ namespace OfficeIMO.Access {
         // A desktop report uses the same section and label records in the Jet
         // additive tree and in the expanded ACE designer. Do not extend the Jet
         // delta decoder or the editable layouts to accept ACE-only properties.
-        private static void RequireReportProperties(AccessDesignerNode node) {
+        private static void RequireReportProperties(AccessDesignerNode node, bool boundCompact = false) {
             var ids = new HashSet<uint>();
             foreach (var p in node.Properties) {
                 if (!ids.Add(p.NativeId) || !KnownProperty(p))
@@ -40,6 +42,7 @@ namespace OfficeIMO.Access {
             bool KnownProperty(AccessDesignerProperty p) {
                 if (p.NativeId > 255 && KnownAddition(node.NativeKind, p)) return true;
                 return (node.NativeKind, p.NativeId, p.NativeCode) switch {
+                    (151, 220, 156) => boundCompact,
                     (151, 2, 143) or (151, 20, 314) or (151, 28, 373) or (151, 56, 244) or
                     (151, 58, 282) or (151, 60, 283) or (151, 61, 309) or (151, 66, 318) or
                     (151, 98, 42) or (151, 99, 150) or (151, 101, 161) or (151, 103, 158) or

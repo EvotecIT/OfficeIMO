@@ -10,6 +10,76 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void DetailKeepTogetherSurvivesEditsAndControlsBlankTailPagination(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var design = new AccessDesign("Example", 2400, 600).Bind(app.Tables["Items"])
+                .Label("Note", "Text", 100, 50, 1000, 200).KeepDetailTogether();
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Invalid", design));
+            app.Reports.Add("Listing", design);
+            CheckSaved(true);
+            app.Reports["Listing"].EditLayout(l => l.KeepDetailTogether(false));
+            CheckSaved(false);
+            app.Reports["Listing"].EditLayout(l => l.KeepDetailTogether());
+            CheckSaved(true);
+
+            void CheckSaved(bool enabled) {
+                using var output = new MemoryStream();
+                app.Save(output);
+                output.Position = 0;
+                using var saved = AccessDocument.Load(output);
+                var plan = saved.Reports["Listing"].PrepareReport();
+                Assert.Equal(enabled, plan.KeepDetailTogether);
+                var paper = new AccessReportPageSettings(2600, 1200, 100, 100, 100, 100);
+                var pages = plan.Paginate("Items", new[] { Row(1), Row(2) }, Culture, Clock, paper).ToArray();
+                Assert.Equal(enabled ? 2 : 1, pages.Length);
+                Assert.Equal(new[] { 100, enabled ? 100 : 700 }, pages.SelectMany(p => p.Sections).Select(s => s.Top));
+            }
+        }
+
+        [Fact]
+        public void CompactBoundLabelsRepeatForSuppliedRowsAndRetainTheDesktopStyle() {
+            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+            var report = db.Reports["BoundReport"];
+            var plan = report.PrepareReport();
+            Assert.True(plan.KeepDetailTogether);
+            Assert.True(db.Capabilities.Single(c => c.Operation == "report.evaluate").IsSupported);
+            Assert.True(db.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+            Assert.Empty(plan.RequiredFields);
+            var rows = new[] { new AccessRowValues(), new AccessRowValues(), new AccessRowValues() };
+            var paper = report.ReadPageSettings();
+            Assert.Empty(plan.Paginate("Contacts", Array.Empty<AccessRowValues>(), Culture, Clock, paper));
+            Assert.Throws<ArgumentException>(() => plan.Paginate("Other", rows, Culture, Clock, paper).ToArray());
+            var pages = plan.Paginate("Contacts", rows, Culture, Clock, paper).ToArray();
+            Assert.Equal(2, pages.Length);
+            Assert.Equal(new[] { 360, 1494, 7446, 15346 }, pages[0].Sections.Select(s => s.Top));
+            Assert.Equal(new[] { 360, 1494, 15346 }, pages[1].Sections.Select(s => s.Top));
+            var grid = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360,
+                new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, 300, 120, 5000, 1800));
+            var sheet = Assert.Single(plan.Paginate("Contacts", rows, Culture, Clock, grid));
+            Assert.Equal(new[] { 360, 5660, 360 }, sheet.Sections.Where(s => s.Content.Section == AccessSection.Detail).Select(s => s.Left));
+            foreach (var page in pages.Append(sheet)) {
+                Assert.Equal("Aptos", page.DefaultFont.FamilyName);
+                Assert.Equal(11, page.DefaultFont.Size);
+                var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing()));
+                var labels = svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).ToArray();
+                Assert.Equal(page.Sections.Count - 2, labels.Length);
+                Assert.All(labels, label => {
+                    Assert.Equal("Synthetic report output", label.Value);
+                    Assert.Equal("#2D7FCF", label.Attribute("fill")!.Value);
+                });
+            }
+            Assert.False(db.IsModified);
+            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            Assert.False(db.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+        }
+
+        [Theory]
         [InlineData("objects-jet4.mdb", "#2D7FCF")]
         [InlineData("objects-ace12.accdb", "#666666")]
         public void DesktopStaticReportUsesSavedGeometryAndLabelStyleWithoutFetchingRows(string fixture, string color) {

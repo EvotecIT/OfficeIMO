@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private static (OfficeFontInfo? Font, OfficeColor? Color) ReadLabelStyle(AccessDesignerNode root) {
+        internal static (OfficeFontInfo? Font, OfficeColor? Color) ReadLabelStyle(AccessDesignerNode root) {
             OfficeFontInfo? font = null;
             OfficeColor? color = null;
             if (root.Children.FirstOrDefault()?.NativeKind == 100) {

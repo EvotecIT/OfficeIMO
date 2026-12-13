@@ -33,8 +33,18 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForEditing(AccessDesigner host, HashSet<string>? handlers) =>
             Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit, handlers);
 
-        internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) =>
-            Read(host, sections, Purpose.Report);
+        internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) {
+            if (host.Definition is not { ExtendedCompact: true, NativeKind: 151, RecordSource: not null } root)
+                return Read(host, sections, Purpose.Report);
+            if (!host.CanEditCompactProperties || host.CompactHasModule != false)
+                throw new NotSupportedException("Supply an event-free compact Jet label report without a class module.");
+            AccessNativeDesigner.ReadDesktopReportSections(root, sections, boundCompact: true);
+            return AccessNativeDesigner.ReadDesktopLayout(host);
+        }
+
+        internal static bool HasDetailKeepTogether(AccessDesignerNode detail) =>
+            detail.Properties.Any(p => p.NativeId == 0 && p.NativeCode == 75 &&
+                p.NativeType == 1 && p.NativeDefaultWidth == 1 && p.Payload.Length == 0);
 
         internal static void ValidateCompactHandlers(AccessDesigner host, HashSet<string> handlers) {
             foreach (var node in host.Definition!.DescendantsAndSelf())
@@ -116,7 +126,9 @@ namespace OfficeIMO.Access {
                 };
                 if (sections.ContainsKey(section) || node.Height == null)
                     throw new NotSupportedException($"Expected one explicit {section} section.");
-                if (section is AccessSection.GroupHeader or AccessSection.GroupFooter) Check(node, 75, 44, 20, 376);
+                if (section is AccessSection.GroupHeader or AccessSection.GroupFooter ||
+                    root.NativeKind == 151 && section == AccessSection.Detail && HasDetailKeepTogether(node))
+                    Check(node, 75, 44, 20, 376);
                 else Check(node, 44, 20, 376);
                 sections.Add(section, node);
             }
@@ -124,6 +136,7 @@ namespace OfficeIMO.Access {
             int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.Height : null;
             var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
+            if (root.NativeKind == 151) layout.KeepDetailTogether(HasDetailKeepTogether(sections[AccessSection.Detail]));
             if (host.DefaultView is AccessFormView view) layout.FormView(view);
             if (Height(AccessSection.ReportHeader).HasValue != Height(AccessSection.ReportFooter).HasValue)
                 throw new NotSupportedException("Use paired report sections.");

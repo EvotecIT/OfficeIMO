@@ -87,7 +87,7 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private static IEnumerable<AccessReportPage> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
+        private IEnumerable<AccessReportPage> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
             AccessReportPageSettings settings, CultureInfo culture, AccessReportSection? header, AccessReportSection? footer,
             CancellationToken cancellation) {
             int number = 1, top = settings.TopMargin, continued = 0;
@@ -105,7 +105,7 @@ namespace OfficeIMO.Access {
                     top = bottom;
                     Add(footer, footer.Layout.Height!.Value);
                 }
-                return new AccessReportPage(number, settings, culture, page.Placements);
+                return new AccessReportPage(number, settings, culture, page.Placements, _labelStyle.Font, _labelStyle.Color);
             }
 
             foreach (var (section, required) in sections) {
@@ -122,6 +122,7 @@ namespace OfficeIMO.Access {
                 if (required > remaining) {
                     // Access can split the blank tail of a Detail, but never split a control.
                     bool carry = remaining > 0 && section.Section == AccessSection.Detail &&
+                        !KeepDetailTogether &&
                         section.Layout.Children.Count != 0 && section.Layout.Children.All(c => c.Top + c.Height <= remaining);
                     if (carry) {
                         Add(section, remaining);

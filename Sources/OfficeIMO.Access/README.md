@@ -202,6 +202,7 @@ var grouped = new AccessDesign("Items by group")
     .PageSections(headerHeight: 480, footerHeight: 360)
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
     .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
+    .KeepDetailTogether()
     .GroupBy(group, headerHeight: 480, footerHeight: 390,
         keepTogether: AccessGroupKeepTogether.WithFirstDetail)
     .OrderBy(database.Tables["Batches"].Columns["Units"])
@@ -214,6 +215,8 @@ database.Reports.Add("GroupedItems", grouped);
 ```
 
 For a form with only calculated controls, use `new AccessDesign("Items").Bind(database.Tables["Batches"]).CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 100, 100, 2400, 360)`. Saving writes the expression as the control source. To calculate a value in your application, supply the inputs explicitly as shown below.
+
+Use `KeepDetailTogether()` to move a Detail section to the next page when its full height will not fit. The group setting controls where the group starts. To allow a page break in the empty space below the last control again, call `database.Reports["GroupedItems"].EditLayout(layout => layout.KeepDetailTogether(false))`.
 
 To change an existing total in a Jet 4 or ACE 12 database, call `database.Reports["GroupedItems"].SetTextBoxExpression("GroupTotal", AccessExpression.Parse("=Max([Units])"))`. Use `BindTextBox` to replace a supported calculation with a field from the same table. Expressions outside the supported grammar are protected from both edits.
 

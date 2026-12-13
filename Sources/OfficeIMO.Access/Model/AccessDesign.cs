@@ -235,6 +235,15 @@ namespace OfficeIMO.Access {
             return this;
         }
 
+        internal bool DetailKeptTogether { get; private set; }
+
+        /// <summary>Move the entire Detail section to the next page when its remaining blank space would cross the footer.</summary>
+        /// <remarks>Applies to fixed-height reports. Group page breaks are configured separately with GroupBy.</remarks>
+        public AccessDesign KeepDetailTogether(bool enabled = true) {
+            DetailKeptTogether = enabled;
+            return this;
+        }
+
         internal int PageHeaderHeight { get; private set; }
         internal int PageFooterHeight { get; private set; }
 

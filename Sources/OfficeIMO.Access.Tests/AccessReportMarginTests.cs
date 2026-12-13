@@ -360,7 +360,8 @@ namespace OfficeIMO.Access.Tests {
                 report.SetWidth(6994);
                 report.SetControlBounds("Label0", 100, 100, 4000, 400);
             }
-            Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            if (source == null) Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            else Assert.Equal(source, report.PrepareReport().RecordSource);
             Assert.False(document.IsModified);
         }
 

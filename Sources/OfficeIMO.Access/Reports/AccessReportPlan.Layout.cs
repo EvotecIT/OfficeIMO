@@ -1,15 +1,21 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
         private readonly Dictionary<AccessSection, AccessDesignerNode> _sections = new();
         private readonly Dictionary<string, AccessExpression> _expressions = new(StringComparer.OrdinalIgnoreCase);
 
+        private readonly (OfficeFontInfo? Font, OfficeColor? Color) _labelStyle;
+
         internal AccessReportPlan(AccessDesigner report) {
             var layout = AccessDesignReader.ReadForEvaluation(report, _sections);
             Definition = report.Definition!;
+            _labelStyle = AccessDesigner.ReadLabelStyle(Definition);
             RecordSource = layout.RecordSource!;
             IsQuery = layout.Query != null;
             GroupField = layout.GroupField == null ? null : layout.OutputName(layout.GroupField);
             KeepTogether = layout.KeepTogether;
+            KeepDetailTogether = layout.DetailKeptTogether;
             OrderField = layout.OrderField == null ? null : layout.OutputName(layout.OrderField);
             RequiredFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, AccessDataType>(layout.RequiredFields());
             foreach (var control in layout.Controls)

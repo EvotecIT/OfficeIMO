@@ -20,6 +20,8 @@ namespace OfficeIMO.Access {
         public string? GroupField { get; }
         /// <summary>Page break policy for the group heading.</summary>
         public AccessGroupKeepTogether KeepTogether { get; }
+        /// <summary>Whether the entire fixed-height Detail section stays on one page, including its blank tail.</summary>
+        public bool KeepDetailTogether { get; }
         /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
         public string? OrderField { get; }
 
