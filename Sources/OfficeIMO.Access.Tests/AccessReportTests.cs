@@ -11,6 +11,45 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void StoredReportLayoutIgnoresCancelAndRequiresMatchingBindings(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Stock").Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var listing = app.Reports.Add("Listing", new AccessDesign("Items", 2400, 480)
+                .TextBox("Quantity", app.Tables["Stock"].Columns["Units"], 0, 0, 1800, 360));
+            listing.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nCancel = True\r\nEnd Sub\r\n");
+            listing.BindProcedure(AccessEventKind.Open);
+            var cover = app.Reports.Add("Cover", new AccessDesign("Title", 2400, 480)
+                .Label("TitleText", "Inventory", 0, 0, 1800, 360));
+            cover.BindMacro(AccessEventKind.Open, app.Macros.Add("Notice", AccessMacroAction.MessageBox("Private argument")));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var bound = copy.Reports["Listing"];
+            var unbound = copy.Reports["Cover"];
+            var paper = new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100);
+            Assert.Throws<NotSupportedException>(() => bound.PrepareReport());
+            Assert.Throws<NotSupportedException>(() => unbound.CreateUnboundReportPage(paper));
+            Assert.Throws<ArgumentOutOfRangeException>(() => bound.PrepareReport((AccessPreviewMode)99));
+            Assert.Throws<OperationCanceledException>(() => bound.PrepareReport(AccessPreviewMode.StoredLayout, new CancellationToken(true)));
+            var plan = bound.PrepareReport(AccessPreviewMode.StoredLayout);
+            var rows = new[] { new AccessRowValues { ["Units"] = 7 }, new AccessRowValues { ["Units"] = 12 } };
+            var page = Assert.Single(plan.Paginate("Stock", rows, Culture, Clock, paper));
+            Assert.Equal(new object[] { 7, 12 }, page.Sections.Select(s => s.Content.Values["Quantity"]));
+            var title = unbound.CreateUnboundReportPage(paper, AccessPreviewMode.StoredLayout);
+            Assert.Equal("Inventory", Assert.Single(title.Sections).Content.Values["TitleText"]);
+            Assert.False(copy.IsModified);
+            using (copy.BeginUpdate()) {
+                unbound.SetEventBinding(AccessEventKind.Open, "Missing");
+                Assert.Throws<NotSupportedException>(() => unbound.CreateUnboundReportPage(paper, AccessPreviewMode.StoredLayout));
+            }
+            Assert.False(copy.IsModified);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void PageExpressionsFollowPhysicalSheetsWithoutReadingTheInputTwice(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Stock").Columns.Add("Units", AccessDataType.Int32);

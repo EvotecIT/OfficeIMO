@@ -3,19 +3,31 @@ namespace OfficeIMO.Access {
         private enum Purpose { Edit, Report, Form, UnboundReport }
 
         internal static AccessDesign ReadForPreview(AccessDesigner host, IReadOnlyList<AccessComboBoxLookup>? lookups = null,
-            AccessFormPreviewMode mode = AccessFormPreviewMode.RequireEventFree, CancellationToken cancellation = default) {
-            if (mode is not (AccessFormPreviewMode.RequireEventFree or AccessFormPreviewMode.StoredLayout))
-                throw new ArgumentOutOfRangeException(nameof(mode));
+            AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellation = default) {
+            ValidateMode(mode);
             if (host.Definition is { ExtendedCompact: true } || host.Document.Profile == AccessFormatProfile.Ace14)
                 return AccessNativeDesigner.ReadDesktopPreview(host, lookups);
-            bool stored = mode == AccessFormPreviewMode.StoredLayout;
-            var handlers = stored ? host.Document.ReadPreviewHandlers(host, cancellation) : null;
-            var layout = Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form, handlers, stored);
-            if (handlers?.Count > 0) throw new NotSupportedException("The form class has unmatched event procedures.");
+            var layout = ReadPreview(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form, mode, cancellation);
             return AccessNativeDesigner.ApplyLookups(host, layout, lookups);
         }
 
-        internal static Dictionary<AccessSection, AccessDesignerNode> ReadUnboundReport(AccessDesigner host) {
+        private static void ValidateMode(AccessPreviewMode mode) {
+            if (mode is not (AccessPreviewMode.RequireEventFree or AccessPreviewMode.StoredLayout))
+                throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        private static AccessDesign ReadPreview(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections,
+            Purpose purpose, AccessPreviewMode mode, CancellationToken cancellation) {
+            bool stored = mode == AccessPreviewMode.StoredLayout;
+            var handlers = stored ? host.Document.ReadPreviewHandlers(host, cancellation) : null;
+            var layout = Read(host, sections, purpose, handlers, stored);
+            if (handlers?.Count > 0) throw new NotSupportedException("The designer class has unmatched event procedures.");
+            return layout;
+        }
+
+        internal static Dictionary<AccessSection, AccessDesignerNode> ReadUnboundReport(AccessDesigner host,
+            AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellation = default) {
+            ValidateMode(mode);
             var sections = new Dictionary<AccessSection, AccessDesignerNode>();
             if (host.Definition is not { NativeKind: 151, RecordSource: null, Width: > 0 } root ||
                 root.Properties.Any(p => p.NativeCode == 156))
@@ -28,7 +40,7 @@ namespace OfficeIMO.Access {
                 ValidateStorage(host, hasClass: false);
                 AccessNativeDesigner.ReadDesktopReportSections(root, sections);
             } else {
-                Read(host, sections, Purpose.UnboundReport);
+                ReadPreview(host, sections, Purpose.UnboundReport, mode, cancellation);
             }
             if (sections.Keys.Any(k => k is not (AccessSection.PageHeader or AccessSection.Detail or AccessSection.PageFooter)) ||
                 sections.Values.SelectMany(n => n.Children).Any(n => n.NativeKind != 103 && (n.NativeKind != 100 || n.Caption == null)))
@@ -39,9 +51,11 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForEditing(AccessDesigner host, HashSet<string>? handlers) =>
             Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit, handlers);
 
-        internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) {
+        internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections,
+            AccessPreviewMode mode, CancellationToken cancellation) {
+            ValidateMode(mode);
             if (host.Definition is not { ExtendedCompact: true, NativeKind: 151, RecordSource: not null } root)
-                return Read(host, sections, Purpose.Report);
+                return ReadPreview(host, sections, Purpose.Report, mode, cancellation);
             if (!host.CanEditCompactProperties || host.CompactHasModule != false || root.DescendantsAndSelf().Any(n => n.EventBindings.Count != 0))
                 throw new NotSupportedException("Supply an event-free compact Jet label report without a class module.");
             AccessNativeDesigner.ReadDesktopReportSections(root, sections, boundCompact: true);
@@ -82,14 +96,14 @@ namespace OfficeIMO.Access {
         }
 
         private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose,
-            HashSet<string>? handlers = null, bool storedForm = false) {
+            HashSet<string>? handlers = null, bool storedLayout = false) {
             var root = host.Definition;
             if (root is { ExtendedCompact: true })
                 throw new NotSupportedException("This compact designer does not support structural editing or rendering.");
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {
-                ValidateEvents(host, node, purpose == Purpose.Edit || storedForm, handlers);
+                ValidateEvents(host, node, purpose == Purpose.Edit || storedLayout, handlers);
                 CheckProperties(node, codes);
             }
             ValidateStorage(host, handlers != null);
@@ -213,7 +227,7 @@ namespace OfficeIMO.Access {
                         layout.CheckBox(name, RequireField(flag), x, y, w, h, section.Key);
                     } else if (root.NativeKind == 150 && table != null && section.Key == AccessSection.Detail &&
                         control.NativeKind == 111 && control.ControlSource is string bound) {
-                        ValidateEvents(host, control, purpose == Purpose.Edit || storedForm, handlers);
+                        ValidateEvents(host, control, purpose == Purpose.Edit || storedLayout, handlers);
                         AccessNativeDesigner.ValidateComboProperties(control);
                         var lookup = AccessNativeDesigner.ValidateComboSource(host.Document, control.RowSource);
                         layout.ComboBox(name, RequireField(bound), lookup.Key, lookup.Label, x, y, w, h);

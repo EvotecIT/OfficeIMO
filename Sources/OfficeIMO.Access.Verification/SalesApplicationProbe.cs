@@ -218,7 +218,6 @@ internal static class SalesApplicationProbe {
         customer.BindProcedure(AccessEventKind.Open);
         customer.BindProcedure(AccessEventKind.BeforeUpdate, "CompanyText");
         customer.BindProcedure(AccessEventKind.AfterUpdate, "CityText");
-        // Keep eventful report hosts separate from the three static previews.
         var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
             .Bind(app.Queries["MonthlyRevenue"])
             .GroupBy("PricedCount", 420).OrderBy("Revenue")
@@ -324,7 +323,7 @@ internal static class SalesApplicationProbe {
             params AccessComboBoxLookup[] lookups) {
             var form = app.Forms[name];
             var view = form.CreateFormPreview(table, row, culture, new DateTime(2026, 1, 1),
-                lookups: lookups, mode: AccessFormPreviewMode.StoredLayout);
+                lookups: lookups, mode: AccessPreviewMode.StoredLayout);
             string svg = OfficeDrawingSvgExporter.ToSvg(view, 1, OfficeSvgSizeUnit.Point);
             var text = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
             if (!text.SequenceEqual(expected))
@@ -345,7 +344,8 @@ internal static class SalesApplicationProbe {
 
         string Money(decimal amount) => amount.ToString("C", culture);
         void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
-            var plan = app.Reports[report].PrepareReport();
+            var plan = app.Reports[report].PrepareReport(report == "SalesCover"
+                ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
             var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
             var page = plan.Paginate(source, rows, culture, new DateTime(2026, 1, 1), paper).Single();
             var values = page.Sections.Where(s => s.Content.Values.ContainsKey(control))
@@ -382,6 +382,13 @@ internal static class SalesApplicationProbe {
                 "InvoiceTotal", labels, new object[] { Money(invoice.Total) }, $"-{invoice.Order}");
         }
         Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
+        // Supply the grouped query outputs in report order without executing the saved query.
+        var coverRows = orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
+            ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
+            ["PricedCount"] = g.Count(r => r["Amount"] != null)
+        }).OrderBy(r => (int)r["PricedCount"]!).ThenBy(r => (decimal)r["Revenue"]!).ToArray();
+        Render("SalesCover", "MonthlyRevenue", coverRows, "OrderTally",
+            new[] { "Sales Management", Money(21), "1", "Sales Management", Money(17), "2" }, new object[] { 1, 2 });
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",
             new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });
         Render("CustomerDirectory", "Customers", customers, "Location",

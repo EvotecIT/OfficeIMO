@@ -111,7 +111,7 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
             var project = GetVbaProject(cancellationToken: cancellation);
             if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
-                throw new NotSupportedException("The form has no matching document class.");
+                throw new NotSupportedException("The designer has no matching document class.");
             return ReadLayoutHandlers(project, host.VbaClassName, cancellation);
         }
 

@@ -25,9 +25,9 @@ namespace OfficeIMO.Access.Tests {
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             var saved = copy.Forms["Entry"];
-            string Preview() => OfficeDrawingSvgExporter.ToSvg(saved.CreateFormPreview(mode: AccessFormPreviewMode.StoredLayout));
+            string Preview() => OfficeDrawingSvgExporter.ToSvg(saved.CreateFormPreview(mode: AccessPreviewMode.StoredLayout));
             Assert.Throws<NotSupportedException>(() => saved.CreateFormPreview());
-            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(mode: (AccessFormPreviewMode)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(mode: (AccessPreviewMode)99));
             Assert.Equal(expected, Preview());
             Assert.False(copy.IsModified);
             using (copy.BeginUpdate()) {
@@ -55,7 +55,7 @@ namespace OfficeIMO.Access.Tests {
             var rows = new[] { new AccessRowValues { ["DisplayName"] = "One" }, new AccessRowValues { ["DisplayName"] = "Two" } };
             Assert.Throws<NotSupportedException>(() => form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock));
             var drawing = form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock,
-                mode: AccessFormPreviewMode.StoredLayout);
+                mode: AccessPreviewMode.StoredLayout);
             var text = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"));
             Assert.Equal(new[] { "One", "Two" }, text.Select(t => t.Value));
         }

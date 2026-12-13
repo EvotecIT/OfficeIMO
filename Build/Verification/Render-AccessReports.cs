@@ -125,7 +125,12 @@ void RenderSales() {
             if (!byOrder.Contains(id)) throw new InvalidDataException($"Missing invoice {id}.");
             Render("Invoice", byOrder[id].ToArray(), $"-{id}");
         }
-        Render("MonthlySales", Read("Orders", 3, "SalesMonth", "Amount"));
+        var orders = Read("Orders", 3, "SalesMonth", "Amount");
+        Render("MonthlySales", orders);
+        Render("SalesCover", orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
+            ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
+            ["PricedCount"] = g.Count(r => r["Amount"] != null)
+        }).OrderBy(r => (int)r["PricedCount"]!).ThenBy(r => (decimal)r["Revenue"]!).ToArray());
         Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));
 
         AccessRowValues[] Read(string table, int count, params string[] fields) {
@@ -141,7 +146,8 @@ void RenderSales() {
         }
 
         void Render(string report, AccessRowValues[] rows, string suffix = "") {
-            var plan = database.Reports[report].PrepareReport();
+            var plan = database.Reports[report].PrepareReport(report == "SalesCover"
+                ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
             var page = plan.Paginate(plan.RecordSource, rows, culture, new DateTime(2026, 1, 1), paper).Single();
             string name = file + "-" + report + suffix;
             string reference = Path.Combine(references, "applications", name + ".svg");

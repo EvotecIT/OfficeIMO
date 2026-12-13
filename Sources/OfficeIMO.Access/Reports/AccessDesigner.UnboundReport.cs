@@ -32,15 +32,16 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Places one unbound Detail section and optional static page content on explicit paper geometry.</summary>
-        /// <remarks>No printer, database records, expressions or event handlers are consulted.</remarks>
-        public AccessReportPage CreateUnboundReportPage(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
+        /// <remarks>StoredLayout validates qualified bindings. No printer or database records are consulted and no events run.</remarks>
+        public AccessReportPage CreateUnboundReportPage(AccessReportPageSettings settings,
+            AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             EnsureAttached();
             cancellationToken.ThrowIfCancellationRequested();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Unbound report pages require Jet 4 or ACE 12.");
-            var sections = AccessDesignReader.ReadUnboundReport(this);
+            var sections = AccessDesignReader.ReadUnboundReport(this, mode, cancellationToken);
             var root = Definition!;
             if (settings.Columns != null || root.Width!.Value > settings.Width - settings.LeftMargin - settings.RightMargin ||
                 sections.Values.Sum(s => (long)s.Height!.Value) > settings.Height - settings.TopMargin - settings.BottomMargin)

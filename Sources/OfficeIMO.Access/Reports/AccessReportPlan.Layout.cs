@@ -7,8 +7,8 @@ namespace OfficeIMO.Access {
 
         private readonly (OfficeFontInfo? Font, OfficeColor? Color) _labelStyle;
 
-        internal AccessReportPlan(AccessDesigner report) {
-            var layout = AccessDesignReader.ReadForEvaluation(report, _sections);
+        internal AccessReportPlan(AccessDesigner report, AccessPreviewMode mode, CancellationToken cancellation) {
+            var layout = AccessDesignReader.ReadForEvaluation(report, _sections, mode, cancellation);
             Definition = report.Definition!;
             _labelStyle = AccessDesigner.ReadLabelStyle(Definition);
             RecordSource = layout.RecordSource!;

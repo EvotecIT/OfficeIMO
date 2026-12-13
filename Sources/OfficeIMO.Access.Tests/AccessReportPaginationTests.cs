@@ -127,7 +127,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Closed", detail.Content.Values["Message"]);
             Assert.Throws<ArgumentException>(() => report.CreateUnboundReportPage(
                 new AccessReportPageSettings(2600, 619, 100, 100, 100, 100)));
-            Assert.Throws<OperationCanceledException>(() => report.CreateUnboundReportPage(paper, new CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() => report.CreateUnboundReportPage(paper, cancellationToken: new CancellationToken(true)));
             var bound = app.Reports.Add("Stock", new AccessDesign("Stock", 2400, 420)
                 .TextBox("UnitCount", app.Tables["Items"].Columns["Units"], 0, 0, 1200, 360));
             Assert.Throws<NotSupportedException>(() => bound.CreateUnboundReportPage(paper));

@@ -77,12 +77,15 @@ namespace OfficeIMO.Access {
         public AccessFormView? DefaultView => Definition?.FormView;
 
         /// <summary>Validates an inert report layout and captures a reusable plan for explicitly supplied rows.</summary>
-        public AccessReportPlan PrepareReport() {
+        /// <remarks>StoredLayout accepts qualified bindings and ignores their effects. No mode invokes events.</remarks>
+        public AccessReportPlan PrepareReport(AccessPreviewMode mode = AccessPreviewMode.RequireEventFree,
+            CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Report preparation requires Jet 4 or ACE 12.");
-            return new AccessReportPlan(this);
+            return new AccessReportPlan(this, mode, cancellationToken);
         }
 
         /// <summary>Apply the report's saved margins to a caller-supplied, oriented paper size in twips.</summary>

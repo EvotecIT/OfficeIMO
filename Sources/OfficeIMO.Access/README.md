@@ -321,17 +321,19 @@ var preview = form.CreateFormPreview("Items", row,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
 ```
 
-### Preview a form with event bindings
+### Preview forms and reports with event bindings
 
-By default, form previews require an event-free layout. To inspect the stored controls of a simple Jet 4 or ACE 12 form with a named macro or qualified VBA handlers, pass `mode: AccessFormPreviewMode.StoredLayout` to `CreateFormPreview` or `CreateContinuousFormPreview`. The preview uses the supplied values even if an Open handler would cancel the form. It never runs a handler or macro.
+By default, form previews require an event-free layout. To inspect the stored controls of a simple Jet 4 or ACE 12 form with a named macro or qualified VBA handlers, pass `mode: AccessPreviewMode.StoredLayout` to `CreateFormPreview` or `CreateContinuousFormPreview`. The preview uses the supplied values even if an Open handler would cancel the form. It never runs a handler or macro.
 
 ```csharp
 var customer = database.Forms["CustomerEditor"];
 var values = new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź" };
 var drawing = customer.CreateFormPreview("Customers", values,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2026, 1, 1),
-    mode: AccessFormPreviewMode.StoredLayout);
+    mode: AccessPreviewMode.StoredLayout);
 ```
+
+For a simple bound report with qualified event bindings, use `var plan = report.PrepareReport(AccessPreviewMode.StoredLayout);` and supply the report rows to `plan.Paginate`. For an unbound report, call `report.CreateUnboundReportPage(settings, AccessPreviewMode.StoredLayout)`. Both methods validate the bindings before rendering. An unresolved macro or an unmatched handler blocks the preview.
 
 ## Change controls in an existing layout
 
