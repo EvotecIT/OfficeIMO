@@ -52,6 +52,25 @@ namespace OfficeIMO.Access {
             return writer;
         }
 
+        // A missing directory is only safe to initialize in a genuinely unused namespace.
+        // Include storage nodes in the check so an empty numbered folder cannot be reused.
+        internal bool CanInitializeScripts() {
+            var parents = _catalog.Where(x => x.Type == 3 && x.Name.Equals("Scripts", StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (parents.Length != 1 || parents[0].Name != "Scripts" || parents[0].ParentId != 0x0f000000 || parents[0].Flags != 0 ||
+                _catalog.Any(x => x.Type == -32766 || x.ParentId == parents[0].Id)) return false;
+            foreach (var entry in _applicationEntries) {
+                if (entry.Path.Equals("Scripts", StringComparison.OrdinalIgnoreCase)) {
+                    if (entry.Path != "Scripts" || !entry.IsStorage) return false;
+                } else if (entry.Path.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase)) {
+                    if (entry.IsStorage) return false;
+                    if (entry.Path == "Scripts/PropData") continue;
+                    if (entry.Path != "Scripts/\u0003DirData" || entry.Size != 4 ||
+                        AccessNativeBinary.I32(_applicationStreams[entry.Path].Payload.GetBytes(), 0) != 0) return false;
+                }
+            }
+            return true;
+        }
+
         internal AccessNativeWriter AddApplicationObject(string group, short type, string name, byte[] payload,
             long maximumBytes, CancellationToken cancellation, byte[]? typeInfo = null) {
             var parent = _catalog.SingleOrDefault(x => x.Type == 3 && x.Name == group)

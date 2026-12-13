@@ -52,6 +52,60 @@ namespace OfficeIMO.Access.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        public void FirstMacroCreatesMissingDirectoryAndPreservesUnrelatedStorage(bool keepFolder, bool keepProperties) {
+            using var source = LoadFixture();
+            using var empty = EmptyDirectory(source);
+            var properties = new byte[] { 1, 0, 0, 0 };
+            var additions = new Dictionary<string, byte[]>();
+            if (keepProperties) additions["Scripts/PropData"] = properties;
+            using var app = Open(empty.NativeDatabase!.BuildApplicationStreamReplacement(additions,
+                16 * 1024 * 1024, default, new HashSet<string> { "Scripts/\u0003DirData" },
+                removeStorage: keepFolder ? null : "Scripts"));
+            Assert.Empty(app.Macros);
+            Assert.True(app.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
+            var before = app.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            using (app.BeginUpdate()) {
+                app.Macros.Add("Review", AccessMacroAction.Beep);
+                Assert.Single(app.Macros);
+            }
+            Assert.Empty(app.Macros);
+            Assert.DoesNotContain(app.ApplicationStreams, s => s.Path == "Scripts/\u0003DirData");
+            app.Macros.Add("Review", AccessMacroAction.StopMacro);
+            app.Macros.Add("Another", AccessMacroAction.Beep);
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var saved = AccessDocument.Load(output);
+            Assert.Equal(2, saved.Macros.Count);
+            Assert.Single(saved.Macros["Review"].Definition!.Actions, AccessMacroAction.StopMacro);
+            Assert.Single(saved.Macros["Another"].Definition!.Actions, AccessMacroAction.Beep);
+            var after = saved.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.Equal(before.Count + 3, after.Count);
+            foreach (var entry in before) Assert.Equal(entry.Value, after[entry.Key]);
+        }
+
+        [Theory]
+        [InlineData("Scripts/Unexpected", false)]
+        [InlineData("Scripts/0/Blob", true)]
+        [InlineData("Scripts/7/Blob", false)]
+        public void MissingDirectoryDoesNotAuthorizeReusingOrphanedStorage(string path, bool leaveEmptyFolder) {
+            using var source = LoadFixture();
+            using var empty = EmptyDirectory(source);
+            using var orphan = Open(empty.NativeDatabase!.BuildApplicationStreamReplacement(
+                new Dictionary<string, byte[]> { [path] = new byte[] { 1 } }, 16 * 1024 * 1024,
+                default, new HashSet<string> { "Scripts/\u0003DirData" }));
+            using var stripped = leaveEmptyFolder ? Open(orphan.NativeDatabase!.BuildApplicationStreamReplacement(
+                new Dictionary<string, byte[]>(), 16 * 1024 * 1024, default, new HashSet<string> { path })) : null;
+            var app = stripped ?? orphan;
+            Assert.False(app.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
+            Assert.Throws<NotSupportedException>(() => app.Macros.Add("Review", AccessMacroAction.StopMacro));
+            Assert.False(app.IsModified);
+        }
+
         // Build synthetic inputs in memory. Public ACE 14 removal and startup editing remain excluded.
         private static AccessDocument EmptyDirectory(AccessDocument source) {
             using var single = Open(source.NativeDatabase!.RemoveApplicationObject(source.Macros["AutoExec"],

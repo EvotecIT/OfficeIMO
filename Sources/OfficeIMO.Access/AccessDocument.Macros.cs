@@ -3,22 +3,10 @@ namespace OfficeIMO.Access {
         private bool SupportsMacroCreation() =>
             Macros.CatalogStatus == AccessCatalogStatus.Decoded &&
             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
-                Profile == AccessFormatProfile.Ace14 && (Macros.Count != 0 || HasEmptyScriptDirectory()) &&
+                Profile == AccessFormatProfile.Ace14 &&
                 NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true } &&
-                Macros.All(HasSingleMacroStream) &&
+                (Macros.Count == 0 ? (_mutation?.ReadProjection ?? NativeDatabase).CanInitializeScripts() : Macros.All(HasSingleMacroStream)) &&
                 SystemTables.Any(t => t.Name == "MSysAccessStorage"));
-
-        private bool HasEmptyScriptDirectory() {
-            bool found = false;
-            foreach (var stream in ApplicationStreams) {
-                if (!stream.Path.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase)) continue;
-                if (stream.Path == "Scripts/PropData") continue;
-                if (found || stream.Path != "Scripts/\u0003DirData" || stream.Payload.Length != 4 ||
-                    AccessNativeBinary.I32(stream.Payload.GetBytes(), 0) != 0) return false;
-                found = true;
-            }
-            return found;
-        }
 
         private static bool HasSingleMacroStream(AccessMacro macro) =>
             macro.StoragePath != null && macro.Streams.Count == 1 && macro.Streams[0].Path == macro.StoragePath + "Blob";
@@ -36,11 +24,15 @@ namespace OfficeIMO.Access {
             }
 
             var streams = candidate.ApplicationStreams.ToDictionary(s => s.Path, StringComparer.Ordinal);
-            if (streams.Count != ApplicationStreams.Count + 1)
-                throw new InvalidDataException("Adding a macro must introduce exactly one script payload.");
+            const string directory = "Scripts/\u0003DirData";
+            bool newDirectory = !ApplicationStreams.Any(s => s.Path == directory);
+            if (streams.Count != ApplicationStreams.Count + (newDirectory ? 2 : 1) ||
+                !streams.ContainsKey(directory) || newDirectory && (Macros.Count != 0 || candidate.Macros.Count != 1 ||
+                    candidate.Macros[0].StoragePath != "Scripts/0/" || !streams.ContainsKey("Scripts/0/Blob")))
+                throw new InvalidDataException("Adding a macro must introduce one script payload and its directory entry.");
             foreach (var prior in ApplicationStreams) {
                 if (!streams.TryGetValue(prior.Path, out var saved) ||
-                    !(prior.Path == "Scripts/\u0003DirData"
+                    !(prior.Path == directory
                         ? saved.Payload.GetBytes().Take(prior.Payload.Length).SequenceEqual(prior.Payload.GetBytes())
                         : prior.Payload.ContentEquals(saved.Payload)))
                     throw new InvalidDataException("Adding a macro changed existing application storage.");
@@ -61,7 +53,7 @@ namespace OfficeIMO.Access {
                 Macros.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique, non-automatic macro name using letters A-Z, digits and underscores.", nameof(name));
             if (!SupportsMacroCreation())
-                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a qualified Scripts directory and single-stream scripts.");
+                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a qualified Scripts namespace and single-stream scripts.");
             byte[] payload = AccessNativeActionMacro.Write(actions);
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
