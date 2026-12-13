@@ -137,6 +137,7 @@ namespace OfficeIMO.Word {
 
             /// <summary>The redline being written.</summary>
             internal WordPackageView Target => _target;
+            internal HashSet<OfficeXmlNode> RestoredCellText { get; } = new();
 
             public void Dispose() => ActiveStories.Value = _previous;
 

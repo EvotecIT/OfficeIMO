@@ -120,7 +120,10 @@ namespace OfficeIMO.Word {
         /// words when the word diff can split both, otherwise the whole content of each with its structure.
         /// </summary>
         private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
-            if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
+            if (RedlineStories.TracksImages(options) && HasDescendant(source.Paragraph, W, "txbxContent") &&
+                !HasImageContent(source.Paragraph) && !HasDescendant(target.Paragraph, W, "txbxContent")) {
+                RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options, keepPictures: true);
+            } else if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
             }
         }

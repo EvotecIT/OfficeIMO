@@ -12,7 +12,8 @@ namespace OfficeIMO.Word {
         /// since then aren't part of the target the comparison numbered, so they're left out of its image indices.
         /// Pictures carried by whole source paragraphs are restored with their owning block.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
@@ -20,6 +21,27 @@ namespace OfficeIMO.Word {
             var insertedSourceImages = new HashSet<int>();
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+
+            // A grouped picture carries its own captions. Use the first
+            // deleted caption as its anchor, outside any newly inserted rows.
+            bool RestoreCaptionedPicture(RedlineImageEntry image) {
+                var captions = image.ImageElement.DescendantElements(W, "txbxContent").SelectMany(box => BlocksIn(box, "p"))
+                    .Where(deletedParagraphCopies.ContainsKey).ToList();
+                if (captions.Count == 0) return false;
+                var copies = captions.Select(caption => deletedParagraphCopies[caption]).ToList();
+                if (copies.Any(copy => !copy.IsAttached || HasPictures(copy) || HasDescendant(copy, W, "ins"))) return false;
+                var anchor = copies[0];
+                var container = GetTargetImageContainer(image, targetContainers);
+                var run = CloneImageRunForPart(anchor, image, container.Part, targetDocument);
+                if (run.IsNone) return false;
+                foreach (var child in anchor.Children().ToList()) {
+                    if (!child.Is(W, "pPr")) child.Remove();
+                }
+                anchor.Append(WrapRunAsDeleted(anchor, run, options));
+                foreach (var copy in copies.Skip(1)) copy.Remove();
+                foreach (var caption in captions) deletedParagraphCopies.Remove(caption);
+                return true;
+            }
 
             // The shape already supplies the insertion. Keep the old image outside
             // it, otherwise rejecting the drawing also removes the deleted run.
@@ -106,7 +128,8 @@ namespace OfficeIMO.Word {
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
                         if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
                             (moves.Restores(sourceImages[modifiedSourceIndex].Run) ||
-                             RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true)) {
+                             RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true ||
+                             RestoreCaptionedPicture(sourceImages[modifiedSourceIndex]))) {
                             if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
                                 WrapImageRunAsInserted(targetImages[modifiedTargetIndex], options)) {
                                 rewrittenTargetImages.Add(modifiedTargetIndex);
@@ -137,7 +160,7 @@ namespace OfficeIMO.Word {
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
                 if (moves.Restores(deletedImage.Run)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
-                bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
+                bool InsertDeleted() => RestoreCaptionedPicture(deletedImage) || InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
                 if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
                     stories.DeferDeletedImage(deletedImage.Run, () => InsertDeleted());

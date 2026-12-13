@@ -45,7 +45,7 @@ namespace OfficeIMO.Word {
         /// that paragraph's content before it as deleted, so accepting every change gives the target paragraph and
         /// rejecting every change gives the source one, with their formatting, hyperlinks and fields.
         /// </summary>
-        private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+        private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options, bool keepPictures = false) {
             DateTime date = options.RevisionDate ?? DateTime.Now;
             ExpandSimpleFields(targetParagraph);
             OfficeXmlNode firstContent = default;
@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
             if (sourceParagraph.IsNone) return;
 
             OfficeXmlNode before = firstContent.IsNone ? default : TopLevelChild(targetParagraph, firstContent);
-            foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date)) {
+            foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date, keepPictures: keepPictures)) {
                 targetParagraph.InsertBefore(copy, before);
             }
         }

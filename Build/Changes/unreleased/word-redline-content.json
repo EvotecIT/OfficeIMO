@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting Word comparisons restores display equations, table contents and drawing captions without repeating text from content controls. Accepting keeps details in nested tables."
+}

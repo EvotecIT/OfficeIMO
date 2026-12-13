@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
             HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
-            List<(OfficeXmlNode Row, Action Insert)> rowControls) {
+            List<(OfficeXmlNode Row, OfficeXmlNode Cell, Action Insert)> rowControls) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
             List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word {
             WordPackageView targetDocument,
             List<OfficeXmlNode> copiedControls,
             Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
-            List<(OfficeXmlNode Row, Action Insert)> rowControls,
+            List<(OfficeXmlNode Row, OfficeXmlNode Cell, Action Insert)> rowControls,
             SortedDictionary<int, OfficeXmlNode> appendedControls) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
@@ -154,7 +154,10 @@ namespace OfficeIMO.Word {
             // With image tracking off the rebuilt row omits the drawing, even
             // when its text box contains a separately tracked control.
             bool omittedDrawing = !RedlineStories.TracksImages(options) && HasAncestorW(sourceControls[sourceIndex].ContentControl, "txbxContent");
-            if (row.Exists && deletedKind != SdtKind.Block && !omittedDrawing) rowControls.Add((row, Insert));
+            var control = sourceControls[sourceIndex].ContentControl;
+            var cell = deletedKind == SdtKind.Cell ? control.Child(W, "sdtContent").Child(W, "tc") :
+                AncestorW(control, "tc");
+            if (row.Exists && !omittedDrawing) rowControls.Add((row, cell, Insert));
             else Insert();
             return true;
 
@@ -200,6 +203,30 @@ namespace OfficeIMO.Word {
             }
 
             return entries;
+        }
+
+        private static Dictionary<OfficeXmlNode, OfficeXmlNode> RestoredControlParagraphs(WordPackageView source, WordPackageView target, WordComparisonResult result, WordComparisonOptions options) {
+            var paragraphs = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            if (!result.Findings.Any(f => f.Scope == WordComparisonScope.ContentControl)) return paragraphs;
+            var controls = GetRedlineContentControlEntries(source);
+            var indexes = GetDeletedContentControlRedlineSourceIndexes(result, options, controls);
+            foreach (var finding in result.Findings) {
+                if (finding.Scope == WordComparisonScope.ContentControl && finding.ChangeKind == WordComparisonChangeKind.Modified &&
+                    finding.SourceIndex is int index && ShouldTrackFinding(finding, options) && HasChangedContentControlFindingText(finding)) indexes.Add(index);
+            }
+            foreach (int index in indexes) {
+                var control = controls[index].ContentControl;
+                if (GetSdtKind(control) != SdtKind.Block) continue;
+                // A section can switch headers. Count a control only in the
+                // story where its deleted copy will actually be placed.
+                var container = controls[index].LocationKind == WordFieldLocationKind.Body
+                    ? BodyOf(target.Main) : GetRedlineContentControlContainer(target, controls[index]);
+                if (!container.Exists) continue;
+                foreach (var paragraph in control.DescendantElements(W, "p")) {
+                    if (!HasAncestorW(paragraph, "txbxContent")) paragraphs[paragraph] = container;
+                }
+            }
+            return paragraphs;
         }
 
         private static HashSet<int> GetDeletedContentControlRedlineSourceIndexes(

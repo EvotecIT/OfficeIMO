@@ -236,7 +236,9 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                if (!string.Equals(sourceTables[sourceIndex].PartKey, targetTables[targetIndex].PartKey, StringComparison.Ordinal)) {
+                // Row revisions cannot move a table into or out of a cell.
+                if (!string.Equals(sourceTables[sourceIndex].PartKey, targetTables[targetIndex].PartKey, StringComparison.Ordinal) ||
+                    IsNestedTable(sourceTables[sourceIndex].Table) != IsNestedTable(targetTables[targetIndex].Table)) {
                     AddDeletedTableFinding(sourceTables, sourceIndex, result);
                     AddInsertedTableFinding(targetTables, targetIndex, result);
                     sourceIndex++;
@@ -908,7 +910,8 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<OfficeXmlNode> CellParagraphs(OfficeXmlNode cell) =>
-            DescendantsW(cell, "p").Where(paragraph => AncestorW(paragraph, "tc") == cell);
+            DescendantsW(cell, "p").Where(paragraph => AncestorW(paragraph, "tc") == cell &&
+                paragraph.AncestorOrSelf(Mc, "Fallback").IsNone);
 
         private static string GetCellText(OfficeXmlNode cell) {
             return string.Join(CellParagraphSeparator, CellParagraphs(cell).Select(GetParagraphText).ToArray());
