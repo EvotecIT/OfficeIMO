@@ -537,10 +537,11 @@ namespace OfficeIMO.Word {
             return textMatch ?? ordinalMatch;
         }
 
-        // A cell's text excludes its nested tables. Keep those nodes attached
-        // for the table pass, and track the paragraphs on either side in place.
-        private static bool TrackNestedCellParagraphs(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
-            if (!source.Child(W, "tbl").Exists && !target.Child(W, "tbl").Exists) return false;
+        // Keep paragraphs in place around nested tables and when rejecting
+        // a picture move needs the paragraph that originally held it.
+        private static bool TrackCellParagraphs(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+            if (!source.Child(W, "tbl").Exists && !target.Child(W, "tbl").Exists &&
+                (HasDescendant(source, W, "sdt") || RedlineStories.Active?.NeedsDeletedPicture(source) != true)) return false;
             EnsureCellHasParagraph(target);
             var originalTables = ChildrenW(source, "tbl");
             var editedTables = ChildrenW(target, "tbl");
@@ -570,9 +571,10 @@ namespace OfficeIMO.Word {
             void TrackGroup(List<OfficeXmlNode> original, List<OfficeXmlNode> edited, OfficeXmlNode before) {
                 int shared = Math.Min(original.Count, edited.Count);
                 for (int i = 0; i < shared; i++) {
-                    if (GetParagraphText(original[i]) != GetParagraphText(edited[i])) {
+                    bool keepPictures = RedlineStories.Active?.NeedsDeletedPicture(original[i]) == true;
+                    if (keepPictures || GetParagraphText(original[i]) != GetParagraphText(edited[i])) {
                         RedlineStories.SplitPictureRuns(edited[i]);
-                        RewriteParagraphWithTrackedContent(original[i], edited[i], options);
+                        RewriteParagraphWithTrackedContent(original[i], edited[i], options, keepPictures);
                     }
                 }
                 for (int i = shared; i < original.Count; i++) {
@@ -800,7 +802,7 @@ namespace OfficeIMO.Word {
             if (rowIndex < 0 || rowIndex >= rows.Count) return false;
             var cells = RowCells(rows[rowIndex]);
             if (cellIndex < 0 || cellIndex >= cells.Count) return false;
-            if (TrackNestedCellParagraphs(cells[cellIndex], target, options)) return true;
+            if (TrackCellParagraphs(cells[cellIndex], target, options)) return true;
             if (RestoreCellControls(cells[cellIndex], target, options)) return true;
             return !string.IsNullOrEmpty(finding.SourceText) && !string.IsNullOrEmpty(finding.TargetText) && finding.SourceText != finding.TargetText &&
                 PlainParagraph(target, finding.TargetText!, out OfficeXmlNode edited) &&
@@ -832,7 +834,8 @@ namespace OfficeIMO.Word {
             // such as a removed picture placed in the cell, keeps that revision.
             List<(OfficeXmlNode Run, OfficeXmlNode Revision)> objectRuns = cell.Descendants(W, "r")
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
-                .Select(run => (CloneObjectRun(run), TrackedObjectRevision(run, cell))).ToList();
+                .Where(run => !AncestorW(run, "r").IsInside(cell))
+                .Select(run => (run, TrackedObjectRevision(run, cell))).ToList();
             // The target's own comment and bookmark markers stay with the cell: starts at the start of its text, ends after
             // it, or first when nothing came before them in their paragraph. A deleted cell is a source copy, whose markers
             // name the source's comments and bookmarks: its comment markers are kept when the comment is carried into
@@ -859,7 +862,8 @@ namespace OfficeIMO.Word {
             }
             // When several paragraphs collapse into one, the inline objects belong
             // beside the replacement text. A new paragraph would leave an extra break.
-            bool inlineObjects = objectRuns.Count > 0 && sourceText != null && sourceText.Contains(CellParagraphSeparator) &&
+            bool inlineObjects = objectRuns.Count > 0 && sourceText != null &&
+                (sourceText.Contains(CellParagraphSeparator) || objectRuns.Any(item => item.Revision.Is(W, "del"))) &&
                 !string.IsNullOrEmpty(targetText) && !targetText!.Contains(CellParagraphSeparator) && ChildrenW(cell, "p").Count == 1;
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
@@ -877,6 +881,12 @@ namespace OfficeIMO.Word {
                     objectParagraph.Append(container);
                 }
                 foreach ((OfficeXmlNode run, OfficeXmlNode revision) in objectRuns) {
+                    // Preserve the picture nodes the image comparison paired, including
+                    // the deleted alternative. Only the surrounding text is rebuilt.
+                    run.Remove();
+                    foreach (var child in run.Children().ToList()) {
+                        if (!child.Is(W, "rPr") && !(child.NamespaceId == W && PictureRunContent.Contains(child.LocalName))) child.Remove();
+                    }
                     if (container != objectParagraph || revision.IsNone) {
                         container.Append(run);
                         continue;
@@ -907,16 +917,6 @@ namespace OfficeIMO.Word {
                 if (ancestor.Is(W, "del") || ancestor.Is(W, "ins")) return ancestor;
             }
             return default;
-        }
-
-        private static OfficeXmlNode CloneObjectRun(OfficeXmlNode run) {
-            OfficeXmlNode copy = run.CreateElement(W, "r");
-            foreach (OfficeXmlNode child in run.Children()) {
-                if (child.Is(W, "rPr") || child.Is(W, "drawing") || child.Is(W, "pict") || child.Is(W, "object")) {
-                    copy.Append(child.Clone(preserveMarkup: true));
-                }
-            }
-            return copy;
         }
 
         private static bool RestoreCellControls(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {

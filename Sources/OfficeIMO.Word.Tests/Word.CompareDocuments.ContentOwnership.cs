@@ -49,6 +49,20 @@ namespace OfficeIMO.Tests {
         [InlineData("nestedDeeper")]
         [InlineData("nestedAfter")]
         [InlineData("nestedContact")]
+        [InlineData("deletedBoxLogo")]
+        [InlineData("deletedCellLogo")]
+        [InlineData("sectionHeader")]
+        [InlineData("sectionFirst")]
+        [InlineData("sectionEven")]
+        [InlineData("sectionFooter")]
+        [InlineData("sectionSeparate")]
+        [InlineData("sectionBox")]
+        [InlineData("sectionNested")]
+        [InlineData("logoToCell")]
+        [InlineData("logoFromCell")]
+        [InlineData("logoFromMultiCell")]
+        [InlineData("logoFromNestedCell")]
+        [InlineData("logoToNestedCell")]
         [InlineData("headerControl")]
         [InlineData("fieldRow")]
         public void CompareRedlineContentOwnership(string scenario) {
@@ -66,6 +80,46 @@ namespace OfficeIMO.Tests {
                 using var package = WordprocessingDocument.Create(file, DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
                 var body = new Body();
                 package.AddMainDocumentPart().Document = new Document(body);
+                if (scenario.StartsWith("section", System.StringComparison.Ordinal)) {
+                    var main = package.MainDocumentPart!;
+                    bool footer = scenario == "sectionFooter";
+                    var type = scenario == "sectionFirst" ? HeaderFooterValues.First :
+                        scenario == "sectionEven" ? HeaderFooterValues.Even : HeaderFooterValues.Default;
+                    if (scenario == "sectionEven") main.AddNewPart<DocumentSettingsPart>().Settings = new Settings(new EvenAndOddHeaders());
+                    SectionProperties Section(string id) {
+                        var section = new SectionProperties();
+                        if (footer) section.Append(new FooterReference { Type = type, Id = id });
+                        else section.Append(new HeaderReference { Type = type, Id = id });
+                        if (scenario == "sectionFirst") section.Append(new TitlePage());
+                        return section;
+                    }
+                    Run Image(OpenXmlPart partOwner, ImagePart image, string name) {
+                        using var data = File.OpenRead(Path.Combine(_directoryWithImages, name + ".png"));
+                        image.FeedData(data);
+                        return new Run(new Picture(new V.Shape(new V.ImageData { RelationshipId = partOwner.GetIdOfPart(image) })
+                            { Id = name, Style = "width:60pt;height:20pt" }));
+                    }
+                    string Story(bool second) {
+                        OpenXmlPart part = footer ? main.AddNewPart<FooterPart>() : main.AddNewPart<HeaderPart>();
+                        var line = Line(edited ? second ? "Other" : "Acme edited" : "Acme original");
+                        if (!edited || !second) line.Append(Image(part, part is HeaderPart hp ? hp.AddImagePart(ImagePartType.Png) :
+                            ((FooterPart)part).AddImagePart(ImagePartType.Png), "EvotecLogo"));
+                        Element block = line;
+                        if (scenario == "sectionBox") block = new Paragraph(new Run(new Picture(new V.Shape(new V.TextBox(
+                            new TextBoxContent(line))) { Id = "Box", Style = "width:150pt;height:60pt" })));
+                        if (scenario == "sectionNested") block = Grid(Row(Grid(Row(line)), Line("End")));
+                        if (part is HeaderPart headerPart) headerPart.Header = new Header(block);
+                        else ((FooterPart)part).Footer = new Footer(block);
+                        return main.GetIdOfPart(part);
+                    }
+                    var first = Story(false);
+                    var second = edited || scenario == "sectionSeparate" ? Story(true) : first;
+                    var start = Line("First");
+                    if (edited) start.Append(Image(main, main.AddImagePart(ImagePartType.Png), "BackgroundImage"));
+                    start.PrependChild(new ParagraphProperties(Section(first)));
+                    body.Append(start, Line("Second"), Section(second));
+                    continue;
+                }
                 switch (scenario) {
                     case "drawings":
                         if (edited) body.Append(Line("Replacement"));
@@ -90,6 +144,28 @@ namespace OfficeIMO.Tests {
                         }
                         if (!edited && scenario == "groupBesideBox") body.Elements<Paragraph>().Single().Append(end.FirstChild!.CloneNode(true));
                         else body.Append(end);
+                        break;
+                    case "deletedBoxLogo":
+                        if (!edited) {
+                            using (var seed = WordDocument.Create(prefix + "_box.docx")) {
+                                seed.AddParagraph().AddTextBox("Logo", WordImageTextWrapping.Square);
+                                seed.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                                seed.Save();
+                            }
+                            using var boxFile = WordprocessingDocument.Open(prefix + "_box.docx", false);
+                            var seedMain = boxFile.MainDocumentPart!;
+                            var holder = seedMain.Document.Body!.Elements<Paragraph>().First().CloneNode(true);
+                            var drawing = seedMain.Document.Body!.Elements<Paragraph>().Last(p => p.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Any())
+                                .Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().CloneNode(true);
+                            var blip = drawing.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single();
+                            var part = package.MainDocumentPart!.AddPart((ImagePart)seedMain.GetPartById(blip.Embed!.Value!));
+                            blip.Embed = package.MainDocumentPart.GetIdOfPart(part);
+                            var box = holder.Descendants<TextBoxContent>().First();
+                            box.RemoveAllChildren();
+                            box.Append(new Paragraph(new Run(drawing)));
+                            body.Append(holder);
+                        }
+                        body.Append(Line("End"));
                         break;
                     case "drawingFallback":
                     case "cellDrawing":
@@ -128,6 +204,11 @@ namespace OfficeIMO.Tests {
                     case "cellPicture":
                     case "inlineBesidePicture":
                     case "keptPicture":
+                    case "logoToCell":
+                    case "logoFromCell":
+                    case "logoFromMultiCell":
+                    case "logoFromNestedCell":
+                    case "logoToNestedCell":
                     case "rowPicture":
                     case "rowPictureReverse":
                     case "controlToRow":
@@ -135,6 +216,11 @@ namespace OfficeIMO.Tests {
                     case "twoCellPictures":
                     case "removedNestedLogo":
                     case "mixedPicture":
+                    case "deletedCellLogo":
+                        if (scenario == "deletedCellLogo" && edited) {
+                            body.Append(Grid(Row(Line("New")), Row(Line("Original"))));
+                            break;
+                        }
                         if (scenario == "removedNestedLogo" && edited) {
                             body.Append(Line("End"));
                             break;
@@ -152,7 +238,15 @@ namespace OfficeIMO.Tests {
                         var picture = new Picture(new V.Shape(new V.ImageData { RelationshipId = package.MainDocumentPart.GetIdOfPart(picturePart) })
                             { Id = "OfficeLogo", Style = "width:100pt;height:40pt" });
                         var logo = new Paragraph(new Run(picture, new Text(edited ? "Updated" : "Original")));
-                        if (scenario == "removedNestedLogo") {
+                        if (scenario == "deletedCellLogo") body.Append(Grid(Row(logo)));
+                        else if (scenario.StartsWith("logo", System.StringComparison.Ordinal)) {
+                            bool inCell = edited == scenario.StartsWith("logoTo", System.StringComparison.Ordinal);
+                            var cell = Row(inCell ? logo : Line("Office"));
+                            if (scenario == "logoFromMultiCell") cell.GetFirstChild<TableCell>()!.Append(Line("Address"));
+                            if (scenario.Contains("Nested")) cell = Row(Grid(cell), Line("Address"));
+                            body.Append(Grid(cell, Row(Line("Anchor"))));
+                            if (!inCell) body.Append(Group(logo));
+                        } else if (scenario == "removedNestedLogo") {
                             body.Append(Grid(Row(Grid(Row(logo)), Line("Details"))), Line("End"));
                         } else if (scenario is "controlToRow" or "rowToControl") {
                             if (edited == (scenario == "controlToRow")) body.Append(Grid(Row(logo), Row(Line("Anchor"))));
@@ -309,7 +403,7 @@ namespace OfficeIMO.Tests {
                     if (accept) Assert.Empty(actual.Descendants<SdtRun>());
                     else Assert.Equal("Website", actual.Descendants<SdtRun>().Single().InnerText);
                 }
-                if (scenario is "controlToRow" or "rowToControl" or "twoCellPictures" or "removedNestedLogo") {
+                if (scenario.StartsWith("logo", System.StringComparison.Ordinal) || scenario is "controlToRow" or "rowToControl" or "twoCellPictures" or "removedNestedLogo") {
                     static (bool Control, int CellDepth, string Text)[] Owners(Body body) => body.Descendants<V.ImageData>()
                         .Select(image => (image.Ancestors<SdtBlock>().Any(), image.Ancestors<TableCell>().Count(),
                             image.Ancestors<Paragraph>().First().InnerText)).ToArray();
@@ -357,6 +451,25 @@ namespace OfficeIMO.Tests {
                 if (scenario == "removedControlCell") {
                     Assert.Equal(original.Descendants<TableCell>().Select(c => c.InnerText), actual.Descendants<TableCell>().Select(c => c.InnerText));
                     if (!accept) Assert.Equal("Original", actual.Descendants<TableCell>().Last().Elements<SdtBlock>().Single().InnerText);
+                }
+                if (scenario == "deletedCellLogo") Assert.Equal(original.Descendants<V.ImageData>().Select(x => x.Ancestors<TableRow>().First().InnerText),
+                    actual.Descendants<V.ImageData>().Select(x => x.Ancestors<TableRow>().First().InnerText));
+                if (scenario == "deletedBoxLogo") Assert.Equal(original.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Select(x => x.Ancestors<TextBoxContent>().Any()),
+                    actual.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Select(x => x.Ancestors<TextBoxContent>().Any()));
+                if (scenario.StartsWith("section", System.StringComparison.Ordinal)) {
+                    static string[] Stories(MainDocumentPart main) => main.Document.Descendants<SectionProperties>().Select(section => {
+                        var id = section.GetFirstChild<HeaderReference>()?.Id ?? section.GetFirstChild<FooterReference>()!.Id!;
+                        var part = main.GetPartById(id.Value!);
+                        var root = part.RootElement!;
+                        var pictures = root.Descendants<V.ImageData>().Select(image => {
+                            using var stream = part.GetPartById(image.RelationshipId!.Value!).GetStream();
+                            using var hash = System.Security.Cryptography.SHA256.Create();
+                            return System.Convert.ToBase64String(hash.ComputeHash(stream));
+                        });
+                        return root.InnerText + string.Join(",", pictures);
+                    }).ToArray();
+                    Assert.Equal(Stories(expected.MainDocumentPart), Stories(resolved.MainDocumentPart));
+                    Assert.Equal(original.Descendants<V.ImageData>().Any(), actual.Descendants<V.ImageData>().Any());
                 }
                 Assert.Equal(Visible(original), Visible(actual));
                 if (scenario == "headerControl") Assert.Equal(expected.MainDocumentPart.HeaderParts.Single().Header!.InnerText,

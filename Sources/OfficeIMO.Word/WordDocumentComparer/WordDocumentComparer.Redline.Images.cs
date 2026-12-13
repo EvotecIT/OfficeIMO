@@ -171,14 +171,23 @@ namespace OfficeIMO.Word {
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
                 if (moves.Restores(deletedImage.ImageElement)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
-                bool InsertDeleted() => RestoreCaptionedPicture(deletedImage) || InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
+                bool InsertDeleted() {
+                    // A drawing can contain a text box with its own image. The
+                    // outer deletion already includes the image and its link.
+                    if (HasAncestorW(deletedImage.Run, "txbxContent") &&
+                        insertedSourceImages.Any(i => deletedImage.ImageElement.IsInside(sourceImages[i].ImageElement))) return true;
+                    if (!RestoreCaptionedPicture(deletedImage) && !InsertDeletedImageRun(sourceImages, deletedImage, targetContainers,
+                        targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors)) return false;
+                    insertedSourceImages.Add(deletedSourceIndex);
+                    return true;
+                }
                 // A table, cell control or removed story can bring this very
                 // picture back. Wait for the structural copy before placing it.
                 if (RedlineStories.Active is { } stories &&
                     (stories.WritesSourceStory(deletedImage.PartKey) || HasAncestorW(deletedImage.Run, "tc"))) {
                     stories.DeferDeletedImage(deletedImage.ImageElement, () => InsertDeleted());
-                } else if (InsertDeleted()) {
-                    insertedSourceImages.Add(deletedSourceIndex);
+                } else {
+                    InsertDeleted();
                 }
             }
         }
@@ -413,7 +422,8 @@ namespace OfficeIMO.Word {
 
             // Like Word's compare, the new picture comes before the one it replaces.
             parent.InsertBefore(WrapRunAsInserted(parent, CloneImageOnlyRun(parent, targetEntry), options), targetRun);
-            targetEntry.SourceCopy = parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
+            parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
+            targetEntry.SourceCopy = deletedRun;
             RemoveImageElementFromRun(targetEntry);
             return true;
         }
@@ -456,13 +466,13 @@ namespace OfficeIMO.Word {
                 return RestorationAnchor(image.Restored.Exists ? image.Restored : image.Run);
             }
             var next = Anchor(targetImageIndex);
-            if (next.Exists && next.IsAttached) {
+            if (RedlineImageEntry.SurvivesRejection(next)) {
                 InsertBeforeImageAnchor(next, deleted, insertedBeforeImageAnchors);
                 return true;
             }
 
             var previous = Anchor(targetImageIndex - 1);
-            if (previous.Exists && previous.IsAttached) {
+            if (RedlineImageEntry.SurvivesRejection(previous)) {
                 InsertAfterImageAnchor(previous, deleted, insertedAfterImageAnchors);
                 return true;
             }
@@ -588,7 +598,7 @@ namespace OfficeIMO.Word {
                 foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
                     // Word also rejects a drawing nested in a text box.
                     if (index < 0 || index >= targetParagraphs.Count || RestorationAnchor(targetParagraphs[index], block: true) != targetParagraphs[index] ||
-                        IsInTextOnlyContentControl(targetParagraphs[index])) continue;
+                        !RedlineImageEntry.SurvivesRejection(targetParagraphs[index]) || IsInTextOnlyContentControl(targetParagraphs[index])) continue;
                     OfficeXmlNode paragraph = targetParagraphs[index];
                     bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
                     if (!followsBox) {
@@ -996,7 +1006,9 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode Restored { get; set; }
             internal OfficeXmlNode SourceCopy { get; set; }
 
-            internal bool KeepsSourcePicture() => SurvivesRejection(SourceCopy.Exists ? SourceCopy : ImageElement);
+            internal OfficeXmlNode RejectedPicture => SourceCopy.Exists ? SourceCopy : ImageElement;
+
+            internal bool KeepsSourcePicture() => SurvivesRejection(RejectedPicture);
 
             internal static bool SurvivesRejection(OfficeXmlNode picture) {
                 if (!picture.IsAttached) return false;

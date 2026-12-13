@@ -139,7 +139,7 @@ namespace OfficeIMO.Word {
             internal WordPackageView Target => _target;
             internal HashSet<OfficeXmlNode> RestoredControls { get; } = new();
             private readonly Dictionary<OfficeXmlNode, (RedlineImageEntry Original, RedlineImageEntry Partner)> _pairedPictures = new();
-            private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _pictureCopies = new();
+            private readonly List<(OfficeXmlNode Source, OfficeXmlNode Copy)> _pictureCopies = new();
 
             internal void PairPicture(RedlineImageEntry source, RedlineImageEntry target) =>
                 _pairedPictures[source.ImageElement] = (source, target);
@@ -151,29 +151,44 @@ namespace OfficeIMO.Word {
                 using var copies = copy.DescendantElements(excludeUnknownContent: false).Where(IsRedlineImageElement).GetEnumerator();
                 foreach (var image in source.DescendantElements(excludeUnknownContent: false).Where(IsRedlineImageElement)) {
                     if (!copies.MoveNext()) break;
-                    _pictureCopies[GetImageRedlineElement(image)] = GetImageRedlineElement(copies.Current);
+                    _pictureCopies.Add((GetImageRedlineElement(image), GetImageRedlineElement(copies.Current)));
                 }
             }
 
+            internal bool NeedsDeletedPicture(OfficeXmlNode block) => _pairedPictures.Count != 0 &&
+                block.DescendantElements(excludeUnknownContent: false).Where(IsRedlineImageElement)
+                    .Any(image => _pairedPictures.TryGetValue(GetImageRedlineElement(image), out var pair) && !pair.Partner.KeepsSourcePicture());
+
+            // A part can serve several sections. Each distinct output part needs
+            // its own copy, as does each note or comment within a shared part.
+            private static OfficeXmlNode PictureStory(OfficeXmlNode node) {
+                while (node.Parent.Exists && !node.Is(W, "footnote") && !node.Is(W, "endnote") && !node.Is(W, "comment")) node = node.Parent;
+                return node;
+            }
+
+            private static void DetachPictureRun(OfficeXmlNode run) {
+                var revision = run.Parent;
+                run.Remove();
+                if (revision.Is(W, "del") && revision.FirstChild.IsNone) revision.Remove();
+            }
+
             private void RemoveRepeatedPictures() {
-                foreach (var item in _pictureCopies) {
-                    var copy = item.Value;
-                    if (!_pairedPictures.TryGetValue(item.Key, out var pair) || !RedlineImageEntry.SurvivesRejection(copy)) continue;
+                foreach (var (source, copy) in _pictureCopies) {
+                    if (!_pairedPictures.TryGetValue(source, out var pair) || !RedlineImageEntry.SurvivesRejection(copy)) continue;
                     var partner = pair.Partner;
+                    var other = partner.RejectedPicture;
+                    if (PictureStory(copy) != PictureStory(other)) continue;
                     // Prefer the original position over a deletion beside the new
                     // picture, even when the new row would survive rejection.
                     if (partner.SourceCopy.IsAttached) {
-                        partner.SourceCopy.Remove();
+                        DetachPictureRun(partner.SourceCopy);
                         continue;
                     }
                     if (!partner.KeepsSourcePicture()) continue;
                     var run = AncestorW(copy, "r");
                     if (run.IsNone) continue;
-                    var revision = run.Parent;
                     TopLevelChild(run, copy).Remove();
-                    if (run.Children().ToList().Any(child => !child.Is(W, "rPr"))) continue;
-                    run.Remove();
-                    if (revision.Is(W, "del") && revision.FirstChild.IsNone) revision.Remove();
+                    if (!run.Children().ToList().Any(child => !child.Is(W, "rPr"))) DetachPictureRun(run);
                 }
             }
 
@@ -263,8 +278,11 @@ namespace OfficeIMO.Word {
                 foreach (NoteStories notes in _notes.Values) notes.Write(this);
                 RemoveRepeatedPictures();
                 // A source story no target section lines up with isn't written: its deleted pictures go in the body instead.
+                if (_deferredImages.Count == 0) return;
+                var restored = new HashSet<OfficeXmlNode>(_pictureCopies
+                    .Where(item => RedlineImageEntry.SurvivesRejection(item.Copy)).Select(item => item.Source));
                 foreach ((OfficeXmlNode source, Action insert) in _deferredImages) {
-                    if (!_pictureCopies.TryGetValue(source, out var copy) || !RedlineImageEntry.SurvivesRejection(copy)) insert();
+                    if (!restored.Contains(source)) insert();
                 }
             }
 
@@ -825,7 +843,15 @@ namespace OfficeIMO.Word {
                 if (!keepPictures && _pairedPictures.Count != 0 && WordPackageView.OwnedPartContaining(context) is { } part) {
                     foreach (var image in sourceParagraph.DescendantElements(excludeUnknownContent: false)
                         .Where(IsRedlineImageElement).Select(GetImageRedlineElement).Distinct()) {
-                        if (!_pairedPictures.TryGetValue(image, out var pair) || pair.Partner.KeepsSourcePicture()) continue;
+                        if (!_pairedPictures.TryGetValue(image, out var pair)) continue;
+                        var deleted = pair.Partner.SourceCopy;
+                        if (deleted.IsAttached && HasAncestorW(deleted, "tc") && PictureStory(deleted) == PictureStory(context)) {
+                            DetachPictureRun(deleted);
+                            paragraph.Append(WrapRunAsDeleted(paragraph, deleted, _options));
+                            continue;
+                        }
+                        if (pair.Partner.KeepsSourcePicture() && PictureStory(context) ==
+                            PictureStory(pair.Partner.RejectedPicture)) continue;
                         var run = CloneImageRunForPart(paragraph, pair.Original, part, _target);
                         if (run.Exists) paragraph.Append(WrapRunAsDeleted(paragraph, run, _options));
                     }
