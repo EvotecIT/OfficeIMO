@@ -4,6 +4,14 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 4 && args[0] == "--replace-shared-png") {
+    if (File.Exists(args[3])) throw new IOException("Supply a new destination.");
+    using var app = AccessDocument.Load(args[1]);
+    app.Resources.Single(r => r.Name == "SalesLogo").ReplacePng(File.ReadAllBytes(args[2]));
+    app.Save(args[3]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--verify-sales-compaction") {
     OfficeIMO.Access.Verification.SalesApplicationProbe.VerifyCompaction(args[1], args[2]);
     return;

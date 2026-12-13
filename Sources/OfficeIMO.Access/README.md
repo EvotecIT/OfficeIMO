@@ -697,6 +697,19 @@ var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 
 Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
+## Replace a shared PNG
+
+On a complete, writable ACE 14 database, select the existing image resource by name or native ID. Supply the new file bytes explicitly. The operation retains the resource name, ID, attachment file name and metadata. The stored file name and URL are never used to open files.
+
+```csharp
+using var database = AccessDocument.Load("branding.accdb");
+var logo = database.Resources.Single(resource => resource.Name == "SalesLogo");
+logo.ReplacePng(File.ReadAllBytes("NewLogo.png"));
+database.Save("updated.accdb");
+```
+
+The supported layout has one local, uncompressed PNG attachment. The bytes must fit both `MaxValueBytes` and `MaxMetadataBytes` with the 28-byte native wrapper. Replacing an image does not compact the file or erase old pages. For resource storage details see the [application support matrix](SUPPORT.md#application-and-vba-inspection).
+
 ## Define a table data macro
 
 In an ACE 14 application, set a BeforeChange, BeforeDelete, AfterInsert, AfterUpdate or AfterDelete definition on a local table. OfficeIMO stores the definition without running it. Access can execute it later when someone changes records with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.

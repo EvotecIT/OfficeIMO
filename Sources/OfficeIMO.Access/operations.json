@@ -102,6 +102,11 @@
       "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries."
     },
     {
+      "operation": "application.resource.png.replace",
+      "supported": true,
+      "boundary": "ACE 14 img resources with a dedicated Data attachment table and a single raw embedded PNG. Retains the resource row and attachment metadata. Other formats, external links and designer image controls are unqualified."
+    },
+    {
       "operation": "application.data-macro.write",
       "supported": true,
       "boundary": "ACE 14 local tables. BeforeChange, BeforeDelete, AfterInsert, AfterUpdate and AfterDelete definitions with comments and SetLocalVar assignments of integer, Boolean or text literals. BeforeChange and BeforeDelete also support SetLocalVar from stored local Byte, Int16, Int32, AutoNumber, Date/Time, Currency, Single, Double, Yes/No or Short Text fields and If/Else conditions nested up to eight levels with integer comparisons against literals or other integers, matching Date/Time, Currency, Single or Double field comparisons, Currency comparisons against fixed four-place amounts, Yes/No and Short Text equality or inequality against literals or matching local fields, IsNull tests and literal RaiseError actions. RemoveDataMacro removes a qualified event and preserves sibling definitions. Unknown actions in the selected event block replacement and removal."

@@ -38,7 +38,17 @@ namespace OfficeIMO.Access {
         /// <summary>Stored resource extension; no file is created or resolved.</summary>
         public string? Extension { get; }
         /// <summary>Lazy embedded attachments for the qualified structured resource layout.</summary>
-        public AccessComplexValue? Data { get; }
+        public AccessComplexValue? Data { get; internal set; }
+
+        /// <summary>Replaces the single embedded PNG of a qualified ACE 14 image resource without opening any file or URL.</summary>
+        /// <remarks>Retains the resource identity, name, attachment metadata and existing designer bindings.</remarks>
+        public void ReplacePng(byte[] png, CancellationToken cancellationToken = default) {
+            if (png == null) throw new ArgumentNullException(nameof(png));
+            cancellationToken.ThrowIfCancellationRequested();
+            var data = Data ?? throw new NotSupportedException("The resource has no embedded storage.");
+            data.Definition.Table.Database.Document.ReplaceResourcePng(this, data, png, cancellationToken);
+        }
+
         /// <summary>Exact row including unknown fields and native payload references.</summary>
         public AccessOpaqueValue NativeRecord { get; }
     }

@@ -1,5 +1,19 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
+        internal AccessNativeTable ResourceAttachments(AccessComplexDefinition expected) {
+            var table = expected.Table;
+            if (!_tables.TryGetValue("MSysResources", out var resources) ||
+                resources.Columns.SingleOrDefault(c => c.Name == "Data")?.ComplexDefinition is not { } stored ||
+                stored.Kind != AccessComplexKind.Attachment || stored.ForeignOrdinal != expected.ForeignOrdinal ||
+                stored.Table.DefinitionPage != table.DefinitionPage || stored.Table.Name != table.Name ||
+                stored.Table.Model?.IsSystem != true || table.Name.Length != 39 ||
+                !table.Name.StartsWith("f_", StringComparison.Ordinal) || !table.Name.EndsWith("_Data", StringComparison.Ordinal) ||
+                !Guid.TryParseExact(table.Name.Substring(2, 32), "N", out _) ||
+                _tables.Values.SelectMany(t => t.Columns).Count(c => c.ComplexDefinition?.Table == stored.Table) != 1)
+                throw new NotSupportedException("Expected a dedicated MSysResources attachment table.");
+            return stored.Table;
+        }
+
         private void LoadComplexDefinitions(CancellationToken cancellation) {
             if (!_tables.TryGetValue("MSysComplexColumns", out AccessNativeTable? metadata)) return;
             RequireFields(metadata, "ComplexID", "ConceptualTableID", "FlatTableID", "ComplexTypeObjectID", "ColumnName");
