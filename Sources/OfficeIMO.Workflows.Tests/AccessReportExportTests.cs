@@ -16,6 +16,34 @@ public sealed class AccessReportExportTests {
         Assert.True(report.HasLoss);
     }
 
+    [Fact]
+    public void EveryFormatLimitsControlsAndTextAcrossPages() {
+        var pdf = new AccessPdfExportOptions { Font = Font() };
+        var images = new AccessImageExportOptions { FontFamily = "Report Test" };
+        images.Fonts.Add("Report Test", Font().Regular);
+        void Rejected(string limit, Func<IEnumerable<AccessReportPage>> pages) {
+            Assert.Contains(limit, Assert.Throws<InvalidOperationException>(() => pages().ToPdf(pdf)).Message);
+            Assert.Contains(limit, Assert.Throws<InvalidOperationException>(() => pages().ToHtml()).Message);
+            Assert.Contains(limit, Assert.Throws<InvalidOperationException>(() => pages().ToImages(images)).Message);
+        }
+
+        var longText = Pages(AccessFileFormat.Accdb, new string('x', 4096)).First();
+        Rejected("text characters", () => Enumerable.Repeat(longText, 4_000_000 / 4096 + 1));
+
+        var dense = DensePage(400);
+        Rejected("controls", () => Enumerable.Repeat(dense, 251));
+        Assert.Single(new[] { dense }.ToImages(images));
+    }
+
+    private static AccessReportPage DensePage(int controls) {
+        using var model = AccessDocument.Create();
+        model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
+        var layout = new AccessDesign("Items", Pt(250), Pt(50));
+        for (int i = 0; i < controls; i++) layout.Label("Label" + i, "x", At(i % 40 * 6, i / 40 * 4, 5, 3));
+        return model.Reports.Add("Dense", layout).CreateUnboundReportPage(
+            new AccessReportPageSettings(new OfficePageSize(Pt(300), Pt(90)), Pt(20)));
+    }
+
     private static OfficeLength Pt(double value) => OfficeLength.Points(value);
     private static AccessBounds At(double left, double top, double width, double height) => AccessBounds.Points(left, top, width, height);
 

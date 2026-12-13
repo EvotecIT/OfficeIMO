@@ -114,7 +114,7 @@ The example expects a report with `Item` and `Units` fields. Supply filtered and
 
 PDF text is embedded and searchable. Set `AccessPdfExportOptions.Font` to choose the font. Without it the export embeds the installed Arial, Liberation Sans or Arimo and fails when none is available. Images use the same fallback. Set `FontFamily` and register the font bytes in `Fonts` for output that does not depend on the computer. HTML uses inline SVG with a page per sheet and requests the font on the viewer's system.
 
-All three exports fail instead of dropping content. Set `LossPolicy = OfficeLossPolicy.Report` to accept reductions and read them in the returned report. `MaxPages` limits PDF and HTML, and `MaxOutputs` limits images. Each export accepts up to 64 MiB of embedded PNG data per report, counting every placement. A scale of 1 produces 96 dpi images. `PageSelector` uses one-based positions and preserves repeats. Every method has an asynchronous overload, and `ToPdf`, `ToHtml` and `ToImages` return the output in memory.
+Each export accepts up to 100,000 controls and four million text characters across its pages. All three exports fail instead of dropping content. Set `LossPolicy = OfficeLossPolicy.Report` to accept reductions and read them in the returned report. `MaxPages` limits PDF and HTML, and `MaxOutputs` limits images. Each export accepts up to 64 MiB of embedded PNG data per report, counting every placement. A scale of 1 produces 96 dpi images. `PageSelector` uses one-based positions and preserves repeats. Every method has an asynchronous overload, and `ToPdf`, `ToHtml` and `ToImages` return the output in memory.
 
 ## Print a document
 

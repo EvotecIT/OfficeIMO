@@ -60,9 +60,12 @@ public static partial class AccessReportExtensions {
         }
         cancellationToken.ThrowIfCancellationRequested();
         var list = new List<AccessReportPage>();
+        var content = new ContentLimit();
         foreach (var page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
-            list.Add(page ?? throw new ArgumentException("Supply non-null report pages.", nameof(pages)));
+            if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
+            content.Add(page, cancellationToken);
+            list.Add(page);
         }
         if (list.Count == 0) throw new ArgumentException("Supply at least one report page.", nameof(pages));
         return OfficeImageExportAdapter.CreateOperation(list, settings, (page, number, effective, token) =>
