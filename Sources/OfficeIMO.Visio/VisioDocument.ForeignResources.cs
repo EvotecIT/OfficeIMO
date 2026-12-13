@@ -35,6 +35,7 @@ public partial class VisioDocument {
             string remapped = "rIdForeign" + BitConverter.ToString(hash.ComputeHash(data)).Replace("-", "")
                 + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(type + "\n" + part.ContentType))).Replace("-", "");
             resources.Add(new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Bytes = data });
+            _loadedForeignParts.Add(part.Name);
             aliases.Add(id, remapped); rel!.SetAttributeValue(relNs + "id", remapped);
         }
     }

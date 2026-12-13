@@ -18,6 +18,9 @@ internal sealed class OfficeSaveReport {
 
     internal void Add(IEnumerable<OfficeDiagnostic> diagnostics) => _diagnostics.AddRange(diagnostics);
 
+    /// <summary>What the save leaves out or approximates so far, in words.</summary>
+    internal IEnumerable<string> Losses => _diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Select(diagnostic => diagnostic.Message);
+
     /// <summary>
     /// Refuses the loss collected so far when the options don't accept it. Call before anything is written to the destination.
     /// </summary>

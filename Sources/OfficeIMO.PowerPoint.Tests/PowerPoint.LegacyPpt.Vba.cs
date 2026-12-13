@@ -75,7 +75,8 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(binary);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
-            byte[] pptx = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
+            Assert.Throws<OfficeConversionException>(() => imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx }));
+            byte[] pptx = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx, LossPolicy = OfficeLossPolicy.Report });
 
             using (var package = new MemoryStream(pptx, writable: false))
             using (PresentationDocument document =
@@ -94,7 +95,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public async Task LegacyVbaNoFormatStreamSavesRequireExplicitPptm() {
+        public async Task LegacyVbaStreamSavesWithoutAFormatKeepTheMacros() {
             byte[] projectBytes = CreateVbaTestProject("StreamModule",
                 "Sub StreamExport()\nEnd Sub");
             byte[] binary;
@@ -110,11 +111,11 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             using var syncDestination = new MemoryStream();
             imported.Save(syncDestination);
-            AssertMacroFreeBytes(syncDestination.ToArray());
+            AssertMacroEnabledBytes(syncDestination.ToArray(), projectBytes);
 
             using var asyncDestination = new MemoryStream();
             await imported.SaveAsync(asyncDestination);
-            AssertMacroFreeBytes(asyncDestination.ToArray());
+            AssertMacroEnabledBytes(asyncDestination.ToArray(), projectBytes);
 
             Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
         }

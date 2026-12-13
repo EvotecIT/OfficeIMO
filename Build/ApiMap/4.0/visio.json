@@ -206,7 +206,7 @@
         "VisioSaveOptions",
         "VisioSaveOptions.PackageType"
       ],
-      "replacement": "`VisioDocument` saves take `VisioSaveOptions`. The package type argument is `VisioSaveOptions.PackageType`; leave it null and the destination's extension picks the type, so saving a drawing as `.vstx` writes a template.\n\nCore, application and custom document properties survive a load and save. Package parts OfficeIMO doesn't model are still left out, and that is now reported and refused by default; set `LossPolicy = OfficeLossPolicy.Report` to save without them.",
+      "replacement": "`VisioDocument` saves take `VisioSaveOptions`. The package type argument is `VisioSaveOptions.PackageType`; leave it null and the destination's extension picks the type, so saving a drawing as `.vstx` writes a template.\n\nThemes and core, application and custom document properties survive a load and save. Package parts OfficeIMO doesn't model are still left out, and that is now reported and refused by default; set `LossPolicy = OfficeLossPolicy.Report` to save without them.",
       "renames": [
         {
           "old": "Save(path, packageType)",

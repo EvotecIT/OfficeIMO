@@ -32,7 +32,9 @@ public sealed class PowerPointModernSubtypeLoadTests {
         using var output = PresentationDocument.Open(new MemoryStream(copy, writable: false), false);
         using var reopened = PowerPointDocument.Load(new MemoryStream(copy, writable: false));
 
-        Assert.Equal(PresentationDocumentType.Presentation, output.DocumentType);
+        bool macros = type is PresentationDocumentType.MacroEnabledPresentation or PresentationDocumentType.MacroEnabledTemplate
+            or PresentationDocumentType.MacroEnabledSlideshow or PresentationDocumentType.AddIn;
+        Assert.Equal(macros ? PresentationDocumentType.MacroEnabledPresentation : PresentationDocumentType.Presentation, output.DocumentType);
         Assert.Equal(extension, presentation.SourceFormatDescriptor.Extension);
         Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Pending edit");
     }
