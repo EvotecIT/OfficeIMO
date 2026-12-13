@@ -95,6 +95,7 @@ Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 MarkdownDocument document = MarkdownDocument.Create()

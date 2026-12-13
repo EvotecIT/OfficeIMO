@@ -64,6 +64,7 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Write-MarkdownHtml.ps1](https:/
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 var document = MarkdownDocument.Create()

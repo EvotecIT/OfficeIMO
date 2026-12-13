@@ -1,4 +1,5 @@
 #region QuickStart
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 var document = MarkdownDocument.Create()

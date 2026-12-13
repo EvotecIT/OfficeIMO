@@ -165,7 +165,7 @@ Console.WriteLine(message.Body.Text);
 
 var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult result = message.Save("message.eml", options);
-foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
 ```
@@ -250,7 +250,7 @@ opening a destination when the host needs to present those choices:
 var writer = new EmailDocumentWriter();
 EmailConversionReport report = writer.AnalyzeConversion(message, EmailFileFormat.Eml);
 
-foreach (EmailDiagnostic diagnostic in report.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 
