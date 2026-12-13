@@ -1,6 +1,9 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal AccessNativeWriter RemoveApplicationObject(AccessApplicationObject target, long maximumBytes, CancellationToken cancellation) {
+        internal AccessNativeWriter RemoveApplicationObject(AccessApplicationObject target, long maximumBytes,
+            CancellationToken cancellation, OfficeVbaProject? project, OfficeCompoundFile? compound) {
             var type = target.CatalogEntry.NativeType;
             string group = type switch {
                 -32766 => "Scripts", -32768 => "Forms", -32764 => "Reports",
@@ -26,6 +29,14 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("The selected object has unqualified storage.");
             slots.Remove(target.Name);
             var replacements = new Dictionary<string, byte[]> { [directory] = WriteObjectDirectory(slots) };
+            if (project != null) {
+                if (!_applicationStreams.TryGetValue("VBA/AcessVBAData", out var metadata) || metadata.Payload.Length != 12 ||
+                    AccessNativeBinary.I32(metadata.Payload.GetBytes(), 8) != project.Modules.Count + 1)
+                    throw new NotSupportedException("The native Access class count does not match the project.");
+                var changes = VbaStreamChanges(project, compound!);
+                foreach (var pair in changes.Replacements) replacements.Add(pair.Key, pair.Value);
+                streams.UnionWith(changes.Removals);
+            }
             var writer = BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation,
                 streams, removeStorage: path);
             var catalog = _tables["MSysObjects"];

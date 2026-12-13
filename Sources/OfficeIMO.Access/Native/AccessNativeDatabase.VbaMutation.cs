@@ -7,9 +7,7 @@ namespace OfficeIMO.Access {
         internal AccessNativeWriter BuildVbaMutation(OfficeVbaProject project, OfficeCompoundFile compound,
             long maximumBytes, CancellationToken cancellation, ISet<string> hosts, IReadOnlyDictionary<OfficeVbaModule, string>? appliedNames = null,
             IReadOnlyDictionary<string, byte[]>? hostStreams = null) {
-            const string prefix = "VBA/VBAProject/";
-            var replacements = compound.Streams.ToDictionary(x => prefix + x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
-            var removals = new HashSet<string>(_applicationStreams.Keys.Where(x => x.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !replacements.ContainsKey(x)), StringComparer.OrdinalIgnoreCase);
+            var (replacements, removals) = VbaStreamChanges(project, compound);
             AccessNativeTable catalog = _tables["MSysObjects"];
             var original = _catalog.Where(x => x.Type == -32761).ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
             OfficeVbaModule[] ordinary = project.Modules.Where(x => !hosts.Contains(x.Name) && (x.Kind == OfficeVbaModuleKind.Standard || x.Kind == OfficeVbaModuleKind.Class)).ToArray();
@@ -72,6 +70,18 @@ namespace OfficeIMO.Access {
                 }
                 replacements["Modules/\u0003DirData"] = WriteObjectDirectory(slots);
             }
+            if (hostStreams != null) foreach (var stream in hostStreams) replacements.Add(stream.Key, stream.Value);
+            AccessNativeWriter writer = BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation, removals);
+            writer.MutateApplicationRows(this, catalog, additions, catalogRemovals, catalogRenames);
+            if (additions.Count != 0 || deletedIds.Count != 0) MutateApplicationPermissions(writer, namespaceId, original.Values.Select(x => x.Id).ToArray(), additions, deletedIds, cancellation);
+            return writer;
+        }
+
+        private (Dictionary<string, byte[]> Replacements, HashSet<string> Removals) VbaStreamChanges(
+            OfficeVbaProject project, OfficeCompoundFile compound) {
+            const string prefix = "VBA/VBAProject/";
+            var replacements = compound.Streams.ToDictionary(x => prefix + x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
+            var removals = new HashSet<string>(_applicationStreams.Keys.Where(x => x.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !replacements.ContainsKey(x)), StringComparer.OrdinalIgnoreCase);
             if (_applicationStreams.TryGetValue("VBA/AcessVBAData", out AccessStorageStream? accessData)) {
                 byte[] metadata = accessData.Payload.GetBytes();
                 if (metadata.Length != 12 || AccessNativeBinary.I32(metadata, 0) != 1 || AccessNativeBinary.I32(metadata, 4) != 1)
@@ -95,11 +105,7 @@ namespace OfficeIMO.Access {
                 else if (!existing.SequenceEqual(initialized))
                     throw new NotSupportedException("First-project application properties have an unqualified code-page or record layout.");
             }
-            if (hostStreams != null) foreach (var stream in hostStreams) replacements.Add(stream.Key, stream.Value);
-            AccessNativeWriter writer = BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation, removals);
-            writer.MutateApplicationRows(this, catalog, additions, catalogRemovals, catalogRenames);
-            if (additions.Count != 0 || deletedIds.Count != 0) MutateApplicationPermissions(writer, namespaceId, original.Values.Select(x => x.Id).ToArray(), additions, deletedIds, cancellation);
-            return writer;
+            return (replacements, removals);
         }
 
         private static void SetNativeField(AccessNativeTable table, object?[] row, string name, object? value) {

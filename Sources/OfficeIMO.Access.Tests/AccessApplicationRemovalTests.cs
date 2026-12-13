@@ -128,6 +128,60 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<InvalidOperationException>(() => target.SetCaption("Stale"));
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ExplicitClassRemovalKeepsSurvivingHandlersAndSupportsAnEmptyProject(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            AccessDesign Layout() => new AccessDesign("Items", 5000, 800).Label("Title", "Items", 100, 100, 1200, 360);
+            var form = app.Forms.Add("Inventory", Layout());
+            var report = app.Reports.Add("Inventory", Layout());
+            Assert.Throws<NotSupportedException>(() => app.Forms.RemoveWithCodeBehind("Inventory"));
+            form.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
+            form.BindProcedure(AccessEventKind.Click, "Title");
+            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\n    Cancel = True\r\nEnd Sub\r\n");
+            report.BindProcedure(AccessEventKind.Open);
+            var before = Save(app);
+            var stale = app.GetVbaProject();
+            var retained = stale.GetModule("Report_Inventory").Source;
+            Assert.Throws<NotSupportedException>(() => app.Forms.Remove("Inventory"));
+            Assert.Throws<InvalidDataException>(() => app.Forms.RemoveWithCodeBehind("Inventory",
+                new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
+            using (app.BeginUpdate()) {
+                app.Forms.RemoveWithCodeBehind("Inventory");
+                Assert.Empty(app.Forms);
+                Assert.Equal("Report_Inventory", Assert.Single(app.VbaProject.ModuleNames));
+                app.Reports.RemoveWithCodeBehind("Inventory");
+                Assert.Empty(app.GetVbaProject().Modules);
+            }
+            Assert.Same(form, app.Forms["Inventory"]);
+            Assert.Same(report, app.Reports["Inventory"]);
+            Assert.Equal(before, Save(app));
+
+            app.Forms.RemoveWithCodeBehind("Inventory");
+            Assert.Throws<NotSupportedException>(() => app.SetVbaProject(stale));
+            using var one = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Empty(one.Forms);
+            Assert.Equal(retained, Assert.Single(one.GetVbaProject().Modules).Source);
+            Assert.Contains(AccessAudit.Inspect(one).References, r => r.Kind == "event-binding" &&
+                r.Status == "resolved" && r.TargetName == "Report_Inventory");
+            one.Reports.RemoveWithCodeBehind("Inventory");
+            using var empty = AccessDocument.Load(new MemoryStream(Save(one)));
+            Assert.Empty(empty.GetVbaProject().Modules);
+            Assert.Empty(empty.Reports);
+            var replacement = empty.Forms.Add("Inventory", Layout());
+            replacement.EditLayout(d => d.Label("Note", "Status", 1500, 100, 1400, 360));
+            replacement.CodeBehind("Private Sub Form_Load()\r\nEnd Sub\r\n");
+            replacement.BindProcedure(AccessEventKind.Load);
+            using var recreated = AccessDocument.Load(new MemoryStream(Save(empty)));
+            var current = Assert.Single(recreated.GetVbaProject().Modules);
+            Assert.Equal("Form_Inventory", current.Name);
+            Assert.Contains("Form_Load()", current.Source);
+            Assert.DoesNotContain("Title_Click()", current.Source);
+        }
+
         [Fact]
         public void UnknownReferencesBlockRemovalAndPreserveTheOriginalMacro() {
             using var schema = AccessDocument.Create();
@@ -141,7 +195,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(before, Save(app));
             form.SetEventBinding(AccessEventKind.Open, null);
             form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
             before = Save(app);
+            Assert.Throws<NotSupportedException>(() => app.Forms.RemoveWithCodeBehind("Inventory"));
             Assert.Throws<NotSupportedException>(() => app.Macros.Remove(macro.Name));
             Assert.Equal(before, Save(app));
         }

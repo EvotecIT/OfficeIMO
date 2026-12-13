@@ -7,6 +7,11 @@ namespace OfficeIMO.Access {
             if (project != null) {
                 if (candidate.VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || candidate.VbaProject.Modules.Count != project.Modules.Count)
                     throw new InvalidDataException("The native candidate did not retain its complete VBA inventory.");
+                if (removed is AccessDesigner) {
+                    var surviving = candidate.VbaProject.Modules.ToDictionary(m => m.Name, StringComparer.OrdinalIgnoreCase);
+                    if (project.Modules.Any(m => !surviving.TryGetValue(m.Name, out var saved) || saved.Source != m.Source))
+                        throw new InvalidDataException("A surviving designer class changed during removal.");
+                }
                 string[] ordinary = project.Modules.Where(x => !hosts.Contains(x.Name)).Select(x => x.Name).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
                 if (!ordinary.SequenceEqual(candidate.Catalog.Where(x => x.NativeType == -32761).Select(x => x.Name).OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase))
                     throw new InvalidDataException("The native ordinary-module catalog and VBA inventory disagree.");

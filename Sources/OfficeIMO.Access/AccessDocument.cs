@@ -124,7 +124,8 @@ namespace OfficeIMO.Access {
                     if (operation.Operation == "application.data-macro.write") enabled &= Profile == AccessFormatProfile.Ace14
                         && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null };
                     if (operation.Operation == "application.macro.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasUnboundMacro();
-                    if (operation.Operation == "application.designer.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner();
+                    if (operation.Operation == "application.designer.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: false);
+                    if (operation.Operation == "application.designer.remove-with-code-behind") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: true);
                     if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Macros.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);

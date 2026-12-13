@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            var layout = ValidateLayoutReferences(host, native, cancellation)
+            var layout = ValidateLayoutReferences(host, native, cancellation, out _)
                 ?? throw new InvalidOperationException("The designer is detached.");
             bool report = Reports.Contains(host);
             bool compact = Profile == AccessFormatProfile.Jet4;
@@ -65,7 +65,7 @@ namespace OfficeIMO.Access {
         // A control can be referenced by an expression, an event procedure or another application object.
         // Require a complete, local reference inventory before changing the control namespace.
         private AccessDesign? ValidateLayoutReferences(AccessDesigner? host, AccessNativeDatabase native,
-            CancellationToken cancellation) {
+            CancellationToken cancellation, out OfficeVbaProject? project, OfficeVbaReadOptions? readOptions = null) {
             if (NativeDatabase is not { SelectedTables: null, DecodeApplicationObjects: true } ||
                 Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
                 Forms.CatalogStatus != AccessCatalogStatus.Decoded || Reports.CatalogStatus != AccessCatalogStatus.Decoded ||
@@ -75,9 +75,9 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Use an inert Jet 4 or ACE 12 application without data macros or opaque macros.");
             bool hasClass = VbaProject.Modules.Count != 0 ||
                 ApplicationStreams.Any(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase));
-            var project = hasClass ? GetVbaProject(cancellationToken: cancellation) : null;
+            project = hasClass ? GetVbaProject(readOptions, cancellation) : null;
             var classes = project == null ? null : native.GetVbaHostNames(project);
-            if (classes != null && (classes.Count == 0 || classes.Count != project!.Modules.Count))
+            if (classes != null && classes.Count != project!.Modules.Count)
                 throw new NotSupportedException("Layout editing requires all modules to be bound designer classes.");
             foreach (var query in Queries) {
                 cancellation.ThrowIfCancellationRequested();
