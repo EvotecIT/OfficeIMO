@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             using WordDocument imported = WordDocument.Load(input);
             Assert.Contains(imported.LegacyDocUnsupportedFeatures, feature => feature.Code == "doc-word69-running-stories");
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => imported.Save(output));
+            Assert.Throws<OfficeConversionException>(() => imported.Save(output));
             Assert.Equal(0, output.Length);
         }
 
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             using WordDocument imported = WordDocument.Load(input);
             Assert.Contains(imported.LegacyDocUnsupportedFeatures, item => item.Code == "doc-word69-text-codepage-unsupported");
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => imported.Save(output));
+            Assert.Throws<OfficeConversionException>(() => imported.Save(output));
             Assert.Equal(0, output.Length);
         }
 

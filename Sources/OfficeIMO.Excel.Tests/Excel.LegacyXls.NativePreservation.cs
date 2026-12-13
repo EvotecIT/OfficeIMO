@@ -151,7 +151,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             case 5: document.Properties.Title = "Requested title"; break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<NotSupportedException>(() => {
+        Assert.Throws<OfficeConversionException>(() => {
             if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls);
             else document.Save(output, ExcelFileFormat.Xls);
         });
@@ -204,7 +204,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             case 3: document.CustomProperties["ReviewedAt"].Value = changed; break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<NotSupportedException>(() => {
+        Assert.Throws<OfficeConversionException>(() => {
             if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls);
             else document.Save(output, ExcelFileFormat.Xls);
         });

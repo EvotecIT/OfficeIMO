@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             Assert.False(projectedPreflight.CanWrite);
             Assert.Contains(projectedPreflight.Findings, finding =>
                 finding.Code == "ppt-write-preserved-run-program");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report

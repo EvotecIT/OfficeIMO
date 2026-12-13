@@ -518,7 +518,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(preflight.CanWrite);
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report

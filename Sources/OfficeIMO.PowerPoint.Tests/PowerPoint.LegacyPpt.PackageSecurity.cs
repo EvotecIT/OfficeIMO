@@ -763,7 +763,7 @@ namespace OfficeIMO.Tests {
             LegacyPptWritePreflightReport report = imported
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             byte[] rewritten = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report

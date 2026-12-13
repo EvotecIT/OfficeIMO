@@ -86,7 +86,7 @@ public partial class Word {
         var finding = Assert.Single(document.LegacyDocUnsupportedFeatures, feature => feature.Code == code);
         Assert.Contains(globalEnd.ToString(), finding.Description);
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(output));
+        Assert.Throws<OfficeConversionException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
     }
 
@@ -161,7 +161,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
         Assert.Contains(document.LegacyDocUnsupportedFeatures, finding => finding.Code == "doc-field-plc-invalid");
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(output));
+        Assert.Throws<OfficeConversionException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
     }
 

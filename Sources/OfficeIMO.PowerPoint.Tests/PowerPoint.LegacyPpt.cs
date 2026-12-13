@@ -589,7 +589,7 @@ namespace OfficeIMO.Tests {
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
         [Fact]
@@ -969,7 +969,7 @@ namespace OfficeIMO.Tests {
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1003,7 +1003,7 @@ namespace OfficeIMO.Tests {
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1029,7 +1029,7 @@ namespace OfficeIMO.Tests {
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1075,7 +1075,7 @@ namespace OfficeIMO.Tests {
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1093,7 +1093,7 @@ namespace OfficeIMO.Tests {
 
             LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.HasConversionLoss);
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,  LossPolicy = OfficeLossPolicy.Report });
             Assert.NotEmpty(bytes);
@@ -1125,7 +1125,7 @@ namespace OfficeIMO.Tests {
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
                 presentation.Slides[0].AddTextBox("Saved back as binary");
-                Assert.Throws<NotSupportedException>(() => presentation.Save());
+                Assert.Throws<OfficeConversionException>(() => presentation.Save());
                 presentation.Save(stream,
                     new PowerPointSaveOptions { Format = presentation.SourceFormat, LossPolicy = OfficeLossPolicy.Report });
             }

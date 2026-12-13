@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(preflight.CanWrite);
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(replacement, media.GetData());
             }
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
                 preflight.Findings, item =>
                     item.Code == "ppt-write-media");
             Assert.Equal(expectedFeature, finding.Feature);
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -378,7 +378,7 @@ namespace OfficeIMO.Tests {
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, item =>
                 item.Code == "ppt-write-preserved-external-media");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(sourceBytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
