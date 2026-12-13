@@ -464,7 +464,7 @@ is unsupported; ordinary models continue to use `RowsAs<T>` and `RowMapper<T>`.
 ## Image export density
 
 
-`OfficeImageExportOptions.UseQuality(...)` selects shared density presets: `Preview` is 96 DPI, `Screen` is 192 DPI, and `Print` is 300 DPI. The presets set `Scale` and retain the selected fonts, layout, format, and safety limits. `Scale = 1` is 96 DPI in every format, so `Scale = 300D / 96D` renders at 300 DPI.
+`OfficeImageExportOptions.Quality(...)` selects shared density presets: `Preview` is 96 DPI, `Screen` is 192 DPI, and `Print` is 300 DPI. The presets set `Scale` and retain the selected fonts, layout, format, and safety limits. `Scale = 1` is 96 DPI in every format, so `Scale = 300D / 96D` renders at 300 DPI.
 
 `OfficeDrawing.ToImage(options)` exports a detached drawing through the same raster limits, density metadata, codecs, deadline, and diagnostic policy. Raster output is rendered at the requested density. SVG retains vector geometry and text; it cannot add detail to embedded raster images. Register regular and bold font faces for consistent measurement and output across machines.
 

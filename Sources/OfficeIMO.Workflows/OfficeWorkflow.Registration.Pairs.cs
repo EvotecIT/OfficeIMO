@@ -99,7 +99,7 @@ public static partial class OfficeWorkflow {
                 "odt-pdf" => settings.OdtPdf?.WordPdfOptions.PdfOptions,
                 "ods-pdf" => settings.OdsPdf?.ExcelPdfOptions.PdfOptions,
                 "odp-pdf" => settings.OdpPdf?.PowerPointPdfOptions.PdfOptions,
-                "onenote-pdf" => settings.OneNoteVisualPdf?.PdfOptions ?? settings.OneNotePdf?.MarkdownOptions.PdfOptions,
+                "onenote-pdf" => settings.OneNotePdf?.MarkdownOptions.PdfOptions,
                 _ => null
             };
         }

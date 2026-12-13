@@ -97,7 +97,8 @@ public sealed class OdgBackground {
 
     /// <summary>Selects native no-fill, retaining inactive declarations and resource definitions.</summary>
     /// <remarks>On a page this retains master paint. On a master this removes its background paint.</remarks>
-    public void UseNoFill() => WriteProperty(OdfNamespaces.Draw + "fill", "none");
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetNoFill() => WriteProperty(OdfNamespaces.Draw + "fill", "none");
 
     internal string? ReadProperty(XName name) => _document.Styles.ResolveWithDefault(GetStyle(), OdfStyleFamily.DrawingPage)
         .Select(style => (string?)style.Element.Element(PropertiesName)?.Attribute(name)).FirstOrDefault(value => value != null);

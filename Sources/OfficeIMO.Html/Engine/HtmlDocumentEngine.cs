@@ -6,7 +6,7 @@ namespace OfficeIMO.Html;
 /// Provider-neutral front door for inert HTML document and contextual-fragment parsing.
 /// Returned trees are owned by OfficeIMO and do not expose provider nodes.
 /// </summary>
-public sealed class HtmlDocumentEngine {
+internal sealed class HtmlDocumentEngine {
     /// <summary>The default engine shipped by OfficeIMO.Html.</summary>
     public static HtmlDocumentEngine Default { get; } =
         new HtmlDocumentEngine(Providers.AngleSharpHtmlParser.Instance);

@@ -119,7 +119,7 @@ var document = CsvDocument.Load("input.csv")
         .Column("Id").AsInt32().Required()
         .Column("Name").AsString().Required()
         .Column("Age").AsInt32().Optional()
-        .Column("Active").AsBoolean().WithDefault(true));
+        .Column("Active").AsBoolean().Default(true));
 
 document.Validate(out var errors);
 foreach (var error in errors) {

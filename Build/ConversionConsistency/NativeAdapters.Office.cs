@@ -102,7 +102,7 @@ internal static partial class NativeAdapters {
 
     private static T Images<T>(ConsistencySuite suite, OfficeRenderingProfile profile) where T : OfficeImageExportOptions, new() {
         var options = new T { Scale = suite.Dpi / 96D, BackgroundColor = OfficeColor.White };
-        options.UseRenderingProfile(profile);
+        options.RenderingProfile(profile);
         return options;
     }
 

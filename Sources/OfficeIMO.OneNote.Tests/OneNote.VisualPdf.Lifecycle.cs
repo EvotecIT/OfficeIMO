@@ -13,15 +13,16 @@ public sealed class OneNoteVisualPdfLifecycleTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         using var stream = new MemoryStream();
-        var options = new OneNoteVisualPdfExportOptions { PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
+        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
 
-        foreach (MethodInfo method in typeof(OneNoteVisualPdfExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static)
+        foreach (MethodInfo method in new[] { typeof(OneNoteSectionPdfConverterExtensions), typeof(OneNoteNotebookPdfConverterExtensions) }
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
             .Where(method => method.GetParameters()[0].ParameterType == source.GetType())) {
             object?[] arguments = method.GetParameters().Select(parameter =>
                 parameter.ParameterType == source.GetType() ? source :
                 parameter.ParameterType == typeof(Stream) ? stream :
                 parameter.ParameterType == typeof(string) ? string.Empty :
-                parameter.ParameterType == typeof(OneNoteVisualPdfExportOptions) ? options :
+                parameter.ParameterType == typeof(OneNotePdfExportOptions) ? options :
                 parameter.ParameterType == typeof(CancellationToken) ? (object)cancellation.Token : null).ToArray();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
                 object? result;
@@ -42,20 +43,20 @@ public sealed class OneNoteVisualPdfLifecycleTests {
     public async Task VisualSavesRejectInvalidRenderingSettingsAndRetainDestination(bool notebookSource) {
         var section = OneNoteSection.Create();
         var notebook = new OneNoteNotebook();
-        var options = new OneNoteVisualPdfExportOptions { PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
+        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages, PageRendering = new OneNotePageRenderingOptions { MaxImageBytes = 0 } };
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
         using var stream = new MemoryStream();
         Assert.Throws<ArgumentOutOfRangeException>(() => notebookSource
-            ? notebook.SaveAsVisualPdf(path, options)
-            : section.SaveAsVisualPdf(path, options));
+            ? notebook.SaveAsPdf(path, options)
+            : section.SaveAsPdf(path, options));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => notebookSource
-            ? notebook.SaveAsVisualPdfAsync(stream, options)
-            : section.SaveAsVisualPdfAsync(stream, options));
+            ? notebook.SaveAsPdfAsync(stream, options)
+            : section.SaveAsPdfAsync(stream, options));
         Assert.False(File.Exists(path));
         Assert.Equal(0, stream.Length);
         Assert.Throws<ArgumentOutOfRangeException>(() => {
-            if (notebookSource) notebook.SaveAsVisualPdf(stream, options);
-            else section.SaveAsVisualPdf(stream, options);
+            if (notebookSource) notebook.SaveAsPdf(stream, options);
+            else section.SaveAsPdf(stream, options);
         });
     }
 
@@ -67,8 +68,8 @@ public sealed class OneNoteVisualPdfLifecycleTests {
         section.Pages.Add(new OneNotePage { Title = "A", PageSize = OneNotePageSize.IndexCard });
         var notebook = new OneNoteNotebook();
         notebook.Sections.Add(section);
-        var options = new OneNoteVisualPdfExportOptions();
-        using PdfDocument converted = notebookSource ? notebook.ToVisualPdf(options) : section.ToVisualPdf(options);
+        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages };
+        using PdfDocument converted = notebookSource ? notebook.ToPdf(options) : section.ToPdf(options);
         byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var stream = new MemoryStream(bytes);

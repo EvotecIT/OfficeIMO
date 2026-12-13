@@ -106,7 +106,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Updates the saved margins and Detail column layout on a qualified native report.</summary>
         /// <remarks>Retains the saved paper size, orientation and printer. Omit columns to restore single-column printing.</remarks>
-        public void SetPageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
+        public void PageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var report = ReportForPrintSettings();
             Document.EditGeometry(this, "designer.page-settings", (bytes, _, limit) =>
@@ -116,7 +116,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Changes the sheet orientation of a supported desktop report.</summary>
         /// <remarks>Preserves the paper code, margins, grid and printer-specific data. The layout must fit the new sheet.</remarks>
-        public void SetPageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
+        public void PageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
             if (orientation is not (OfficePageOrientation.Portrait or OfficePageOrientation.Landscape))
                 throw new ArgumentOutOfRangeException(nameof(orientation));
             EditReportModes("designer.page-orientation", (blob, delta, report) =>
@@ -126,7 +126,7 @@ namespace OfficeIMO.Access {
         /// <summary>Changes the standard paper size of a qualified desktop report.</summary>
         /// <remarks>Retains the orientation, margins and column layout. The report must fit the new sheet.
         /// Explicit paper dimensions and nonstandard printer form names are unsupported.</remarks>
-        public void SetPaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
+        public void PaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
             if (!Enum.IsDefined(typeof(AccessPaperSize), size)) throw new ArgumentOutOfRangeException(nameof(size));
             EditReportModes("designer.paper-size", (blob, delta, report) =>
                 AccessNativeReportSettings.SetPaperSize(blob, delta, report, size), cancellationToken);

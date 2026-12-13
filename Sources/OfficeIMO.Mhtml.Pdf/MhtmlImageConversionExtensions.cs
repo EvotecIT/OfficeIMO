@@ -59,7 +59,7 @@ public static class MhtmlImageConversionExtensions {
             throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave LossPolicy at Report on the conversion options.",
                 nameof(conversionOptions));
         }
-        conversion.UseRenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
+        conversion.RenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,
             (_, effective) => Collect(document, effective, conversion),

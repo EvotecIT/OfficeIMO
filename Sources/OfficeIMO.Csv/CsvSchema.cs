@@ -231,7 +231,7 @@ public sealed class CsvColumnBuilder
     /// <summary>
     /// Specifies a default value when the field is missing or null.
     /// </summary>
-    public CsvColumnBuilder WithDefault(object? value)
+    public CsvColumnBuilder Default(object? value)
     {
         _column.DefaultValue = value;
         return this;

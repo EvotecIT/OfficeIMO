@@ -32,7 +32,7 @@ using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
     .FromBrand("#008C95", "client-demo", "technical rollout proposal")
-    .WithIdentity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
+    .Identity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
     .AddSection("Service proposal", "Generated from a semantic plan.")
@@ -80,7 +80,7 @@ using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
     .FromBrand("#008C95", "client-demo", "technical rollout proposal")
-    .WithVariety(PowerPointDesignVariety.Exploratory);
+    .Variety(PowerPointDesignVariety.Exploratory);
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
     .AddSection("Service proposal", "Generated from a semantic plan.")
@@ -116,9 +116,9 @@ using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
     .FromBrand("#008C95", "field-proof", "service proposal")
-    .WithCreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
-    .WithLayoutStrategy(PowerPointAutoLayoutStrategy.Compact)
-    .WithPalette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
+    .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
+    .LayoutStrategy(PowerPointAutoLayoutStrategy.Compact)
+    .Palette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
 
 foreach (var recommendation in brief.RecommendAlternatives(4)) {
     Console.WriteLine($"{recommendation.Design.Index}: {recommendation.PreferenceScore}");

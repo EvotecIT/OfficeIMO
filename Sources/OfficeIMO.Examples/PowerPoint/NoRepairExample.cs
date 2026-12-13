@@ -63,7 +63,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointTable table = dataSlide.AddTable(
                 rows,                columns: new[] {
-                    PowerPointTableColumn<MetricRow>.Create("Product", r => r.Product).WithWidth(global::OfficeIMO.OfficeLength.Centimeters(3.2)),
+                    PowerPointTableColumn<MetricRow>.Create("Product", r => r.Product).Width(global::OfficeIMO.OfficeLength.Centimeters(3.2)),
                     PowerPointTableColumn<MetricRow>.Create("Q1", r => r.Q1),
                     PowerPointTableColumn<MetricRow>.Create("Q2", r => r.Q2)
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));

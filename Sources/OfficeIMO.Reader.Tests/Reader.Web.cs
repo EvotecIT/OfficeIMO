@@ -150,7 +150,7 @@ public sealed class ReaderWebTests {
         using var httpClient = new HttpClient(handler);
         OfficeDocumentWebReader webReader = OfficeIMO.Reader.Tests.ReaderTestReaders.All.CreateWebReader(httpClient);
 
-        string markdown = await webReader.ConvertToMarkdownAsync(
+        string markdown = await webReader.ToMarkdownAsync(
             new Uri("https://example.test/note.md"));
 
         Assert.Contains("# Remote note", markdown, StringComparison.Ordinal);

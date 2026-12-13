@@ -14,7 +14,7 @@ public static class HtmlRenderFontFallbackPackExtensions {
         where TOptions : HtmlRenderOptions {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(pack);
-        options.UseRenderingProfile(pack.CreateRenderingProfile(), mode);
+        options.RenderingProfile(pack.CreateRenderingProfile(), mode);
         options.DefaultFontFamily = pack.DefaultFamilyNames;
         return options;
     }

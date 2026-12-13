@@ -164,7 +164,7 @@ namespace OfficeIMO.Access.Tests {
             var logo = source.Resources.Single(r => r.Name == "SalesLogo");
             var replacement = Png();
             using (var edit = source.BeginUpdate()) {
-                source.Macros["StopHere"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+                source.Macros["StopHere"].Actions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
                 logo.ReplacePng(replacement);
                 source.Forms["BoundForm1"].SetClickMacro("Title1", AccessMacroAction.StopMacro);
                 edit.Commit();

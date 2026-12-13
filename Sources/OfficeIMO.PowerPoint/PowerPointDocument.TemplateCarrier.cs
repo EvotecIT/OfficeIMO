@@ -5,7 +5,7 @@ using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
-    private static void CopyTemplateAsPresentation(string inputPath, string outputPath) {
+    private static byte[] ConvertTemplateToPresentation(string inputPath) {
         using Stream source = File.OpenRead(inputPath);
         if (source.Length > PowerPointLoadOptions.DefaultMaxInputBytes)
             throw new InvalidDataException("The template exceeds the input size limit.");
@@ -34,8 +34,9 @@ public sealed partial class PowerPointDocument {
         IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> parts =
             CreatePackageSaveProjection(package, projection!, preservePackageMetadata: true);
         if (partsToTranslate != null) parts = CreateStrictSaveProjection(package, parts, partsToTranslate);
-        using Stream output = File.Open(outputPath, FileMode.CreateNew);
+        using var output = new MemoryStream();
         package.Save(output, parts);
+        return output.ToArray();
     }
 
     private static HashSet<string>? ReadStrictTemplateParts(PowerPointDocument template, OfficeOpcEditablePackage package) {

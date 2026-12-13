@@ -57,16 +57,17 @@ public class PowerPointTemplateCarrierBenchmarks {
     public int CreateWithAllSlidesHidden() => Create(_hidden, PowerPointTemplateSlideRetention.All, hide: true);
 
     private int Create(string output, PowerPointTemplateSlideRetention retention, bool hide = false) {
-        var options = new PowerPointTemplateCreationOptions {
-            Overwrite = true,
-            SlideRetention = retention,
-            HideRetainedSourceSlides = hide
+        var options = new PowerPointCreateOptions {
+            Template = _source,
+            TemplateSlides = retention,
+            HideTemplateSlides = hide
         };
         if (retention == PowerPointTemplateSlideRetention.Selected) {
-            options.SourceSlideIndexes.Add(0);
-            options.SourceSlideIndexes.Add(23);
+            options.TemplateSlideIndexes.Add(0);
+            options.TemplateSlideIndexes.Add(23);
         }
-        using var presentation = PowerPointTemplate.CreateDocument(_source, output, options);
+        using var presentation = PowerPointDocument.Create(output, options);
+        presentation.Save();
         return presentation.Slides.Count;
     }
 

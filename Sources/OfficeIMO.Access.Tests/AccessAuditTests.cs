@@ -142,7 +142,7 @@ namespace OfficeIMO.Access.Tests {
             const string privateText = "Unpublished customer note";
             using (var update = app.BeginUpdate()) {
                 form.SetClickMacro("Title1", AccessMacroAction.MessageBox(privateText), AccessMacroAction.StopMacro);
-                app.Macros["StopHere"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+                app.Macros["StopHere"].Actions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
                 app.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
                     AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "GroupId",
                         AccessDataMacroStatement.SetLocalVariableFromField("Customer", "DisplayName"))

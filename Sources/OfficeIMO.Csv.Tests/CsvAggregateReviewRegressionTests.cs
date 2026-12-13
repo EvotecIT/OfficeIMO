@@ -63,7 +63,7 @@ public sealed class CsvAggregateReviewRegressionTests {
         const string text = "Value\n-1\n-1\n-1\n-1\n";
         var load = new CsvReaderOptions {
             NullValue = "-1",
-            Schema = new CsvSchemaBuilder().Column("Value").AsInt32().WithDefault(42).Done().Build(),
+            Schema = new CsvSchemaBuilder().Column("Value").AsInt32().Default(42).Done().Build(),
         };
         CsvRecordAccumulatorBuilder<int> builder = _ => (ref int sum, CsvRecord row) => sum += ReadDefault(row);
         int result;

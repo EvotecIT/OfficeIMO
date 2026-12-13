@@ -100,14 +100,15 @@ Authored stylesheets and inline CSS take precedence over the theme. Headings, bo
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
+using OfficeIMO.Html.Providers;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Markdown.Html;
 
-HtmlDocument source = HtmlDocumentEngine.Default.ParseDocument(
-    "<table><tbody><tr id='items'><th>Item</th></tr></tbody></table>");
+HtmlDocument source = HtmlConversionDocument.Parse(
+    "<table><tbody><tr id='items'><th>Item</th></tr></tbody></table>").Document;
 HtmlElement row = source.QuerySelector("#items")!;
-HtmlDocumentFragment cells = HtmlDocumentEngine.Default.ParseFragment(
-    "<td>Quarterly report</td><td>Approved</td>", row);
+HtmlDocumentFragment cells = AngleSharpHtmlParser.Instance.ParseFragment(
+    "<td>Quarterly report</td><td>Approved</td>", row, new HtmlParseOptions());
 
 HtmlDocument edited = source.Edit(document => {
     HtmlElement targetRow = document.QuerySelector("#items")!;
@@ -119,8 +120,8 @@ string markdown = markdownDocument.ToMarkdown();
 byte[] preview = conversion.ToImage().Bytes;
 ```
 
-`HtmlDocumentEngine` is the provider-neutral document entry point. The default engine
-uses the packaged AngleSharp provider, while its constructor accepts any
+`HtmlConversionDocument.Parse` is the document entry point and `Document` is its parsed
+tree. Fragments come from the parser provider, `AngleSharpHtmlParser.Instance` or any other
 `IHtmlParserProvider`. Full documents and contextual fragments are immutable owned
 snapshots. Fragment parsing uses the supplied element and ancestor context, including
 table insertion modes, foreign namespaces and ancestor forms. Import a returned
@@ -131,7 +132,6 @@ the original document, retained node handles and cached conversion results remai
 unchanged. `Clone` returns a mutable tree for a single owner, while
 `HtmlConversionDocument.FromDocument` captures the attached tree, including template
 contents, as an immutable conversion snapshot.
-`CreateDocumentForConversion` returns a mutable, policy-normalized owned tree.
 Use `NodeId` within an edit lineage and `SnapshotId` to distinguish tree instances.
 General-purpose `HtmlDocument.Clone` retains detached nodes and original source
 offsets. Conversion capture and conversion edits omit detached editing history;

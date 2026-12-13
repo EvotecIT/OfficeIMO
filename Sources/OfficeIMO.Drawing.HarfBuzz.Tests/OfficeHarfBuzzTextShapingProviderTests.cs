@@ -365,7 +365,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         OfficeRenderingProfile profile = OfficeHarfBuzzRenderingProfile.Create(language: " ar ");
         var options = new OfficeImageExportOptions();
 
-        options.UseRenderingProfile(profile);
+        options.RenderingProfile(profile);
 
         Assert.Equal("officeimo-harfbuzz", profile.Name);
         Assert.Same(OfficeHarfBuzzTextShapingProvider.Instance, options.TextShapingProvider);

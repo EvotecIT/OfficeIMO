@@ -487,12 +487,12 @@ namespace OfficeIMO.Access.Tests {
                 discarded = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
                 Assert.Same(discarded, document.Macros["Review"]);
                 Assert.Contains(discarded.CatalogEntry, document.Catalog);
-                discarded.SetActions(AccessMacroAction.Beep);
+                discarded.Actions(AccessMacroAction.Beep);
             }
             Assert.Equal(count, document.Catalog.Count);
             Assert.Equal(macroCount, document.Macros.Count);
             Assert.Same(original, document.Macros[existing]);
-            Assert.Throws<InvalidOperationException>(() => discarded.SetActions(AccessMacroAction.StopMacro));
+            Assert.Throws<InvalidOperationException>(() => discarded.Actions(AccessMacroAction.StopMacro));
             var created = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
             document.Macros.Add("Another", AccessMacroAction.Beep);
             Assert.Same(created, document.Macros["Review"]);
@@ -534,7 +534,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, Twips(-1)));
             Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, Twips(0), Twips(32768)));
             Assert.Throws<ArgumentException>(() => AccessMacroAction.GoToPage(1, down: Twips(10)));
-            macro.SetActions(AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
+            macro.Actions(AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
                 AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, Twips(0)),
                 AccessMacroAction.GoToPage(3, Twips(120), Twips(240)), AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
             using var stream = new MemoryStream();
@@ -570,13 +570,13 @@ namespace OfficeIMO.Access.Tests {
             var actions = Enumerable.Range(0, 32).Select(i =>
                 AccessMacroAction.MessageBox(message, i == 0 ? null : title, (AccessMessageIcon)(16 * (i % 5)), beep: i % 2 == 0)).ToArray();
             var macro = document.Macros["FixtureMacro"];
-            Assert.Throws<ArgumentException>(() => macro.SetActions(actions.Concat(new[] { AccessMacroAction.Beep }).ToArray()));
+            Assert.Throws<ArgumentException>(() => macro.Actions(actions.Concat(new[] { AccessMacroAction.Beep }).ToArray()));
             Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox("  =HostFunction()"));
             Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox("Plain", "=HostFunction()"));
             Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox(message + "!"));
             Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.MessageBox("Plain", icon: (AccessMessageIcon)13));
             Assert.False(document.IsModified);
-            macro.SetActions(actions);
+            macro.Actions(actions);
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
@@ -602,17 +602,17 @@ namespace OfficeIMO.Access.Tests {
             if (document.Profile == AccessFormatProfile.Ace14) {
                 Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
                 Assert.False(document.Macros["~TMPCLPMacro"].HasDefinition);
-                Assert.Throws<NotSupportedException>(() => document.Macros["AutoExec"].SetActions(AccessMacroAction.Beep));
-                Assert.Throws<NotSupportedException>(() => document.Macros["~TMPCLPMacro"].SetActions(AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => document.Macros["AutoExec"].Actions(AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => document.Macros["~TMPCLPMacro"].Actions(AccessMacroAction.Beep));
                 Assert.Throws<NotSupportedException>(() => document.Macros.Remove("~TMPCLPMacro"));
             }
-            Assert.Throws<ArgumentException>(() => macro.SetActions(new AccessMacroAction[] { null! }));
+            Assert.Throws<ArgumentException>(() => macro.Actions(new AccessMacroAction[] { null! }));
             using (document.BeginUpdate()) {
-                macro.SetActions(AccessMacroAction.StopAllMacros);
+                macro.Actions(AccessMacroAction.StopAllMacros);
                 Assert.Single(macro.Definition!.Actions, AccessMacroAction.StopAllMacros);
             }
             Assert.Single(macro.Definition!.Actions, AccessMacroAction.StopMacro);
-            macro.SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+            macro.Actions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);

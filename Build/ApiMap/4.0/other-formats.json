@@ -166,6 +166,18 @@
       ]
     },
     {
+      "id": "odg-background-no-fill",
+      "title": "`OdgBackground.UseNoFill`",
+      "action": "rename",
+      "old": [
+        "OdgBackground.UseNoFill"
+      ],
+      "new": [
+        "OdgBackground.NoFill"
+      ],
+      "replacement": "`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained."
+    },
+    {
       "id": "iwork-set-methods",
       "title": "iWork `Set...` methods",
       "action": "rename",
@@ -270,12 +282,15 @@
     },
     {
       "id": "onenotevisualhtmlexportoptions-pagerendering",
-      "title": "`OneNoteVisualHtmlExportOptions.PageRendering`",
+      "title": "OneNote page rendering options in HTML",
       "action": "change",
       "old": [
         "OneNoteVisualHtmlExportOptions.PageRendering"
       ],
-      "replacement": "Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`."
+      "replacement": "`PageRendering` is on `OneNoteHtmlExportOptions`. Setting it to `null` throws `ArgumentNullException` instead of `InvalidOperationException` during the conversion.",
+      "new": [
+        "OneNoteHtmlExportOptions.PageRendering"
+      ]
     },
     {
       "id": "publisher",
@@ -366,7 +381,7 @@
         "DjVuImageExportOptions",
         "OfficeOutputOptions.LossPolicy"
       ],
-      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
+      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `Quality(OfficeImageExportQuality.Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
     },
     {
       "id": "opendocument-pdf-options",
@@ -880,7 +895,7 @@
         "OneNoteVisualHtmlExportOptions.Language"
       ],
       "new": [],
-      "replacement": "- The OneNote HTML options derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- `OneNoteHtmlExportOptions`: `ProjectionOptions` and `HtmlOptions` are never `null`, so set their members. `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`. `EmbedImages = false` → `ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }`. A new `MarkdownHtmlExportOptions` assigned to `HtmlOptions` writes a fragment, so set `Shell` on it when you want a page.\n- `OneNoteVisualHtmlExportOptions`: `DocumentTitle`, `Language`, `IncludeDefaultStyles` and `Fragment` are in `DocumentOutput`. `DiagnosticSink` is gone; the findings are in the `OfficeConversionReport` that `OnReport` receives from `ToVisualHtml(options)`.\n- `HtmlOneNoteExportOptions.ImportImages` → `IncludeImages`.\n- `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` → `OneNoteHtml.HtmlOptions`. The HTML route reads its projection settings from `OneNoteHtml.ProjectionOptions`; `OneNoteMarkdown` is for Markdown.",
+      "replacement": "- The OneNote HTML options derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- `OneNoteHtmlExportOptions`: `ProjectionOptions` and `HtmlOptions` are never `null`, so set their members. `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`. `EmbedImages = false` → `ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }`. A new `MarkdownHtmlExportOptions` assigned to `HtmlOptions` writes a fragment, so set `Shell` on it when you want a page.\n- `OneNoteVisualHtmlExportOptions` is merged into `OneNoteHtmlExportOptions`: `DocumentTitle`, `Language`, `IncludeDefaultStyles` and `Fragment` are in `HtmlOptions.DocumentOutput`. `DiagnosticSink` is gone; the findings are in the `OfficeConversionReport` that `OnReport` receives from `ToHtml(options)`.\n- `HtmlOneNoteExportOptions.ImportImages` → `IncludeImages`.\n- `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` → `OneNoteHtml.HtmlOptions`. The HTML route reads its projection settings from `OneNoteHtml.ProjectionOptions`; `OneNoteMarkdown` is for Markdown.",
       "renames": [
         {
           "old": "OneNoteHtmlExportOptions.Fragment",
@@ -896,23 +911,23 @@
         },
         {
           "old": "OneNoteVisualHtmlExportOptions.DocumentTitle",
-          "new": "OneNoteVisualHtmlExportOptions.DocumentOutput.Title"
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Title"
         },
         {
           "old": "OneNoteVisualHtmlExportOptions.Language",
-          "new": "OneNoteVisualHtmlExportOptions.DocumentOutput.Language"
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Language"
         },
         {
           "old": "OneNoteVisualHtmlExportOptions.IncludeDefaultStyles",
-          "new": "OneNoteVisualHtmlExportOptions.DocumentOutput.DefaultStyles"
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.DefaultStyles"
         },
         {
           "old": "OneNoteVisualHtmlExportOptions.Fragment",
-          "new": "OneNoteVisualHtmlExportOptions.DocumentOutput.Shell"
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell"
         },
         {
           "old": "OneNoteVisualHtmlExportOptions.FailOnLoss",
-          "new": "OneNoteVisualHtmlExportOptions.LossPolicy"
+          "new": "OneNoteHtmlExportOptions.LossPolicy"
         },
         {
           "old": "HtmlOneNoteExportOptions.ImportImages",
@@ -930,7 +945,80 @@
       "example": {
         "language": "csharp",
         "before": "string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });\nstring pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = \"Notebook\" });",
-        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions {\n    DocumentOutput = { Title = \"Notebook\" }\n});"
+        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteHtmlProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
+      }
+    },
+    {
+      "id": "onenote-visual-output",
+      "title": "OneNote visual PDF and HTML",
+      "action": "merge",
+      "old": [
+        "ToVisualPdf",
+        "ToVisualPdfAsync",
+        "SaveAsVisualPdf",
+        "SaveAsVisualPdfAsync",
+        "ToVisualHtml",
+        "ToVisualHtmlAsync",
+        "SaveAsVisualHtml",
+        "SaveAsVisualHtmlAsync",
+        "OneNoteVisualPdfExportOptions",
+        "OneNoteVisualHtmlExportOptions",
+        "OneNotePdfExportOptions.ProjectionMode",
+        "OfficeWorkflowRouteOptions.OneNoteVisualPdf",
+        "OfficeWorkflowRouteOptions.OneNoteVisualHtml"
+      ],
+      "new": [
+        "OneNotePdfExportOptions.Mode",
+        "OneNotePdfExportOptions.PageRendering",
+        "OneNoteHtmlExportOptions.Mode",
+        "OneNoteHtmlExportOptions.PageRendering",
+        "OneNoteHtmlExportOptions.IncludeAccessibleText"
+      ],
+      "replacement": "`ToPdf`, `SaveAsPdf`, `ToHtml` and `SaveAsHtml` write both kinds of output, and `Mode` on their options chooses: `SemanticDocument`, the default, or `VisualPages`. PDF settings are in `MarkdownOptions.PdfOptions` in both modes. Visual pages have no running header or footer.",
+      "renames": [
+        {
+          "old": "section.ToVisualPdf(options)",
+          "new": "section.ToPdf(options)",
+          "note": "With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
+        },
+        {
+          "old": "section.ToVisualHtml(options)",
+          "new": "section.ToHtml(options)",
+          "note": "With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
+        },
+        {
+          "old": "OneNoteVisualPdfExportOptions.PdfOptions",
+          "new": "OneNotePdfExportOptions.MarkdownOptions.PdfOptions"
+        },
+        {
+          "old": "OneNoteVisualPdfExportOptions.PageRendering",
+          "new": "OneNotePdfExportOptions.PageRendering"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.PageRendering",
+          "new": "OneNoteHtmlExportOptions.PageRendering"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.IncludeAccessibleText",
+          "new": "OneNoteHtmlExportOptions.IncludeAccessibleText"
+        },
+        {
+          "old": "OneNotePdfExportOptions.ProjectionMode",
+          "new": "OneNotePdfExportOptions.Mode"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.OneNoteVisualPdf",
+          "new": "OfficeWorkflowRouteOptions.OneNotePdf"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.OneNoteVisualHtml",
+          "new": "OfficeWorkflowRouteOptions.OneNoteHtml"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNotePdfProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
       }
     },
     {

@@ -58,7 +58,7 @@ internal static partial class RtfHtmlComparisonValidation {
             throw new InvalidOperationException($"{implementation} produced empty HTML for '{scale}'.");
         }
 
-        HtmlDocument document = HtmlConversionDocument.Parse(html).CreateDocumentForConversion();
+        HtmlDocument document = HtmlConversionDocument.Parse(html).Document;
         string text = ExtractSemanticText(document);
         if (text.Length == 0) {
             throw new InvalidOperationException($"{implementation} produced HTML without visible text for '{scale}'.");

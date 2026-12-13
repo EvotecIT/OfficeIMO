@@ -75,7 +75,7 @@ internal static partial class NativeAdapters {
             DefaultFontFamily = suite.FontFamily, Margins = HtmlRenderMargins.All(0),
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(contract.Pages[0].Width / (double)suite.Dpi), global::OfficeIMO.OfficeLength.Inches(contract.Pages[0].Height / (double)suite.Dpi))
         };
-        options.UseRenderingProfile(profile);
+        options.RenderingProfile(profile);
         using var output = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPdf(output, new HtmlPdfExportOptions(options), cancellationToken);
         return new NativeExport(output.ToArray(), format => {

@@ -592,7 +592,7 @@ var rows = new[] {
 };
 
 var columns = new[] {
-    PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).WithWidth(OfficeIMO.OfficeLength.Centimeters(4.0)),
+    PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).Width(OfficeIMO.OfficeLength.Centimeters(4.0)),
     PowerPointTableColumn<SalesRow>.Create("Q1", row => row.Q1),
     PowerPointTableColumn<SalesRow>.Create("Q2", row => row.Q2)
 };
@@ -803,7 +803,7 @@ var dashboard = presentation.AddSlide();
 dashboard.AddTitle("Segment dashboard");
 
 dashboard.AddTable(segments, new[] {
-        PowerPointTableColumn<SegmentRow>.Create("Segment", row => row.Segment).WithWidth(OfficeIMO.OfficeLength.Centimeters(4.0)),
+        PowerPointTableColumn<SegmentRow>.Create("Segment", row => row.Segment).Width(OfficeIMO.OfficeLength.Centimeters(4.0)),
         PowerPointTableColumn<SegmentRow>.Create("Q1", row => row.Q1),
         PowerPointTableColumn<SegmentRow>.Create("Q2", row => row.Q2),
         PowerPointTableColumn<SegmentRow>.Create("Q3", row => row.Q3),
@@ -953,7 +953,7 @@ using var presentation = PowerPointDocument.Create("proposal.pptx");
 
 var brief = PowerPointDesignBrief
     .FromBrand("#008C95", "client-demo", "technical rollout proposal")
-    .WithIdentity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
+    .Identity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
 
 var plan = new PowerPointDeckPlan()
     .AddSection("Delivery plan", "Implementation overview")
@@ -1068,11 +1068,11 @@ var layoutMap = new PowerPointTemplateLayoutMap()
     .Map(PowerPointDeckPlanSlideKind.Section, inventory, "Title")
     .Map(PowerPointDeckPlanSlideKind.Capability, contentLayout);
 
-using var presentation = PowerPointTemplate.CreatePresentation(
-    "Corporate.potx",
+using var presentation = PowerPointDocument.Create(
     "Proposal.pptx",
-    new PowerPointTemplateCreationOptions {
-        SlideRetention = PowerPointTemplateSlideRetention.None
+    new PowerPointCreateOptions {
+        Template = "Corporate.potx",
+        TemplateSlides = PowerPointTemplateSlideRetention.None
     });
 
 var plan = new PowerPointDeckPlan()

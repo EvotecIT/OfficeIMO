@@ -675,7 +675,7 @@ public class CsvDataReaderTests
         var doc = CsvDocument.Create()
             .Header("Id")
             .AddRow(new object?[] { null });
-        doc.EnsureSchema(schema => schema.Column("Id").AsInt32().WithDefault(7));
+        doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Default(7));
 
         using var reader = doc.CreateDataReader();
 

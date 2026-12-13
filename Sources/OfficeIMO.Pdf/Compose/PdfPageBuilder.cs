@@ -216,7 +216,7 @@ public sealed class PdfPageBuilder {
     [PowerForge.Fluent.FluentMutator("FontFamily")]
     internal PdfPageBuilder UseFontFamily(string familyName, byte[] regular, byte[]? bold = null, byte[]? italic = null, byte[]? boldItalic = null) { Options.UseFontFamily(familyName, regular, bold, italic, boldItalic); return this; }
     /// <summary>Uses caller-supplied TrueType font files for this composed page or section.</summary>
-    public PdfPageBuilder UseFontFamily(string familyName, string regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) { Options.UseFontFamily(familyName, regularPath, boldPath, italicPath, boldItalicPath); return this; }
+    public PdfPageBuilder FontFamily(string familyName, string regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) { Options.UseFontFamily(familyName, regularPath, boldPath, italicPath, boldItalicPath); return this; }
     /// <summary>Sets or clears the page-scoped generated text line-break callback used for long unspaced tokens.</summary>
     public PdfPageBuilder TextLineBreaks(Func<string, IReadOnlyList<int>>? callback) { Options.SetTextLineBreaks(callback); return this; }
     /// <summary>Sets or clears the page-scoped generated text hyphenation callback used for long unspaced tokens.</summary>

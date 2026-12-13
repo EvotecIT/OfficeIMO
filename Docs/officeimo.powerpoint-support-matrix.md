@@ -25,7 +25,7 @@ Columns:
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
 | Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |
 | Custom shows | Yes | Yes | Yes | Yes | `AddCustomShow`, rename, remove, and add, insert, move or remove slides in a show. |
-| Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.CreateDocument` and `Inspect` turn a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |
+| Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.Inspect` reads a template and `PowerPointDocument.Create` with `Template` turns a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |
 
 ## Masters, layouts and themes
 

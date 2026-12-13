@@ -482,7 +482,7 @@ if (args.Length == 2 && args[0] == "--check-message") {
         var opaque = document.Macros[name];
         if (opaque.HasDefinition) throw new InvalidDataException("Expression-based actions must remain opaque.");
         try {
-            opaque.SetActions(AccessMacroAction.Beep);
+            opaque.Actions(AccessMacroAction.Beep);
             throw new InvalidDataException("A preserve-only definition was editable.");
         } catch (NotSupportedException) { }
     }
@@ -509,7 +509,7 @@ if (args.Length == 3 && args[0] is "--edit-macro" or "--append-opaque") {
         AccessMacroAction.StopAllMacros);
     if (!opaqueOnly && document.Macros.Count > 1) {
         string existing = document.Profile == AccessFormatProfile.Ace14 ? "StopHere" : "FixtureMacro";
-        document.Macros[existing].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+        document.Macros[existing].Actions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
     }
     document.Macros.Add("BrowseItems", AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
         AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, OfficeLength.Zero), AccessMacroAction.GoToPage(3, Twips(120), Twips(240)),

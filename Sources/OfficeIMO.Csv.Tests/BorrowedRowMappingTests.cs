@@ -145,7 +145,7 @@ public sealed class BorrowedRowMappingTests {
     public void CallerFactoryKeepsCanonicalSchemaDefaultsAndConvertedTextFallback() {
         CsvSchema schema = new CsvSchemaBuilder()
             .Column("Name").AsString().ConvertUsing(value => "mapped:" + value).Done()
-            .Column("Id").AsInt32().WithDefault(42).Done().Build();
+            .Column("Id").AsInt32().Default(42).Done().Build();
         using var reader = CsvDocument.OpenReader(new System.IO.StringReader("Name,Id\nfirst,-1\n"),
             options: new CsvReaderOptions { NullValue = "-1", Schema = schema });
         int count = 0;

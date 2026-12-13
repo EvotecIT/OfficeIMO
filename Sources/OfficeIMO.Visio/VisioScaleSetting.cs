@@ -2,8 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a scale value stored on a Visio page (PageScale/DrawingScale).
     /// </summary>
-    [PowerForge.Fluent.Fluent]
-    public struct VisioScaleSetting {
+    public readonly struct VisioScaleSetting {
         /// <summary>
         /// Initializes a new <see cref="VisioScaleSetting"/> with the supplied value and unit.
         /// </summary>
@@ -15,14 +14,14 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Gets or sets the scale magnitude expressed in <see cref="Unit"/>.
+        /// Gets the scale magnitude expressed in <see cref="Unit"/>.
         /// </summary>
-        public double Value { get; set; }
+        public double Value { get; }
 
         /// <summary>
-        /// Gets or sets the measurement unit associated with <see cref="Value"/>.
+        /// Gets the measurement unit associated with <see cref="Value"/>.
         /// </summary>
-        public VisioMeasurementUnit Unit { get; set; }
+        public VisioMeasurementUnit Unit { get; }
 
         /// <summary>
         /// Returns a sanitized copy of the scale where invalid magnitudes are replaced with 1.

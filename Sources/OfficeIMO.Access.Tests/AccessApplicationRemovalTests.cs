@@ -40,12 +40,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<OperationCanceledException>(() => schema.Macros.Remove(first.Name, new System.Threading.CancellationToken(true)));
             using (schema.BeginUpdate()) {
                 schema.Macros.Remove("secondone");
-                Assert.Throws<InvalidOperationException>(() => middle.SetActions(AccessMacroAction.Beep));
+                Assert.Throws<InvalidOperationException>(() => middle.Actions(AccessMacroAction.Beep));
                 schema.Macros.Add("SecondOne", AccessMacroAction.Beep);
             }
             Assert.Same(middle, schema.Macros["SecondOne"]);
             Assert.Equal(before, Save(schema));
-            middle.SetActions(AccessMacroAction.Beep);
+            middle.Actions(AccessMacroAction.Beep);
             schema.Macros.Remove(middle.Name);
             using var saved = AccessDocument.Load(new MemoryStream(Save(schema)));
             Assert.Equal(new[] { "FirstOne", "ThirdOne" }, saved.Macros.Select(m => m.Name));

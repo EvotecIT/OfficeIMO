@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Describes a column binding for table creation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTableColumn<T> {
         /// <summary>
         ///     Initializes a new column binding.
@@ -32,8 +33,10 @@ namespace OfficeIMO.PowerPoint {
         public static PowerPointTableColumn<T> Create(string header, Func<T, object?> valueSelector) {
             return new PowerPointTableColumn<T>(header, valueSelector);
         }
+
         /// <summary>Sets the physical column width.</summary>
-        public PowerPointTableColumn<T> WithWidth(OfficeLength width) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTableColumn<T> SetWidth(OfficeLength width) {
             Width = width;
             return this;
         }

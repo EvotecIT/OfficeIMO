@@ -102,10 +102,10 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>
     /// Creates an independent policy-normalized DOM for the conversion profile's default media context.
     /// </summary>
-    public Dom.HtmlDocument CreateDocumentForConversion() => CreateDocumentForConversion(_mediaContext, CancellationToken.None);
+    internal Dom.HtmlDocument CreateDocumentForConversion() => CreateDocumentForConversion(_mediaContext, CancellationToken.None);
 
     /// <summary>Creates an independent policy-normalized DOM with cooperative cancellation.</summary>
-    public Dom.HtmlDocument CreateDocumentForConversion(CancellationToken cancellationToken) =>
+    internal Dom.HtmlDocument CreateDocumentForConversion(CancellationToken cancellationToken) =>
         CreateDocumentForConversion(_mediaContext, cancellationToken);
 
     /// <summary>
@@ -113,14 +113,14 @@ public sealed partial class HtmlConversionDocument {
     /// </summary>
     /// <param name="mediaContext">Screen or print media context selected by the target adapter.</param>
     /// <returns>An independent DOM clone that the target adapter may safely mutate.</returns>
-    public Dom.HtmlDocument CreateDocumentForConversion(HtmlCssMediaContext mediaContext) =>
+    internal Dom.HtmlDocument CreateDocumentForConversion(HtmlCssMediaContext mediaContext) =>
         CreateDocumentForConversion(mediaContext, CancellationToken.None);
 
     /// <summary>Creates an independent policy-normalized DOM for the selected media context with cooperative cancellation.</summary>
     /// <param name="mediaContext">Screen or print media context selected by the target adapter.</param>
     /// <param name="cancellationToken">Cancels normalization, cloning, media filtering and owned-DOM projection.</param>
     /// <returns>An independent DOM clone that the target adapter may safely mutate.</returns>
-    public Dom.HtmlDocument CreateDocumentForConversion(HtmlCssMediaContext mediaContext, CancellationToken cancellationToken) =>
+    internal Dom.HtmlDocument CreateDocumentForConversion(HtmlCssMediaContext mediaContext, CancellationToken cancellationToken) =>
         NativeDomBridge.Import(CreateNativeDocumentForConversion(mediaContext, cancellationToken), cancellationToken: cancellationToken);
 
     /// <summary>Native DOM boundary retained for the existing format/CSS implementation.</summary>

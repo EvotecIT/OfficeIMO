@@ -621,19 +621,19 @@ The parameterless `report.ReadPageSettings()` also reads the saved grid. The ove
 
 ### Save margins and columns
 
-Use `report.SetPaperSize(AccessPaperSize.Letter)` to switch a supported desktop report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
+Use `report.PaperSize(AccessPaperSize.Letter)` to switch a supported desktop report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
 
-Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
+Use `PageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
 
 ```csharp
 using var database = AccessDocument.Load("objects-ace12.accdb");
 var report = database.Reports["FixtureReport"];
-report.SetPageOrientation(OfficeIMO.OfficePageOrientation.Landscape);
+report.PageOrientation(OfficeIMO.OfficePageOrientation.Landscape);
 var page = report.CreateUnboundReportPage(report.ReadPageSettings());
 database.Save("landscape.accdb");
 ```
 
-On a supported Jet 4 or ACE 12 desktop report, `SetPageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
+On a supported Jet 4 or ACE 12 desktop report, `PageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");
@@ -641,7 +641,7 @@ var report = database.Reports["BoundReport"];
 var paper = report.ReadPageSettings();
 var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
     columnSpacing: OfficeLength.Points(15), rowSpacing: OfficeLength.Points(6), itemWidth: OfficeLength.Points(250), itemHeight: OfficeLength.Points(90));
-report.SetPageSettings(new AccessReportPageSettings(paper.PageSize,
+report.PageSettings(new AccessReportPageSettings(paper.PageSize,
     OfficeLength.Points(20), OfficeLength.Points(24), OfficeLength.Points(25), OfficeLength.Points(26), columns));
 database.Save("labels.mdb");
 ```
@@ -997,7 +997,7 @@ document.Save("directory.accdb");
 
 Use `form.BindMacro(AccessEventKind.Click, document.Macros["Review"], "Done")` to reference a decoded standalone macro on a button. Omit the control name for a form or report event. The macro must belong to the same document. Startup macros, detached objects and opaque definitions are rejected. Use `form.SetEventBinding(AccessEventKind.Click, null, "Done")` to clear the reference. These operations never run the macro.
 
-Jet 4 and ACE 12 support adding and replacing standalone macros. On ACE 14, use `SetActions` to replace a decoded, single-stream non-startup macro. `Macros.Add` also works on a complete ACE 14 database with an existing Scripts namespace. The first macro can create a missing directory and storage folder when the namespace has qualified inherited permissions and no orphaned storage. In a populated directory, each script must have one Blob and permissions must be uniform. You can add a new macro even if none of the existing actions can be decoded. Opaque scripts remain read-only and keep their original bytes. Supply 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
+Jet 4 and ACE 12 support adding and replacing standalone macros. On ACE 14, use `Actions` to replace a decoded, single-stream non-startup macro. `Macros.Add` also works on a complete ACE 14 database with an existing Scripts namespace. The first macro can create a missing directory and storage folder when the namespace has qualified inherited permissions and no orphaned storage. In a populated directory, each script must have one Blob and permissions must be uniform. You can add a new macro even if none of the existing actions can be decoded. Opaque scripts remain read-only and keep their original bytes. Supply 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");
@@ -1007,7 +1007,7 @@ document.Macros.Add("BrowseItems",
     AccessMacroAction.ShowAllRecords,
     AccessMacroAction.GoToPage(3, right: OfficeLength.Points(6), down: OfficeLength.Points(12)),
     AccessMacroAction.Hourglass(false));
-document.Macros["FixtureMacro"].SetActions(
+document.Macros["FixtureMacro"].Actions(
     AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
     AccessMacroAction.StopMacro);
 document.Save("edited.mdb");

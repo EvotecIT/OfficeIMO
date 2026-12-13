@@ -48,7 +48,7 @@ public sealed class ProjectImageQualityTests {
         project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         project.Tasks.Add("Delivery").Duration = ProjectDuration.WorkingHours(8);
         var view = project.CreateView(schedule: project.CalculateSchedule());
-        var options = new ProjectImageExportOptions().UseQuality(OfficeImageExportQuality.Preview);
+        var options = new ProjectImageExportOptions().Quality(OfficeImageExportQuality.Preview);
         var image = Assert.Single(view.ToImages(options: options));
         Assert.Equal((int)Math.Ceiling(view.PageWidth.ToPoints() * 96 / 72), image.Width);
         Assert.Equal(1, options.Scale);

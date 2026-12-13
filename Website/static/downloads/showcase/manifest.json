@@ -501,8 +501,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-designbriefrecommendationspowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/DesignBriefRecommendationsPowerPoint.cs.txt",
-      "bytes": 6036,
-      "sha256": "2e878fdcb35b304565cacea4ebdde058aba165daed8003ee0e8cb9461073d89f",
+      "bytes": 6024,
+      "sha256": "60caefd0e46dc64d897572726e243a0be24dee4c2ee2ef14fc09c67dc676a1b2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1717,8 +1717,8 @@
     {
       "id": "powerpoint-project-roadmap-source",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/ProjectRoadmap.cs.txt",
-      "bytes": 2674,
-      "sha256": "db10cbcd11dc6e230dab5e62cd8e35daca136fdddad4cb7bdd6bcd7faef140b8",
+      "bytes": 2670,
+      "sha256": "a0c06e2801c67561c0695c9f695c5cbe5b8a76bab563d19a636c2cb48b699d48",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1765,8 +1765,8 @@
     {
       "id": "powerpoint-training-quiz-source",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/TrainingQuiz.cs.txt",
-      "bytes": 3011,
-      "sha256": "88e3d1170d3f99c44b235da573e68569014e8a3ab840e1765719620d53e6400d",
+      "bytes": 3007,
+      "sha256": "8ef1051c663df9acdaa1d630bf15612feb8280c33d0a91c782482054df2eef2b",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1813,8 +1813,8 @@
     {
       "id": "powerpoint-service-overview-source",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/ServiceOverview.cs.txt",
-      "bytes": 2513,
-      "sha256": "5a8f43d56f76acd4586345ff8fd72f153c7aa3328f56734583b0f34ba818edc4",
+      "bytes": 2509,
+      "sha256": "18e2bcd5fc0a28b2e0d9d46945ff2435d8ccae919ac9e454f3f7eb47d237c77d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2221,8 +2221,8 @@
     {
       "id": "powerpoint-results-briefing-source",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
-      "bytes": 2298,
-      "sha256": "34d71f63c9d168b248fb6c7c0d480396f8dacf11ed453c2e4aef17dcd0935a78",
+      "bytes": 2294,
+      "sha256": "6191fa12dadf0ba2a9f7ccd1c05ae0d984a170deab54da16e5ef8abb6d5600e9",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2621,8 +2621,8 @@
     {
       "id": "project-delivery-gantt-source",
       "path": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "bytes": 3661,
-      "sha256": "a35878c7cda49d9cf14f1e0c778c5a915100ae947992330576b8e2d1ac1acbc4",
+      "bytes": 3652,
+      "sha256": "e016017d8f73d2f4e72a8677115d4dd37a1ea64ab86f19576d82dd78397ed9fc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2669,8 +2669,8 @@
     {
       "id": "project-dependency-network-source",
       "path": "/downloads/showcase/workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
-      "bytes": 3145,
-      "sha256": "80da03d36c50fe3458814b135b9b9517286dd48af67f342d02d5256170558513",
+      "bytes": 3136,
+      "sha256": "c78b52509e70b20c2c0732f9cdf5253affbbc718855bc3e00f2047897bb29e19",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2733,8 +2733,8 @@
     {
       "id": "project-milestone-timeline-source",
       "path": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "bytes": 2840,
-      "sha256": "0b400532b295f617d1c2c3be07f3604b633d0f7e89b27ca9daccdf8fd313b776",
+      "bytes": 2831,
+      "sha256": "122e6d98f46e5bcf8d9f14c8cbaf601ef63cf1180b0f0318e8bd620c389203ab",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3101,8 +3101,8 @@
     {
       "id": "powerpoint-board-decision-source",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/BoardDecision.cs.txt",
-      "bytes": 2274,
-      "sha256": "b6a2f42cadb0a9b4bdb6f64218995cb884a7a77689649f8d71955dec5e7d84a3",
+      "bytes": 2270,
+      "sha256": "75069eb7f6715175c55f0fae3b755f243c0f65bf14592602bd366e8f0717a16c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3141,8 +3141,8 @@
     {
       "id": "powerpoint-sales-pipeline-source",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/SalesPipelineBrief.cs.txt",
-      "bytes": 2227,
-      "sha256": "08940c2d86df8606e6c5fb6ae306530ba65cf52ee2e9023e196ae52ba09753a1",
+      "bytes": 2223,
+      "sha256": "bdb1c589daf8013eae694a5c116dc763f415c99e255f88505e49e41ddd30139d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3181,8 +3181,8 @@
     {
       "id": "powerpoint-retrospective-source",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/Retrospective.cs.txt",
-      "bytes": 2626,
-      "sha256": "371c5836f242610638b6df4ca945254d5b871cccca772690bf7c94d7a6a16820",
+      "bytes": 2622,
+      "sha256": "ef3973912088a63a5b112ef6853f76cb832d3192fb2a6f72c4e010d1199b5b3c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

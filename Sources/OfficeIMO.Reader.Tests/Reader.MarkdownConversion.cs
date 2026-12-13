@@ -12,7 +12,7 @@ public sealed class ReaderMarkdownConversionTests {
             File.WriteAllText(path, "# Policy\n\nPortable content.\n");
 
             OfficeDocumentReadResult document = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(path);
-            string markdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdown(path);
+            string markdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdown(path);
 
             Assert.Equal(document.Markdown ?? string.Empty, markdown);
         } finally {
@@ -27,8 +27,8 @@ public sealed class ReaderMarkdownConversionTests {
         using var conversionStream = new MemoryStream(bytes, writable: false);
         OfficeDocumentReadResult document = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(expectedStream, "sample.md");
 
-        string streamMarkdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdown(conversionStream, "sample.md");
-        string bytesMarkdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdown(bytes, "sample.md");
+        string streamMarkdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdown(conversionStream, "sample.md");
+        string bytesMarkdown = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdown(bytes, "sample.md");
 
         Assert.Equal(document.Markdown ?? string.Empty, streamMarkdown);
         Assert.Equal(document.Markdown ?? string.Empty, bytesMarkdown);
@@ -44,9 +44,9 @@ public sealed class ReaderMarkdownConversionTests {
             OfficeDocumentReadResult document = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocumentAsync(path);
             using var stream = new MemoryStream(bytes, writable: false);
 
-            string pathMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdownAsync(path);
-            string streamMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdownAsync(stream, "sample.md");
-            string bytesMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ConvertToMarkdownAsync(bytes, "sample.md");
+            string pathMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdownAsync(path);
+            string streamMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdownAsync(stream, "sample.md");
+            string bytesMarkdown = await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ToMarkdownAsync(bytes, "sample.md");
 
             string expected = document.Markdown ?? string.Empty;
             Assert.Equal(expected, pathMarkdown);
@@ -72,7 +72,7 @@ public sealed class ReaderMarkdownConversionTests {
             })
             .Build();
 
-        string markdown = reader.ConvertToMarkdown(new byte[] { 1 }, "sample.convertix");
+        string markdown = reader.ToMarkdown(new byte[] { 1 }, "sample.convertix");
 
         Assert.Equal("# Configured handler", markdown);
     }
@@ -92,7 +92,7 @@ public sealed class ReaderMarkdownConversionTests {
             })
             .Build();
 
-        string markdown = await reader.ConvertToMarkdownAsync(new byte[] { 1 }, "sample.asyncconvertix");
+        string markdown = await reader.ToMarkdownAsync(new byte[] { 1 }, "sample.asyncconvertix");
 
         Assert.Equal("# Native async handler", markdown);
     }
@@ -110,7 +110,7 @@ public sealed class ReaderMarkdownConversionTests {
             })
             .Build();
 
-        string markdown = reader.ConvertToMarkdown(new byte[] { 1 }, "sample.emptyconvertix");
+        string markdown = reader.ToMarkdown(new byte[] { 1 }, "sample.emptyconvertix");
 
         Assert.Equal(string.Empty, markdown);
     }

@@ -11,13 +11,13 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointDesignBrief brief = PowerPointDesignBrief
                 .FromBrand("#0B7FAB", "deck-plan-advisor", "service portfolio and implementation proposal")
-                .WithIdentity("Service Portfolio", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
+                .Identity("Service Portfolio", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
                     footerRight: "Deck plan")
-                .WithPalette(secondaryAccentColor: "#7C3AED", tertiaryAccentColor: "#14B8A6",
+                .Palette(secondaryAccentColor: "#7C3AED", tertiaryAccentColor: "#14B8A6",
                     warmAccentColor: "#F59E0B", surfaceColor: "#F8FAFC", panelBorderColor: "#D7E2EA")
-                .WithVariety(PowerPointDesignVariety.Exploratory)
-                .WithPreferredMoods(PowerPointDesignMood.Editorial, PowerPointDesignMood.Energetic)
-                .WithPreferredDensities(PowerPointSlideDensity.Balanced, PowerPointSlideDensity.Relaxed);
+                .Variety(PowerPointDesignVariety.Exploratory)
+                .PreferredMoods(PowerPointDesignMood.Editorial, PowerPointDesignMood.Energetic)
+                .PreferredDensities(PowerPointSlideDensity.Balanced, PowerPointSlideDensity.Relaxed);
 
             PowerPointDeckPlan plan = CreatePlan();
             IReadOnlyList<PowerPointDeckPlanAlternativeSummary> alternatives =
