@@ -107,6 +107,8 @@ internal static class SalesApplicationProbe {
 
         using (var edit = loaded.BeginUpdate()) {
             ApplyChanges();
+            if (loaded.ValidateDesignerEvents().Count != 0)
+                throw new InvalidDataException("A staged Sales edit left an unresolved event.");
             edit.Commit();
         }
         loaded.Save(edited, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
@@ -259,6 +261,8 @@ internal static class SalesApplicationProbe {
             }
             using var update = app.BeginUpdate();
             Build();
+            if (app.ValidateDesignerEvents().Count != 0)
+                throw new InvalidDataException("The new Sales application has unresolved events.");
             update.Commit();
         }
         app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });

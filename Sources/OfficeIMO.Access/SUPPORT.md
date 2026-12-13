@@ -373,6 +373,8 @@ Run `Test-ReportPdfComparison.ps1` from the Access verification project with `-R
 
 ### Designer event checks
 
+`AccessDocument.ValidateDesignerEvents()` checks the current model, including edits in an open update scope. It also works on read-only documents. An empty list means the recognized designer events passed this check. It says nothing about whether the document can be saved, whether the code would compile or what it would do. A new relational model has no designers to check. For existing files, load the complete catalog with application decoding enabled.
+
 `AccessSaveOptions.RequireResolvedDesignerEvents` defaults to `false` so an ordinary save can preserve opaque application content. When enabled, `AssessSave` and `Save` check the current bindings before writing a file or stream, including when copying an unchanged file. `AllowLoss` cannot override a failed check. The check accepts decoded non-startup named macros, decoded embedded label Click actions and matching private procedures in the attached class under the [handler rules](#event-procedures-retained-by-layout-edits). Unbound procedures are allowed.
 
 | Diagnostic | Meaning |

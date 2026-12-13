@@ -1,6 +1,12 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private IReadOnlyList<AccessDiagnostic> AssessDesignerEvents(CancellationToken cancellation) {
+        /// <summary>Checks recognized form and report event targets, including staged edits, without executing code.</summary>
+        /// <remarks>Returns an empty list when all recognized bindings pass the save-time check. An opaque or
+        /// incomplete application produces diagnostics. This check neither commits the update nor assesses other save requirements.</remarks>
+        public IReadOnlyList<AccessDiagnostic> ValidateDesignerEvents(CancellationToken cancellationToken = default) {
+            EnsureNotDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Inspection == null) return Array.Empty<AccessDiagnostic>();
             var issues = new List<AccessDiagnostic>();
             if (NativeDatabase is not { DecodeApplicationObjects: true, SelectedTables: null } ||
                 Forms.CatalogStatus != AccessCatalogStatus.Decoded || Reports.CatalogStatus != AccessCatalogStatus.Decoded ||
@@ -9,9 +15,9 @@ namespace OfficeIMO.Access {
                     "Load the full database with application decoding enabled to check designer events.", Id));
                 return issues.AsReadOnly();
             }
-            var classes = ReadAuditHandlers(cancellation);
+            var classes = ReadAuditHandlers(cancellationToken);
             foreach (var host in Forms.Concat(Reports)) {
-                cancellation.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 if (host.HasPendingDelta || host.Definition == null) {
                     issues.Add(new AccessDiagnostic("access.events.unverified-designer",
                         "The designer is opaque or has incremental changes. Its events cannot be verified.", host.Id));
@@ -21,7 +27,7 @@ namespace OfficeIMO.Access {
                     ? new HashSet<string>(declarations.Values, StringComparer.OrdinalIgnoreCase) : null;
                 try {
                     foreach (var node in host.Definition.DescendantsAndSelf()) {
-                        cancellation.ThrowIfCancellationRequested();
+                        cancellationToken.ThrowIfCancellationRequested();
                         AccessDesignReader.ValidateStoredEvents(host, node, handlers);
                     }
                 } catch (Exception ex) when (ex is NotSupportedException or ArgumentException) {

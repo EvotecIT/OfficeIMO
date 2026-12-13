@@ -7,6 +7,48 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void StagedEventsCanBeRepairedOrRolledBackBeforeCommit(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            using var app = model.BuildApplication();
+            var form = app.Forms.Add("Editor", new AccessDesign("Items").Label("Title", "Items", 0, 0, 1200, 360));
+            var report = app.Reports.Add("Listing", new AccessDesign("List").Label("Heading", "List", 0, 0, 1200, 360));
+            var macro = app.Macros.Add("Review", AccessMacroAction.StopMacro);
+            form.BindMacro(AccessEventKind.Click, macro, "Title");
+            const string handler = "Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n";
+            report.CodeBehind(handler);
+            report.BindProcedure(AccessEventKind.Open);
+            long revision = app.Revision;
+            using (app.BeginUpdate()) {
+                form.SetEventBinding(AccessEventKind.Click, "Missing", "Title");
+                report.CodeBehind("Private Sub Report_Open(Cancel As Long)\r\nEnd Sub\r\n");
+                var issues = app.ValidateDesignerEvents();
+                Assert.Equal(2, issues.Count);
+                Assert.Contains(issues, d => d.ObjectId == form.Id);
+                Assert.Contains(issues, d => d.ObjectId == report.Id);
+                Assert.All(issues, d => Assert.Equal("access.events.unresolved", d.Code));
+                Assert.Throws<OperationCanceledException>(() => app.ValidateDesignerEvents(new CancellationToken(true)));
+            }
+            Assert.Equal(revision, app.Revision);
+            Assert.Empty(app.ValidateDesignerEvents());
+            using (var edit = app.BeginUpdate()) {
+                report.CodeBehind("Option Explicit\r\n");
+                Assert.Equal(report.Id, Assert.Single(app.ValidateDesignerEvents()).ObjectId);
+                report.CodeBehind("Option Explicit\r\n" + handler);
+                long repaired = app.Revision;
+                Assert.Empty(app.ValidateDesignerEvents());
+                Assert.Equal(repaired, app.Revision);
+                edit.Commit();
+            }
+            using var output = new MemoryStream();
+            app.Save(output, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+            output.Position = 0;
+            using var saved = AccessDocument.Load(output, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            Assert.Empty(saved.ValidateDesignerEvents());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void ComparisonLocatesBrokenProcedureBindingsWithoutExposingSource(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);

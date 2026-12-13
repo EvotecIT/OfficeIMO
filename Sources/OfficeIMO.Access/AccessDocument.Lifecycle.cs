@@ -158,8 +158,8 @@ namespace OfficeIMO.Access {
             if (sameProfile && readOnlyDiagnostic != null) {
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { readOnlyDiagnostic }));
             }
-            var eventIssues = options.RequireResolvedDesignerEvents && Inspection != null
-                ? AssessDesignerEvents(cancellationToken) : Array.Empty<AccessDiagnostic>();
+            var eventIssues = options.RequireResolvedDesignerEvents
+                ? ValidateDesignerEvents(cancellationToken) : Array.Empty<AccessDiagnostic>();
             if (sameProfile && eventIssues.Count != 0)
                 return new AccessOperationReport(Id, Revision, target, profile, eventIssues);
             if (Inspection != null && NativeDatabase != null && !IsModified && sameProfile) {
