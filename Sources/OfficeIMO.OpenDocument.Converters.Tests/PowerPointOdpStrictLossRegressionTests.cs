@@ -60,7 +60,7 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "slide-backgrounds" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -123,6 +123,6 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

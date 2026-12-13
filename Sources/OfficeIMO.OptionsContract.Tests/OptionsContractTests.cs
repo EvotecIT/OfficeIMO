@@ -28,7 +28,12 @@ public sealed class OptionsContractTests {
         "OfficeIMO.OfficeChartRenderOptions",
         "OfficeIMO.Drawing.OfficeIccRasterConversionOptions",
         "OfficeIMO.Drawing.OfficeInkRenderOptions",
-        "OfficeIMO.Drawing.OfficeMathRenderOptions"
+        "OfficeIMO.Drawing.OfficeMathRenderOptions",
+        // Renders one page into an in-memory raster; encoded page images use DjVuImageExportOptions.
+        "OfficeIMO.DjVu.DjVuRenderOptions",
+        // Limits for projecting a document to and from the shared in-memory model; nothing is written.
+        "OfficeIMO.DocBook.DocBookConversionOptions",
+        "OfficeIMO.Opml.OpmlConversionOptions"
     };
 
     // Values whose absence means "off" rather than a settings group with defaults: encryption needs a password, so there is
@@ -37,7 +42,11 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Pdf.PdfStandardEncryptionOptions",
         "OfficeIMO.OpenDocument.OdfEncryptionOptions",
         // Null verifies with a key generated for the run; a default instance would fix the digest key.
-        "OfficeIMO.Email.EmailSemanticComparisonOptions"
+        "OfficeIMO.Email.EmailSemanticComparisonOptions",
+        // Null skips validating generated ADF against a destination.
+        "OfficeIMO.Adf.AdfValidationOptions",
+        // A ChartForgeX type without a copy method. Null uses its defaults, and an assigned instance is passed through.
+        "ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions"
     };
 
     [Fact]

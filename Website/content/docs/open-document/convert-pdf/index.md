@@ -39,7 +39,7 @@ using OfficeIMO.OpenDocument.Ods.Pdf;
 using OfficeIMO.OpenDocument.Odt.Pdf;
 
 using (OdtDocument text = OdtDocument.Load("proposal.odt")) {
-    OfficeConversionReport report = text.SaveAsPdf("proposal.pdf", new OdtPdfExportOptions { FailOnLoss = true });
+    OfficeConversionReport report = text.SaveAsPdf("proposal.pdf", new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail });
     Console.WriteLine($"proposal.pdf: {report.Diagnostics.Count} diagnostics");
 }
 
@@ -52,7 +52,7 @@ using (OdpPresentation presentation = OdpPresentation.Load("slides.odp")) {
 }
 ```
 
-`OdtPdfExportOptions`, `OdsPdfExportOptions` and `OdpPdfExportOptions` take `ConversionOptions` for the import stage, `PdfOptions` for the PDF engine and `FailOnLoss`. `ToPdf` returns a `PdfDocument` instead of writing a file, for example to merge it with other PDFs.
+`OdtPdfExportOptions`, `OdsPdfExportOptions` and `OdpPdfExportOptions` take `ConversionOptions` for the import stage, `PdfOptions` for the PDF engine and `LossPolicy`. `ToPdf` returns a `PdfDocument` instead of writing a file, for example to merge it with other PDFs.
 
 ### PowerShell
 

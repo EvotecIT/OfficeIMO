@@ -19,5 +19,8 @@ public sealed class AdfValidationOptions : AdfProcessingOptions {
 
     /// <summary>Maximum rule evaluations for full-schema validation. Defaults to 100 million.</summary>
     /// <remarks>Exceeding this positive bound produces an ADF_SCHEMA_LIMIT issue. Structural validation uses the document graph limits.</remarks>
-    public long MaximumSchemaEvaluations { get; set; } = 100000000;
+    public long MaxSchemaEvaluations { get; set; } = 100000000;
+
+    /// <summary>Creates an independent copy.</summary>
+    public new AdfValidationOptions Clone() => (AdfValidationOptions)base.Clone();
 }

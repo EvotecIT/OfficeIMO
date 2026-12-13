@@ -27,7 +27,7 @@ public sealed class AssetProjectionTests {
 
         string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false }, out OfficeConversionReport htmlReport);
         string plain = section.ToMarkdown().ToMarkdown();
-        string embedded = section.ToMarkdown(new OneNoteMarkdownExportOptions { EmbedImages = true }, out OfficeConversionReport markdownReport).ToMarkdown();
+        string embedded = section.ToMarkdown(new OneNoteMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Embedded }, out OfficeConversionReport markdownReport).ToMarkdown();
 
         Assert.Contains("<span class=\"officeimo-onenote-ink-placeholder\">[Ink: Hello World]</span>", html);
         Assert.Contains(htmlReport.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_MARKDOWN_ASSET_PLACEHOLDER");

@@ -5536,10 +5536,10 @@
           "parameters": [
             {
               "name": "LossPolicy",
-              "type": "OdfConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none",
-              "notes": "All three native thresholds: ReportOnly, ThrowOnSkippedOrUnsupported, ThrowOnAnyLoss. Omission retains the native default."
+              "notes": "Report, the default, lists lost or approximated content; Fail stops the conversion."
             },
             {
               "name": "NoImages",
@@ -5583,7 +5583,7 @@
         {
           "title": "Archive decks only when nothing is lost",
           "description": "Converts a folder of decks to ODP for the archive and stops on any deck whose conversion would drop content.",
-          "code": "$options = New-OfficePowerPointOpenDocumentOptions -LossPolicy Block\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
+          "code": "$options = New-OfficePowerPointOpenDocumentOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
         }
       ]
     },

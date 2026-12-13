@@ -32,7 +32,10 @@ public sealed class OdgProjectionWorkload {
     public long ContentChecksum { get; private set; }
 
     /// <summary>Projects the entire document using the public bounded conversion contract.</summary>
-    public void Execute() => _result = _document.ToDrawings(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+    public void Execute() {
+        _result = _document.ToDrawings();
+        _result.Report.RequireNoSkippedOrUnsupported();
+    }
 
     /// <summary>Checks every output page and leaves input generation/readback outside timing.</summary>
     public void Validate() {

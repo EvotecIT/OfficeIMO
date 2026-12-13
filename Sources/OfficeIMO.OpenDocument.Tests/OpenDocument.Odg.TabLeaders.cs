@@ -37,7 +37,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
         Assert.All(reopened.GetXml("content.xml").Descendants(OdfNamespaces.Style + "tab-stop"),
             stop => Assert.Equal("solid", (string?)stop.Attribute(OdfNamespaces.Style + "leader-style")));
         string before = reopened.GetXml("content.xml").ToString();
-        var result = reopened.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = reopened.Pages[0].ToDrawing().RequireSupported();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(new[] { ".", "-", "_", "." }, text.Paragraphs[0].TabStops!.Stops.Select(s => s.LeaderText));
         Assert.Equal("A\tB\tC\t123,45", text.PlainText);

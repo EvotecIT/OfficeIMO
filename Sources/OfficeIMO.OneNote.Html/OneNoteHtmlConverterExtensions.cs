@@ -55,9 +55,9 @@ public static partial class OneNoteHtmlConverterExtensions {
     }
 
     private static OneNoteMarkdownExportOptions CreateCachedOptions(OneNoteMarkdownExportOptions? options, bool embedImages) {
-        OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).Clone();
-        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, embedImages || operation.EmbedImages);
-        operation.EmbedImages = false;
+        OneNoteMarkdownExportOptions operation = OneNoteMarkdownExportOptions.CreateEffective(options);
+        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, embedImages || operation.EmbedsImages);
+        operation.ImageExportMode = OfficeImageExportMode.Placeholder;
         operation.AssetUriResolver = resolver;
         if (resolver == null) return operation;
         var cache = new Dictionary<OneNoteBinaryElement, string?>();

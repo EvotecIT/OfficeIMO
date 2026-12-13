@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using OfficeIMO;
-using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint.OpenDocument;
 using PSWriteOffice.Foundation;
 
@@ -13,9 +12,9 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 [Cmdlet(VerbsCommon.New, "OfficePowerPointOpenDocumentOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointOpenDocumentConversionOptions))]
 public sealed class NewOfficePowerPointOpenDocumentOptionsCommand : OfficeCmdlet {
-    /// <summary>Gets or sets the ODF threshold: report only, reject skipped or unsupported content, or reject any degradation; omission retains the adapter default.</summary>
+    /// <summary>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</summary>
     [Parameter(ParameterSetName = "Default")]
-    public OdfConversionLossPolicy? LossPolicy { get; set; }
+    public OfficeLossPolicy? LossPolicy { get; set; }
     /// <summary>Gets or sets whether embedded images are omitted.</summary>
     [Parameter]
     public SwitchParameter NoImages { get; set; }

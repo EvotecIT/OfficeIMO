@@ -100,7 +100,9 @@ public sealed partial class ChmDocument {
         HtmlConversionDocument value = HtmlConversionDocument.FromDocument(output, conversion, cancellationToken);
         EnforceOutput(Encoding.UTF8.GetByteCount(value.SourceHtml), configured);
         cancellationToken.ThrowIfCancellationRequested();
-        return new ChmConversionResult<HtmlConversionDocument>(value, new ChmConversionReport(topics.Select(item => item.Path), diagnostics));
+        var report = new ChmConversionReport(topics.Select(item => item.Path), diagnostics);
+        if (configured.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        return new ChmConversionResult<HtmlConversionDocument>(value, report);
     }
 
     private static bool DemoteTopicHeadings(HtmlDocument output, HtmlElement section, HtmlElement topicHeading, CancellationToken token) {

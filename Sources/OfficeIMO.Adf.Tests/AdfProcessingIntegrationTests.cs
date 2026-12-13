@@ -43,26 +43,22 @@ public sealed class AdfProcessingIntegrationTests {
             // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
             using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             var result = document.Validate(new AdfValidationOptions {
-                Profile = profile, MaxTextCharacters = 1, CancellationToken = watchdog.Token,
+                Profile = profile, MaxTextCharacters = 1,
                 DestinationPolicy = new AdfDestinationPolicy("unrestricted-test-destination")
-            });
+            }, watchdog.Token);
             Assert.False(result.IsValid);
             Assert.Equal("ADF_TEXT_LIMIT_EXCEEDED", Assert.Single(result.Issues).Code);
         }
     }
 
     [Theory]
-    [InlineData(AdfValidationProfile.ForwardCompatible, true)]
-    [InlineData(AdfValidationProfile.ForwardCompatible, false)]
-    [InlineData(AdfValidationProfile.FullSchema, true)]
-    [InlineData(AdfValidationProfile.FullSchema, false)]
-    public void ValidationHonorsBothTokenSourcesWithoutMutatingOptions(AdfValidationProfile profile, bool cancelOptions) {
-        using var optionToken = new CancellationTokenSource();
-        using var argumentToken = new CancellationTokenSource();
-        (cancelOptions ? optionToken : argumentToken).Cancel();
-        var options = new AdfValidationOptions { Profile = profile, CancellationToken = optionToken.Token };
-        Assert.Throws<OperationCanceledException>(() => new AdfDocument().Validate(options, argumentToken.Token));
-        Assert.Equal(optionToken.Token, options.CancellationToken);
+    [InlineData(AdfValidationProfile.ForwardCompatible)]
+    [InlineData(AdfValidationProfile.FullSchema)]
+    public void ValidationHonorsTheCancellationToken(AdfValidationProfile profile) {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        Assert.Throws<OperationCanceledException>(() =>
+            new AdfDocument().Validate(new AdfValidationOptions { Profile = profile }, cancelled.Token));
     }
 
     [Fact]

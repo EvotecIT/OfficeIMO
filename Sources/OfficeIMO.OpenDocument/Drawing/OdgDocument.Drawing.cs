@@ -4,36 +4,36 @@ namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgDocument {
     /// <summary>Projects every Draw page in document order with page-qualified feature losses.</summary>
-    /// <param name="lossPolicy">Treatment of unsupported content and approximations.</param>
+    /// <param name="lossPolicy"><see cref="OfficeLossPolicy.Fail"/> rejects approximated shapes too; to accept those, keep <see cref="OfficeLossPolicy.Report"/> and call <see cref="OdfConversionReport.RequireNoSkippedOrUnsupported"/>.</param>
     /// <param name="forPrint">Selects print-visible layers instead of screen-visible layers.</param>
     /// <param name="maximumPages">Maximum source page count accepted before projecting any page.</param>
     /// <param name="cancellationToken">Cooperative cancellation between pages and shapes.</param>
     public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(
-        OdfConversionLossPolicy lossPolicy = OdfConversionLossPolicy.ReportOnly, bool forPrint = false,
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
         int maximumPages = 1000, CancellationToken cancellationToken = default) =>
         ToDrawings(lossPolicy, forPrint, maximumPages, cancellationToken, null);
 
     /// <summary>Projects all pages using one explicit date/time field settings snapshot.</summary>
-    public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OdfConversionLossPolicy lossPolicy,
+    public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OfficeLossPolicy lossPolicy,
         bool forPrint, int maximumPages, CancellationToken cancellationToken, OdfDateTimeFieldProjectionOptions? dateTimeFields) =>
         ToDrawings(lossPolicy, forPrint, maximumPages, cancellationToken, dateTimeFields, null, null);
 
     /// <summary>Projects pages using caller-supplied fonts and shaping for both layout decisions and the returned drawings.</summary>
     /// <remarks>The immutable profile owns a font snapshot. Later changes to a returned drawing's fonts or shaping can change its layout without updating this operation's loss report.</remarks>
     public OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OfficeRenderingProfile renderingProfile,
-        OdfConversionLossPolicy lossPolicy = OdfConversionLossPolicy.ReportOnly, bool forPrint = false,
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
         int maximumPages = 1000, CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) {
         ArgumentNullException.ThrowIfNull(renderingProfile);
         return ToDrawings(lossPolicy, forPrint, maximumPages, cancellationToken, dateTimeFields, renderingProfile, null);
     }
 
     // Format bridges can supply the authoritative metrics of their final renderer without exposing callbacks publicly.
-    internal OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OdfConversionLossPolicy lossPolicy,
+    internal OdfConversionResult<IReadOnlyList<OfficeDrawing>> ToDrawings(OfficeLossPolicy lossPolicy,
         bool forPrint, int maximumPages, CancellationToken cancellationToken, OdfDateTimeFieldProjectionOptions? dateTimeFields,
         OfficeRenderingProfile? renderingProfile, OfficeDrawingTextMetrics? layoutMetrics) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumPages, 1);
-        if (lossPolicy < OdfConversionLossPolicy.ReportOnly || lossPolicy > OdfConversionLossPolicy.ThrowOnAnyLoss)
+        if (!Enum.IsDefined(typeof(OfficeLossPolicy), lossPolicy))
             throw new ArgumentOutOfRangeException(nameof(lossPolicy));
         IReadOnlyList<OdgPage> pages = Pages;
         if (pages.Count == 0) throw new InvalidOperationException("Draw page projection requires at least one source page.");
@@ -49,14 +49,15 @@ public sealed partial class OdgDocument {
         for (int index = 0; index < pages.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             OdgPage page = pages[index];
-            var projected = page.ToDrawing(OdfConversionLossPolicy.ReportOnly, forPrint, cancellationToken, index + 1, pages.Count, fieldProjection, renderingProfile, layoutMetrics);
+            var projected = page.ToDrawing(OfficeLossPolicy.Report, forPrint, cancellationToken, index + 1, pages.Count, fieldProjection, renderingProfile, layoutMetrics);
             string location = "page:" + (index + 1).ToString(CultureInfo.InvariantCulture) + ":" + page.Name;
             foreach (OdfConversionMapping mapping in projected.Report.Mappings)
                 report.Add(location + "/" + mapping.Feature, mapping.Status, mapping.Count, mapping.Message);
             report.Add(location, OdfConversionMappingStatus.Converted, message: "The source page is projected at its original dimensions using " + (forPrint ? "print" : "screen") + " layer visibility.");
-            report.ApplyPolicy(lossPolicy);
             drawings[index] = projected.Value;
         }
+        // Checked once every page is projected, so a rejected call still reports the losses of all of them.
+        report.ApplyPolicy(lossPolicy);
         cancellationToken.ThrowIfCancellationRequested();
         return new OdfConversionResult<IReadOnlyList<OfficeDrawing>>(Array.AsReadOnly(drawings), report);
     }

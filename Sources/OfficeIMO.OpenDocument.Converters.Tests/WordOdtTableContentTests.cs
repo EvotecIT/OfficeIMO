@@ -17,7 +17,7 @@ public sealed class WordOdtTableContentTests {
         Assert.Contains(converted.Report.Mappings, mapping => mapping.Feature == "nested-tables" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed class WordOdtTableContentTests {
         source.Package.MarkXmlDirty("content.xml");
 
         OdfConversionResult<WordDocument> converted = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         });
         using WordDocument result = converted.Value;
         Table output = WordPartXml.Body(result).Elements<Table>().Single();
@@ -64,7 +64,7 @@ public sealed class WordOdtTableContentTests {
         source.Package.MarkXmlDirty("content.xml");
 
         using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
+            LossPolicy = OfficeLossPolicy.Fail }).Value;
 
         using var saved = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(result.ToBytes()), false);
         Paragraph[] items = saved.MainDocumentPart!.Document!.Body!.Elements<Table>().Single().Descendants<TableCell>().Single()
@@ -92,7 +92,7 @@ public sealed class WordOdtTableContentTests {
         }
         source.Package.MarkXmlDirty("content.xml");
         using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
+            LossPolicy = OfficeLossPolicy.Fail }).Value;
         Paragraph[] paragraphs = WordPartXml.Body(result).Descendants<Paragraph>()
             .Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
         Assert.Equal(new[] { "Header", "Item", "Continuation", "Next", "Restart" }, paragraphs.Select(p => p.InnerText));
@@ -132,7 +132,7 @@ public sealed class WordOdtTableContentTests {
         }
         source.Package.MarkXmlDirty("content.xml");
         using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
+            LossPolicy = OfficeLossPolicy.Fail }).Value;
         Paragraph[] paragraphs = WordPartXml.Body(result).Descendants<Paragraph>()
             .Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
         Assert.Equal(new[] { "Parent", "Nested", "Continuation", "Next parent" }, paragraphs.Select(p => p.InnerText));
@@ -162,7 +162,7 @@ public sealed class WordOdtTableContentTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "list-numbering" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class WordOdtTableContentTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "heading-levels" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -191,7 +191,7 @@ public sealed class WordOdtTableContentTests {
         source.Package.MarkXmlDirty("content.xml");
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { IncludeImages = includeImages }));
-        Assert.Contains("MaxConvertedTableCells", error.Message);
+        Assert.Contains("MaxTableCells", error.Message);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class WordOdtTableContentTests {
         source.AddTable(1, 2, "First");
         source.AddTable(1, 2, "Second");
         Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { MaxConvertedTableCells = 3 }));
+            new WordOpenDocumentConversionOptions { MaxTableCells = 3 }));
     }
 
     [Fact]
@@ -213,6 +213,6 @@ public sealed class WordOdtTableContentTests {
         table.Cell(0, 0).Element.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 256);
         source.Package.MarkXmlDirty("content.xml");
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence());
-        Assert.Contains("MaxConvertedTableTextCharacters", error.Message);
+        Assert.Contains("MaxTableTextCharacters", error.Message);
     }
 }

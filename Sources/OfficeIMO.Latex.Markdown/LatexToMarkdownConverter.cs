@@ -15,7 +15,7 @@ internal static partial class LatexToMarkdownConverter {
         cancellationToken.ThrowIfCancellationRequested();
         document = document.GetCurrentView(cancellationToken);
         var context = new LatexProjectionContext(document, cancellationToken);
-        options ??= new LatexMarkdownExportOptions();
+        options = LatexMarkdownExportOptions.CreateEffective(options);
         var target = MarkdownDocument.Create();
         var diagnostics = new List<LatexMarkdownConversionDiagnostic>();
         var blocks = new List<LatexProjectedBlock>();
@@ -358,16 +358,16 @@ internal static partial class LatexToMarkdownConverter {
             return;
         }
         LatexSyntaxNode[] comments = context.Comments(source.Syntax.Span).Where(static item => item.OpaqueSyntax != null).Select(static item => item.OpaqueSyntax!).ToArray();
-        if (options.PreserveUnsupportedAsSource) {
+        if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) {
             string visibleSource = context.ExtractResidual(source.Syntax.Span, context.Comments(source.Syntax.Span).Select(static item => item.Span));
             if (!string.IsNullOrWhiteSpace(visibleSource)) target.Code("latex", visibleSource);
         }
         ReportOmittedComments(context, comments, diagnostics);
         diagnostics.Add(new LatexMarkdownConversionDiagnostic(
             "LATEXMD299",
-            options.PreserveUnsupportedAsSource ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
             "environment:" + source.Name,
-            options.PreserveUnsupportedAsSource ? "Unknown environment retained as visible LaTeX source." : "Unknown environment omitted by conversion options.",
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? "Unknown environment retained as visible LaTeX source." : "Unknown environment omitted by conversion options.",
             source.Syntax.Span));
     }
 
@@ -383,12 +383,12 @@ internal static partial class LatexToMarkdownConverter {
         string residual = context.ExtractResidual(environment.ContentSpan, representedSpans.Concat(context.Comments(environment.ContentSpan).Select(static item => item.Span)));
         ReportOmittedComments(context, comments, diagnostics);
         if (string.IsNullOrWhiteSpace(residual)) return;
-        if (options.PreserveUnsupportedAsSource) target.Code("latex", residual.Trim());
+        if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) target.Code("latex", residual.Trim());
         diagnostics.Add(new LatexMarkdownConversionDiagnostic(
             "LATEXMD298",
-            options.PreserveUnsupportedAsSource ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
             feature,
-            options.PreserveUnsupportedAsSource
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep
                 ? "Unrepresented environment content was retained as visible LaTeX source."
                 : "Unrepresented environment content was omitted by conversion options.",
             environment.Syntax.Span));
@@ -444,10 +444,10 @@ internal static partial class LatexToMarkdownConverter {
         string visible = context.ExtractResidual(span, context.Comments(span).Select(static item => item.Span));
         ReportOmittedComments(context, comments.Where(item => IsInside(item.Span, span.Start.Offset, span.End.Offset)), diagnostics);
         if (string.IsNullOrWhiteSpace(visible)) return;
-        if (options.PreserveUnsupportedAsSource) target.Code("latex",
+        if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) target.Code("latex",
             context.Document.Profile == LatexDocumentProfile.PreserveOnly ? visible : visible.Trim());
         diagnostics.Add(new LatexMarkdownConversionDiagnostic("LATEXMD297",
-            options.PreserveUnsupportedAsSource ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
+            options.UnsupportedContent == OfficeUnsupportedContentMode.Keep ? LatexMarkdownConversionOutcome.SourceFallback : LatexMarkdownConversionOutcome.Omitted,
             feature, "Source outside the semantic document profile requires a source fallback.", span));
     }
 

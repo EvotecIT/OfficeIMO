@@ -155,7 +155,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
             IncludeOutputs = OfficeSwitch.Get(parameters, nameof(IncludeOutputs)) ?? true,
             IncludeExecutionCounts = OfficeSwitch.Get(parameters, nameof(IncludeExecutionCounts)) ?? true,
             PreserveMarkdownSource = PreserveMarkdownSource.IsPresent,
-            Title = Title, Author = Author, FailOnLoss = failOnLoss
+            Title = Title, Author = Author, LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
         };
         return extension switch {
             ".md" or ".markdown" => (stream, token) => document.SaveAsMarkdownAsync(stream, projection, token),
@@ -175,7 +175,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
             ".docx" => (stream, token) => document.SaveAsWordAsync(stream, new JupyterWordExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,
                 IncludeExecutionCounts = projection.IncludeExecutionCounts, Title = projection.Title,
-                Author = projection.Author, FailOnLoss = failOnLoss
+                Author = projection.Author, LossPolicy = projection.LossPolicy
             }, token),
             _ => throw new PSArgumentException("Export a notebook to .pdf, .html, .md, .docx, or .ps1.")
         };

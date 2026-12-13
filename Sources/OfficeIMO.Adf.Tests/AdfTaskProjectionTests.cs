@@ -50,12 +50,12 @@ public sealed class AdfTaskProjectionTests {
         markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready", done: false) } });
 
         Assert.Throws<System.IO.InvalidDataException>(() => AdfConverter.FromMarkdown(markdown));
-        var limits = new AdfConversionOptions { MaxDepth = 128 };
+        var limits = new AdfConversionOptions { Limits = { MaxDepth = 128 } };
         AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown(markdown, limits);
 
         Assert.Equal(2, result.Value.Content.Count);
         Assert.False(string.IsNullOrWhiteSpace(result.Value.Content[1].GetStringAttribute("localId")));
-        Assert.Contains("Deep content", result.Value.ToJson(limits));
+        Assert.Contains("Deep content", result.Value.ToJson(limits.Limits));
         Assert.Throws<System.IO.InvalidDataException>(() => result.Value.ToJson());
     }
 
@@ -83,20 +83,20 @@ public sealed class AdfTaskProjectionTests {
             current.Items[0].NestedBlocks.Add(child);
             current = child;
         }
-        var limits = new AdfConversionOptions { MaxNodes = 64 };
+        var limits = new AdfConversionOptions { Limits = { MaxNodes = 64 } };
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(outer);
         AdfDocument document = AdfConverter.FromMarkdown(addedDocument, limits).Value;
         Assert.True(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxNodes = 64 }).IsValid);
         Assert.False(string.IsNullOrWhiteSpace(document.Content[0].GetStringAttribute("localId")));
-        Assert.Contains("taskList", document.ToJson(limits));
+        Assert.Contains("taskList", document.ToJson(limits.Limits));
     }
 
     [Fact]
     public void TaskIdentityCallbacksRunOnlyAfterGraphLimitsPass() {
         int calls = 0;
         var options = new AdfConversionOptions {
-            MaxTextCharacters = 1,
+            Limits = { MaxTextCharacters = 1 },
             LocalIdFactory = path => { calls++; return path; }
         };
         var markdown = MarkdownDocument.Create();

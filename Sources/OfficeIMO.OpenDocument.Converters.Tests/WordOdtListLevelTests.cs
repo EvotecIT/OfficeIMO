@@ -14,7 +14,7 @@ public sealed class WordOdtListLevelTests {
         list.SetNumbering(OdtNumberFormat.Decimal, new string('x', 4091));
         list.AddItem("First").StartValue = 1000;
         for (int i = 1; i < 1024; i++) list.AddItem("Next");
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var fits = document.ConvertToWordWithEvidence(strict).Value;
         Assert.EndsWith("2023.", fits.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Last().ListMarker);
 
@@ -38,7 +38,7 @@ public sealed class WordOdtListLevelTests {
         var list = document.AddList(true);
         list.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")");
         list.AddItem("Fits").StartValue = 4094000;
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var fits = document.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal("(" + new string('M', 4094) + ")", fits.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
 
@@ -57,7 +57,7 @@ public sealed class WordOdtListLevelTests {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
         list.AddItem("Last supported").StartValue = int.MaxValue;
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var last = document.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal(int.MaxValue, last.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListIndex);
 
@@ -92,7 +92,7 @@ public sealed class WordOdtListLevelTests {
         document.Package.MarkXmlDirty("content.xml");
 
         using var word = document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         Assert.Equal(expected, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Last().ListIndex);
     }
@@ -105,7 +105,7 @@ public sealed class WordOdtListLevelTests {
         var attribute = OdfNamespaces.Text + "display-levels";
         level.SetAttributeValue(attribute, " +01 ");
         document.Package.MarkXmlDirty("content.xml");
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var word = document.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal("1.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
         level.SetAttributeValue(attribute, "2");
@@ -124,7 +124,7 @@ public sealed class WordOdtListLevelTests {
         word.Lists.Single().Numbering.Levels.First().LevelText = string.Empty;
         Assert.Equal("I.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
         var exported = word.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         Assert.Equal(OdtNumberFormat.UpperRoman, exported.Lists.Single().NumberFormat);
         Assert.Equal(".", exported.Lists.Single().Suffix);
@@ -160,7 +160,7 @@ public sealed class WordOdtListLevelTests {
         using var word = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 
@@ -195,7 +195,7 @@ public sealed class WordOdtListLevelTests {
         }
 
         using var word = document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         Assert.Equal(new int?[] { 4, 5, 6, 6 }, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Select(p => p.ListIndex));
     }
@@ -232,7 +232,7 @@ public sealed class WordOdtListLevelTests {
         document.Package.MarkXmlDirty("content.xml");
 
         using var word = document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         Assert.Contains(word.Lists, list => list.Numbering.Levels.First().NumberFormat == WordNumberFormat.LowerRoman);
     }
@@ -250,7 +250,7 @@ public sealed class WordOdtListLevelTests {
 
         Assert.Equal(OdtNumberFormat.UpperRoman, nested.NumberFormat);
         using var word = document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         Assert.Equal("I.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Last().ListMarker);
     }
@@ -262,7 +262,7 @@ public sealed class WordOdtListLevelTests {
         var item = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-item").Single();
         item.SetAttributeValue(OdfNamespaces.Text + "start-value", " +4 ");
         document.Package.MarkXmlDirty("content.xml");
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var word = document.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal(4, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListIndex);
         item.SetAttributeValue(OdfNamespaces.Text + "start-value", "-4");
@@ -276,7 +276,7 @@ public sealed class WordOdtListLevelTests {
         using var word = document.ConvertToWordWithEvidence().Value;
         var level = word.Lists.Single().Numbering.Levels.First();
         level.LevelText = "%1%";
-        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         var exported = word.ConvertToOpenDocumentWithEvidence(strict).Value;
         Assert.Equal("%", exported.Lists.Single().Suffix);
         using var roundTrip = exported.ConvertToWordWithEvidence(strict).Value;
@@ -342,7 +342,7 @@ public sealed class WordOdtListLevelTests {
         Assert.NotNull(reopened.Lists[1].ContinuedListId);
         Assert.Equal(OdtLabelSpacing.Space, reopened.Lists[1].LabelSpacing);
         using var word = reopened.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }).Value;
         var back = word.ConvertToOpenDocumentWithEvidence().Value;
         Assert.Equal(OdtNumberFormat.UpperRoman, back.Lists[0].NumberFormat);
@@ -363,6 +363,6 @@ public sealed class WordOdtListLevelTests {
         using var word = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

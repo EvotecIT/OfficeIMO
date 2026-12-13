@@ -65,7 +65,7 @@ foreach (var diagnostic in pdfReport.Diagnostics)
     Console.WriteLine($"{diagnostic.LossKind}: {diagnostic.Message}");
 ```
 
-PDF pages keep publication order and physical dimensions; masters are applied rather than emitted as extra pages. Supply fonts through `PublisherLoadOptions.Fonts` so story flow, measurement and embedded glyphs use the same faces. Set `FailOnLoss` on `PublisherPdfExportOptions` to reject reported loss before anything is written.
+PDF pages keep publication order and physical dimensions; masters are applied rather than emitted as extra pages. Supply fonts through `PublisherLoadOptions.Fonts` so story flow, measurement and embedded glyphs use the same faces. Set `LossPolicy = OfficeLossPolicy.Fail` on `PublisherPdfExportOptions` to reject reported loss before anything is written.
 
 ## Edit and save a loaded publication
 

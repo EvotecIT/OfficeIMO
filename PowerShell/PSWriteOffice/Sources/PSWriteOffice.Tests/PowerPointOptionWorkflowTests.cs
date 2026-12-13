@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using OfficeIMO.PowerPoint;
@@ -18,7 +19,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
     [InlineData("Image", "", true)]
     [InlineData("Image", "-Content Background", false)]
     [InlineData("OpenDocument", "", true)]
-    [InlineData("OpenDocument", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy ThrowOnSkippedOrUnsupported", false)]
+    [InlineData("OpenDocument", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy Fail", false)]
     [InlineData("OpenDocument", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
     [InlineData("Html", "", true)]
     [InlineData("Html", "-NoNotes -NoTables -NoHeading -NoSlideHeadings -NoRenderDiagnostics -NoMasterInventory -NoExtractionProof", false)]
@@ -41,8 +42,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
             Assert.Equal(included, options.IncludeImages);
             Assert.Equal(included, options.IncludeSpeakerNotes);
             Assert.Equal(included, options.IncludeBasicFormatting);
-            Assert.Equal(arguments.Contains("ThrowOnSkippedOrUnsupported", StringComparison.Ordinal)
-                ? OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported : OdfConversionLossPolicy.ReportOnly, options.LossPolicy);
+            Assert.Equal(arguments.Contains("-LossPolicy Fail", StringComparison.Ordinal)
+                ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, options.LossPolicy);
         } else if (format == "Html") {
             var options = Assert.IsType<PowerPointHtmlExportOptions>(value);
             Assert.Equal(included, options.IncludeNotes);

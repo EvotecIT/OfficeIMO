@@ -84,11 +84,11 @@ A theme applies when a document is created. Loading or opening an existing docum
 ### Results and diagnostics
 
 - Failures (unreadable input, I/O, invalid arguments) always throw in C# and write errors in PowerShell.
-- Converting to another format reports loss and continues; `FailOnLoss` turns loss into an error.
-- Saving a document in its own format fails if content would be lost, as it does today; `AllowLoss` accepts the loss explicitly.
+- Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error.
+- Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly.
 - `OfficeConversionReport` is the single report type: source and target, output path, pages or items written, elapsed time, and a list of `OfficeDiagnostic`.
 - `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location` and `Format`. Codes come from one catalog in Core, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike.
-- `report.HasLoss`, `report.ThrowIfLoss()`, `FailOnLoss` for conversions and `AllowLoss` for native saves are the only loss controls.
+- `report.HasLoss`, `report.ThrowIfLoss()` and the `LossPolicy` of the options are the only loss controls.
 - PowerShell errors use the diagnostic code as the error ID, so `FullyQualifiedErrorId` starts with the same code the C# report carries; PowerShell appends the implementing cmdlet type after the comma, as it does for every binary cmdlet.
 
 ## C# rules

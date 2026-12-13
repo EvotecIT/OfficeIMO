@@ -62,7 +62,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Limits:text:field-date-time-cache" && m.Status == OdfConversionMappingStatus.Approximated);
         foreach (string feature in new[] { "hyperlink-target", "small-caps" })
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Limits:text:" + feature && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal("javascript:alert(1)", p.Hyperlinks.Single().Href);
     }
 
@@ -84,7 +84,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         shape.AddParagraph("One two").StyleName = named.Name;
         var result = page.ToDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Formatting:text:" + feature && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal("One two", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
     }
 
@@ -97,7 +97,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
             page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
         shape.Name = "EmptyField";
         shape.AddParagraph().AddField(OdfTextFieldKind.PageNumber, string.Empty);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal("1", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:EmptyField:text:field-page-number" && m.Status == OdfConversionMappingStatus.Approximated);
@@ -117,7 +117,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var child = p.EnsureStyle();
         child.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-mode", "continuous");
         child.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-color", "font-color");
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
         Assert.Equal(9, run.FontSize); Assert.True(run.Underline); Assert.False(run.Strikethrough);
         Assert.False(result.Report.HasSkippedOrUnsupported);

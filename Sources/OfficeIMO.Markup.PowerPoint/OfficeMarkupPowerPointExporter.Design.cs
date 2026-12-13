@@ -336,7 +336,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         int columnIndex) {
         var textOnlyOptions = new MarkupPowerPointExportOptions {
             IncludeUnsupportedBlocksAsText = false,
-            RenderMermaidDiagrams = false
+            MermaidDiagramsAsImages = false
         };
 
         var panel = slide.AddRectangle(bounds.Left, bounds.Top, bounds.Width, bounds.Height,

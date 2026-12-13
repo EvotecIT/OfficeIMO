@@ -628,7 +628,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-text" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 3);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -733,7 +733,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status != OdfConversionMappingStatus.Converted);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     private static void AssertLoss(OdpPresentation source, string feature) {
@@ -742,6 +742,6 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status != OdfConversionMappingStatus.Converted);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

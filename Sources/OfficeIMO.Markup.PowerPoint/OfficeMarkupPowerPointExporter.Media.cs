@@ -78,7 +78,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         try {
             bool hasBaseDirectory = options != null && !string.IsNullOrWhiteSpace(options.BaseDirectory);
-            if (!hasBaseDirectory && !(options?.AllowExternalImagePaths ?? false)) {
+            if (!hasBaseDirectory && !(options?.IncludeImagesOutsideBaseDirectory ?? false)) {
                 return false;
             }
 
@@ -87,7 +87,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 : Path.Combine(options!.BaseDirectory!, path);
             path = Path.GetFullPath(candidate);
             if (hasBaseDirectory
-                && !(options?.AllowExternalImagePaths ?? false)
+                && !(options?.IncludeImagesOutsideBaseDirectory ?? false)
                 && !IsPathWithinDirectory(path, Path.GetFullPath(options!.BaseDirectory!))) {
                 return false;
             }

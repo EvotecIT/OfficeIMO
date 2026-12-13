@@ -8,8 +8,7 @@ internal static class MarkdownToAsciiDocConverter {
         MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= new MarkdownAsciiDocExportOptions();
-        ValidateOptions(options);
+        options = MarkdownAsciiDocExportOptions.CreateEffective(options);
 
         var diagnostics = new List<MarkdownAsciiDocConversionDiagnostic>();
         var blocks = new List<string>();
@@ -26,8 +25,8 @@ internal static class MarkdownToAsciiDocConverter {
             if (converted.Length > 0) blocks.Add(converted);
         }
 
-        string source = string.Join(options.LineEnding + options.LineEnding, blocks);
-        if (source.Length > 0) source += options.LineEnding;
+        string source = string.Join(options.LineBreak + options.LineBreak, blocks);
+        if (source.Length > 0) source += options.LineBreak;
         cancellationToken.ThrowIfCancellationRequested();
         AsciiDocDocument parsed = AsciiDocDocument.Parse(source).Document;
         return new MarkdownToAsciiDocResult(source, parsed, diagnostics);
@@ -42,12 +41,12 @@ internal static class MarkdownToAsciiDocConverter {
             case HeadingBlock heading:
                 bool documentTitle = options.FirstLevelOneHeadingIsDocumentTitle && !documentTitleWritten && heading.Level == 1;
                 if (documentTitle) documentTitleWritten = true;
-                string headingMetadata = ConvertMetadata(heading, null, options.LineEnding);
+                string headingMetadata = ConvertMetadata(heading, null, options.LineBreak);
                 int markerLength = documentTitle ? 1 : Math.Min(6, Math.Max(2, heading.Level));
                 return headingMetadata + new string('=', markerLength) + " " +
                     MarkdownInlineToAsciiDocConverter.Convert(heading.Inlines, diagnostics, heading);
             case ParagraphBlock paragraph:
-                return ConvertMetadata(paragraph, null, options.LineEnding) +
+                return ConvertMetadata(paragraph, null, options.LineBreak) +
                     AsciiDocLiteralText.EscapeBlockStarts(MarkdownInlineToAsciiDocConverter.Convert(paragraph.Inlines, diagnostics, paragraph));
             case UnorderedListBlock unordered:
                 return ConvertList(unordered.Items.AsReadOnlyList(), false, unordered, options, diagnostics, ref documentTitleWritten);
@@ -58,11 +57,11 @@ internal static class MarkdownToAsciiDocConverter {
             case CodeBlock code:
                 return ConvertCode(code, options, diagnostics);
             case SemanticFencedBlock semantic when string.Equals(semantic.SemanticKind, MarkdownSemanticKinds.Math, StringComparison.OrdinalIgnoreCase):
-                string math = Normalize(semantic.Content, options.LineEnding);
+                string math = Normalize(semantic.Content, options.LineBreak);
                 string mathDelimiter = ChooseDelimiter(math, '+');
-                return ConvertMetadata(semantic, semantic.Caption, options.LineEnding) +
-                    "[stem]" + options.LineEnding + mathDelimiter + options.LineEnding +
-                    math + EnsureEnding(math, options.LineEnding) + mathDelimiter;
+                return ConvertMetadata(semantic, semantic.Caption, options.LineBreak) +
+                    "[stem]" + options.LineBreak + mathDelimiter + options.LineBreak +
+                    math + EnsureEnding(math, options.LineBreak) + mathDelimiter;
             case TableBlock table:
                 return ConvertTable(table, options, diagnostics, ref documentTitleWritten);
             case CalloutBlock callout:
@@ -84,16 +83,16 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics,
         ref bool documentTitleWritten) {
         var output = new System.Text.StringBuilder();
-        output.Append(ConvertMetadata(owner, null, options.LineEnding));
+        output.Append(ConvertMetadata(owner, null, options.LineBreak));
         for (int index = 0; index < items.Count; index++) {
             ListItem item = items[index];
-            if (index > 0) output.Append(options.LineEnding);
+            if (index > 0) output.Append(options.LineBreak);
             string marker = new string(ordered ? '.' : '*', Math.Max(1, item.Level + 1));
             output.Append(marker).Append(' ');
             if (item.IsTask) output.Append(item.Checked ? "[x] " : "[ ] ");
             output.Append(MarkdownInlineToAsciiDocConverter.Convert(item.Content, diagnostics, item));
             for (int childIndex = 0; childIndex < item.NestedBlocks.Count; childIndex++) {
-                output.Append(options.LineEnding).Append('+').Append(options.LineEnding);
+                output.Append(options.LineBreak).Append('+').Append(options.LineBreak);
                 output.Append(ConvertBlock(item.NestedBlocks[childIndex], options, diagnostics, ref documentTitleWritten));
             }
         }
@@ -106,16 +105,16 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics,
         ref bool documentTitleWritten) {
         var output = new System.Text.StringBuilder();
-        output.Append(ConvertMetadata(source, null, options.LineEnding));
+        output.Append(ConvertMetadata(source, null, options.LineBreak));
         for (int index = 0; index < source.Entries.Count; index++) {
             DefinitionListEntry entry = source.Entries[index];
-            if (index > 0) output.Append(options.LineEnding);
+            if (index > 0) output.Append(options.LineBreak);
             output.Append(MarkdownInlineToAsciiDocConverter.Convert(entry.Term, diagnostics, entry)).Append("::");
             if (entry.DefinitionBlocks.Count == 1 && entry.DefinitionBlocks[0] is ParagraphBlock paragraph) {
                 output.Append(' ').Append(MarkdownInlineToAsciiDocConverter.Convert(paragraph.Inlines, diagnostics, paragraph));
             } else {
                 for (int blockIndex = 0; blockIndex < entry.DefinitionBlocks.Count; blockIndex++) {
-                    output.Append(options.LineEnding).Append('+').Append(options.LineEnding);
+                    output.Append(options.LineBreak).Append('+').Append(options.LineBreak);
                     output.Append(ConvertBlock(entry.DefinitionBlocks[blockIndex], options, diagnostics, ref documentTitleWritten));
                 }
             }
@@ -127,13 +126,13 @@ internal static class MarkdownToAsciiDocConverter {
         CodeBlock source,
         MarkdownAsciiDocExportOptions options,
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics) {
-        string metadata = ConvertMetadata(source, source.Caption, options.LineEnding);
+        string metadata = ConvertMetadata(source, source.Caption, options.LineBreak);
         var attributes = new List<string> { "source" };
         if (!string.IsNullOrWhiteSpace(source.Language)) attributes.Add(EscapeAttribute(source.Language));
-        string content = Normalize(source.Content, options.LineEnding);
+        string content = Normalize(source.Content, options.LineBreak);
         string delimiter = ChooseDelimiter(content, '-');
-        return metadata + "[" + string.Join(",", attributes) + "]" + options.LineEnding +
-            delimiter + options.LineEnding + content + EnsureEnding(content, options.LineEnding) + delimiter;
+        return metadata + "[" + string.Join(",", attributes) + "]" + options.LineBreak +
+            delimiter + options.LineBreak + content + EnsureEnding(content, options.LineBreak) + delimiter;
     }
 
     private static string ConvertTable(
@@ -149,18 +148,18 @@ internal static class MarkdownToAsciiDocConverter {
         var attributes = new List<string> { "cols=" + columns + "*" };
         if (header) attributes.Add("%header");
         var output = new System.Text.StringBuilder();
-        output.Append(ConvertMetadata(source, null, options.LineEnding));
-        output.Append('[').Append(string.Join(",", attributes)).Append(']').Append(options.LineEnding);
-        output.Append("|===").Append(options.LineEnding);
+        output.Append(ConvertMetadata(source, null, options.LineBreak));
+        output.Append('[').Append(string.Join(",", attributes)).Append(']').Append(options.LineBreak);
+        output.Append("|===").Append(options.LineBreak);
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
             TableRow row = rows[rowIndex];
             for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
                 TableCell cell = row.Cells[cellIndex];
                 string specifier = BuildCellSpecifier(cell);
                 string content = ConvertTableCell(cell, options, diagnostics, ref documentTitleWritten).Replace("|", "\\|");
-                output.Append(specifier).Append('|').Append(content).Append(options.LineEnding);
+                output.Append(specifier).Append('|').Append(content).Append(options.LineBreak);
             }
-            if (rowIndex + 1 < rows.Length) output.Append(options.LineEnding);
+            if (rowIndex + 1 < rows.Length) output.Append(options.LineBreak);
         }
         output.Append("|===");
         return output.ToString();
@@ -178,7 +177,7 @@ internal static class MarkdownToAsciiDocConverter {
         for (int index = 0; index < cell.ChildBlocks.Count; index++) {
             blocks.Add(ConvertBlock(cell.ChildBlocks[index], options, diagnostics, ref documentTitleWritten));
         }
-        return string.Join(options.LineEnding + options.LineEnding, blocks);
+        return string.Join(options.LineBreak + options.LineBreak, blocks);
     }
 
     private static string BuildCellSpecifier(TableCell cell) {
@@ -201,18 +200,18 @@ internal static class MarkdownToAsciiDocConverter {
         ref bool documentTitleWritten) {
         string kind = NormalizeAdmonitionKind(source.Kind);
         if (string.IsNullOrWhiteSpace(source.Title) && source.ChildBlocks.Count == 1 && source.ChildBlocks[0] is ParagraphBlock paragraph) {
-            return ConvertMetadata(source, null, options.LineEnding) + kind + ": " +
+            return ConvertMetadata(source, null, options.LineBreak) + kind + ": " +
                 MarkdownInlineToAsciiDocConverter.Convert(paragraph.Inlines, diagnostics, paragraph);
         }
         var body = new List<string>();
         for (int index = 0; index < source.ChildBlocks.Count; index++) {
             body.Add(ConvertBlock(source.ChildBlocks[index], options, diagnostics, ref documentTitleWritten));
         }
-        string content = string.Join(options.LineEnding + options.LineEnding, body);
+        string content = string.Join(options.LineBreak + options.LineBreak, body);
         string delimiter = ChooseDelimiter(content, '=');
-        string title = string.IsNullOrWhiteSpace(source.Title) ? string.Empty : "." + source.Title + options.LineEnding;
-        return ConvertMetadata(source, null, options.LineEnding) + title + "[" + kind + "]" + options.LineEnding +
-            delimiter + options.LineEnding + content + options.LineEnding + delimiter;
+        string title = string.IsNullOrWhiteSpace(source.Title) ? string.Empty : "." + source.Title + options.LineBreak;
+        return ConvertMetadata(source, null, options.LineBreak) + title + "[" + kind + "]" + options.LineBreak +
+            delimiter + options.LineBreak + content + options.LineBreak + delimiter;
     }
 
     private static string ConvertQuote(
@@ -226,16 +225,16 @@ internal static class MarkdownToAsciiDocConverter {
             for (int index = 0; index < source.ChildBlocks.Count; index++) {
                 blocks.Add(ConvertBlock(source.ChildBlocks[index], options, diagnostics, ref documentTitleWritten));
             }
-            body = string.Join(options.LineEnding + options.LineEnding, blocks);
+            body = string.Join(options.LineBreak + options.LineBreak, blocks);
         } else {
-            body = string.Join(options.LineEnding, source.Lines);
+            body = string.Join(options.LineBreak, source.Lines);
         }
         string delimiter = ChooseDelimiter(body, '_');
-        return ConvertMetadata(source, null, options.LineEnding) + delimiter + options.LineEnding + body + options.LineEnding + delimiter;
+        return ConvertMetadata(source, null, options.LineBreak) + delimiter + options.LineBreak + body + options.LineBreak + delimiter;
     }
 
     private static string ConvertImage(ImageBlock source, MarkdownAsciiDocExportOptions options) {
-        string metadata = ConvertMetadata(source, source.Caption, options.LineEnding);
+        string metadata = ConvertMetadata(source, source.Caption, options.LineBreak);
         return metadata + "image::" + source.Path.Replace("[", "\\[").Replace("]", "\\]") +
             "[" + EscapeAttribute(source.Alt ?? string.Empty) +
             (string.IsNullOrEmpty(source.Title) ? string.Empty : ",\"" + EscapeAttribute(source.Title!) + "\"") + "]";
@@ -246,19 +245,19 @@ internal static class MarkdownToAsciiDocConverter {
         MarkdownAsciiDocExportOptions options,
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics) {
         MarkdownObject? markdownObject = source as MarkdownObject;
-        if (!options.PreserveUnsupportedAsSource) {
+        if (options.UnsupportedContent == OfficeUnsupportedContentMode.Omit) {
             diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
                 "MDADOC099", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
                 source.GetType().Name, "Unsupported Markdown block omitted by conversion options.", markdownObject?.SourceSpan));
             return string.Empty;
         }
-        string markdown = Normalize(source.RenderMarkdown(), options.LineEnding);
+        string markdown = Normalize(source.RenderMarkdown(), options.LineBreak);
         string delimiter = ChooseDelimiter(markdown, '-');
         diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
             "MDADOC098", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
             source.GetType().Name, "Unsupported Markdown block retained in a Markdown source listing.", markdownObject?.SourceSpan));
-        return "[source,markdown]" + options.LineEnding + delimiter + options.LineEnding + markdown +
-            EnsureEnding(markdown, options.LineEnding) + delimiter;
+        return "[source,markdown]" + options.LineBreak + delimiter + options.LineBreak + markdown +
+            EnsureEnding(markdown, options.LineBreak) + delimiter;
     }
 
     private static string ConvertFrontMatter(
@@ -306,7 +305,7 @@ internal static class MarkdownToAsciiDocConverter {
                 "MDADOC001", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
                 "front-matter-multiline", "Multiline front-matter value flattened to one document attribute line.", entry.SourceSpan));
         }
-        if (output.Length > 0) output.Append(options.LineEnding);
+        if (output.Length > 0) output.Append(options.LineBreak);
         output.Append(':').Append(name.Replace(":", "-")).Append(':');
         if (text.Length > 0) output.Append(' ').Append(text);
     }
@@ -369,11 +368,5 @@ internal static class MarkdownToAsciiDocConverter {
             feature,
             message,
             owner.SourceSpan));
-    }
-
-    private static void ValidateOptions(MarkdownAsciiDocExportOptions options) {
-        if (options.LineEnding != "\n" && options.LineEnding != "\r" && options.LineEnding != "\r\n") {
-            throw new ArgumentException("LineEnding must be LF, CR, or CRLF.", nameof(options));
-        }
     }
 }

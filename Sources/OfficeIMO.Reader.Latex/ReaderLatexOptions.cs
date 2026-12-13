@@ -16,15 +16,14 @@ internal static class ReaderLatexOptionsCloner {
     internal static ReaderLatexOptions Clone(ReaderLatexOptions? options) {
         ReaderLatexOptions source = options ?? new ReaderLatexOptions();
         LatexParseOptions parse = source.ParseOptions ?? new LatexParseOptions();
-        LatexMarkdownExportOptions markdown = source.MarkdownOptions ?? new LatexMarkdownExportOptions();
+        LatexMarkdownExportOptions markdown = source.MarkdownOptions?.Clone() ?? new LatexMarkdownExportOptions();
+        // The reader returns conversion losses as chunk warnings, so a loss never stops the read.
+        markdown.LossPolicy = OfficeLossPolicy.Report;
         return new ReaderLatexOptions {
             ChunkByBlock = source.ChunkByBlock,
             IncludeDiagnostics = source.IncludeDiagnostics,
             ParseOptions = parse.Clone(),
-            MarkdownOptions = new LatexMarkdownExportOptions {
-                PreserveUnsupportedAsSource = markdown.PreserveUnsupportedAsSource,
-                IncludePreambleAsFrontMatter = markdown.IncludePreambleAsFrontMatter
-            }
+            MarkdownOptions = markdown
         };
     }
 }
