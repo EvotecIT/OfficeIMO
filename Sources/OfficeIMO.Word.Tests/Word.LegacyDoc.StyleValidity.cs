@@ -31,7 +31,7 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
 
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(output));
+        Assert.Throws<OfficeConversionException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
         document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;

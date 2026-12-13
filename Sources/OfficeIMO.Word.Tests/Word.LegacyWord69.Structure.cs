@@ -52,7 +52,7 @@ public partial class Word {
         Assert.Contains("character position 68", appearance.Description);
         Assert.Contains("regional settings", appearance.Description);
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => imported.Save(output));
+        Assert.Throws<OfficeConversionException>(() => imported.Save(output));
         Assert.Equal(0, output.Length);
         imported.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
@@ -126,7 +126,7 @@ public partial class Word {
         using WordDocument imported = WordDocument.Load(input);
         Assert.Contains(imported.LegacyDocUnsupportedFeatures, feature => feature.Code == code);
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => imported.Save(output));
+        Assert.Throws<OfficeConversionException>(() => imported.Save(output));
         Assert.Equal(0, output.Length);
         imported.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
@@ -145,7 +145,7 @@ public partial class Word {
         using WordDocument imported = WordDocument.Load(input);
         Assert.Contains(imported.LegacyDocUnsupportedFeatures, feature => feature.Code == "doc-word69-formatting-unsupported");
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => imported.Save(output));
+        Assert.Throws<OfficeConversionException>(() => imported.Save(output));
         Assert.Equal(0, output.Length);
     }
 

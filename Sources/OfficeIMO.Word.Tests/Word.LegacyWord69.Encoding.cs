@@ -51,7 +51,7 @@ public partial class Word {
         byte[] sentinel = { 0x51, 0x52, 0x53 };
         strict.Write(sentinel, 0, sentinel.Length);
         strict.Position = 0;
-        Assert.Throws<NotSupportedException>(() => document.Save(strict));
+        Assert.Throws<OfficeConversionException>(() => document.Save(strict));
         Assert.Equal(sentinel, strict.ToArray());
         using var allowed = new MemoryStream();
         document.Save(allowed, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -101,7 +101,7 @@ public partial class Word {
         Assert.Contains(document.LegacyDocUnsupportedFeatures, finding => finding.Code == "doc-word69-bookmarks");
         document.AddParagraph("Reviewed for migration");
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(output));
+        Assert.Throws<OfficeConversionException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
         document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 

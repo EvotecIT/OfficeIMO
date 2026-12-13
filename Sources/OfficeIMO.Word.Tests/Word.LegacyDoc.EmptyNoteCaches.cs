@@ -32,7 +32,7 @@ public partial class Word {
                     Assert.Equal("doc-field-empty-result-unprojected", finding.Code);
                     Assert.Equal(textBox ? "Field:TextBox:EmptyResult" : "Field:Comment:EmptyResult", finding.DetailCode);
                     Assert.Contains(instruction, finding.Description);
-                    Assert.Throws<NotSupportedException>(() => loaded.Save(output));
+                    Assert.Throws<OfficeConversionException>(() => loaded.Save(output));
                     Assert.Equal(0, output.Length);
                     loaded.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 } else {
@@ -84,7 +84,7 @@ public partial class Word {
             string expected = textBox ? "doc-textbox-stories-present" : "doc-field-empty-result-unprojected";
             Assert.Equal(expected, Assert.Single(loaded.LegacyDocUnsupportedFeatures).Code);
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => loaded.Save(output));
+            Assert.Throws<OfficeConversionException>(() => loaded.Save(output));
         }
         byte[] unprojectedStory = CreateReadableStoryFieldCarrier(textBox, "\u0013 DATE " + (separator ? "\u0014" : "") + "\u0015", separator);
         Assert.True(OfficeCompoundFileReader.TryRead(unprojectedStory, out OfficeCompoundFile? generic, out _));
@@ -98,7 +98,7 @@ public partial class Word {
             Assert.Equal(textBox ? "doc-header-textbox-stories-present" : "doc-comment-stories-present", Assert.Single(loaded.LegacyDocUnsupportedFeatures).Code);
             Assert.DoesNotContain(loaded.LegacyDocImportDiagnostics, diagnostic => diagnostic.Code == "doc-field-empty-result-unprojected");
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => loaded.Save(output));
+            Assert.Throws<OfficeConversionException>(() => loaded.Save(output));
         }
     }
 
@@ -240,7 +240,7 @@ public partial class Word {
                 using var strict = new MemoryStream();
                 if (unchangedCounts) loaded.Save(strict);
                 else {
-                    Assert.Throws<NotSupportedException>(() => loaded.Save(strict));
+                    Assert.Throws<OfficeConversionException>(() => loaded.Save(strict));
                     Assert.Equal(0, strict.Length);
                     loaded.Save(strict, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 }

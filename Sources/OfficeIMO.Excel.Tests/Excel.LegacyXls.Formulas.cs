@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
             byte[] compound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(workbook);
             using var document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
 
-            Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xls));
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xls));
             byte[] permittedLoss = document.ToBytes(ExcelFileFormat.Xls, new ExcelSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });

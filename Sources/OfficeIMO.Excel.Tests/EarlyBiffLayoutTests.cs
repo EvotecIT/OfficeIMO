@@ -55,7 +55,7 @@ public sealed class EarlyBiffLayoutTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "early-biff-row-height");
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "early-biff-column-width");
         using var destination = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(destination));
+        Assert.Throws<OfficeConversionException>(() => document.Save(destination));
         Assert.Equal(0, destination.Length);
         XDocument worksheet = SaveWorksheet(document, destination, allowLoss: true);
         XElement format = worksheet.Root!.Element(Ns + "sheetFormatPr")!;
@@ -88,7 +88,7 @@ public sealed class EarlyBiffLayoutTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "early-biff-column-width");
         Assert.Equal(42.25d, document.Sheets[0].Cell(1, 1).GetValue<double>());
         using var destination = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(destination));
+        Assert.Throws<OfficeConversionException>(() => document.Save(destination));
         Assert.Equal(0, destination.Length);
         XDocument worksheet = SaveWorksheet(document, destination, allowLoss: true);
         Assert.Equal(255d, (double)worksheet.Root!.Element(Ns + "sheetFormatPr")!.Attribute("defaultColWidth")!);
@@ -165,7 +165,7 @@ public sealed class EarlyBiffLayoutTests {
         using ExcelDocument document = ExcelDocument.Load(source, null, out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "early-biff-zero-column-width");
         using var destination = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(destination));
+        Assert.Throws<OfficeConversionException>(() => document.Save(destination));
         XDocument worksheet = SaveWorksheet(document, destination, allowLoss: true);
         XElement column = Assert.Single(worksheet.Descendants(Ns + "col"));
         Assert.Null(column.Attribute("width"));

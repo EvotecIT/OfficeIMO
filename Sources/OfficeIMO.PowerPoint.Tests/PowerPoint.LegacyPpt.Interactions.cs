@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(report.CanWrite);
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -322,7 +322,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -539,7 +539,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report

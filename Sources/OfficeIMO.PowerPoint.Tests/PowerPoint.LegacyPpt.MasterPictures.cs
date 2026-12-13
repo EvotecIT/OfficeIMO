@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
                 .AnalyzeLegacyPptWrite().Findings, item =>
                     item.Code == "ppt-write-master-table");
             Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
