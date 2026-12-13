@@ -142,14 +142,25 @@
       }
     },
     {
+      "id": "workflow-provenance-batch",
+      "title": "`ProvenanceBatchDto`",
+      "action": "remove",
+      "old": [
+        "ProvenanceBatchDto"
+      ],
+      "new": [
+        "OfficeProvenanceReportSerializer.SerializeBatch(IReadOnlyList<OfficeProvenanceWorkflowResult>)"
+      ],
+      "replacement": "The batch wrapper is no longer a public type. Write the batch JSON with `OfficeProvenanceReportSerializer.SerializeBatch` from the workflow results. To read a batch, deserialize the items of its `results` array as `OfficeProvenanceReportDocument`."
+    },
+    {
       "id": "workflow-report-documents",
       "title": "Provenance and hidden-data report records",
       "action": "rename",
       "old": [
         "ProvenanceResultDto",
         "HiddenDataResultDto",
-        "HiddenDataFindingDto",
-        "ProvenanceBatchDto"
+        "HiddenDataFindingDto"
       ],
       "new": [
         "OfficeProvenanceReportDocument",

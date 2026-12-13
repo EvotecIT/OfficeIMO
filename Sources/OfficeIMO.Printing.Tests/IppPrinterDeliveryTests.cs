@@ -212,6 +212,34 @@ public sealed class IppPrinterDeliveryTests {
     }
 
     [Fact]
+    public void ThePrintersAnswerReplacesTheCopiesExpectedFromItsCapabilities() {
+        var five = new IppPrinterCapabilities { DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MaxCopies = 5 };
+        IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 10 }, five);
+        Assert.Equal(new PrintSetting(PrintSettingKind.Copies, "10", "5", true), Assert.Single(plan.Ignored.ToList()));
+
+        plan.Ignored.AddAttributes(["copies"]);
+        Assert.Equal(new PrintSetting(PrintSettingKind.Copies, "10", null, true) { Attribute = "copies" }, Assert.Single(plan.Ignored.ToList()));
+    }
+
+    [Fact]
+    public void LongJobNamesKeepTheLongestWholePrefixThatFitsTheIppLimit() {
+        string Name(string name) => Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1), PrintContentKind.Vector,
+            new PrintDeliveryOptions { PrinterName = "p", DocumentName = name }, PdfAndRaster).JobOptions.JobName!;
+
+        Assert.Equal(new string('a', 255), Name(new string('a', 100_000)));
+        Assert.Equal(new string('ł', 127), Name(new string('ł', 200)));
+        Assert.Equal("aa" + string.Concat(Enumerable.Repeat("🖨", 63)), Name("aa" + string.Concat(Enumerable.Repeat("🖨", 70))));
+    }
+
+    [Fact]
+    public void GrayscaleIsListedAmongTheCheckedSettings() {
+        PrintJob job = PrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))), new PrintLayoutOptions { ColorMode = PrintColorMode.Grayscale });
+        PrintPreflight check = PrintPreflight.Create(job, new PrintDeliveryOptions { PrinterName = "p" }, "p", PrintValidation.IppValidateJob, PrintDuplex.PrinterDefault, []);
+        Assert.Equal(new PrintSetting(PrintSettingKind.Color, "Grayscale", "Grayscale"), Assert.Single(check.Settings, setting => setting.Kind == PrintSettingKind.Color));
+    }
+
+    [Fact]
     public void UnlistedSizesAreRequestedByDimensionsAndMixedSizesLeaveMediaToEachPage() {
         var custom = new PdfPageSize(OfficeLength.Points(250), OfficeLength.Points(400));
         IppDeliveryPlan plan = Plan(Sheets(custom.Width, custom.Height, 1), PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p" }, PdfAndRaster);

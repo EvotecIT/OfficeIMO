@@ -116,6 +116,7 @@ public sealed class WindowsDirectRouteTests {
             if (message.Code == (short)IppOperation.GetPrinterAttributes)
                 return Reply(message, 0, null, printer => printer
                     .Add("document-format-supported", IppValue.OfString(IppValueTag.MimeMediaType, format))
+                    .Add("media-supported", IppValue.OfString(IppValueTag.Keyword, "iso_a4_210x297mm"))
                     .Add("printer-is-accepting-jobs", IppValue.OfBoolean(true)));
             return print?.Invoke(message, body.Skip(offset).ToArray()) ?? Reply(message, 0x0501, null);
         });

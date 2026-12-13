@@ -64,6 +64,7 @@ public sealed class PrintPreflight {
         if (options.Borderless) Add(PrintSettingKind.Borderless, Requested(PrintSettingKind.Borderless));
         foreach (PrintFinishing finishing in options.Finishings) Add(PrintSettingKind.Finishing, finishing.ToString());
         if (options.Quality != PrintQuality.PrinterDefault) Add(PrintSettingKind.Quality, Requested(PrintSettingKind.Quality));
+        if (job.Plan.ColorMode == PrintColorMode.Grayscale) Add(PrintSettingKind.Color, Requested(PrintSettingKind.Color));
         settings.AddRange(ignored.Where(item => item.Kind == PrintSettingKind.Other || !settings.Any(setting => setting.Kind == item.Kind)));
         return new PrintPreflight {
             Destination = destination, Validation = validation, Settings = settings.AsReadOnly(), PrintableArea = area,

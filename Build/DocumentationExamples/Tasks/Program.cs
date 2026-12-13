@@ -29,11 +29,6 @@ using (var seed = ExcelDocument.Create("Orders.xlsx")) {
 Directory.CreateDirectory("site");
 File.WriteAllText("site/index.html", "<h1>Status</h1>");
 
-if (args is ["print"]) {
-    await Print();
-    return;
-}
-
 #region FillWordTemplate
 using (WordDocument offer = WordDocument.Load("Offer-template.docx")) {
     WordTemplateResult filled = WordTemplate.Apply(offer, new Dictionary<string, object?> {
@@ -62,6 +57,11 @@ using (ExcelDocument workbook = ExcelDocument.Load("Orders.xlsx")) {
 OfficeConversionReport report = OfficeConverter.Convert("Offer-Northwind.docx", "Offer-Northwind.pdf");
 Console.WriteLine($"{report.OutputPath}: {report.Diagnostics.Count} diagnostics");
 #endregion
+
+if (args is ["print"]) {
+    await Print();
+    return;
+}
 
 #region ExtractContent
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();

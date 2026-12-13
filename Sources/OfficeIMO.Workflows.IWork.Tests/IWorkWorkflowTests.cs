@@ -253,13 +253,15 @@ public sealed partial class IWorkWorkflowTests {
             document.AddParagraph("Completed registered conversion");
             document.SaveAsync(output, token).GetAwaiter().GetResult();
             cancellation.Cancel();
-            return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter" });
+            return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter", ["stage"] = "decode" });
         });
         var request = files.Request("pages-docx"); request.RouteOptions = null;
         var result = await new OfficeWorkflowRunner(null, null, conversions: [converter]).RunAsync(request, cancellationToken: cancellation.Token);
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
         var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
         Assert.Equal("registered-converter", evidence.Facts["producer"]);
+        OfficeDiagnostic finding = Assert.Single(result.Diagnostics, item => item.Code == "ConversionEvidence");
+        Assert.Equal(("convert", "decode"), (finding.Details["stage"], finding.Details["reportedStage"]));
         Assert.False(File.Exists(files.Output));
     }
 

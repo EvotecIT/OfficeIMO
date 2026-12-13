@@ -46,7 +46,9 @@ public sealed class PrinterException : IOException {
 
     internal static PrinterException Unsupported(IReadOnlyList<PrintSetting> settings, Exception? inner = null) => new(PrinterFailureReason.UnsupportedSettings,
         settings.Count == 0 ? "The printer cannot confirm that it honors every requested setting."
-            : "The printer does not support: " + string.Join(", ", settings.Select(setting => setting.Kind + " (" + setting.Requested + ")")) + ".", inner) { Settings = settings };
+            : "The printer does not support: " + string.Join(", ", settings.Select(setting => setting.Kind + " (" + setting.Requested + ")")) + ".", inner) {
+            Settings = settings, IppStatusCode = (inner as IppException)?.StatusCode
+        };
 
     internal static PrinterException NotFound(string printerName) => new(PrinterFailureReason.PrinterNotFound, $"The printer '{printerName}' is not installed.");
 

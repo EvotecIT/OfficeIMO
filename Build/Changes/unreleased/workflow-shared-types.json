@@ -8,6 +8,7 @@
   "breaking": [
     "conversion/workflow-diagnostics",
     "conversion/workflow-page-numbers",
+    "conversion/workflow-provenance-batch",
     "conversion/workflow-report-documents"
   ],
   "pr": 4508

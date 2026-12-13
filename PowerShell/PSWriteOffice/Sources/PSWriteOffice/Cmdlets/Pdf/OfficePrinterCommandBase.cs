@@ -13,7 +13,7 @@ public abstract class OfficePrinterCommandBase : AsyncPSCmdlet {
     /// <summary>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</summary>
     [Parameter] public SwitchParameter AllowUnencryptedCredentials { get; set; }
 
-    /// <summary>Refuse every connection to a printer that is not encrypted.</summary>
+    /// <summary>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</summary>
     [Parameter] public SwitchParameter RequireEncryption { get; set; }
 
     /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>

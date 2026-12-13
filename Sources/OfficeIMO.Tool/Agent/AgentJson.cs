@@ -7,6 +7,9 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal static class AgentJson {
+    private static readonly IJsonTypeInfoResolver Resolver = AgentJsonContext.Default.WithAddedModifier(WorkflowDiagnosticListJsonConverter.Apply);
+    private static readonly JsonSerializerOptions Options = new(AgentJsonContext.Default.Options) { TypeInfoResolver = Resolver };
+
     internal static string Serialize<T>(T value) {
         JsonTypeInfo typeInfo = GetTypeInfo(value);
         return JsonSerializer.Serialize(value, typeInfo);
@@ -23,7 +26,7 @@ internal static class AgentJson {
         var options = new JsonSerializerOptions(ModelContextProtocol.McpJsonUtilities.DefaultOptions);
         options.Converters.Insert(0, new JsonStringEnumConverter<PdfEpubLayout>(namingPolicy: null, allowIntegerValues: false));
         options.Converters.Insert(0, new JsonStringEnumConverter<EpubReaderProfile>(namingPolicy: null, allowIntegerValues: false));
-        options.TypeInfoResolverChain.Insert(0, AgentJsonContext.Default);
+        options.TypeInfoResolverChain.Insert(0, Resolver);
         return options;
     }
 
@@ -37,8 +40,8 @@ internal static class AgentJson {
 
     private static JsonTypeInfo GetTypeInfo<T>(T value) {
         Type type = value?.GetType() ?? typeof(T);
-        return AgentJsonContext.Default.GetTypeInfo(type)
-            ?? throw new NotSupportedException(
+        return Options.TryGetTypeInfo(type, out JsonTypeInfo? typeInfo) ? typeInfo
+            : throw new NotSupportedException(
                 "Compact agent JSON does not support type '" + type.FullName + "'.");
     }
 }

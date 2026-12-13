@@ -84,13 +84,16 @@ public static class PrintConversionExtensions {
         OfficeWorkflow.RegisterConversions();
         using var result = new MemoryStream();
         OfficeConversionReport report;
-        if (path is not null && format is null) {
+        if (path is not null) {
+            // The path keeps the file's directory, so images next to it resolve whether or not the format is named.
+            if (format is not null) options.SourceFormat = format;
             report = await OfficeConverter.ConvertAsync(path, result, OfficeDocumentFormat.Pdf, options, token).ConfigureAwait(false);
         } else {
-            OfficeDocumentFormat source = format ?? (name is null ? OfficeDocumentFormat.Unknown : OfficeConverter.FormatForExtension(Path.GetExtension(name)));
+            OfficeDocumentFormat source = format ?? options.SourceFormat
+                ?? OfficeConverter.FormatForExtension(OfficeConverter.NormalizeSourceExtension(options.SourceExtension) ?? Path.GetExtension(options.SourceName ?? name));
             if (source == OfficeDocumentFormat.Unknown)
                 throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The stream's format is not known. Name it with WithConversion(OfficeDocumentFormat).");
-            using Stream input = content is null ? File.OpenRead(path!) : new MemoryStream(content, writable: false);
+            using var input = new MemoryStream(content!, writable: false);
             report = await OfficeConverter.ConvertAsync(input, source, result, OfficeDocumentFormat.Pdf, options, token).ConfigureAwait(false);
         }
         result.Position = 0;

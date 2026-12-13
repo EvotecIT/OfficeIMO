@@ -126,9 +126,13 @@ internal static partial class WindowsPdfPrinter {
                 ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, () => Request(paper), settings);
                 if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, ref selections, settings);
             }
-            if (driverCopies > 1 && !TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize), out PrintSettingKind? refusedKind)
-                && refusedKind == PrintSettingKind.Copies)
-                driverCopies = 1; // The driver declined to produce the copies; repeat the sheets instead.
+            bool DriverTakes(out PrintSettingKind? refused) => TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize), out refused);
+            if (driverCopies > 1 && !DriverTakes(out PrintSettingKind? refusedKind)) {
+                // The driver declined to produce the copies, or a setting together with them: repeat the sheets instead when that keeps the setting.
+                short declined = driverCopies;
+                driverCopies = 1;
+                if (refusedKind != PrintSettingKind.Copies && !DriverTakes(out _)) driverCopies = declined;
+            }
             Configure(sheets[0].PaperSize);
             PdfPageSize currentPaper = sheets[0].PaperSize;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);

@@ -64,6 +64,10 @@ OfficeWorkflow.ExtractPages("report.pdf", 5, 1, 2, 5)
 OfficeWorkflow.ExtractPages("report.pdf", OfficePageSelector.Parse("5,1-2,5"))
 ```
 
+## `ProvenanceBatchDto`
+
+The batch wrapper is no longer a public type. Write the batch JSON with `OfficeProvenanceReportSerializer.SerializeBatch` from the workflow results. To read a batch, deserialize the items of its `results` array as `OfficeProvenanceReportDocument`.
+
 ## Provenance and hidden-data report records
 
 The typed form of the published JSON reports has proper names, and the parts of a provenance report are nested types of `OfficeProvenanceReportDocument`. The JSON itself is unchanged.

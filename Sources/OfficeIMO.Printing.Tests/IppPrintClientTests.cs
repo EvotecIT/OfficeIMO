@@ -71,6 +71,7 @@ public sealed class IppPrintClientTests {
 
         PrinterException error = await Assert.ThrowsAsync<PrinterException>(() => client.PrintAsync(new byte[16], "application/pdf"));
 
+        Assert.Equal(PrinterFailureReason.DeliveryUncertain, error.Reason);
         Assert.Null(error.JobId);
         Assert.IsType<IppException>(error.InnerException);
     }
@@ -101,8 +102,11 @@ public sealed class IppPrintClientTests {
 
         Exception error = await Assert.ThrowsAnyAsync<Exception>(() => client.PrintAsync(new byte[16], "application/pdf"));
 
-        if (uncertain) Assert.IsType<IppException>(Assert.IsType<PrinterException>(error).InnerException);
-        else Assert.IsType<IppException>(error);
+        if (uncertain) {
+            PrinterException unknown = Assert.IsType<PrinterException>(error);
+            Assert.Equal(PrinterFailureReason.DeliveryUncertain, unknown.Reason);
+            Assert.IsType<IppException>(unknown.InnerException);
+        } else Assert.IsType<IppException>(error);
     }
 
     [Fact]
@@ -141,7 +145,8 @@ public sealed class IppPrintClientTests {
         var handler = FakeHandler.Ipp(async request => Reply(await Decode(request), 0, null));
         using var client = new IppPrintClient(Printer, handler);
 
-        await Assert.ThrowsAsync<PrinterException>(() => client.PrintAsync(new byte[16], "application/pdf"));
+        PrinterException error = await Assert.ThrowsAsync<PrinterException>(() => client.PrintAsync(new byte[16], "application/pdf"));
+        Assert.Equal(PrinterFailureReason.DeliveryUncertain, error.Reason);
     }
 
     [Fact]
@@ -179,6 +184,7 @@ public sealed class IppPrintClientTests {
         });
         using var followingClient = new IppPrintClient(Printer, following);
         PrinterException uncertain = await Assert.ThrowsAsync<PrinterException>(() => followingClient.PrintAsync(new byte[8], "application/pdf"));
+        Assert.Equal(PrinterFailureReason.DeliveryUncertain, uncertain.Reason);
         Assert.Contains("elsewhere.test", uncertain.InnerException!.Message);
     }
 

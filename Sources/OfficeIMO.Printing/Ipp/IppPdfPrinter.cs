@@ -450,7 +450,14 @@ internal static class IppPdfPrinter {
         name = name.Trim();
         if (name.Length == 0) name = PrintDeliveryOptions.FallbackDocumentName;
         // IPP names hold at most 255 bytes, and a character outside the basic plane is not split.
-        while (Encoding.UTF8.GetByteCount(name) > 255) name = name.Substring(0, name.Length - (char.IsLowSurrogate(name[name.Length - 1]) ? 2 : 1));
+        int length = 0, bytes = 0;
+        while (length < name.Length) {
+            bool pair = char.IsSurrogatePair(name, length);
+            // An unpaired surrogate is sent as U+FFFD, which takes three bytes as well.
+            bytes += pair ? 4 : name[length] < 0x80 ? 1 : name[length] < 0x800 ? 2 : 3;
+            if (bytes > 255) return name.Substring(0, length);
+            length += pair ? 2 : 1;
+        }
         return name;
     }
 }

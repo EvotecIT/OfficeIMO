@@ -39,6 +39,26 @@ public sealed class PrintConversionTests {
     }
 
     [Fact]
+    public async Task NamingTheFormatKeepsTheFilesDirectoryAndStreamsHonorTheSourceExtension() {
+        string directory = Directory.CreateTempSubdirectory("officeimo-print-").FullName;
+        try {
+            string notes = Path.Combine(directory, "notes.txt");
+            await File.WriteAllBytesAsync(Path.Combine(directory, "logo.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+            await File.WriteAllTextAsync(notes, "# Heading\n\n![Logo](logo.png)\n");
+            var printers = new RecordingPrinters();
+
+            await printers.PrintAsync(PrintRequest.FromFile(notes).WithConversion(OfficeDocumentFormat.Markdown));
+            using (FileStream stream = File.OpenRead(notes))
+                await printers.PrintAsync(PrintRequest.FromStream(stream).WithConversion(new OfficeConversionOptions { SourceExtension = ".md" }));
+
+            Assert.Single(Read(printers.Jobs[0].Job).ExtractImages());
+            Assert.DoesNotContain("#", Text(printers.Jobs[1].Job));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ForwardOnlyConversionStopsAtTheFirstByteOverTheLimit() {
         using var source = new ForwardOnly(new byte[4096]);
         PrintRequest request = PrintRequest.FromStream(source).WithConversion(OfficeDocumentFormat.Text, new OfficeConversionOptions { MaximumInputBytes = 32 });
@@ -69,11 +89,13 @@ public sealed class PrintConversionTests {
         slides.AddSlide();
     }
 
-    private static string Text(PrintJob job) {
+    private static string Text(PrintJob job) => Read(job).ExtractText();
+
+    private static PdfReadDocument Read(PrintJob job) {
         using Stream source = job.OpenContent();
         using var content = new MemoryStream();
         source.CopyTo(content);
-        return PdfReadDocument.Open(content.ToArray()).ExtractText();
+        return PdfReadDocument.Open(content.ToArray());
     }
 
     private sealed class ForwardOnly(byte[] data) : MemoryStream(data) {

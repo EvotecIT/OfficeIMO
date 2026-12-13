@@ -107,10 +107,7 @@ internal static class IWorkConvertReportJson {
 
     private static JsonTypeInfo<OfficeWorkflowResult> Create() {
         var options = new JsonSerializerOptions(IWorkConvertJsonContext.Default.Options) {
-            TypeInfoResolver = IWorkConvertJsonContext.Default.WithAddedModifier(static type => {
-                if (type.Type != typeof(OfficeWorkflowResult)) return;
-                type.Properties.Single(property => property.Name == "diagnostics").CustomConverter = new WorkflowDiagnosticListJsonConverter();
-            })
+            TypeInfoResolver = IWorkConvertJsonContext.Default.WithAddedModifier(WorkflowDiagnosticListJsonConverter.Apply)
         };
         return (JsonTypeInfo<OfficeWorkflowResult>)options.GetTypeInfo(typeof(OfficeWorkflowResult));
     }
@@ -118,6 +115,12 @@ internal static class IWorkConvertReportJson {
 
 internal sealed class WorkflowDiagnosticListJsonConverter : JsonConverter<IReadOnlyList<OfficeDiagnostic>> {
     private static readonly WorkflowDiagnosticJsonConverter Item = new();
+
+    /// <summary>Uses the published shape for a workflow result's own findings only.</summary>
+    internal static void Apply(JsonTypeInfo type) {
+        if (type.Type != typeof(OfficeWorkflowResult)) return;
+        type.Properties.Single(property => property.Name == "diagnostics").CustomConverter = new WorkflowDiagnosticListJsonConverter();
+    }
 
     public override IReadOnlyList<OfficeDiagnostic> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         throw new NotSupportedException("Workflow findings are only written.");

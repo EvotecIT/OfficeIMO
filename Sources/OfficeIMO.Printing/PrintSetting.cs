@@ -54,8 +54,10 @@ internal sealed class IgnoredPrintSettings {
 
     internal void Add(PrintSettingKind kind, string? requested = null, string? effective = null, string? attribute = null) {
         string value = requested ?? Describe(kind, _options, _plan);
-        if (!_items.Any(item => item.Kind == kind && item.Requested == value && (kind != PrintSettingKind.Other || item.Attribute == attribute)))
-            _items.Add(new PrintSetting(kind, value, effective, true) { Attribute = attribute });
+        int known = _items.FindIndex(item => item.Kind == kind && item.Requested == value && (kind != PrintSettingKind.Other || item.Attribute == attribute));
+        if (known < 0) _items.Add(new PrintSetting(kind, value, effective, true) { Attribute = attribute });
+        // The printer's own answer replaces what was expected from its capabilities.
+        else if (attribute is not null) _items[known] = _items[known] with { Effective = effective, Attribute = _items[known].Attribute ?? attribute };
     }
 
     internal void Add(PrintFinishing finishing, string? attribute = null) => Add(PrintSettingKind.Finishing, finishing.ToString(), attribute: attribute);
