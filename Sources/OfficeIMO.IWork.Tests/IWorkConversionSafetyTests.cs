@@ -18,6 +18,11 @@ public sealed partial class IWorkBoundaryTests {
             keep.FileConflict = OfficeFileConflictPolicy.Fail;
             Assert.Contains("already exists", Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, keep)).ToString());
             await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsWordAsync(destination, keep));
+            var rename = partial.Clone();
+            rename.FileConflict = OfficeFileConflictPolicy.Rename;
+            Assert.Equal(Path.Combine(directory, "report-2.docx"), source.SaveAsWord(destination, rename).OutputPath);
+            Assert.Equal(Path.Combine(directory, "report-3.docx"), (await source.SaveAsWordAsync(destination, rename)).OutputPath);
+            Assert.True(File.Exists(Path.Combine(directory, "report-3.docx")));
             var small = partial.Clone();
             small.MaxOutputBytes = 100;
             Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, small));
@@ -27,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, strict));
 
             Assert.Equal(written, File.ReadAllBytes(destination));
-            Assert.Single(Directory.GetFiles(directory));
+            Assert.Equal(3, Directory.GetFiles(directory).Length);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
