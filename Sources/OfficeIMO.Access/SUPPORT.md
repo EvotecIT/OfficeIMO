@@ -231,6 +231,8 @@ A compact Jet 4 desktop report bound to a local table can change orientation wit
 
 The Inventory renderer opens each original and its Access-resaved copy independently, reads each file’s rows and prepares both layouts. It requires identical SVG drawings for each page before exporting the desktop-resaved version. Across 24 databases all 42 pages matched, including the 73-row report where the final Detail on the first page splits in its blank tail.
 
+For a separate binding check, use copies of the ten-row Inventory databases saved by Access as `check.mdb` and `check.accdb` in a separate directory. In these references the Product text box displays DetailKey and Amount displays BatchKey. Append `--rebound $directory` to the renderer command below. It applies the same two bindings to the desktop-resaved originals through `BindTextBox`, saves and reopens them in memory, and compares each drawing with the corresponding Access-edited reference using each file’s own paper settings. The output includes the edited databases. With `pl-PL` formatting, all 68 words per page matched the two Access PDF exports within 0.12 pt horizontally and 0.39 pt vertically. This checks rendering after rebinding. Desktop reopening of these edits remains unverified.
+
 Use the complete native reference directory with the original and desktop-resaved synthetic files. Run from the repository root with .NET 10 and Poppler. Use fresh output directories.
 
 ```powershell

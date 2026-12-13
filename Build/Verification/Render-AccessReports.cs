@@ -20,7 +20,9 @@ using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Pdf;
 
 bool sales = args.Length == 4 && args[3] == "--sales";
-if (!sales && args.Length != 3) throw new ArgumentException("Supply the reference directory, a new output directory, arial.ttf and optionally --sales.");
+string? rebound = args.Length == 5 && args[3] == "--rebound" ? Path.GetFullPath(args[4]) : null;
+if (!sales && rebound == null && args.Length != 3)
+    throw new ArgumentException("Supply the reference directory, a new output directory, arial.ttf and optionally --sales or --rebound <directory>.");
 string references = Path.GetFullPath(args[0]);
 string output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Use a fresh output directory.");
@@ -31,7 +33,15 @@ var font = PdfEmbeddedFontFamily.FromFiles("Arial", args[2]);
 var results = new List<object>();
 Directory.CreateDirectory(output);
 if (sales) RenderSales();
-else foreach (var entry in manifest.RootElement.GetProperty("reports").EnumerateArray()) RenderInventory(entry);
+else {
+    var entries = manifest.RootElement.GetProperty("reports").EnumerateArray();
+    if (rebound == null) {
+        foreach (var entry in entries) RenderInventory(entry);
+    } else {
+        foreach (string extension in new[] { "mdb", "accdb" })
+            RenderInventory(entries.Single(e => e.GetProperty("database").GetString() == $"inventory-10.{extension}"));
+    }
+}
 
 void RenderInventory(JsonElement entry) {
     string name = entry.GetProperty("database").GetString()!;
@@ -43,7 +53,7 @@ void RenderInventory(JsonElement entry) {
     string resaved = Path.Combine(references, name.Replace("inventory-", "resaved-"));
     using var desktop = AccessDocument.Load(resaved);
     var paper = desktop.Reports.Single().ReadPageSettings();
-    var format = name.StartsWith("inventory-7.", StringComparison.Ordinal) || name.StartsWith("inventory-13.", StringComparison.Ordinal)
+    var format = rebound != null || name.StartsWith("inventory-7.", StringComparison.Ordinal) || name.StartsWith("inventory-13.", StringComparison.Ordinal)
         ? culture : CultureInfo.InvariantCulture;
     int limit = entry.GetProperty("pages").GetArrayLength();
     AccessReportPage[] Paginate(AccessDocument document) {
@@ -60,15 +70,31 @@ void RenderInventory(JsonElement entry) {
 
         var sorted = records.OrderBy(row => plan.GroupField == null ? null : row[plan.GroupField])
             .ThenBy(row => plan.OrderField == null ? null : row[plan.OrderField]);
-        return plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23), paper)
+        return plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23),
+            rebound == null ? paper : document.Reports.Single().ReadPageSettings())
             .Take(limit + 1).ToArray();
     }
-    var authored = Paginate(database);
-    var pages = Paginate(desktop);
+    using var edited = new MemoryStream();
+    if (rebound != null) {
+        var report = desktop.Reports["Inventory"];
+        var fields = desktop.Tables["Stock"].Columns;
+        report.BindTextBox("Product", fields["DetailKey"]);
+        report.BindTextBox("Amount", fields["BatchKey"]);
+        desktop.Save(edited);
+        edited.Position = 0;
+    }
+    using var reopened = rebound == null ? null : AccessDocument.Load(edited);
+    using var reference = rebound == null ? null : AccessDocument.Load(Path.Combine(rebound, "check" + Path.GetExtension(name)));
+    var authored = Paginate(reference ?? database);
+    var pages = Paginate(reopened ?? desktop);
     if (authored.Length != limit || pages.Length != limit) throw new InvalidDataException($"Changed page count in {name}.");
     for (int i = 0; i < limit; i++) {
         if (OfficeDrawingSvgExporter.ToSvg(authored[i].CreateDrawing()) != OfficeDrawingSvgExporter.ToSvg(pages[i].CreateDrawing()))
             throw new InvalidDataException($"Changed report drawing after Access resave in {name} on page {i + 1}.");
+    }
+    if (rebound != null) {
+        File.WriteAllBytes(Path.Combine(output, name), edited.ToArray());
+        resaved = Path.Combine(output, name);
     }
     Export(name, pages, limit, resaved);
 }
