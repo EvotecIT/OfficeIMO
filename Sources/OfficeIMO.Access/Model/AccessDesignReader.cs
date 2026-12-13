@@ -181,29 +181,32 @@ namespace OfficeIMO.Access {
                     if (control.Children.Count != 0 || control.Name is not string name || control.Left is not int x ||
                         control.Top is not int y || control.Width is not int w || control.Height is not int h)
                         throw new NotSupportedException("Controls require explicit names and bounds without nested objects.");
+                    void CheckInput(ushort sourceCode) {
+                        if (root.NativeKind == 150 && control.Properties.Any(p => p.NativeCode == 261))
+                            Check(control, 54, 141, 150, 44, 261, 20, sourceCode, 376);
+                        else Check(control, 54, 141, 150, 44, 20, sourceCode, 376);
+                    }
                     if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Label(name, control.Caption, x, y, w, h, section.Key);
                     } else if (purpose is Purpose.Form or Purpose.Edit && control.NativeKind == 104 && control.Caption != null) {
-                        Check(control, 54, 141, 150, 44, 20, 17, 376);
+                        CheckInput(17);
                         layout.Button(name, control.Caption, x, y, w, h, section.Key);
                     } else if (control.NativeKind == 106 && control.ControlSource is string flag) {
-                        Check(control, 54, 141, 150, 44, 20, 27, 376);
+                        CheckInput(27);
                         layout.CheckBox(name, RequireField(flag), x, y, w, h, section.Key);
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {
-                        if (root.NativeKind == 150 && section.Key == AccessSection.Detail && control.Properties.Any(p => p.NativeCode == 261))
-                            Check(control, 54, 141, 150, 44, 261, 20, 27, 376);
-                        else Check(control, 54, 141, 150, 44, 20, 27, 376);
+                        CheckInput(27);
                         if (source.StartsWith("=", StringComparison.Ordinal)) {
                             var expression = AccessExpression.Parse(source);
                             layout.CalculatedTextBox(name, expression, x, y, w, h, section.Key);
                         } else layout.TextBox(name, RequireField(source), x, y, w, h, section.Key);
                     } else throw new NotSupportedException($"Unsupported control {name} ({control.NativeKind}).");
                 }
+                if (root.NativeKind == 150 && section.Value.Children.Any(c => c.Properties.Any(p => p.NativeCode == 261)))
+                    layout.StoredTabOrders[section.Key] = AccessNativeDesigner.OrderedInputs(section.Value, desktop: false)
+                        .Select(n => n.Name!).ToArray();
             }
-            if (root.NativeKind == 150 && sections[AccessSection.Detail].Children.Any(c => c.Properties.Any(p => p.NativeCode == 261)))
-                layout.StoredTabOrder = AccessNativeDesigner.OrderedInputs(sections[AccessSection.Detail], desktop: false)
-                    .Select(n => n.Name!).ToArray();
             layout.Validate(host.Document);
             return layout;
         }

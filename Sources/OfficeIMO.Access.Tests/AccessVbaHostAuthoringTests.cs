@@ -31,6 +31,49 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void MixedControlTabOrdersRemainLocalToEachFormSection(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = schema.Tables.Add("Items").Columns;
+            fields.Add("Item", AccessDataType.ShortText);
+            fields.Add("Ready", AccessDataType.Boolean);
+            using var app = schema.BuildApplication();
+            fields = app.Tables["Items"].Columns;
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 5600, 900).FormSections(600, 600)
+                .Button("Back", "Back", 100, 100, 1200, 360, AccessSection.FormHeader)
+                .Button("NextItem", "Next", 1500, 100, 1200, 360, AccessSection.FormHeader)
+                .TextBox("Product", fields["Item"], 100, 100, 1200, 360)
+                .CheckBox("Available", fields["Ready"], 1500, 100, 360, 360)
+                .Button("Done", "OK", 2400, 100, 1200, 360)
+                .TextBox("CurrentItem", fields["Item"], 100, 100, 1200, 360, AccessSection.FormFooter)
+                .Button("CloseForm", "Close", 1500, 100, 1200, 360, AccessSection.FormFooter)
+                .TabOrder(AccessSection.FormHeader, "NextItem", "Back")
+                .TabOrder("Product", "Done", "Available")
+                .TabOrder(AccessSection.FormFooter, "CloseForm", "CurrentItem"));
+            form.CodeBehind("Private Sub Done_Click()\r\nEnd Sub\r\nPrivate Sub Available_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Done");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Available");
+            var before = Save(app);
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder(AccessSection.FormFooter, "Done", "CurrentItem")));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.GetTabOrder(AccessSection.PageHeader));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("Available")));
+            Assert.Equal(before, Save(app));
+            form.EditLayout(l => l.TabOrder("Available", "Product", "Done")
+                .TabOrder(AccessSection.FormHeader, "Back", "NextItem"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            var saved = copy.Forms["Inventory"];
+            Assert.Equal(new[] { "Back", "NextItem" }, saved.GetTabOrder(AccessSection.FormHeader));
+            Assert.Equal(new[] { "Available", "Product", "Done" }, saved.GetTabOrder());
+            Assert.Equal(new[] { "CloseForm", "CurrentItem" }, saved.GetTabOrder(AccessSection.FormFooter));
+            foreach (var name in new[] { "Done", "Available" })
+                Assert.Equal(AccessEventKind.Click, Assert.Single(Nodes(saved.Definition!).Single(n => n.Name == name).EventBindings).Kind);
+            saved.EditLayout(l => l.RemoveFormSections().Button("NewButton", "New", 3800, 100, 1200, 360));
+            Assert.Throws<NotSupportedException>(() => saved.GetTabOrder(AccessSection.FormFooter));
+            Assert.Equal(new[] { "Available", "Product", "Done", "NewButton" }, saved.GetTabOrder());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void SimpleTextBoxTabOrderSurvivesClassEditsAndInputChanges(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
@@ -52,7 +95,7 @@ namespace OfficeIMO.Access.Tests {
             using (app.BeginUpdate()) form.EditLayout(l => l.TabOrder("Product", "LengthBox", "Extra"));
             Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder("Extra", "Extra", "Product")));
             Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder("Extra", "Product")));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.Button("Done", "OK", 100, 650, 1200, 360)));
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.TabOrder(AccessSection.FormFooter, "Product")));
             Assert.Equal(original, Save(app));
             form.EditLayout(l => l.RemoveControl("Extra").TextBox("NewBox", field, 100, 650, 1200, 360));
             Assert.Equal(new[] { "LengthBox", "Product", "NewBox" }, form.GetTabOrder());

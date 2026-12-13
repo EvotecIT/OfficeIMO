@@ -167,8 +167,9 @@ namespace OfficeIMO.Access {
                 pages != (layout.PageHeaderHeight, layout.PageFooterHeight, layout.DetailKeptTogether) ||
                 layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
                 throw new NotSupportedException("Desktop control edits retain the source, view and sections.");
-            if (root.NativeKind != 150 && layout.RequestedTabOrder != null)
-                throw new NotSupportedException("Only forms support tab order.");
+            if (layout.RequestedTabOrders.Keys.Any(s => root.NativeKind != 150 || s != AccessSection.Detail))
+                throw new NotSupportedException("Set desktop tab order on the form Detail section only.");
+            layout.RequestedTabOrders.TryGetValue(AccessSection.Detail, out var requested);
             var added = layout.Controls.Where(c => !old.ContainsKey(c.Name) || layout.Removed.Contains(c.Name)).ToArray();
             foreach (var control in layout.Controls) {
                 if (old.TryGetValue(control.Name, out var previous) && !layout.Removed.Contains(control.Name) &&
@@ -183,7 +184,7 @@ namespace OfficeIMO.Access {
             }
             var newBoxes = added.Where(c => c.Kind == 109).ToArray();
             var newCombos = added.Where(c => c.Kind == 111).ToArray();
-            bool editInputs = layout.RequestedTabOrder != null || newCombos.Length != 0 || newBoxes.Length != 0 ||
+            bool editInputs = requested != null || newCombos.Length != 0 || newBoxes.Length != 0 ||
                 old.Values.Any(c => c.Kind is 109 or 111 && layout.Removed.Contains(c.Name));
             var tabs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (editInputs) {
@@ -202,7 +203,7 @@ namespace OfficeIMO.Access {
                 int firstCombo = retained.FindIndex(n => n.NativeKind == 111);
                 order.InsertRange(firstCombo < 0 ? order.Count : firstCombo, newBoxes.Select(c => c.Name));
                 order.AddRange(newCombos.Select(c => c.Name));
-                if (layout.RequestedTabOrder is string[] requested) {
+                if (requested != null) {
                     if (requested.Length != order.Count || !new HashSet<string>(requested, StringComparer.OrdinalIgnoreCase).SetEquals(order))
                         throw new ArgumentException("List every Detail text box and combo box exactly once in the tab order.");
                     order = requested.ToList();
@@ -278,20 +279,20 @@ namespace OfficeIMO.Access {
             return OrderedInputs(DesktopSections(root).Single(), desktop: true);
         }
 
-        internal static AccessDesignerNode[] OrderedInputs(AccessDesignerNode detail, bool desktop) {
-            var controls = detail.Children;
+        internal static AccessDesignerNode[] OrderedInputs(AccessDesignerNode section, bool desktop) {
+            var controls = section.Children;
             var inputs = new AccessDesignerNode[controls.Count(c => c.NativeKind != 100)];
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var control in controls) {
                 if (desktop) GeometryId(control, true);
-                else if (control.NativeKind is not (100 or 109) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
-                    throw new NotSupportedException("Use only labels and text boxes in the Detail section.");
+                else if (control.NativeKind is not (100 or 104 or 106 or 109) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
+                    throw new NotSupportedException("Unsupported form control in the tab order.");
                 if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
                 if (control.NativeKind == 100) continue;
                 // Access omits the zero TabIndex. Require a complete permutation
                 // before changing any index, independent of physical control order.
                 var indexes = control.Properties.Where(p => p.NativeCode == 261).ToArray();
-                if (!desktop && indexes.Any(p => p.NativeId != 107 || p.NativeType != 3 || p.NativeDefaultWidth != 4 || p.Payload.Length != 2))
+                if (!desktop && indexes.Any(p => p.NativeId != TabIndexId(control.NativeKind) || p.NativeType != 3 || p.NativeDefaultWidth != 4 || p.Payload.Length != 2))
                     throw new NotSupportedException("Unrecognized text box tab index.");
                 int tab = indexes.Length == 0 ? 0 : indexes.Length == 1 && indexes[0].Value is short value && value > 0 ? value : -1;
                 if (tab < 0 || tab >= inputs.Length || inputs[tab] != null)
@@ -305,7 +306,7 @@ namespace OfficeIMO.Access {
             int start, int end, int tab) {
             // Compact properties are strictly ordered. Copy both sides of
             // TabIndex verbatim, including the identity, row source and events.
-            byte id = input.NativeKind == 109 ? (byte)107 : (byte)110;
+            byte id = checked((byte)TabIndexId(input.NativeKind));
             var next = input.Properties.First(p => p.NativeId >= id);
             writer.Write(blob, start, next.RecordOffset - start);
             int resume = next.RecordOffset;

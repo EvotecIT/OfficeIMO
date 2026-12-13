@@ -202,19 +202,25 @@ itemsForm.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText"
 database.Save("Directory.accdb");
 ```
 
-To set the keyboard order on a simple Jet 4 or ACE 12 form with Detail text boxes and optional static labels, list every text box once. You can set the order when creating the form or later through `EditLayout`.
+To set the keyboard order on a simple Jet 4 or ACE 12 form, list each text box, button and check box in the section exactly once. Leave out static labels. You can set the order when creating the form or later through `EditLayout`.
 
 ```csharp
 var contacts = database.Tables["Contacts"].Columns;
 var entry = database.Forms.Add("ContactEntry", new AccessDesign("Contact", 6000, 900)
+    .FormSections(600, 600)
     .TextBox("SurnameBox", contacts["Surname"], 100, 100, 2200, 360)
     .TextBox("FirstNameBox", contacts["FirstName"], 2600, 100, 2200, 360)
-    .TabOrder("FirstNameBox", "SurnameBox"));
+    .CheckBox("ActiveBox", contacts["Active"], 5100, 100, 360, 360)
+    .Button("Back", "Back", 100, 100, 1400, 360, AccessSection.FormFooter)
+    .Button("NextContact", "Next", 1800, 100, 1400, 360, AccessSection.FormFooter)
+    .TabOrder("FirstNameBox", "SurnameBox", "ActiveBox")
+    .TabOrder(AccessSection.FormFooter, "NextContact", "Back"));
 var order = entry.GetTabOrder();
-entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox"));
+var footerOrder = entry.GetTabOrder(AccessSection.FormFooter);
+entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox", "ActiveBox"));
 ```
 
-`GetTabOrder()` rejects an ambiguous order, including several text boxes with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged.
+`TabOrder` and `GetTabOrder` default to Detail. Pass `AccessSection.FormHeader` or `AccessSection.FormFooter` to set or read either section independently. This example uses a Yes/No `Active` field. `GetTabOrder()` rejects an ambiguous order, including several controls with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged.
 
 For a table with Int32 `GroupId` and `Units` columns, display the group number in the header and a total in the footer. Positions are relative to each section.
 

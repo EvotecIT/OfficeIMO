@@ -45,8 +45,8 @@ namespace OfficeIMO.Access {
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
         internal bool DesktopForm { get; set; }
-        internal string[]? StoredTabOrder { get; set; }
-        internal string[]? RequestedTabOrder { get; private set; }
+        internal readonly Dictionary<AccessSection, string[]> StoredTabOrders = new();
+        internal readonly Dictionary<AccessSection, string[]> RequestedTabOrders = new();
         internal readonly Dictionary<string, string> AddedComboSources = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, AccessComboBoxLookup> PreviewLookups = new(StringComparer.OrdinalIgnoreCase);
 
@@ -88,13 +88,18 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Sets the keyboard order of Detail text boxes on simple forms or text boxes and combo boxes on compact desktop Jet forms.</summary>
-        /// <remarks>List each input in the final layout exactly once. This leaves the drawing order unchanged.</remarks>
-        public AccessDesign TabOrder(params string[] controlNames) {
+        /// <summary>Sets the keyboard order of the form's Detail controls.</summary>
+        public AccessDesign TabOrder(params string[] controlNames) => TabOrder(AccessSection.Detail, controlNames);
+
+        /// <summary>Sets the keyboard order within one form section without changing drawing order.</summary>
+        /// <remarks>List each non-label control in the final section exactly once. Compact desktop Jet forms support Detail only.</remarks>
+        public AccessDesign TabOrder(AccessSection section, params string[] controlNames) {
+            if (section is not (AccessSection.Detail or AccessSection.FormHeader or AccessSection.FormFooter))
+                throw new ArgumentOutOfRangeException(nameof(section));
             if (controlNames == null) throw new ArgumentNullException(nameof(controlNames));
             if (controlNames.Length > 754) throw new ArgumentException("Supply at most 754 inputs.", nameof(controlNames));
             foreach (var name in controlNames) ValidateName(name);
-            RequestedTabOrder = (string[])controlNames.Clone();
+            RequestedTabOrders[section] = (string[])controlNames.Clone();
             return this;
         }
 

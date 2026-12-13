@@ -157,17 +157,23 @@ namespace OfficeIMO.Access {
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 
-        /// <summary>Returns the stored keyboard order of Detail inputs on simple forms and qualified desktop Jet forms.</summary>
+        /// <summary>Returns the stored keyboard order within a form section.</summary>
         /// <exception cref="NotSupportedException">The form lacks an unambiguous order or has unsupported sections or controls.</exception>
-        public IReadOnlyList<string> GetTabOrder() {
+        public IReadOnlyList<string> GetTabOrder(AccessSection section = AccessSection.Detail) {
+            int kind = section switch {
+                AccessSection.Detail => 152,
+                AccessSection.FormHeader => 153,
+                AccessSection.FormFooter => 154,
+                _ => throw new ArgumentOutOfRangeException(nameof(section))
+            };
             if (Definition is not { NativeKind: 150, IncludesDelta: false } root || HasPendingDelta ||
                 Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Read tab order from a Jet 4 or ACE 12 form without pending layout changes.");
-            if (!root.ExtendedCompact && (root.Children.Count(c => c.NativeKind == 152) != 1 ||
-                root.Children.Any(c => c.NativeKind != 152 && (c.NativeKind is not (153 or 154) || c.Children.Any(n => n.NativeKind != 100)))))
-                throw new NotSupportedException("Use a form with a single Detail input section.");
+            if (root.ExtendedCompact && section != AccessSection.Detail ||
+                root.Children.Count(c => c.NativeKind == kind) != 1)
+                throw new NotSupportedException("Choose a supported section on the form.");
             var inputs = root.ExtendedCompact ? AccessNativeDesigner.DesktopInputs(root)
-                : AccessNativeDesigner.OrderedInputs(root.Children.Single(c => c.NativeKind == 152), desktop: false);
+                : AccessNativeDesigner.OrderedInputs(root.Children.Single(c => c.NativeKind == kind), desktop: false);
             return Array.AsReadOnly(inputs.Select(input => input.Name!).ToArray());
         }
 
