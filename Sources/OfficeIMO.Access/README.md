@@ -325,7 +325,7 @@ var preview = form.CreateFormPreview("Items", row,
 
 ### Read a report saved by Access
 
-For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. The [report layout profile](SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
+For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. For unordered input, use `var ordered = plan.SortRows(rows, maxRows: 10000);` and pass `ordered` to `Paginate` or `Evaluate`. This buffers a snapshot and fails if the input exceeds your limit. The [report layout profile](SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
 
 ### Preview forms and reports with event bindings
 

@@ -347,7 +347,7 @@ internal static class SalesApplicationProbe {
             var plan = app.Reports[report].PrepareReport(report == "SalesCover"
                 ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
             var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
-            var page = plan.Paginate(source, rows, culture, new DateTime(2026, 1, 1), paper).Single();
+            var page = plan.Paginate(source, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
             var values = page.Sections.Where(s => s.Content.Values.ContainsKey(control))
                 .Select(s => s.Content.Values[control]).ToArray();
             if (!values.SequenceEqual(expected))
@@ -386,7 +386,7 @@ internal static class SalesApplicationProbe {
         var coverRows = orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
             ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
             ["PricedCount"] = g.Count(r => r["Amount"] != null)
-        }).OrderBy(r => (int)r["PricedCount"]!).ThenBy(r => (decimal)r["Revenue"]!).ToArray();
+        }).ToArray();
         Render("SalesCover", "MonthlyRevenue", coverRows, "OrderTally",
             new[] { "Sales Management", Money(21), "1", "Sales Management", Money(17), "2" }, new object[] { 1, 2 });
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",

@@ -376,6 +376,9 @@ namespace OfficeIMO.Access.Tests {
             var e = Row(later, null, 5);
             AccessReportSection[] Footers(AccessReportPlan plan, params AccessRowValues[] rows) =>
                 plan.Evaluate("Stock", rows, Culture, Clock).Where(s => s.Section == AccessSection.GroupFooter).ToArray();
+            var unsorted = new[] { d, c, a, e, b };
+            Assert.Equal(new object?[] { 1, 2, 3, 5, 4 }, byTime.SortRows(unsorted, 5).Select(r => r["Units"]));
+            Assert.Equal(new object?[] { 1, 5, 2, 4, 3 }, byPrice.SortRows(unsorted, 5).Select(r => r["Units"]));
             var times = Footers(byTime, a, b, c, e, d);
             Assert.Equal(new object?[] { null, time, later }, times.Select(s => s.GroupKey));
             Assert.Equal(new object?[] { 1d, 5d, 9d }, times.Select(s => s.Values["Total"]));
@@ -1461,6 +1464,22 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("AA", footer.Values["Highest"]);
             Assert.Equal(new object?[] { 1, 1, 1, 5, 1 },
                 sections.Where(s => s.Section == AccessSection.GroupFooter).Select(s => s.Values["Total"]));
+            var first = Row("I ", "AA");
+            var mixed = new[] { first, Row("1", "A"), Row("i", "aa "), Row("_", "B"), Row("I", "a1"), Row("i", null) };
+            var ordered = plan.SortRows(mixed, maxRows: 6);
+            first["Product"] = "Changed";
+            Assert.Equal(new object?[] { "B", "A", null, "a1", "AA", "aa " },
+                plan.Evaluate("Items", ordered, Culture, Clock).Where(s => s.Section == AccessSection.Detail)
+                    .Select(s => s.Values["LabelText"]));
+            Assert.Throws<InvalidOperationException>(() => plan.SortRows(mixed, maxRows: 5));
+            Assert.Throws<ArgumentOutOfRangeException>(() => plan.SortRows(mixed, maxRows: 0));
+            Assert.Throws<NotSupportedException>(() => plan.SortRows(new[] { Row("Łódź", null) }, 1));
+            using var cancel = new CancellationTokenSource();
+            IEnumerable<AccessRowValues> CancelAfterLastRow() {
+                yield return first;
+                cancel.Cancel();
+            }
+            Assert.Throws<OperationCanceledException>(() => plan.SortRows(CancelAfterLastRow(), 1, cancel.Token));
             Assert.Throws<ArgumentException>(() => Evaluate(Row("1", "A"), Row("_", "B")));
             Assert.Throws<ArgumentException>(() => Evaluate(Row("i", "2"), Row("I ", "1")));
             Assert.Throws<NotSupportedException>(() => Evaluate(Row("Łódź", null)));

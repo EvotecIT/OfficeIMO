@@ -4,6 +4,7 @@ namespace OfficeIMO.Access {
     /// <summary>Explicit inputs for one Access expression evaluation. No host state or databases are consulted.</summary>
     public sealed class AccessExpressionContext {
         private readonly Dictionary<string, object?> _values = new(StringComparer.OrdinalIgnoreCase);
+        internal IReadOnlyDictionary<string, object?> Fields => new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(_values);
         internal const int MaximumText = 65535;
 
         /// <summary>Captures a Gregorian local wall clock, display culture, optional row and named parameters.</summary>

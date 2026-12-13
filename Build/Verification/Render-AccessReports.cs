@@ -68,8 +68,7 @@ void RenderInventory(JsonElement entry) {
             }
         }
 
-        var sorted = records.OrderBy(row => plan.GroupField == null ? null : row[plan.GroupField])
-            .ThenBy(row => plan.OrderField == null ? null : row[plan.OrderField]);
+        var sorted = plan.SortRows(records, maxRows: 1000);
         return plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23),
             rebound == null ? paper : document.Reports.Single().ReadPageSettings())
             .Take(limit + 1).ToArray();
@@ -165,7 +164,7 @@ void RenderSales() {
         Render("SalesCover", orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
             ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
             ["PricedCount"] = g.Count(r => r["Amount"] != null)
-        }).OrderBy(r => (int)r["PricedCount"]!).ThenBy(r => (decimal)r["Revenue"]!).ToArray());
+        }).ToArray());
         Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));
 
         AccessRowValues[] Read(string table, int count, params string[] fields) {
@@ -183,7 +182,7 @@ void RenderSales() {
         void Render(string report, AccessRowValues[] rows, string suffix = "") {
             var plan = database.Reports[report].PrepareReport(report == "SalesCover"
                 ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
-            var page = plan.Paginate(plan.RecordSource, rows, culture, new DateTime(2026, 1, 1), paper).Single();
+            var page = plan.Paginate(plan.RecordSource, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
             string name = file + "-" + report + suffix;
             string reference = Path.Combine(references, "applications", name + ".svg");
             var html = Export(name, new[] { page }, 1, path, report);

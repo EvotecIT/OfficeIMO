@@ -79,8 +79,7 @@ namespace OfficeIMO.Access.Verification {
                     records.Add(row);
                 }
             }
-            var ordered = records.OrderBy(r => plan.GroupField == null ? null : r[plan.GroupField])
-                .ThenBy(r => plan.OrderField == null ? null : r[plan.OrderField]);
+            var ordered = plan.SortRows(records, maxRows: count);
             var pages = plan.Paginate(plan.RecordSource, ordered, CultureInfo.CurrentCulture, new DateTime(2025, 1, 23), settings);
             var details = pages.SelectMany(p => p.Sections).Where(p => p.Content.Section == AccessSection.Detail).ToArray();
             if (!details.Select(p => p.Content.Values["Quantity"]).SequenceEqual(Enumerable.Range(11, count).Cast<object>()) ||

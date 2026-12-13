@@ -27,6 +27,49 @@ namespace OfficeIMO.Access {
         /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
         public string? OrderField { get; }
 
+        private const int MaximumRows = 1_000_000;
+
+        /// <summary>Buffers validated row snapshots in ascending report order, nulls first.
+        /// Equal keys retain input order. Supply a limit from one to one million rows.</summary>
+        public IReadOnlyList<IReadOnlyDictionary<string, object?>> SortRows(
+            IEnumerable<IReadOnlyDictionary<string, object?>> rows, int maxRows, CancellationToken cancellationToken = default) {
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            if (maxRows < 1 || maxRows > MaximumRows) throw new ArgumentOutOfRangeException(nameof(maxRows));
+            cancellationToken.ThrowIfCancellationRequested();
+            var inputs = new AccessExpressionContext(CultureInfo.InvariantCulture, default);
+            var records = new List<(object? Group, object? Detail, int Index, IReadOnlyDictionary<string, object?> Values)>();
+            foreach (var values in rows) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (records.Count == maxRows) throw new InvalidOperationException($"Report sorting exceeded {maxRows} rows.");
+                var row = ValidateInput(inputs, values, records.Count + 1);
+                records.Add((GroupField == null ? null : SortKey(row.Resolve(GroupField)),
+                    OrderField == null ? null : SortKey(row.Resolve(OrderField)), records.Count, row.Fields));
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (GroupField != null || OrderField != null) {
+                try {
+                    records.Sort((a, b) => {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        int order = CompareKeys(a.Group, b.Group);
+                        if (order == 0) order = CompareKeys(a.Detail, b.Detail);
+                        return order == 0 ? a.Index.CompareTo(b.Index) : order;
+                    });
+                } catch (InvalidOperationException ex) when (ex.InnerException is OperationCanceledException && cancellationToken.IsCancellationRequested) {
+                    // List.Sort wraps exceptions raised by the comparison delegate.
+                    throw new OperationCanceledException(cancellationToken);
+                }
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            return records.Select(r => r.Values).ToArray();
+        }
+
+        private AccessExpressionContext ValidateInput(AccessExpressionContext inputs, IReadOnlyDictionary<string, object?>? values, int count) {
+            if (values == null) throw new ArgumentException($"Missing row {count}.", "rows");
+            var row = new AccessExpressionContext(inputs, values);
+            row.ValidateRow(RequiredFields, count, "rows");
+            return row;
+        }
+
         /// <summary>Streams report and group sections around the supplied details in caller order. Supply ascending group and detail keys with nulls first.</summary>
         public IEnumerable<AccessReportSection> Evaluate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, CancellationToken cancellationToken = default) {
@@ -54,10 +97,8 @@ namespace OfficeIMO.Access {
             int count = 0;
             foreach (var values in rows) {
                 cancellation.ThrowIfCancellationRequested();
-                if (++count > 1000000) throw new InvalidOperationException("A report cannot exceed one million rows.");
-                if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
-                var row = new AccessExpressionContext(inputs, values);
-                row.ValidateRow(RequiredFields, count, nameof(rows));
+                if (++count > MaximumRows) throw new InvalidOperationException("A report cannot exceed one million rows.");
+                var row = ValidateInput(inputs, values, count);
                 grand?.Add(row);
                 var current = GroupField == null ? null : row.Resolve(GroupField);
                 var groupKey = SortKey(current);
