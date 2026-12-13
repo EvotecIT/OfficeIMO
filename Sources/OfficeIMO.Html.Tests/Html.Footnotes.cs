@@ -72,12 +72,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void FootnotesCanBeOmitted() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Hello").AddFootNote("hidden");
+            doc.AddParagraph("Hello").AddFootNote("omitted note");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = false });
 
             Assert.DoesNotContain("<sup", html, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("hidden", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("omitted note", html, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]

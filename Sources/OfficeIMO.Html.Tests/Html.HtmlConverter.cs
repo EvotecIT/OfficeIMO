@@ -192,7 +192,7 @@ public partial class Html {
         Assert.True(checked((int?)(doc.Paragraphs[0].IndentationBefore?.ToTwips())) > 0);
 
         string roundTrip = doc.ToHtml();
-        Assert.Contains("<blockquote>", roundTrip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<blockquote", roundTrip, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Quoted text", roundTrip, StringComparison.OrdinalIgnoreCase);
     }
 

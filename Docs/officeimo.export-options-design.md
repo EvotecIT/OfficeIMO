@@ -66,7 +66,7 @@ rather than on each format's options.
 | Line ending | `NewLine` (string: LF, CRLF or CR) | HTML group; flat on text writers | `LineEnding`, `OutputLineEnding` |
 | Text encoding | `Encoding` | per format | unchanged |
 | Whether images are written at all | `IncludeImages` (bool) | per format | `IncludePictures`, `IncludeMedia`, `ImportImages`, `ImportPictures` |
-| How images are written | `ImageExportMode` (`OfficeImageExportMode`: `Auto` = 0, `Embedded` = 1, `Files` = 2, `Placeholder` = 3, `None` = 4; `Auto` writes files beside a path save when the format can link them, and embeds everywhere else) | per format, shared enum in Core | `EmbedImages`, `EmbedImagesAsBase64`, `EmbedImagesAsDataUri`, `Base64Images`, `PdfHtmlImageExportMode`, `PdfLogicalMarkdownImageExportMode`, `WordMarkdownImageExportMode`, `MarkdownHtmlBase64ImageHandling` |
+| How images are written | `ImageExportMode` (`OfficeImageExportMode`: `Auto` = 0, `Embedded` = 1, `Files` = 2, `Placeholder` = 3, `None` = 4; `Auto` writes files beside a path save when the format can link them, and embeds everywhere else) | per format, shared enum in Core | `EmbedImages`, `EmbedImagesAsBase64`, `EmbedImagesAsDataUri`, `Base64Images`, `OfficeImageExportMode`, `PdfLogicalMarkdownImageExportMode`, `WordMarkdownImageExportMode`, `MarkdownHtmlBase64ImageHandling` |
 | Folder for written images | `ImageDirectory` (string?) | per format | `Base64ImageOutputDirectory` |
 | Default body font | `FontFamily` (string?) | per format | `DefaultFontFamily`, `DefaultFont`, `DefaultFontName` |
 | Font sources | `Fonts` (`OfficeFontFaceCollection`) | per format | Visio `FontFilePath`, `FontFaceName`, `FontCollectionIndex` |

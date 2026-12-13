@@ -15,7 +15,7 @@ public class HtmlOfficeAdaptersPowerPointOrder {
         table.GetCell(0, 0).Text = "Origin table";
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
         HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence();
         using PowerPointDocument imported = result.Value;
@@ -47,7 +47,7 @@ public class HtmlOfficeAdaptersPowerPointOrder {
         table.MoveToReadingOrder(0);
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
         HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence();
         using PowerPointDocument imported = result.Value;

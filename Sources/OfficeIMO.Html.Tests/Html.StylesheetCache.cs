@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 var html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Test</p>";
                 using var document = OfficeIMO.Html.HtmlConversionDocument
                     .Parse(html).ToWord(new HtmlWordExportOptions {
-                        AllowDocumentStylesheetLinks = true
+                        IncludeDocumentStylesheetLinks = true
                     });
                 Assert.Equal(OfficeColor.Parse("111111"),
                     document.Paragraphs[0].GetRuns().First().Color);
@@ -30,11 +30,11 @@ namespace OfficeIMO.Tests {
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Test</p>";
             try {
                 File.WriteAllText(path, "p { color:#111111; }");
-                var firstDoc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true });
+                var firstDoc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true });
                 Assert.Equal(OfficeColor.Parse("111111"), firstDoc.Paragraphs[0].GetRuns().First().Color);
 
                 File.WriteAllText(path, "p { color:#222222; }");
-                var secondDoc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true });
+                var secondDoc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true });
 
                 Assert.Equal(OfficeColor.Parse("222222"), secondDoc.Paragraphs[0].GetRuns().First().Color);
             } finally {
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             }));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/live.css\" /><p>Test</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 

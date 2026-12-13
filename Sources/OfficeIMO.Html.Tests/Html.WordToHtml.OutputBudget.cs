@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             if (footnote) source.AddFootNote(new string('x', 16_384));
             else source.AddEndNote(new string('x', 16_384));
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
                 ExportFootnotes = true,
                 ExportEndnotes = true
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                 reference.EndNote!.Paragraphs!.Skip(1).First();
             note.AddInsertedText(new string('x', 16_384), "Reviewer");
             var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
                 ExportFootnotes = true,
                 ExportEndnotes = true,
@@ -59,6 +59,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Visible content").AddInsertedText(new string('x', 16_384), "Reviewer");
             var options = new WordHtmlExportOptions {
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Original
             };
@@ -80,7 +81,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph();
             }
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 512
             };
 
@@ -100,7 +101,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph();
             }
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096
             };
 
@@ -117,7 +118,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph(new string('&', 1024));
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4500
             };
 
@@ -137,12 +138,12 @@ namespace OfficeIMO.Tests {
                 paragraph.AddText("x").FontSize(global::OfficeIMO.OfficeLength.Points(12));
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = expected.Length - 1
                 }));
 
@@ -158,11 +159,11 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph().Edit(xml => xml.Append(
                     new Run(new Text(" value ") { Space = SpaceProcessingModeValues.Preserve })));
             }
-            var unboundedOptions = new WordHtmlExportOptions { IncludeDefaultCss = false };
+            var unboundedOptions = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
             string expected = document.ConvertToHtmlWithEvidence(unboundedOptions).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = expected.Length
             });
 
@@ -188,7 +189,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeParagraphClasses = false,
                     MaxOutputCharacters = 4096
                 }));
@@ -206,7 +207,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4500
                 }));
 
@@ -220,7 +221,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Visible content");
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 2500
             };
             options.AdditionalMetaTags.Add((new string('x', 4096), string.Empty));
@@ -250,17 +251,17 @@ namespace OfficeIMO.Tests {
             }
 
             string withoutMetadata = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
             string withMetadata = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeSectionMetadata = true
             }).RequireValue();
             long limit = withoutMetadata.Length + ((withMetadata.Length - withoutMetadata.Length) / 2L);
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeSectionMetadata = true,
                     MaxOutputCharacters = limit
                 }));
@@ -285,7 +286,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeParagraphClasses = true,
                     MaxOutputCharacters = 4096
                 }));
@@ -304,7 +305,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
@@ -324,7 +325,7 @@ namespace OfficeIMO.Tests {
             long imageBytes = new FileInfo(assetPath).Length;
             long imageDataUriCharacters = "data:image/png;base64,".Length + ((imageBytes + 2L) / 3L) * 4L;
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = imageDataUriCharacters + 4096L
             };
 
@@ -342,7 +343,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().AddDropDownList(
                 Enumerable.Range(0, 256).Select(index => "Item" + index).ToArray());
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096
             };
 
@@ -365,7 +366,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
@@ -385,7 +386,7 @@ namespace OfficeIMO.Tests {
             item.SetAttribute(WordXml.W, "displayText", "Visible label");
 
             string html = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             Assert.Contains("value=\"Visible label\"", html, StringComparison.Ordinal);
@@ -402,13 +403,13 @@ namespace OfficeIMO.Tests {
                 list.AddItem("Item " + index);
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeListDefinitions = true
             }).RequireValue();
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeListDefinitions = true,
                     MaxOutputCharacters = expected.Length - 1
                 }));
@@ -430,7 +431,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
             }));
 
@@ -448,8 +449,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    EmbedImagesAsBase64 = false,
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 6_000
                 }));
 
@@ -471,7 +471,7 @@ namespace OfficeIMO.Tests {
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     ExportComments = true,
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
@@ -485,11 +485,11 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
             for (int index = 0; index < 200; index++) paragraph.AddBreak();
-            var unboundedOptions = new WordHtmlExportOptions { IncludeDefaultCss = false };
+            var unboundedOptions = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
             string expected = document.ConvertToHtmlWithEvidence(unboundedOptions).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = expected.Length + 16
             });
 
@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
                 new SimpleField(new Run(new Text("Simple cached result"))) { Instruction = largeInstruction }));
 
             HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096
             });
 
@@ -529,7 +529,7 @@ namespace OfficeIMO.Tests {
                 new Text("Visible content"))));
 
             HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeFontStyles = false,
                 MaxOutputCharacters = 4096
             });
@@ -550,7 +550,7 @@ namespace OfficeIMO.Tests {
             }
             var options = new WordHtmlExportOptions {
                 FontFamily = new string('F', 512),
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeFontStyles = true,
                 MaxOutputCharacters = 4096
             };
@@ -585,7 +585,7 @@ namespace OfficeIMO.Tests {
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     ExportHeadersAndFooters = true,
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 5_000
                 }));
 
@@ -620,7 +620,7 @@ namespace OfficeIMO.Tests {
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     ExportHeadersAndFooters = true,
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeFontStyles = true,
                     MaxOutputCharacters = 5_000
                 }));
@@ -638,7 +638,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
@@ -660,11 +660,11 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(cachedResult)),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = expected.Length + 512
             });
 
@@ -687,7 +687,7 @@ namespace OfficeIMO.Tests {
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                     ExportFootnotes = true,
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 10_000
                 }));
 

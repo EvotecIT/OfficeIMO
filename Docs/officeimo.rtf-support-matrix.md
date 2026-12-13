@@ -135,7 +135,7 @@ RtfLoadOptions limits = RtfLoadOptions.UntrustedDefaults;
 using FileStream input = File.OpenRead("upload.rtf");
 RtfReadResult read = await RtfDocument.LoadAsync(input, limits, cancellationToken: cancellationToken);
 
-var htmlOptions = RtfHtmlExportOptions.CreateWebSafeProfile();
+var htmlOptions = new RtfHtmlExportOptions();
 string html = read.Document.ToHtml(htmlOptions, out OfficeConversionReport conversion);
 
 var report = new RtfConversionReport();

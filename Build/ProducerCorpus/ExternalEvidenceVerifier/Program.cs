@@ -48,7 +48,7 @@ static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient clie
         }
 
         RtfReadResult read = RtfDocument.Load(bytes, RtfLoadOptions.UntrustedDefaults);
-        string html = read.Document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
+        string html = read.Document.ToHtml(new RtfHtmlExportOptions());
         string markdown = read.Document.ToMarkdown().ToMarkdown();
         using (OfficeIMO.Word.WordDocument word = read.ToWord(new RtfWordExportOptions { SourcePath = sourceUrl }, out OfficeConversionReport wordReport)) {
             Require(!string.IsNullOrWhiteSpace(html), id + " produced empty safe HTML");

@@ -1,4 +1,6 @@
 using System.Management.Automation;
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
 using OfficeIMO;
 using OfficeIMO.PowerPoint.Html;
 using PSWriteOffice.Foundation;
@@ -19,7 +21,7 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public PowerPointHtmlExportProfile Profile { get; set; } = PowerPointHtmlExportProfile.SemanticSlides;
 
-    /// <summary>Optional shared HTML theme. Selecting one enables presentation styles unless NoDefaultStyles is set.</summary>
+    /// <summary>Optional theme whose colors and fonts the built-in styles use.</summary>
     [Parameter, OfficeThemeTransformation]
     public OfficeThemeInput? Theme { get; set; }
 
@@ -63,9 +65,21 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter NoRenderDiagnostics { get; set; }
 
-    /// <summary>Omit the shared HTML stylesheet.</summary>
+    /// <summary>Layout style of the built-in stylesheet; WordLike is the default.</summary>
     [Parameter]
-    public SwitchParameter NoDefaultStyles { get; set; }
+    public OfficeVisualThemeKind Style { get; set; }
+
+    /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
+    [Parameter]
+    public OfficeHtmlShell Shell { get; set; }
+
+    /// <summary>How the built-in styles reach the page: Inline, the default, Link or ExternalFile with -StylesheetHref, or None.</summary>
+    [Parameter]
+    public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
+
+    /// <summary>Address of the stylesheet the page links. A saved file writes it beside the HTML when DefaultStyles is ExternalFile.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
+    public string? StylesheetHref { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -75,14 +89,16 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
             IncludeTables = FeatureEnabled("Tables"),
             IncludeExtractionProof = FeatureEnabled("ExtractionProof"),
             IncludeMasterInventory = FeatureEnabled("MasterInventory"),
-            IncludeHeading = FeatureEnabled("Heading"),
-            IncludeSlideHeadings = FeatureEnabled("SlideHeadings"),
-            IncludeRenderDiagnostics = FeatureEnabled("RenderDiagnostics"),
-            IncludeDefaultStyles = Theme != null
+            Heading = FeatureEnabled("Heading") ? OfficeHeadingMode.Auto : OfficeHeadingMode.None,
+            SlideHeadings = FeatureEnabled("SlideHeadings") ? OfficeHeadingMode.Auto : OfficeHeadingMode.None,
+            IncludeRenderDiagnostics = FeatureEnabled("RenderDiagnostics")
         };
-        if (Theme != null) options.DocumentOutput.DocumentTheme = Theme.Resolve(OfficeTheme.FromDocument);
-        if (BoundSwitch(nameof(NoDefaultStyles)) is bool noStyles) options.IncludeDefaultStyles = !noStyles;
-        if (Title != null) options.Title = Title;
+        if (Theme != null) options.Theme = Theme.Resolve(OfficeTheme.FromDocument);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Style))) options.Style = Style;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(DefaultStyles))) options.DocumentOutput.DefaultStyles = DefaultStyles;
+        if (StylesheetHref != null) options.DocumentOutput.StylesheetHref = StylesheetHref;
+        if (Title != null) options.DocumentOutput.Title = Title;
         if (BoundSwitch(nameof(IncludeHiddenSlides)) is bool hiddenSlides) options.IncludeHiddenSlides = hiddenSlides;
         if (BoundSwitch(nameof(IncludeHiddenShapes)) is bool hiddenShapes) options.IncludeHiddenShapes = hiddenShapes;
         WriteObject(options);

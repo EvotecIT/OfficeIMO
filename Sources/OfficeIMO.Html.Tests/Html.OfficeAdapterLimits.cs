@@ -235,7 +235,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.SemanticRestorationTrustRequired);
 
         HtmlToExcelResult optedIn = HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(
-            new HtmlExcelExportOptions { AllowUntrustedFormulas = true });
+            new HtmlExcelExportOptions { ImportUntrustedFormulas = true });
         using ExcelDocument optedInWorkbook = optedIn.Value;
 
         Assert.Equal(1, optedIn.Formulas);

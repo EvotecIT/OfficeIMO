@@ -148,8 +148,8 @@ using OfficeIMO.Rtf;
 RtfDocument rtf = RtfDocument.Create();
 rtf.AddParagraph("Hello from RTF");
 
-string fragment = rtf.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile(), out OfficeConversionReport report);
-string page = rtf.ToHtml(RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.WordLike));
+string fragment = rtf.ToHtml(new RtfHtmlExportOptions(), out OfficeConversionReport report);
+string page = rtf.ToHtml(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.WordLike });
 
 File.WriteAllText("hello.html", page);
 Console.WriteLine(fragment);

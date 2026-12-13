@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Xml.Schema;
 
 internal static class RestrictionFixtures {
-    internal static void Write(BookProject project, BookOnixExportOptions options, XmlSchemaSet schemas, string output, DateTimeOffset timestamp) {
+    internal static void Write(BookProject project, BookOnixProductMetadata options, XmlSchemaSet schemas, string output, DateTimeOffset timestamp) {
         var evidence = new List<object>(); byte[]? publication = null;
         foreach (var kind in Enum.GetValues<BookOnixSalesRestrictionKind>()) {
             bool needsOutlet = kind is BookOnixSalesRestrictionKind.RetailerExclusiveOrOwnBrand or BookOnixSalesRestrictionKind.RetailerExclusive or

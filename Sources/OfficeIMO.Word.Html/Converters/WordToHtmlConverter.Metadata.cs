@@ -96,7 +96,10 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static string GetDefaultCss(WordDocument document, WordHtmlExportOptions options) =>
-            (options.Theme == null ? OfficeHtmlDocumentShell.GetThemeCss(options.Style) : OfficeHtmlDocumentShell.GetThemeCss(options.Theme))
+            (options.Theme != null ? OfficeHtmlDocumentShell.GetThemeCss(options.Theme)
+                : options.Style == OfficeIMO.Drawing.OfficeVisualThemeKind.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument
+                    ? WordHtmlResources.DocumentCss
+                    : OfficeHtmlDocumentShell.GetThemeCss(options.Style))
             + "li p{margin:0}" + GetDocumentFontCss(document, options);
 
         private static void ApplyDocumentShellMetadata(WordDocument document, IDocument htmlDoc, WordHtmlExportOptions options) {

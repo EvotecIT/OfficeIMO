@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllText(path, "p { color:#00ff00; }");
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>One</p><p>Two</p>";
             try {
-                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true });
+                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true });
                 var run1 = doc.Paragraphs[0].GetRuns().First();
                 var run2 = doc.Paragraphs[1].GetRuns().First();
                 Assert.Equal(OfficeColor.Parse("00FF00"), run1.Color);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             }));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/site.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
             }));
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
             using var httpClient = new HttpClient(new FakeHtmlHttpMessageHandler(_ => throw new InvalidOperationException("Disallowed stylesheet host should not be fetched.")));
             string html = "<link rel=\"stylesheet\" href=\"https://blocked.example.test/site.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
             options.AllowedStylesheetHosts.Add("styles.example.test");
@@ -236,9 +236,9 @@ namespace OfficeIMO.Tests {
             })));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/max.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient,
-                MaxCssBytes = 8
+                Limits = { MaxCssBytes = 8 }
             };
 
             var exception = await Assert.ThrowsAsync<HtmlConversionLimitException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWordAsync(options));
@@ -257,9 +257,9 @@ namespace OfficeIMO.Tests {
             string seededCss = "body { color:#111111; }";
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/total.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient,
-                MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + 8
+                Limits = { MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + 8 }
             };
             options.StylesheetContents.Add(seededCss);
 
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("css-total-size-limit-exceeded", exception.Code);
             Assert.Equal("https://styles.example.test/total.css", exception.LimitSource);
-            Assert.Equal(options.MaxTotalCssBytes, exception.Limit);
+            Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -284,9 +284,9 @@ namespace OfficeIMO.Tests {
             }));
             string seededCss = "body { color:#111111; }";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient,
-                MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + Encoding.UTF8.GetByteCount(externalCss)
+                Limits = { MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + Encoding.UTF8.GetByteCount(externalCss) }
             };
             options.StylesheetContents.Add(seededCss);
 
@@ -297,7 +297,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("css-total-size-limit-exceeded", exception.Code);
             Assert.Equal("https://styles.example.test/utf16.css", exception.LimitSource);
-            Assert.Equal(options.MaxTotalCssBytes, exception.Limit);
+            Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
             Assert.Equal(Encoding.UTF8.GetByteCount(seededCss) + stylesheet.LongLength, exception.Actual);
         }
 
@@ -308,7 +308,7 @@ namespace OfficeIMO.Tests {
             })));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/rejected-content-type.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -329,7 +329,7 @@ namespace OfficeIMO.Tests {
             })));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/json.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient,
                 ValidateStylesheetContentTypes = false
             };
@@ -348,7 +348,7 @@ namespace OfficeIMO.Tests {
             })));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/not-found.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -369,7 +369,7 @@ namespace OfficeIMO.Tests {
                 Task.FromException<HttpResponseMessage>(new HttpRequestException("DNS resolution failed."))));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/transport.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -390,7 +390,7 @@ namespace OfficeIMO.Tests {
                 Task.FromException<HttpResponseMessage>(new TaskCanceledException("The stylesheet request timed out."))));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/timeout.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient,
                 ResourceTimeout = TimeSpan.FromMilliseconds(1)
             };
@@ -415,7 +415,7 @@ namespace OfficeIMO.Tests {
             }));
             string html = "<link rel=\"stylesheet\" href=\"https://styles.example.test/caller-cancel.css\" /><p>Remote CSS</p>";
             var options = new HtmlWordExportOptions {
-                AllowDocumentStylesheetLinks = true,
+                IncludeDocumentStylesheetLinks = true,
                 HttpClient = httpClient
             };
 
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests {
                 var baseHref = new Uri(new Uri(Path.Combine(dir, "dummy"), UriKind.Absolute), ".").AbsoluteUri;
                 Assert.EndsWith("/", baseHref);
                 string html = $"<base href=\"{baseHref}\"><link rel=\"stylesheet\" href=\"style.css\" /><p>Test</p>";
-                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true });
+                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true });
                 var run = doc.Paragraphs[0].GetRuns().First();
                 Assert.Equal(OfficeColor.Parse("654321"), run.Color);
             } finally {
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllText(path, "p { color:#246810; }");
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Local CSS</p>";
             try {
-                var options = new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true };
+                var options = new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true };
                 options.AllowedStylesheetUriSchemes.Remove(Uri.UriSchemeFile);
 
                 HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options);
@@ -469,8 +469,8 @@ namespace OfficeIMO.Tests {
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Local CSS</p>";
             try {
                 var options = new HtmlWordExportOptions {
-                    AllowDocumentStylesheetLinks = true,
-                    MaxCssBytes = 8
+                    IncludeDocumentStylesheetLinks = true,
+                    Limits = { MaxCssBytes = 8 }
                 };
 
                 var exception = Assert.Throws<HtmlConversionLimitException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options));
@@ -490,7 +490,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(path, new byte[] { 0xC3, 0x28 });
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Local CSS</p>";
             try {
-                var options = new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true };
+                var options = new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true };
 
                 HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options);
 
@@ -510,8 +510,8 @@ namespace OfficeIMO.Tests {
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Local CSS</p>";
             try {
                 var options = new HtmlWordExportOptions {
-                    AllowDocumentStylesheetLinks = true,
-                    MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + 8
+                    IncludeDocumentStylesheetLinks = true,
+                    Limits = { MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + 8 }
                 };
                 options.StylesheetContents.Add(seededCss);
 
@@ -519,7 +519,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("css-total-size-limit-exceeded", exception.Code);
                 Assert.Equal(path, exception.LimitSource);
-                Assert.Equal(options.MaxTotalCssBytes, exception.Limit);
+                Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
                 Assert.True(exception.Actual > exception.Limit);
             } finally {
                 File.Delete(path);
@@ -536,8 +536,8 @@ namespace OfficeIMO.Tests {
             string html = $"<link rel=\"stylesheet\" href=\"{path}\" /><p>Local CSS</p>";
             try {
                 var options = new HtmlWordExportOptions {
-                    AllowDocumentStylesheetLinks = true,
-                    MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + Encoding.UTF8.GetByteCount(externalCss)
+                    IncludeDocumentStylesheetLinks = true,
+                    Limits = { MaxTotalCssBytes = Encoding.UTF8.GetByteCount(seededCss) + Encoding.UTF8.GetByteCount(externalCss) }
                 };
                 options.StylesheetContents.Add(seededCss);
 
@@ -546,7 +546,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("css-total-size-limit-exceeded", exception.Code);
                 Assert.Equal(path, exception.LimitSource);
-                Assert.Equal(options.MaxTotalCssBytes, exception.Limit);
+                Assert.Equal(options.Limits.MaxTotalCssBytes, exception.Limit);
                 Assert.Equal(Encoding.UTF8.GetByteCount(seededCss) + stylesheet.LongLength, exception.Actual);
             } finally {
                 File.Delete(path);
@@ -559,7 +559,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllText(path, "p { color:#456789; }");
             string html = $"<p>Before</p><link rel=\"stylesheet\" href=\"{path}\" /><p>After</p>";
             try {
-                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true });
+                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true });
 
                 var beforeRun = doc.Paragraphs[0].GetRuns().First();
                 var afterRun = doc.Paragraphs[1].GetRuns().First();
@@ -593,7 +593,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_StylesheetLinkWithoutHref_EmitsDiagnostic() {
             string html = "<link rel=\"stylesheet\" /><p>Missing href</p>";
-            var options = new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true };
+            var options = new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true };
 
             HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options);
             var doc = conversion.Value;
@@ -607,7 +607,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_StylesheetLinkUnsupportedScheme_EmitsPolicyDiagnostic() {
             string html = "<link rel=\"stylesheet\" href=\"data:text/css,p%7Bcolor:%23999999%7D\" /><p>Unsupported scheme</p>";
-            var options = new HtmlWordExportOptions { AllowDocumentStylesheetLinks = true };
+            var options = new HtmlWordExportOptions { IncludeDocumentStylesheetLinks = true };
 
             HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options);
             var doc = conversion.Value;

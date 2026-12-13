@@ -18,6 +18,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Comment anchor").AddComment("Reviewer", "R", hiddenText);
 
             var options = new WordHtmlExportOptions {
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
                 ExportHeadersAndFooters = false,
                 ExportFootnotes = false,
@@ -52,7 +53,7 @@ namespace OfficeIMO.Tests {
                 MaxOutputCharacters = 4096,
                 ExportFootnotes = true,
                 ExportComments = true,
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             Assert.Contains("Visible body", html, StringComparison.Ordinal);

@@ -20,7 +20,7 @@ internal static class LicenseFixtures {
     }];
 
     // Record the supplied schema's actual behavior; never alter dates to satisfy an older schema.
-    internal static void ProbeDatedLicenses(BookProject project, BookOnixExportOptions options,
+    internal static void ProbeDatedLicenses(BookProject project, BookOnixProductMetadata options,
         XmlSchemaSet schemas, string outputDirectory, DateTimeOffset timestamp) {
         byte[] before = project.ToProjectBytes();
         var item = Create(true)[0];

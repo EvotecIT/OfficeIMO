@@ -66,7 +66,7 @@ public sealed class HtmlEditableLayoutExcelTests {
             + "' width='200' height='200'><p>After picture</p>";
 
         HtmlToExcelResult result = HtmlConversionDocument.Parse(html)
-            .ConvertToExcelWithEvidence(new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, MaxTableCells = 3 });
+            .ConvertToExcelWithEvidence(new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, Limits = { MaxTableCells = 3 } });
         using ExcelDocument workbook = result.Value;
         ExcelSheet sheet = Assert.Single(workbook.Sheets);
         ExcelImage picture = Assert.Single(sheet.Images);

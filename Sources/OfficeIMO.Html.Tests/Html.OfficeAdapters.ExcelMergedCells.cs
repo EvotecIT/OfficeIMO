@@ -27,7 +27,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
         sheet.Range("B4:C4").Merge();
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-cell=\"A1\" rowspan=\"2\" colspan=\"3\" data-officeimo-merge=\"A1:C2\"", html, StringComparison.Ordinal);
@@ -100,7 +100,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
             new ExcelRichTextRun("Styled") { FontFamily = "A;B", Bold = true });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
         HtmlToExcelResult result = HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence();
         using ExcelDocument imported = result.RequireValue();
@@ -119,7 +119,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
         sheet.Range("A1:B3").Merge();
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             MaxRowsPerSheet = 2
         });
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence();
@@ -155,7 +155,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
         sheet.Cell(1, 4).Value("Truncated");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             MaxColumnsPerSheet = 2
         });
 

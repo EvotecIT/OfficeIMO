@@ -7,12 +7,10 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WordHtmlStyles_KeepParagraphWrappedListItemsCompactAndHonorExplicitSpacing(bool sharedShell) {
+    [Fact]
+    public void WordHtmlStyles_KeepParagraphWrappedListItemsCompactAndHonorExplicitSpacing() {
         using WordDocument word = WordDocument.Create();
-        string exported = word.ToHtml(new WordHtmlExportOptions { UseSharedDocumentShell = sharedShell });
+        string exported = word.ToHtml();
         var parsed = new HtmlParser().ParseDocument(exported);
         string styles = string.Join("", parsed.QuerySelectorAll("style").Select(style => style.OuterHtml));
         var options = new HtmlRenderOptions {

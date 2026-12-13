@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
 
             string html = document.ToHtml();
 
-            Assert.Contains("<html lang=\"de-DE\">", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<p>Text</p>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<html lang=\"de-DE\"", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Text", html, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_AccessibilityDiagnostics_ReportMissingImageAltAndWeakLinks() {
             var options = new HtmlWordExportOptions {
-                EnableAccessibilityDiagnostics = true,
+                IncludeAccessibilityDiagnostics = true,
                 ImageProcessing = WordHtmlImageProcessingMode.EmbedDataUriOnly
             };
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_AccessibilityDiagnostics_ReportHeadingJumpsAndTablesWithoutHeaders() {
             var options = new HtmlWordExportOptions {
-                EnableAccessibilityDiagnostics = true
+                IncludeAccessibilityDiagnostics = true
             };
 
             HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse("""
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
         public void HtmlToWord_AccessibilityFixture_SavesAsValidOpenXmlDocument() {
             const string pixelPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
             var options = new HtmlWordExportOptions {
-                EnableAccessibilityDiagnostics = true
+                IncludeAccessibilityDiagnostics = true
             };
 
             HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse($"""

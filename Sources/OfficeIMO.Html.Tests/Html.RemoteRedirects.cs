@@ -31,8 +31,8 @@ public partial class Html {
         string source = $"http://localhost:{origin.Port}/start.{extension}";
 
         var options = new HtmlWordExportOptions {
-            AllowDocumentStylesheetLinks = true,
-            AllowPrivateNetworkAddresses = true,
+            IncludeDocumentStylesheetLinks = true,
+            IncludePrivateNetworkAddresses = true,
             ImageProcessing = WordHtmlImageProcessingMode.Embed
         };
         if (useUrlTransform) {
@@ -90,8 +90,8 @@ public partial class Html {
             ? $"<link rel='stylesheet' href='{source}'><p>Body text</p>"
             : $"<p><img src='{source}' alt='Image fallback'></p>";
         HtmlWordExportOptions CreateOptions(bool allowPrivate) => new() {
-            AllowDocumentStylesheetLinks = true,
-            AllowPrivateNetworkAddresses = allowPrivate,
+            IncludeDocumentStylesheetLinks = true,
+            IncludePrivateNetworkAddresses = allowPrivate,
             ImageProcessing = WordHtmlImageProcessingMode.Embed
         };
 
@@ -140,8 +140,8 @@ public partial class Html {
         Task firstImageResponse = image.SendAsync("200 OK\r\nContent-Type: image/png", png);
 
         var options = new HtmlWordExportOptions {
-            AllowDocumentStylesheetLinks = true,
-            AllowPrivateNetworkAddresses = true,
+            IncludeDocumentStylesheetLinks = true,
+            IncludePrivateNetworkAddresses = true,
             ImageProcessing = WordHtmlImageProcessingMode.Embed
         };
         options.AllowedImageHosts.Add(host);

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
         public void PreAsTableRendersTable() {
             string html = "<pre><code>var x = 1;\nvar y = 2;</code></pre>";
 
-            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { RenderPreAsTable = true });
+            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { PreformattedTextAsTable = true });
 
             Assert.Single(doc.Tables);
             var table = doc.Tables[0];

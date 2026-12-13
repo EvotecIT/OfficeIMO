@@ -15,14 +15,12 @@ public class HtmlOfficeAdaptersExcelSemantics {
         sheet.Cell(2, 1).Value("Second row");
         sheet.Cell(1, 2).Value(12);
 
-        string defaultHtml = workbook.ToHtml();
-        string headerHtml = workbook.ToHtml(new ExcelHtmlExportOptions {
-            HeaderMode = ExcelHtmlHeaderMode.FirstRow
-        });
+        string plainHtml = workbook.ToHtml(new ExcelHtmlExportOptions { HeaderMode = ExcelHtmlHeaderMode.None });
+        string headerHtml = workbook.ToHtml();
 
         Assert.Contains("<thead><tr><th data-officeimo-cell=\"A1\" scope=\"col\"", headerHtml, StringComparison.Ordinal);
-        Assert.Contains("<tbody><tr><td data-officeimo-cell=\"A1\"", defaultHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("<thead>", defaultHtml, StringComparison.Ordinal);
+        Assert.Contains("<tbody><tr><td data-officeimo-cell=\"A1\"", plainHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("<thead>", plainHtml, StringComparison.Ordinal);
         var parsed = new HtmlParser().ParseDocument(headerHtml);
         string textStyle = parsed.QuerySelector("[data-officeimo-cell=A1]")!.GetAttribute("style")!;
         string numberStyle = parsed.QuerySelector("[data-officeimo-cell=B1]")!.GetAttribute("style")!;
@@ -60,7 +58,7 @@ public class HtmlOfficeAdaptersExcelSemantics {
             </section>
             """;
 
-        HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(new HtmlExcelExportOptions { MaxTableCells = 4 });
+        HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(new HtmlExcelExportOptions { Limits = { MaxTableCells = 4 } });
         using ExcelDocument workbook = result.Value;
 
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.TargetLimitExceeded);
@@ -74,7 +72,7 @@ public class HtmlOfficeAdaptersExcelSemantics {
             """;
 
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(
-            new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, MaxTableCells = 4 });
+            new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, Limits = { MaxTableCells = 4 } });
         using ExcelDocument workbook = result.Value;
 
         ExcelSheet sheet = Assert.Single(workbook.Sheets);
@@ -96,7 +94,7 @@ public class HtmlOfficeAdaptersExcelSemantics {
             + "<img src='data:image/png;base64," + png + "'></li></ul></section></section>";
 
         HtmlToExcelResult result = HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(
-            new HtmlExcelExportOptions { MaxTableCells = 4 });
+            new HtmlExcelExportOptions { Limits = { MaxTableCells = 4 } });
         using ExcelDocument workbook = result.Value;
         ExcelImage image = Assert.Single(Assert.Single(workbook.Sheets).Images);
 

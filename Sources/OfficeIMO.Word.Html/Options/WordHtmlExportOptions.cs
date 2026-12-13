@@ -56,7 +56,10 @@ namespace OfficeIMO.Word.Html {
             set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
         }
 
-        /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
+        /// <summary>
+        /// Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on. For a semantic document
+        /// without a <see cref="Theme"/>, WordLike leaves tables as the Word document formats them; the other styles format them too.
+        /// </summary>
         public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
 
         /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>

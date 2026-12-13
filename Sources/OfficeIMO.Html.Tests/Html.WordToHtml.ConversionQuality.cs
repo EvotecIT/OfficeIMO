@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             table.Rows[2].Cells[1].Paragraphs[0].Text = "-12.5%";
             table.Rows[2].Cells[1].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
 
-            string output = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss });
+            string output = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } });
             var html = new HtmlParser().ParseDocument(output);
 
             if (includeCss) Assert.Contains("--office-accent-1: #" + OfficeTheme.Default.Palette.Accent1.ToRgbHex(), output);

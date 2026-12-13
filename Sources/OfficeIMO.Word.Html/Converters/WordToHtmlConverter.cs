@@ -304,7 +304,7 @@ namespace OfficeIMO.Word.Html {
                                 : includeAll ? run.Image : null) is WordImage imgObj) {
                         var ext = Path.GetExtension(imgObj.FileName)?.ToLowerInvariant();
                         if (ext == ".svg") {
-                            if (options.ImageExportMode != OfficeImageExportMode.Files) {
+                            if (options.ImageExportMode != OfficeImageExportMode.Files && !imgObj.IsExternal) {
                                 byte[] svgBytes = ReadEmbeddedImageBytes(
                                     imgObj,
                                     imgObj.FileName ?? "image.svg",
@@ -320,6 +320,8 @@ namespace OfficeIMO.Word.Html {
                                         MeasureSerializedHtmlCharacters(svgElement),
                                         "An inline SVG image cannot fit within the configured HTML output-character limit after parsing.",
                                         "InlineSvg:serialized");
+                                    // The output budget belongs to the page, not to the document the fragment was parsed into.
+                                    htmlDoc.Adopt(svgElement);
                                     ApplyImageReviewMetadata(svgElement, imgObj, options);
                                     target.Add(svgElement);
                                 } else {

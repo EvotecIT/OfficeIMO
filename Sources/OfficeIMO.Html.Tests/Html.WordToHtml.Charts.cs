@@ -315,7 +315,7 @@ public sealed class HtmlWordChartTests {
             ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
             MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { MaxOutputCharacters = 5000 });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = 5000 });
         Assert.DoesNotContain("<a ", result.RequireValue());
         Assert.Single(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
     }
@@ -587,7 +587,7 @@ public sealed class HtmlWordChartTests {
         });
         document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
         string native = ChartSpaceXml(document);
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { EmbedImagesAsBase64 = false });
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
         var image = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelector("img")!;
         string svg = Encoding.UTF8.GetString(Convert.FromBase64String(image.GetAttribute("src")!.Substring("data:image/svg+xml;base64,".Length)));
         Assert.Contains("#224466", svg, StringComparison.OrdinalIgnoreCase);
@@ -624,7 +624,7 @@ public sealed class HtmlWordChartTests {
     public void Export_EnforcesImageAndOutputBudgets(string limit) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var options = new WordHtmlExportOptions { IncludeDefaultCss = false };
+        var options = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
         if (limit == "image") options.MaxEmbeddedImageBytes = 16;
         if (limit == "aggregate") options.MaxTotalEmbeddedImageBytes = 16;
         if (limit == "output") options.MaxOutputCharacters = 1024;

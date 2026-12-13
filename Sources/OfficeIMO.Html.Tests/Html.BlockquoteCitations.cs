@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
 
             string roundTrip = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
 
-            Assert.Contains("<blockquote cite=\"https://example.com/source\">", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<blockquote cite=\"https://example.com/source\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Quoted text", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<sup", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("class=\"footnotes\"", roundTrip, StringComparison.OrdinalIgnoreCase);
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
 
             string roundTrip = loaded.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
 
-            Assert.Contains("<blockquote cite=\"https://example.com/persisted\">", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<blockquote cite=\"https://example.com/persisted\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Persisted quote", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<sup", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("class=\"footnotes\"", roundTrip, StringComparison.OrdinalIgnoreCase);

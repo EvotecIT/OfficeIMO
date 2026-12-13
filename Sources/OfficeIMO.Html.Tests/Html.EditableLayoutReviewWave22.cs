@@ -51,7 +51,7 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
             "<div style='position:absolute;width:180px;height:50px'>" + children + "</div>",
             new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.MaxHtmlNodes = 12;
+        options.Limits.MaxHtmlNodes = 12;
 
         HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
             () => source.ConvertToWordWithEvidence(options));
@@ -69,7 +69,7 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
             + "<span><span><span><span>Deep</span></span></span></span></div>",
             new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.MaxHtmlDepth = 5;
+        options.Limits.MaxHtmlDepth = 5;
 
         HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
             () => source.ConvertToWordWithEvidence(options));

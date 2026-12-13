@@ -23,7 +23,7 @@ public class HtmlPowerPointBubbleChartTests {
 
         string html = presentation.ToHtml(
             new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+                ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
             });
 
         Assert.Contains("data-officeimo-show-legend=\"true\"", html,

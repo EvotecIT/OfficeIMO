@@ -51,7 +51,7 @@ public sealed class PdfHtmlPageAppearanceTests {
         options.ImageExportMode = OfficeImageExportMode.Placeholder;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
         options.ImageExportMode = OfficeImageExportMode.Embedded;
-        options.IncludeImagePlaceholders = false;
+        options.ImageExportMode = OfficeImageExportMode.None;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
     }
 
@@ -253,7 +253,7 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.True(assessment.IsSuppressed);
 
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.IncludeImagePlaceholders = false;
+        options.ImageExportMode = OfficeImageExportMode.None;
         options.ImageExportMode = OfficeImageExportMode.Placeholder;
         options.MaxEmbeddedImageBytes = 0;
         PdfHtmlConversionResult result = PdfDocument.Load(source).ToHtmlResult(options);
@@ -268,14 +268,12 @@ public sealed class PdfHtmlPageAppearanceTests {
     }
 
     [Theory]
-    [InlineData(false, OfficeImageExportMode.Embedded)]
-    [InlineData(true, OfficeImageExportMode.Placeholder)]
+    [InlineData(OfficeImageExportMode.None)]
+    [InlineData(OfficeImageExportMode.Placeholder)]
     public void ImageOptionsDoNotDiscardImageFreeVectorArtwork(
-        bool includeImagePlaceholders,
         OfficeImageExportMode imageExportMode) {
         var pdf = PdfDocument.Load(Source());
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.IncludeImagePlaceholders = includeImagePlaceholders;
         options.ImageExportMode = imageExportMode;
 
         var result = pdf.ToHtmlResult(options);

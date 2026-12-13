@@ -333,11 +333,11 @@ internal static class Program
         };
         WordToHtmlOptions word = WordToHtmlOptions.CreateDocumentRoundTripProfile();
         word.DocumentOutput = output.Clone();
-        ExcelHtmlExportOptions excel = ExcelHtmlExportOptions.CreateVisualReviewProfile();
+        ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
         excel.DocumentOutput = output.Clone();
-        PowerPointHtmlExportOptions powerPoint = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
         powerPoint.DocumentOutput = output.Clone();
-        RtfHtmlExportOptions rtf = RtfHtmlExportOptions.CreatePrintReviewProfile();
+        RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
         rtf.DocumentOutput = output.Clone();
         PdfHtmlSaveOptions pdf = PdfHtmlSaveOptions.CreatePositionedReviewProfile();
         pdf.DocumentOutput = output.Clone();

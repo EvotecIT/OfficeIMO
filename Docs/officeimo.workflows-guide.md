@@ -605,7 +605,7 @@ language, publisher and credits explicitly:
 
 ```csharp
 // schemas is a compiled XmlSchemaSet loaded from vetted ONIX 3.1 reference XSD files.
-var options = new BookOnixExportOptions {
+var options = new BookOnixProductMetadata {
     SenderName = "Example Press", RecordReference = "digital-edition-42",
     SentAt = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero),
     Notification = BookOnixNotification.Confirmed,
@@ -900,7 +900,7 @@ translation history or territorial applicability. The supplied schema validates
 codes, while retailer acceptance requires recipient-specific qualification.
 
 `TitleSorting` distinguishes an unknown prefix from a publisher's explicit sorting
-instruction. It is available on `BookOnixExportOptions`, a simple `BookOnixCollection`,
+instruction. It is available on `BookOnixProductMetadata`, a simple `BookOnixCollection`,
 `BookOnixAlternativeTitle`, and each `BookOnixCollectionTitleElement`:
 
 ```csharp
@@ -921,7 +921,7 @@ title exactly. Empty, whitespace-only, mismatched and exhaustive prefixes are
 rejected. OfficeIMO does not infer sorting rules from language or strip articles
 automatically.
 
-`BookOnixExportOptions.TitleSorting` applies to the selected title from the exported
+`BookOnixProductMetadata.TitleSorting` applies to the selected title from the exported
 EPUB. Alternative titles use their own declared text and language. For collections,
 the declared title language applies to both prefix and remainder.
 Sorting cannot be attached to a part-only element. With `TitleElements`, place
@@ -1051,7 +1051,7 @@ OfficeIMO does not fetch reviews, calculate aggregates or validate a reviewer's 
 
 #### Supporting resources
 
-Set `SupportingResources` on `BookOnixExportOptions` to describe publisher-supplied
+Set `SupportingResources` on `BookOnixProductMetadata` to describe publisher-supplied
 cover images, contributor recordings, trailers, samples and promotional files.
 Resources may accompany collateral text or appear on their own:
 

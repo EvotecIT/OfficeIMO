@@ -75,7 +75,7 @@ foreach (var profile in new[] { (Name: "early", Language: "en", Onix: "eng", Not
     });
     BookOnixCommercialMetadata commercial = profile.Name == "market-segments" ? MarketSegmentFixtures.Create() :
         profile.Name == "subterritories" ? SubterritoryFixtures.Create() : CommercialFixtures.Create(profile.Name);
-    var options = new BookOnixExportOptions {
+    var options = new BookOnixProductMetadata {
         SenderName = "Example Press", PublisherName = "Example Press", RecordReference = "fixture-" + profile.Name,
         SentAt = timestamp, Notification = profile.Notification, IdentifierId = "digital-isbn", LanguageCode = profile.Onix,
         TitleId = profile.Name == "discoverability" ? "selected-title" : null,

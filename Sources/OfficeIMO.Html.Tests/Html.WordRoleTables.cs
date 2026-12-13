@@ -101,7 +101,7 @@ public partial class Html {
         const string html = "<div role='table'><div role='row'><div role='cell'></div></div></div>";
 
         using WordDocument document = HtmlConversionDocument.Parse(html)
-            .ToWord(new HtmlWordExportOptions { MaxHtmlDepth = 5 });
+            .ToWord(new HtmlWordExportOptions { Limits = { MaxHtmlDepth = 5 } });
 
         Assert.Single(document.Tables);
     }

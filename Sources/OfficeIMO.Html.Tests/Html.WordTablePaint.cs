@@ -20,7 +20,7 @@ public class WordHtmlTablePaintTests {
         table.Rows[1].Cells[1].Paragraphs[0].Text = "12";
         string before = SourceXml(document);
 
-        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Equal(new[] { "Item", "Count" }, html.QuerySelectorAll("thead th[scope=col]").Select(cell => cell.TextContent));
         Assert.Empty(html.QuerySelectorAll("tbody td[scope]"));
         string style = html.QuerySelector("table")!.GetAttribute("style")!;
@@ -31,7 +31,7 @@ public class WordHtmlTablePaintTests {
         using WordDocument spacedDocument = EditTableProperties(document, properties =>
             properties.TableCellSpacing = new TableCellSpacing { Type = TableWidthUnitValues.Dxa, Width = "100" });
         before = SourceXml(spacedDocument);
-        var spaced = new HtmlParser().ParseDocument(spacedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var spaced = new HtmlParser().ParseDocument(spacedDocument.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         string spacedStyle = spaced.QuerySelector("table")!.GetAttribute("style")!;
         Assert.Contains("border-collapse:separate", spacedStyle);
         Assert.Contains("border-spacing:5pt", spacedStyle);
@@ -65,7 +65,7 @@ public class WordHtmlTablePaintTests {
         Assert.Empty(document.ValidateDocument());
         string before = SourceXml(document);
 
-        var inherited = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var inherited = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Contains("background-color:#123456", inherited.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", inherited.QuerySelector("td")!.GetAttribute("style"));
         Assert.Equal(before, SourceXml(document));
@@ -73,7 +73,7 @@ public class WordHtmlTablePaintTests {
         using WordDocument directDocument = EditTableProperties(document, properties =>
             properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "445566" });
         before = SourceXml(directDocument);
-        var direct = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var direct = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Contains("background-color:#445566", direct.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", direct.QuerySelector("td")!.GetAttribute("style"));
         Assert.Equal(before, SourceXml(directDocument));
@@ -81,7 +81,7 @@ public class WordHtmlTablePaintTests {
         using WordDocument clearedDocument = EditTableProperties(directDocument, properties =>
             properties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
         before = SourceXml(clearedDocument);
-        var cleared = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var cleared = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Contains("background-color:transparent", cleared.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", cleared.QuerySelector("td")!.GetAttribute("style"));
         Assert.Equal(before, SourceXml(clearedDocument));
@@ -99,11 +99,11 @@ public class WordHtmlTablePaintTests {
         var table = document.Tables[0];
         table.StyleId("BorderPattern");
 
-        string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }, out var report);
+        string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } }, out var report);
         var diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "word-table-border-pattern-approximated");
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.Contains("border-top:1pt solid #123456", html);
-        Assert.Throws<OfficeConversionException>(() => document.ToHtml(new WordHtmlExportOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToHtml(new WordHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
 
         table.Rows[0].Cells[0].Borders.TopStyle = WordBorderStyle.Single;
         document.ToHtml(null, out var clearedReport);
@@ -127,7 +127,7 @@ public class WordHtmlTablePaintTests {
         document.ToHtml(null, out var report);
         var diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "word-table-diagonal-border-omitted");
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        Assert.Throws<OfficeConversionException>(() => document.ToHtml(new WordHtmlExportOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToHtml(new WordHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
 
         cell.Borders.TopLeftToBottomRightStyle = WordBorderStyle.Nil;
         cell.Borders.TopRightToBottomLeftStyle = WordBorderStyle.None;
@@ -172,7 +172,7 @@ public class WordHtmlTablePaintTests {
             sourceRows[3].Elements<TableCell>().First().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" });
         });
 
-        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         var rows = html.QuerySelectorAll("tr").ToArray();
         string CellStyle(int row, int column) => rows[row].Children[column].GetAttribute("style")!;
 
@@ -188,13 +188,13 @@ public class WordHtmlTablePaintTests {
 
         using WordDocument directDocument = EditTableProperties(document, properties =>
             properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "333333" });
-        var directTableHtml = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var directTableHtml = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Contains("background-color:#333333", directTableHtml.QuerySelectorAll("tr")[0].Children[0].GetAttribute("style"));
         Assert.Contains("background-color:transparent", directTableHtml.QuerySelectorAll("tr")[1].Children[0].GetAttribute("style"));
 
         using WordDocument clearedDocument = EditTableProperties(directDocument, properties =>
             properties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
-        var clearedTableHtml = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        var clearedTableHtml = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } }));
         Assert.Contains("background-color:transparent", clearedTableHtml.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", clearedTableHtml.QuerySelectorAll("tr")[0].Children[0].GetAttribute("style"));
     }
@@ -215,7 +215,7 @@ public class WordHtmlTablePaintTests {
         table.Rows[1].Cells[1].Borders.TopStyle = WordBorderStyle.Nil;
         table.Rows[1].Cells[1].Borders.LeftStyle = WordBorderStyle.None;
 
-        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }));
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } }));
         string merged = html.QuerySelector("td[rowspan='2']")!.GetAttribute("style")!;
         string last = html.QuerySelectorAll("tr")[1].Children[0].GetAttribute("style")!;
 

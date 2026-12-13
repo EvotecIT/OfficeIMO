@@ -15,39 +15,6 @@ namespace OfficeIMO.Tests;
 
 public partial class Html {
     [Fact]
-    public void OfficeHtmlExportOptions_UseSourceSpecificProfilesAndRejectCrossFormatCompatibilityValues() {
-        Assert.Equal(ExcelHtmlExportProfile.SemanticTables,
-            new ExcelHtmlExportOptions().ExportProfile);
-        Assert.Equal(ExcelHtmlExportProfile.VisualReview,
-            new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }.ExportProfile);
-        Assert.Equal(PowerPointHtmlExportProfile.SemanticSlides,
-            new PowerPointHtmlExportOptions().ExportProfile);
-        Assert.Equal(PowerPointHtmlExportProfile.VisualReview,
-            new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }.ExportProfile);
-        Assert.Equal(WordHtmlExportProfile.PrintReview,
-            WordHtmlExportOptions.CreatePrintReviewProfile().ExportProfile);
-        Assert.Equal(RtfHtmlExportProfile.PrintReview,
-            new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview }.ExportProfile);
-        Assert.Equal(HtmlConversionProfile.Semantic,
-            new ExcelHtmlExportOptions().SharedProfile);
-        Assert.Equal(HtmlConversionProfile.PositionedReview,
-            new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }.SharedProfile);
-        Assert.Equal(HtmlConversionProfile.Document,
-            WordHtmlExportOptions.CreateDocumentRoundTripProfile().SharedProfile);
-        Assert.Equal(HtmlConversionProfile.HighFidelityPrint,
-            new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview }.SharedProfile);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ExcelHtmlExportOptions().Profile = OfficeHtmlConversionProfile.WordPrintReview);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new PowerPointHtmlExportOptions().Profile = OfficeHtmlConversionProfile.ExcelVisualReview);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new WordHtmlExportOptions().Profile = OfficeHtmlConversionProfile.PowerPointVisualReview);
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RtfHtmlExportOptions().Profile = OfficeHtmlConversionProfile.WordSemanticDocument);
-    }
-
-    [Fact]
     public void TargetCapabilityContracts_KeepDirectionalProfilesSeparate() {
         HtmlTargetCapabilityContract word = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Word);
         HtmlTargetCapabilityContract pdf = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Pdf);
@@ -133,36 +100,11 @@ public partial class Html {
     }
 
     [Fact]
-    public void DocumentOutputSettings_ComposeShellPolicyAndKeepCompatibilityAliasesSynchronized() {
-        var excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
-        excel.DocumentOutput.EmitDocumentShell = false;
-        excel.DocumentOutput.Language = "pl-PL";
-        excel.DocumentOutput.NewLine = "\r\n";
-        excel.Title = "Review";
-
-        Assert.False(excel.EmitDocumentShell);
-        Assert.Equal("pl-PL", excel.Language);
-        Assert.Equal("\r\n", excel.NewLine);
-        Assert.Equal("Review", excel.DocumentOutput.Title);
-        Assert.True(excel.IncludeDefaultStyles);
-        Assert.Equal(OfficeVisualThemeKind.Report, excel.Theme);
-
-        var rtf = new RtfHtmlExportOptions();
-        Assert.True(rtf.FragmentOnly);
-        rtf.FragmentOnly = false;
-        Assert.True(rtf.DocumentOutput.EmitDocumentShell);
-
-        OfficeHtmlDocumentOptions clone = excel.DocumentOutput.Clone();
-        clone.Title = "Clone";
-        Assert.Equal("Review", excel.Title);
-    }
-
-    [Fact]
     public void DocumentOutputSettings_DriveRealWordAndExcelDocumentAndFragmentOutput() {
         using WordDocument word = WordDocument.Create();
         word.AddParagraph("Fragment body");
         WordHtmlExportOptions wordOptions = new WordHtmlExportOptions();
-        wordOptions.EmitDocumentShell = false;
+        wordOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
         wordOptions.AdditionalMetaTags.Add(("review-id", "discarded-in-fragment"));
 
         HtmlTextConversionResult wordResult = word.ConvertToHtmlWithEvidence(wordOptions);
@@ -177,15 +119,15 @@ public partial class Html {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         workbook.AddSheet("Data").Cell(1, 1).Value("Value");
         ExcelHtmlExportOptions excelOptions = new ExcelHtmlExportOptions();
-        excelOptions.Title = "Packed review";
-        excelOptions.Language = "pl-PL";
-        excelOptions.NewLine = "\r\n";
+        excelOptions.DocumentOutput.Title = "Packed review";
+        excelOptions.DocumentOutput.Language = "pl-PL";
+        excelOptions.DocumentOutput.NewLine = "\r\n";
 
         string documentHtml = workbook.ToHtml(excelOptions);
         Assert.StartsWith("<!doctype html>\r\n<html lang=\"pl-PL\">", documentHtml, StringComparison.Ordinal);
         Assert.Contains("<title>Packed review</title>", documentHtml, StringComparison.Ordinal);
 
-        excelOptions.EmitDocumentShell = false;
+        excelOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
         string fragmentHtml = workbook.ToHtml(excelOptions);
         Assert.DoesNotContain("<!doctype", fragmentHtml, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<html", fragmentHtml, StringComparison.OrdinalIgnoreCase);
@@ -380,7 +322,7 @@ public partial class Html {
         }));
         HtmlConversionLimitException fieldException = Assert.Throws<HtmlConversionLimitException>(() =>
             fieldDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata,
                 MaxOutputCharacters = 8_000
             }));
@@ -391,7 +333,7 @@ public partial class Html {
         string sourceXml = ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!);
         HtmlConversionLimitException revisionException = Assert.Throws<HtmlConversionLimitException>(() =>
             revisionDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
                 MaxOutputCharacters = 9_000
             }));

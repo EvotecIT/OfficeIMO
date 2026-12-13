@@ -45,13 +45,13 @@ _ = new HtmlCapabilityGalleryManifest(
 WordHtmlExportOptions word = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
 word.DocumentOutput = output.Clone();
 word.Profile = OfficeHtmlConversionProfile.WordDocumentRoundTrip;
-ExcelHtmlExportOptions excel = ExcelHtmlExportOptions.CreateVisualReviewProfile();
+ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 excel.DocumentOutput = output.Clone();
 excel.Profile = OfficeHtmlConversionProfile.ExcelVisualReview;
-PowerPointHtmlExportOptions powerPoint = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 powerPoint.DocumentOutput = output.Clone();
 powerPoint.Profile = OfficeHtmlConversionProfile.PowerPointVisualReview;
-RtfHtmlExportOptions rtf = RtfHtmlExportOptions.CreatePrintReviewProfile();
+RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
 rtf.DocumentOutput = output.Clone();
 rtf.Profile = OfficeHtmlConversionProfile.RtfPrintReview;
 PdfHtmlExportOptions pdf = PdfHtmlExportOptions.CreatePositionedReviewProfile();

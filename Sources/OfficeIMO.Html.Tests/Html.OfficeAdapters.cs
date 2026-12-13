@@ -40,9 +40,9 @@ public partial class HtmlOfficeAdapters {
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
-            Theme = OfficeVisualThemeKind.Report,
-            IncludeDefaultStyles = true,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
+            Style = OfficeVisualThemeKind.Report,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline },
             HeaderMode = ExcelHtmlHeaderMode.FirstRow
         });
 
@@ -67,7 +67,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Contains("data:image/png;base64", html, StringComparison.Ordinal);
 
         string diagnosticHtml = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             IncludeFormulaInventory = true,
             IncludeObjectMetadata = true
         });
@@ -96,7 +96,7 @@ public partial class HtmlOfficeAdapters {
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelVisualReview
+            ExportProfile = ExcelHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("data-officeimo-profile=\"ExcelVisualReview\"", html, StringComparison.Ordinal);
@@ -121,7 +121,7 @@ public partial class HtmlOfficeAdapters {
         second.ColumnWidth(1, ExcelColumnWidth.Characters(14));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelVisualReview
+            ExportProfile = ExcelHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("id=\"officeimo-sheet-svg-one-1-xl-text-1-1\"", html, StringComparison.Ordinal);
@@ -231,8 +231,8 @@ public partial class HtmlOfficeAdapters {
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
-            Theme = OfficeVisualThemeKind.Report
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
+            Style = OfficeVisualThemeKind.Report
         });
 
         var exportedHtml = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
@@ -273,8 +273,8 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(new[] { 123.45D, 98.2D, 140D }, importedSeries.Values);
 
         string roundTripHtml = imported.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
-            Theme = OfficeVisualThemeKind.Report
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
+            Style = OfficeVisualThemeKind.Report
         });
 
         Assert.Contains("data-officeimo-profile=\"ExcelSemanticTables\"", roundTripHtml, StringComparison.Ordinal);
@@ -309,7 +309,7 @@ public partial class HtmlOfficeAdapters {
         image.Rotation(17.5).Flip(horizontal: true, vertical: true).CropRatio(0.125D, 0.25D, 0.0625D, 0.1875D);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-anchor=\"absolute\"", html, StringComparison.Ordinal);
@@ -353,7 +353,7 @@ public partial class HtmlOfficeAdapters {
         })
             .CropRatio(0.1D, 0D, 0.1D, 0D);
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
         html = System.Text.RegularExpressions.Regex.Replace(
             html, "data-officeimo-crop-left=\"[^\"]*\"", "data-officeimo-crop-left=\"0.75\"");
@@ -387,7 +387,7 @@ public partial class HtmlOfficeAdapters {
         image.Rotation(12.5D).Flip(horizontal: true, vertical: false);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-anchor=\"twoCell\"", html, StringComparison.Ordinal);
@@ -424,7 +424,7 @@ public partial class HtmlOfficeAdapters {
             .SetTwoCellEndingMarker(2, 2, OfficeIMO.OfficeLength.Pixels(3), OfficeIMO.OfficeLength.Pixels(4));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-to-row=\"2\"", html, StringComparison.Ordinal);
@@ -454,7 +454,7 @@ public partial class HtmlOfficeAdapters {
         sheet.SetComment(3, 3, "Aligned comment", "OfficeIMO");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence();
@@ -475,7 +475,7 @@ public partial class HtmlOfficeAdapters {
         workbook.AddSheet("Empty");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             EmptyCellText = "(empty)"
         });
 
@@ -499,7 +499,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(ExcelA1.MaxRows, 1).Value("Far row");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             MaxRowsPerSheet = 2,
             MaxColumnsPerSheet = 2
         });
@@ -523,7 +523,7 @@ public partial class HtmlOfficeAdapters {
         veryHidden.VeryHidden(true);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-sheet=\"Hidden\" data-officeimo-range=\"A1:A1\" data-officeimo-visibility=\"hidden\"", html, StringComparison.Ordinal);
@@ -550,7 +550,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(1, 3).Value("Right");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             EmptyCellText = "(empty)"
         });
 
@@ -653,7 +653,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(4, 2).Value(true);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-value-kind=\"number\" data-officeimo-value=\"123.45\"", html, StringComparison.Ordinal);
@@ -681,7 +681,7 @@ public partial class HtmlOfficeAdapters {
         sheet.Cell(2, 1).Error("#DIV/0!");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-value-kind=\"error\" data-officeimo-value=\"#DIV/0!\"", html, StringComparison.Ordinal);
@@ -731,7 +731,7 @@ public partial class HtmlOfficeAdapters {
         });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables,
             MaxRowsPerSheet = 2
         });
 
@@ -808,7 +808,7 @@ public partial class HtmlOfficeAdapters {
         sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Scatter" });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-x=\"1.5\"", html, StringComparison.Ordinal);
@@ -836,7 +836,7 @@ public partial class HtmlOfficeAdapters {
         sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Scatter" });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-x=\"5\"", html, StringComparison.Ordinal);
@@ -886,7 +886,7 @@ public partial class HtmlOfficeAdapters {
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Combo" });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
 
         Assert.Contains("data-officeimo-chart-type=\"ColumnClustered\"", html, StringComparison.Ordinal);
@@ -910,7 +910,7 @@ public partial class HtmlOfficeAdapters {
             new ExcelChartSeries("Slice", new[] { 2D, 3D }, OfficeChartType.Pie)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Mixed chart" });
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
         int rowType = html.IndexOf("<tr data-officeimo-chart-type=\"Pie\"", StringComparison.Ordinal);
         Assert.True(rowType >= 0);
@@ -932,7 +932,7 @@ public partial class HtmlOfficeAdapters {
             new ExcelChartSeries("Slice", new[] { 2D, 3D }, OfficeChartType.Line)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Mixed chart" });
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
+            ExportProfile = ExcelHtmlExportProfile.SemanticTables
         });
         int rowType = html.IndexOf("<tr data-officeimo-chart-type=\"Line\"", StringComparison.Ordinal);
         Assert.True(rowType >= 0);
@@ -956,7 +956,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Scatter");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-x=\"1.5\"", html, StringComparison.Ordinal);
@@ -1005,7 +1005,7 @@ public partial class HtmlOfficeAdapters {
             .BubbleSizing(145U, OfficeChartBubbleSizeMode.Width);
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-bubble-size=\"4\"", html,
@@ -1107,7 +1107,7 @@ public partial class HtmlOfficeAdapters {
         });
         slide.AddChart(OfficeChartType.Bubble, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) });
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
         html = outlineWidth == null
             ? html.Replace(" data-officeimo-x=\"1.5\"", string.Empty)
@@ -1138,7 +1138,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Columns");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
         html = html.Replace("<td>10</td>", "<td data-officeimo-x=\"1\">10</td>")
             .Replace("<td>20</td>", string.Empty);
@@ -1166,7 +1166,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Scatter");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-x=\"5\"", html, StringComparison.Ordinal);
@@ -1200,7 +1200,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-profile=\"PowerPointSemanticSlides\"", html, StringComparison.Ordinal);
@@ -1236,7 +1236,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(type, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Positioned Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+            ExportProfile = PowerPointHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("data-officeimo-profile=\"PowerPointVisualReview\"", html, StringComparison.Ordinal);
@@ -1272,7 +1272,7 @@ public partial class HtmlOfficeAdapters {
         hiddenChart.Hidden = true;
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("Visible briefing", html, StringComparison.Ordinal);
@@ -1281,7 +1281,7 @@ public partial class HtmlOfficeAdapters {
         Assert.DoesNotContain("Hidden chart marker", html, StringComparison.Ordinal);
 
         string htmlWithHidden = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides,
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides,
             IncludeHiddenShapes = true
         });
 
@@ -1309,7 +1309,7 @@ public partial class HtmlOfficeAdapters {
         using var edited = PowerPointDocument.Load(fixture);
 
         string html = edited.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+            ExportProfile = PowerPointHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("Layout footer", html, StringComparison.Ordinal);
@@ -1323,7 +1323,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddTextBox("Agenda\n  Owner",global::OfficeIMO.OfficeLength.Points(72),global::OfficeIMO.OfficeLength.Points(96),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+            ExportProfile = PowerPointHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("white-space:pre-wrap", html, StringComparison.Ordinal);
@@ -1340,7 +1340,7 @@ public partial class HtmlOfficeAdapters {
         textBox.VerticalFlip = true;
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+            ExportProfile = PowerPointHtmlExportProfile.VisualReview
         });
 
         Assert.Contains("transform:rotate(12.5deg) scaleX(-1) scaleY(-1);", html, StringComparison.Ordinal);
@@ -1452,7 +1452,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("Position: 72pt, 180pt", html, StringComparison.Ordinal);
@@ -1489,7 +1489,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Contains("Presenter reminder", importedSlide.Notes.Text, StringComparison.Ordinal);
 
         string roundTripHtml = imported.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-profile=\"PowerPointSemanticSlides\"", roundTripHtml, StringComparison.Ordinal);
@@ -1513,7 +1513,7 @@ public partial class HtmlOfficeAdapters {
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("Position: -18pt, -12pt", html, StringComparison.Ordinal);
@@ -1543,7 +1543,7 @@ public partial class HtmlOfficeAdapters {
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-rotation=\"23.5\"", html, StringComparison.Ordinal);
@@ -1577,7 +1577,7 @@ public partial class HtmlOfficeAdapters {
                 .Crop(10D, 0D, 10D, 0D);
         }
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
         html = System.Text.RegularExpressions.Regex.Replace(
             html, "data-officeimo-crop-left=\"[^\"]*\"", "data-officeimo-crop-left=\"0.75\"");
@@ -1612,7 +1612,7 @@ public partial class HtmlOfficeAdapters {
         }
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         Assert.Contains("data-officeimo-layer-kind=\"chart\"", html, StringComparison.Ordinal);
@@ -1674,7 +1674,7 @@ public partial class HtmlOfficeAdapters {
         slide.Hidden = true;
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides,
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides,
             IncludeHiddenSlides = true
         });
 
@@ -1721,7 +1721,7 @@ public partial class HtmlOfficeAdapters {
         slide.AddChart(OfficeChartType.Line, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Trend");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+            ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
         });
 
         HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence();
@@ -1917,9 +1917,8 @@ public partial class HtmlOfficeAdapters {
         string html = OfficeHtmlDocumentShell.WrapBody(
             "<main class=\"officeimo-document\"><p>Styled</p></main>",
             new OfficeHtmlDocumentOptions {
-                Title = "Theme",
-                Theme = OfficeVisualThemeKind.TechnicalDocument
-            });
+                Title = "Theme"
+            }, OfficeVisualThemeKind.TechnicalDocument);
 
         Assert.Contains("<title>Theme</title>", html, StringComparison.Ordinal);
         Assert.Contains("--officeimo-accent:#047857", html, StringComparison.Ordinal);

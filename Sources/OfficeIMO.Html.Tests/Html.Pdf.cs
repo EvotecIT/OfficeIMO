@@ -233,7 +233,7 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_OmitsRegisteredImagesThatExceedTheEscapedSourceBudget() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateImageSamplePdf());
-        var options = new PdfHtmlExportOptions { DocumentOutput = { IncludeDefaultStyles = false, NewLine = "\n" } };
+        var options = new PdfHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None, NewLine = "\n" } };
         const string prefix = "https://assets.example/image?";
         options.RegisterImageAsset = (_, _) => prefix + "width=1&height=1";
         string encoded = document.ToHtmlResult(options).Value;
@@ -1376,14 +1376,14 @@ public sealed class HtmlPdfTests {
         PdfHtmlExportOptions positioned = PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeVisualThemeKind.Report);
 
         Assert.Equal(PdfHtmlProfile.Semantic, semantic.Profile);
-        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.DocumentOutput.Theme);
-        Assert.True(semantic.DocumentOutput.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.Style);
+        Assert.Equal(OfficeHtmlStyleDelivery.Inline, semantic.DocumentOutput.DefaultStyles);
         Assert.False(semantic.IncludeLinkAnnotations);
         Assert.False(semantic.IncludeFormWidgets);
 
         Assert.Equal(PdfHtmlProfile.PositionedReview, positioned.Profile);
-        Assert.Equal(OfficeVisualThemeKind.Report, positioned.DocumentOutput.Theme);
-        Assert.True(positioned.DocumentOutput.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.Report, positioned.Style);
+        Assert.Equal(OfficeHtmlStyleDelivery.Inline, positioned.DocumentOutput.DefaultStyles);
         Assert.True(positioned.IncludeLinkAnnotations);
         Assert.True(positioned.IncludeFormWidgets);
     }
@@ -1563,8 +1563,8 @@ public sealed class HtmlPdfTests {
         Assert.Equal(result.Report.Warnings.Count, result.Summary.WarningCount);
         Assert.True(result.Summary.EmitsDocumentShell);
         Assert.True(result.Summary.UsesSharedDocumentStyles);
-        Assert.Equal(OfficeVisualThemeKind.Report, result.Summary.Theme);
-        Assert.Equal(OfficeImageExportMode.Embedded, result.Summary.ImageExportMode);
+        Assert.Equal(OfficeVisualThemeKind.Report, result.Summary.Style);
+        Assert.Equal(OfficeImageExportMode.Auto, result.Summary.ImageExportMode);
         Assert.Contains("positioned", result.Summary.FidelityContract, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("not a full PDF renderer", result.Summary.UnsupportedScope, StringComparison.Ordinal);
     }
@@ -1738,7 +1738,7 @@ public sealed class HtmlPdfTests {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
-            DocumentOutput = { EmitDocumentShell = false }
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment }
         };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options);
@@ -1751,10 +1751,10 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
-    public void Pdf_ToHtml_RejectsInvalidNamedThemeWhenSharedStylesAreEnabled() {
+    public void Pdf_ToHtml_RejectsInvalidStyle() {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
-            DocumentOutput = { Theme = (OfficeVisualThemeKind)999, IncludeDefaultStyles = true }
+            Style = (OfficeVisualThemeKind)999
         };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
@@ -1764,7 +1764,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtml_PositionedReviewWithoutDefaultStyles_RetainsOnlyStructuralCss() {
         byte[] pdf = CreateLogicalSamplePdf();
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.DocumentOutput.IncludeDefaultStyles = false;
+        options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;
 
         PdfHtmlConversionResult result = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options);
 
