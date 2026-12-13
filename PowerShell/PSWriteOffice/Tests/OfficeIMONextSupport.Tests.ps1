@@ -216,13 +216,19 @@ Describe 'Expanded OfficeIMO support' {
 
         $signed = Open-OfficeOpenDocument -Path $signedPath
         $signed.Properties.Title = 'Invalidates the preserved signature'
+        $rejectedPath = Join-Path $TestDrive 'must-not-exist.odt'
+        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -ErrorAction Stop } |
+            Should -Throw
+        Test-Path -LiteralPath $rejectedPath | Should -BeFalse
+
+        # Asking for the removal is the decision, so it is reported and not refused as loss.
         $odfSaveOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.OpenDocument' -TypeName 'OfficeIMO.OpenDocument.OdfSaveOptions' -CommandName 'Save-OfficeOpenDocument'
         $saveOptions = [Activator]::CreateInstance($odfSaveOptionsType)
         $saveOptions.SignatureHandling = 'RemoveInvalidated'
-        $rejectedPath = Join-Path $TestDrive 'must-not-exist.odt'
-        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -Options $saveOptions -ErrorAction Stop } |
-            Should -Throw
-        Test-Path -LiteralPath $rejectedPath | Should -BeFalse
+        $unsignedPath = Join-Path $TestDrive 'unsigned.odt'
+        $signed | Save-OfficeOpenDocument -Path $unsignedPath -Options $saveOptions -ReportVariable removal -ErrorAction Stop
+        Test-Path -LiteralPath $unsignedPath | Should -BeTrue
+        $removal.Diagnostics.Count | Should -BeGreaterThan 0
 
         $excelPath = Join-Path $TestDrive 'extension-source.xlsx'
         $wrongOutput = Join-Path $TestDrive 'spreadsheet.odt'

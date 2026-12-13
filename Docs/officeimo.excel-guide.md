@@ -1407,8 +1407,9 @@ print margins and header/footer image sizes. For example:
 Use the shared chart contract for typed rows, selectors or `nameof` columns.
 `OfficeChartOptions` controls the title and physical size. Use `ExcelChartOptions`
 when the chart also needs a worksheet row and column; these anchors are one-based.
-`AddChart` also takes an A1 range or table name, or `ExcelChartSeriesRange` series when each
-series has its own ranges, as scatter and bubble charts usually do. Set
+`AddChart` also takes an A1 range or table name, or `ExcelChartDataRange.From` with one
+`ExcelChartSeriesRange` per series when each series has its own ranges, as scatter and bubble
+charts usually do. Set
 `ExcelChartOptions.PivotTableName` to make the chart the pivot chart of a pivot table on the sheet.
 
 ```csharp

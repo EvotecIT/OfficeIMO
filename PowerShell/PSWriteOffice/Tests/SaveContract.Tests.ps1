@@ -29,8 +29,8 @@ Describe 'Save-Office commands' {
             $command.Parameters.Keys | Should -Not -Contain 'AsReport' -Because "$command stores its report in a variable"
             $command.OutputType.Type | Should -Contain ([IO.FileInfo]) -Because "$command returns the saved file"
             $command.Parameters.Keys | Should -Contain 'WhatIf' -Because "$command can be previewed"
-            # A TOML save copies or writes the whole document, so it has no loss to accept.
-            if ($command.Name -ne 'Save-OfficeToml') {
+            # A TOML save has no loss to accept, and an RTF save keeps going and warns about it.
+            if ($command.Name -notin 'Save-OfficeToml', 'Save-OfficeRtf') {
                 $command.Parameters.Keys | Should -Contain 'AllowLoss' -Because "$command refuses loss by default"
             }
         }

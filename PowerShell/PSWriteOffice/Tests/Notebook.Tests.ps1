@@ -91,7 +91,7 @@ Describe 'Notebook command workflows' {
         try {
             ($notebook | Get-OfficeNotebookCell -Index 0 | Get-OfficeNotebookOutput -Index 0).Text |
                 Should -Be 'saved forty-two'
-            { $notebook | Save-OfficeNotebook -ErrorAction Stop } | Should -Throw '*Supply -Path*'
+            { $notebook | Save-OfficeNotebook -ErrorAction Stop } | Should -Throw '*Supply Path*'
         } finally {
             $notebook | Close-OfficeNotebook
         }
