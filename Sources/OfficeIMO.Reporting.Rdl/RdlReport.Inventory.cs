@@ -21,7 +21,7 @@ public static partial class RdlReport {
             if (element.Name.Namespace != root.Name.Namespace) continue;
             string? feature = element.Name.LocalName switch {
                 "DataSet" or "ReportParameter" or "ReportSection" or "Tablix" or "Textbox" or "Line" or "Rectangle"
-                    or "Image" or "Chart" or "Subreport" => element.Name.LocalName,
+                    or "PageHeader" or "PageFooter" or "Image" or "Chart" or "Subreport" => element.Name.LocalName,
                 _ => null
             };
             if (feature is null) continue;

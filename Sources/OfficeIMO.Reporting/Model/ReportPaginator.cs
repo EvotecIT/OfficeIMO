@@ -67,7 +67,7 @@ internal static partial class ReportPaginator {
         if (flowSection is not null) flow!.Add(flowSection);
         var header = measureHeaderPerPage ? firstHeader : MeasurePageBands(pageBands?.Header, pageScope, width, height, cancellationToken);
         var footer = footerNeedsPageCount || footerUsesRecord
-            ? ReserveFixedBands(pageBands!.Footer, "Footer", scope, cancellationToken)
+            ? ReserveFixedBands(pageBands!.Footer, "Footer", pageScope, width, height, cancellationToken)
             : MeasurePageBands(pageBands?.Footer, pageScope, width, height, cancellationToken);
         double bodyBottom = height - footer.Height;
         double bodyCapacity = bodyBottom - header.Height;

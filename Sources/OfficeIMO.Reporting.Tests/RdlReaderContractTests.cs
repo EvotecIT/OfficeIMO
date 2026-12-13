@@ -82,7 +82,6 @@ public sealed class RdlReaderContractTests {
     [InlineData("<Code>Public Function Twice(value As Integer) As Integer\nReturn value * 2\nEnd Function</Code>")]
     [InlineData("<CodeModules><CodeModule>System.Web, Version=4.0.0.0</CodeModule></CodeModules>")]
     [InlineData("<Variables><Variable Name=\"Rate\"><Value>=2</Value></Variable></Variables>")]
-    [InlineData("<ReportParameters><ReportParameter Name=\"Region\"><DataType>String</DataType><Prompt>Region</Prompt></ReportParameter></ReportParameters>")]
     [InlineData("<df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>")]
     public void UnsupportedReportDeclarationsAreRejectedAtLoad(string declaration) {
         var failure = Assert.Throws<ReportException>(() => Load(Definition(declaration)));

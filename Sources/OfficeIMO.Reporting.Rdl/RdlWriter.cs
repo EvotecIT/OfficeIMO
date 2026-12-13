@@ -92,13 +92,15 @@ internal sealed partial class RdlWriter {
     }
 
     private XElement CreateReport(ReportDocument definition) {
+        var declarations = definition.SourceMetadata?.Declarations ?? Array.Empty<XElement>();
         if (definition.Sections.Count == 0 || (_version == "2008" && definition.Sections.Count != 1) ||
-            definition.Parameters.Count != 0 || definition.Datasets.Any(dataset => dataset.FieldTypes is not null || dataset.Execution is not null)) {
+            (definition.Parameters.Count != 0 && !declarations.Any(element => element.Name.LocalName == "ReportParameters")) || definition.Datasets.Any(dataset => dataset.FieldTypes is not null || dataset.Execution is not null)) {
             throw new ReportException("RDL_EXPORT_DEFINITION", "Report", "The report contains definition behavior outside the RDL export profile.");
         }
         foreach (var dataset in definition.Datasets) RegisterName(dataset.Name, "Dataset");
         foreach (var section in definition.Sections) {
-            foreach (var item in section.Items) RegisterItemNames(item, depth: 0);
+            foreach (var item in section.Items.Concat(section.PageBands?.Header ?? Array.Empty<ReportItem>())
+                .Concat(section.PageBands?.Footer ?? Array.Empty<ReportItem>())) RegisterItemNames(item, depth: 0);
         }
         string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
         var root = CreateRoot(definition);
@@ -109,6 +111,7 @@ internal sealed partial class RdlWriter {
         if (_version == "2008") root.Add(WriteSection(definition.Sections[0], "Report"));
         else root.Add(new XElement(_ns + "ReportSections", definition.Sections.Select((section, index) =>
             new XElement(_ns + "ReportSection", WriteSection(section, "Section " + (index + 1).ToString(CultureInfo.InvariantCulture))))));
+        root.Add(declarations.Select(element => new XElement(element)));
         if (definition.Sections.Any(section => section.ConsumeContainerWhitespace)) {
             root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
             // RDL stores the setting once for the report, so sections that kept their trailing whitespace lose it.

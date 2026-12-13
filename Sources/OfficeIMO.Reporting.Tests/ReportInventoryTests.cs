@@ -30,7 +30,7 @@ public sealed class ReportInventoryTests {
             File.Copy(original, duplicate);
             File.WriteAllText(exchange, RdlReport.WriteExchange(RdlReport.Load(original)));
             var parameterized = new XDocument(document);
-            parameterized.Root!.Add(new XElement(ns + "ReportParameters",
+            parameterized.Root!.Add(new XElement(ns + "Code", "Public Const Rate = 2"), new XElement(ns + "ReportParameters",
                 new XElement(ns + "ReportParameter", new XAttribute("Name", "RegionId"),
                     new XElement(ns + "DataType", "Integer"), new XElement(ns + "Prompt", "private-parameter-prompt"))));
             parameterized.Save(withParameters);
