@@ -45,7 +45,7 @@ namespace OfficeIMO.Word {
         /// that paragraph's content before it as deleted, so accepting every change gives the target paragraph and
         /// rejecting every change gives the source one, with their formatting, hyperlinks and fields.
         /// </summary>
-        private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+        private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options, bool keepPictures = false) {
             DateTime date = options.RevisionDate ?? DateTime.Now;
             ExpandSimpleFields(targetParagraph);
             OfficeXmlNode firstContent = default;
@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
             if (sourceParagraph.IsNone) return;
 
             OfficeXmlNode before = firstContent.IsNone ? default : TopLevelChild(targetParagraph, firstContent);
-            foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date)) {
+            foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date, keepPictures: keepPictures)) {
                 targetParagraph.InsertBefore(copy, before);
             }
         }
@@ -86,7 +86,8 @@ namespace OfficeIMO.Word {
                     child.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd")) {
                     continue;
                 }
-                holder.Append(ImportWordDiffElement(holder, child));
+                var copy = holder.Append(ImportWordDiffElement(holder, child));
+                if (keepPictures) RedlineStories.Active?.TrackPictureCopies(child, copy);
             }
 
             PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures, moved ? boxes?.Permissions : null);
