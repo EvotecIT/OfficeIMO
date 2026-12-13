@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(new double[] { 18, 36, 54, 72 }, Assert.Single(text.Paragraphs).Style.TabStops!.Select(t => t.PositionPoints));
         package.Position = 0;
         using var saved = new MemoryStream();
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(options);
             Assert.Empty(result.Report.SourceDeclarationIssues);

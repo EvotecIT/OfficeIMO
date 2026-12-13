@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
             modelDeclarations: Message(VarintField(9, 1), VarintField(10, 1), VarintField(11, 1), DoubleField(16, 40),
                 ReferenceField(18, 41), ReferenceField(19, 42), ReferenceField(20, 43), ReferenceField(21, 44)));
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
         (int Row, int Column, double Padding, IWorkCellVerticalAlignment Vertical)[] defaults = {

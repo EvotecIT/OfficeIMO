@@ -87,7 +87,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = TableDependencyPackage(kind, Message(),
             cellPayload: UndecodedFormulaCell("truncatedValue"));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkConversionReport report;
         string marker;

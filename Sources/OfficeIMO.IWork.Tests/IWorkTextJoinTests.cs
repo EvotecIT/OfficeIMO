@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
         string cache = expected.GetProperty("cachedValue").GetString()!;
         Assert.Equal(expected.GetProperty("computedCurrentRangeValue").GetString(), cache);
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser", "cross-table-formulas.numbers");
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true, NormalizeWorksheetNames = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         IWorkTableCell cell = result.Projection.Sheets.Single(s => s.Name == sourceSheet).Tables.Single(t => t.Name == sourceTable).GetCell(16, 1)!;
         Assert.True(cell.FormulaIsComplete);
         Assert.Equal("=TEXTJOIN(\",\",FALSE,'" + targetSheet.Replace("'", "''") + "'::'"

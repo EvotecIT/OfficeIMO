@@ -270,7 +270,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("pages-pdf");
         request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = new IWorkWorkflowOptions {
-            ConversionOptions = new() { Mode = mode, AllowPartialEditableReconstruction = partial, RequireCompleteVisualCoverage = false }
+            ConversionOptions = new() { Mode = mode, KeepPartialEditableContent = partial, RequireCompleteVisualCoverage = false }
         };
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);

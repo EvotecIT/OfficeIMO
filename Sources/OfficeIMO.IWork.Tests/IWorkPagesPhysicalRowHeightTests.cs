@@ -6,7 +6,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_Pages_physical_row_heights_exclude_Word_added_bottom_padding() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkTable source = Assert.Single(result.Projection.Tables);
         Assert.Equal(new double?[] { 32, 31, 32, 32 }, Enumerable.Range(1, 4).Select(source.GetRowHeight));
         result.Report.RequireCompleteEditableReconstruction();
@@ -46,7 +46,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Pages_partial_row_height_subtracts_serialized_rounded_padding() {
         using var package = PhysicalRowPackage(.125, .0625f, .0625f);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_DOCX_PRECISION");
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
@@ -87,7 +87,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = PhysicalRowPackage(height, padding, padding);
         Assert.Contains("row height", Assert.Throws<InvalidDataException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions {
-                    Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = partial
+                    Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = partial
                 })).Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -98,7 +98,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = PhysicalRowPackage(2000, 4, 4, automatic: true);
         Assert.Contains("row height", Assert.Throws<InvalidDataException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions {
-                    Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = partial
+                    Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = partial
                 })).Message, StringComparison.OrdinalIgnoreCase);
     }
 

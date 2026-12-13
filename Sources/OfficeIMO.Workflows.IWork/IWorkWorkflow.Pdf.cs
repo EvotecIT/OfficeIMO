@@ -52,9 +52,9 @@ public static partial class IWorkWorkflow {
     }
 
     private static IWorkConversionOptions CompleteEditableOptions(IWorkConversionOptions options) {
-        if (options.Mode == IWorkConversionMode.VisualOnly || options.AllowPartialEditableReconstruction)
+        if (options.Mode == IWorkConversionMode.VisualOnly || options.KeepPartialEditableContent)
             throw new NotSupportedException("iWork PDF conversion requires complete editable reconstruction; partial output and embedded previews are not PDF sources.");
-        IWorkConversionOptions copy = options.Snapshot();
+        IWorkConversionOptions copy = IWorkConversionOptions.CreateEffective(options);
         copy.Mode = IWorkConversionMode.EditableOnly;
         return copy;
     }

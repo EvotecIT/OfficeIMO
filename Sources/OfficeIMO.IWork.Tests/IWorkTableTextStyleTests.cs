@@ -42,7 +42,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Native_Keynote_table_fonts_alignment_and_pagination_loss_survive_saved_PPTX() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Throws<InvalidOperationException>(() => result.Report.RequireCompleteEditableReconstruction());
@@ -66,7 +66,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Native_Pages_selected_table_fonts_survive_saved_DOCX_including_empty_rich_paragraphs() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
         for (int index = 0; index < result.Projection.Tables.Count; index++) {
@@ -105,7 +105,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(16, table.GetParagraphStyle(3, 1)!.TextStyle.FontSizePoints);
         Assert.Equal(20, table.GetParagraphStyle(3, 2)!.TextStyle.FontSizePoints);
         Assert.Throws<ArgumentOutOfRangeException>(() => table.GetParagraphStyle(0, 1));
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy); Assert.False(result.IsVisualFallback);
@@ -180,7 +180,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Selected_table_font_outside_destination_range_falls_back_even_under_partial_policy(IWorkDocumentKind kind, float size) {
         using var package = TableTextStylePackage(kind, TableParagraphStyle(30, size, false));
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback); Assert.Equal(size, result.Projection.Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontSizePoints);
@@ -199,7 +199,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers,
             TableParagraphStyle(30, 18, false, fontName: name));
         using var result = IWorkSourceDocument.Load(package).ToExcel(
-            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
         Assert.Equal(name, result.Projection.Sheets[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontName);
@@ -212,7 +212,7 @@ public sealed partial class IWorkBoundaryTests {
         string name = new string('B', 256);
         using var package = TableTextStylePackage(IWorkDocumentKind.Numbers, richRunFontName: name);
         using var result = IWorkSourceDocument.Load(package).ToExcel(
-            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+            IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.RichText!.Paragraphs
@@ -247,7 +247,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(36, paragraph.Style.TextStyle.FontSizePoints);
             Assert.True(paragraph.Style.TextStyle.Bold);
         });
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy); Assert.False(result.IsVisualFallback);
@@ -287,7 +287,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal((double?)after, paragraph.Style.SpaceAfterPoints);
         });
         using var result = source.ToWord(new IWorkConversionOptions {
-            AllowPartialEditableReconstruction = true
+            KeepPartialEditableContent = true
         });
         Assert.False(result.IsVisualFallback);
         using var saved = new MemoryStream();
@@ -310,7 +310,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Empty_rich_paragraph_font_outside_destination_range_falls_back(IWorkDocumentKind kind, float fontSize) {
         using var package = TableTextStylePackage(kind, emptyRichParagraph: true, richParagraphFontSize: fontSize);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.True(result.IsVisualFallback);
@@ -346,7 +346,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = TableTextStylePackage(kind, TableParagraphStyle(30, 18, null),
             richRunFontName: richText ? "Arial" : null, richParagraphBold: null);
         var source = IWorkSourceDocument.Load(package);
-        var policy = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy);

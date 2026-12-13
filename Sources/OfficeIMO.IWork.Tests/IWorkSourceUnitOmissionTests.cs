@@ -172,7 +172,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkLoadOptions? readOptions = null) {
         var options = new IWorkConversionOptions {
             Mode = visual ? IWorkConversionMode.VisualOnly : IWorkConversionMode.Auto,
-            AllowPartialEditableReconstruction = !visual,
+            KeepPartialEditableContent = !visual,
             RequireCompleteVisualCoverage = false
         };
         if (kind == IWorkDocumentKind.Pages) {

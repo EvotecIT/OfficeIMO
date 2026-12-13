@@ -10,7 +10,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Native_pages_inline_tables_and_image_keep_their_place_between_body_paragraphs_after_save() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var stream = new MemoryStream(); result.Value.Save(stream); stream.Position = 0;
         using var reopened = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(stream, false);
         var blocks = reopened.MainDocumentPart!.Document!.Body!.ChildElements.ToArray();

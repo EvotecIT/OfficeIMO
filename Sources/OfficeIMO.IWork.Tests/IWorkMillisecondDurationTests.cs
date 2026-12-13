@@ -40,7 +40,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(code, reopened.Sheets[0].Cell(1, 1).GetStyle().NumberFormatCode);
             Assert.Equal(expected, Assert.Single(reopened.Sheets[0].Range("A1").CreateVisualSnapshot().Cells).Text);
         } else if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            using var result = source.ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_NUMBER_FORMAT_APPROXIMATED"
                 && d.LossKind == OfficeConversionLossKind.Approximation);
             result.Value.Save(saved); saved.Position = 0;

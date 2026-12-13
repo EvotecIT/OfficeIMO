@@ -147,7 +147,7 @@ Describe 'Legacy Office conversion cmdlets' {
         { Convert-OfficeDocument -LiteralPath $source -OutputPath $rejected -Options $options -ErrorAction Stop } |
             Should -Throw
         Test-Path -LiteralPath $rejected | Should -BeFalse
-        $settings.ConversionOptions.AllowPartialEditableReconstruction = $true
+        $settings.ConversionOptions.KeepPartialEditableContent = $true
         $projection = Get-Item -LiteralPath $source | Open-OfficeIWork -ErrorAction Stop
         try {
             $projection.ReadPages().Sections[0].DefaultPageHeaderContents[0].PlainText | Should -Be 'Header.'

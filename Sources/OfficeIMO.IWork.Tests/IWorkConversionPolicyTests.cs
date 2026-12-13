@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Partial_pages_conversion_keeps_independent_text_tables_and_image() {
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
 
         Assert.False(result.IsVisualFallback, string.Join("; ", result.Report.Diagnostics.Select(diagnostic => diagnostic.ToString())));
         Assert.Equal(3, result.Value.Tables.Count);
@@ -126,7 +126,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Partial_editable_policy_does_not_bypass_source_materialization_limits() {
         var conversion = new IWorkConversionOptions {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         };
         var limits = new IWorkLoadOptions { MaxProjectedTables = 1 };
         using MemoryStream package = CreateNumbersPackage(new[] {
@@ -153,7 +153,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Partial_policy_still_rejects_oversized_word_destination_geometry() {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null,
             includePreview: true, documentLayoutFields: PageLayoutFields(float.MaxValue));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
@@ -167,7 +167,7 @@ public sealed partial class IWorkBoundaryTests {
             FloatField(34, 72f), FloatField(35, 72f), FloatField(36, 36f), FloatField(37, 36f));
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: null,
             includePreview: true, documentLayoutFields: layout);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { AllowPartialEditableReconstruction = true }));
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
     }
@@ -179,7 +179,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_table_cell_pagination_is_reported_as_partial(int styleField) {
         using MemoryStream package = CreateFormulaTableWithRichCacheStyle(IWorkDocumentKind.Keynote,
             paginationStyleField: styleField);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
 
         Assert.False(result.IsVisualFallback);
         Assert.True(result.Report.IsPartialEditableReconstruction);

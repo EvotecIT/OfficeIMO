@@ -4,6 +4,35 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
+    [Fact]
+    public async Task Conversions_apply_the_loss_policy_file_conflict_and_output_limit() {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            using IWorkSourceDocument source = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages);
+            var partial = new IWorkConversionOptions { KeepPartialEditableContent = true };
+            string destination = Path.Combine(directory, "report.docx");
+            Assert.True(source.SaveAsWord(destination, partial).HasLoss);
+            byte[] written = File.ReadAllBytes(destination);
+
+            var keep = partial.Clone();
+            keep.FileConflict = OfficeFileConflictPolicy.Fail;
+            Assert.Contains("already exists", Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, keep)).ToString());
+            await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsWordAsync(destination, keep));
+            var small = partial.Clone();
+            small.MaxOutputBytes = 100;
+            Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, small));
+            var strict = partial.Clone();
+            strict.LossPolicy = OfficeLossPolicy.Fail;
+            Assert.Throws<OfficeConversionException>(() => source.ToWord(strict));
+            Assert.Throws<OfficeConversionException>(() => source.SaveAsWord(destination, strict));
+
+            Assert.Equal(written, File.ReadAllBytes(destination));
+            Assert.Single(Directory.GetFiles(directory));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(IWorkDocumentKind.Pages, "nim-iwork/simple.pages")]
     [InlineData(IWorkDocumentKind.Numbers, "nim-iwork/simple.numbers")]
@@ -137,7 +166,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocumentKind kind, string extension) {
         using var package = ParagraphLayoutPackage(kind, BytesField(13, FloatField(2, float.NaN)));
         var options = new IWorkConversionOptions {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
         Assert.Throws<InvalidOperationException>(() => ConvertValue(source, options));

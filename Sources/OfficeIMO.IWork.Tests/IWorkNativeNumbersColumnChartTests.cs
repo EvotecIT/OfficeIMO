@@ -106,7 +106,7 @@ public sealed partial class IWorkBoundaryTests {
         using var unsupported = IWorkSourceDocument.Load(bytes);
         Assert.Throws<InvalidDataException>(() => unsupported.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
         using var partial = unsupported.ToExcel(new() {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         Assert.Contains(partial.Report.NativeDiagnostics, item => item.Code == "IWORK_NUMBERS_CHART_UNSUPPORTED"
