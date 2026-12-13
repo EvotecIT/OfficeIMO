@@ -150,7 +150,7 @@ namespace OfficeIMO.Word {
             // The word diff leaves pictures out; a whole deleted paragraph keeps them, as Word's compare does.
             // Only when the caller tracks images: otherwise deleted pictures are left out, as the image pass would leave them.
             bool hasPictures = RedlineStories.TracksImages(options) && HasPictures(sourceParagraph);
-            if (sourceParagraph.IsNone || hasPictures || RedlineStories.Active?.Boxes.Paragraphs.Contains(sourceParagraph) == true ||
+            if (sourceParagraph.IsNone || hasPictures || RedlineStories.Active?.Boxes.Restores(sourceParagraph) == true ||
                 !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
                 List<OfficeXmlNode> content = sourceParagraph.IsNone
                     ? new List<OfficeXmlNode>()

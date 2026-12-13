@@ -6,7 +6,19 @@ namespace OfficeIMO.Word {
         // are restored, including the cell paragraphs that the text matcher skips.
         private sealed class BoxMoves {
             internal HashSet<OfficeXmlNode> Runs { get; } = new();
-            internal HashSet<OfficeXmlNode> Paragraphs { get; } = new();
+            // Source paragraphs restored whole, including pending cell copies.
+            // The placement map alone only knows about copies already in the document.
+            private readonly HashSet<OfficeXmlNode> _paragraphs = new();
+
+            internal void IncludeDeletedParagraphs(IEnumerable<OfficeXmlNode> paragraphs) => _paragraphs.UnionWith(paragraphs);
+
+            internal bool Restores(OfficeXmlNode node) {
+                for (; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "p") && _paragraphs.Contains(node)) return true;
+                }
+                return false;
+            }
+
             internal HashSet<OfficeXmlNode> BoxedTables { get; } = new();
             internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptCells { get; } = new();
             internal List<MatchedIndexPair> TablePairs { get; } = new();
@@ -19,8 +31,8 @@ namespace OfficeIMO.Word {
             internal void Add(OfficeXmlNode original, OfficeXmlNode edited) {
                 _originals.Add(original);
                 _boxes.Add(AncestorW(edited, "txbxContent"));
-                if (original.Is(W, "p")) Paragraphs.Add(original);
-                else Paragraphs.UnionWith(original.DescendantElements(W, "p"));
+                if (original.Is(W, "p")) _paragraphs.Add(original);
+                else _paragraphs.UnionWith(original.DescendantElements(W, "p"));
             }
 
             internal void Prepare(IReadOnlyList<RedlineTableEntry> sources, IReadOnlyList<RedlineTableEntry> targets,
@@ -84,7 +96,7 @@ namespace OfficeIMO.Word {
             private void RestoreOutsideMarkers(Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, WordComparisonOptions options) {
                 if ((_comments == null || _comments.Count == 0) && Permissions.Count == 0) return;
                 foreach (var paragraph in _originals[0].Parent.Children(W, "p").ToList().Concat(KeptCells.Keys)) {
-                    if (Paragraphs.Contains(paragraph)) continue;
+                    if (Restores(paragraph)) continue;
                     var target = targetForSourceParagraph(paragraph);
                     if (!target.Exists) continue;
                     if (_comments?.Count > 0 && HasCommentMarkers(paragraph)) CarryParagraphComments(paragraph, target);

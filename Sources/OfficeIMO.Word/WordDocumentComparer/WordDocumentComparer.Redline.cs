@@ -196,18 +196,21 @@ namespace OfficeIMO.Word {
                 var shared = new HashSet<OfficeXmlNode>();
                 foreach (var group in moves.GroupBy(move => move.Holder)) {
                     var paragraph = group.First().Source.Paragraph;
-                    if (group.Count() == 1 && ReuseMark(group.Key) &&
+                    if (group.Count() == 1 && paragraphPlaces.BoxAnchor(group.First().Source, group.Key) == group.Key && ReuseMark(group.Key) &&
                         (!paragraph.Child(W, "pPr").Child(W, "sectPr").Exists || !HasFollowingParagraph(group.Key))) shared.Add(paragraph);
                 }
                 stories.Boxes.Prepare(sourceTables, targetTables, result, options, stories, shared.Contains, TargetForSourceParagraph);
             }
+            stories.Boxes.IncludeDeletedParagraphs(deletedParagraphCopies.Keys);
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
             if (moves.Count != 0) {
                 foreach (var group in moves.GroupBy(move => move.Holder)) {
                     var holder = group.Key;
-                    var last = group.Last().Source;
+                    // Only a paragraph on the holder's side of every retained table
+                    // can share its mark. The others need their own source neighbours.
+                    var last = group.Select(move => move.Source).LastOrDefault(entry => paragraphPlaces.BoxAnchor(entry, holder) == holder);
                     bool reuseMark = ReuseMark(holder);
-                    var section = last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
+                    var section = last == null ? default : last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
                     bool separateSection = reuseMark && section.Exists && HasFollowingParagraph(holder);
                     // An empty holder replaces the whole group. Its pictures belong to
                     // the edited side, even when a logo kept its original position.
@@ -215,9 +218,9 @@ namespace OfficeIMO.Word {
                         WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
                             run => AncestorW(run, "p") == holder && HasPicture(run));
                     }
-                    if (separateSection) {
+                    if ((reuseMark && last == null) || separateSection) {
                         TrackParagraphMark(holder, "ins", options);
-                    } else if (reuseMark && section.Exists && !holder.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                    } else if (reuseMark && last != null && section.Exists && !holder.Child(W, "pPr").Child(W, "sectPr").Exists) {
                         // A final mark has no next paragraph to join. Keep the break on
                         // that mark so accepting its deletion removes just the break.
                         TrackParagraphMark(holder, "del", options);
@@ -225,17 +228,15 @@ namespace OfficeIMO.Word {
                         properties.InsertOrdered(ImportWordDiffElement(holder, section), WPPrView.Order);
                         KeepDeletedSectionBreak(properties, last.Paragraph);
                     }
-                    // The last paragraph can share the empty anchor's mark. All earlier
-                    // paragraphs must precede it, even when the next match is inside the box.
                     foreach (var (entry, _) in group) {
                         if (reuseMark && !separateSection && entry == last) {
                             RestoreTextBoxAnchor(entry.Paragraph, holder, options);
                             deletedParagraphCopies[entry.Paragraph] = holder;
                         } else {
-                            var table = paragraphPlaces.FindTable(entry);
+                            var anchor = paragraphPlaces.BoxAnchor(entry, holder);
                             deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
                                 paragraphPlaces.Find(entry), GetParagraphText(entry.Paragraph), options,
-                                beforeTable: table.Exists ? table : reuseMark ? holder : default);
+                                beforeTable: reuseMark || anchor != holder ? anchor : paragraphPlaces.FindTable(entry));
                         }
                         stories.Boxes.TrackMarkers(deletedParagraphCopies[entry.Paragraph], options);
                     }
@@ -244,7 +245,7 @@ namespace OfficeIMO.Word {
             }
 
             var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects, insertedBoxRuns);
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, rowObjects, stories.Boxes);
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);

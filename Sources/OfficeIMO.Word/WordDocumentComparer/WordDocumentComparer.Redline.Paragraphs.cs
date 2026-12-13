@@ -1767,6 +1767,9 @@ namespace OfficeIMO.Word {
                 source.PartKey == target.PartKey && _parts.TryGetValue(source.PartKey, out PartPlaces? part) &&
                 part.SameTableGap(source.LocalIndex, target.LocalIndex);
 
+            internal OfficeXmlNode BoxAnchor(RedlineParagraphEntry source, OfficeXmlNode holder) =>
+                _parts.TryGetValue(source.PartKey, out var part) ? part.BoxAnchor(source.LocalIndex, holder) : holder;
+
             internal int Find(RedlineParagraphEntry sourceEntry) =>
                 _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) ? part.Find(sourceEntry.LocalIndex) : Math.Max(0, sourceEntry.LocalIndex);
 
@@ -1953,6 +1956,18 @@ namespace OfficeIMO.Word {
 
                 internal bool SameTableGap(int sourceIndex, int targetIndex) =>
                     _tables.All(table => (table.Source <= sourceIndex) == (table.Target <= targetIndex));
+
+                // Several consecutive paragraphs may have moved across the same
+                // table. Their next match inside the box is not a surviving neighbour.
+                internal OfficeXmlNode BoxAnchor(int sourceIndex, OfficeXmlNode holder) {
+                    int target = Matched(sourceIndex);
+                    OfficeXmlNode anchor = holder;
+                    foreach (var table in _tables) {
+                        if (sourceIndex < table.Source && target >= table.Target) return table.Table;
+                        if (sourceIndex >= table.Source && target < table.Target) anchor = table.Table.NextSibling;
+                    }
+                    return anchor;
+                }
 
                 internal OfficeXmlNode FindTable(int sourceIndex) {
                     if (sourceIndex < 0 || sourceIndex >= _matchedTarget.Length || _tables.Count == 0) return default;

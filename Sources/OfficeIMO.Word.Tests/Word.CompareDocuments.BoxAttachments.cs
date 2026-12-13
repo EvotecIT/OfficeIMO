@@ -12,9 +12,14 @@ namespace OfficeIMO.Tests {
         public static IEnumerable<object[]> BoxAttachmentCases() {
             yield return new object[] { "body", "picture", "deletedFirst" };
             yield return new object[] { "body", "picture", "deletedLast" };
+            yield return new object[] { "body", "table", "boxFirst" };
             yield return new object[] { "body", "table", "between" };
             yield return new object[] { "body", "control", "nested" };
             foreach (string place in new[] { "body", "cell", "nested" }) {
+                yield return new object[] { place, "picture", "replaced" };
+                foreach (string kind in new[] { "picture", "link", "field", "control" }) {
+                    yield return new object[] { place, kind, "removed" };
+                }
                 foreach (string kind in new[] { "bookmark", "comment", "permission" }) {
                     foreach (string extent in new[] { "inside", "extra", "outside", "before" }) yield return new object[] { place, kind, extent };
                     yield return new object[] { place, kind, "otherCell" };
@@ -41,7 +46,7 @@ namespace OfficeIMO.Tests {
                     var paragraph = picturesOnly ? document.AddParagraph() : document.AddParagraph("Address");
                     if (!edited && extent == "deletedFirst") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (kind == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
-                    if (kind == "picture") paragraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    if (kind == "picture" && (!edited || extent != "removed")) paragraph.AddImage(edited && extent == "replaced" ? otherImage : imagePath, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (!edited && extent == "deletedLast") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     if (!edited && kind == "footnote") paragraph.AddFootNote("Source note");
                     if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
@@ -84,11 +89,13 @@ namespace OfficeIMO.Tests {
                     if (extent == "outside") last = tail;
                 }
 
-                if (extent == "between") {
+                if (extent is "between" or "boxFirst") {
                     var table = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }),
                         new TableRow(new TableCell(new Paragraph(new Run(new Text("Kept"))))));
-                    first.InsertAfterSelf(new Paragraph(new Run(new Text("Second"))));
-                    if (edited) body.PrependChild(table);
+                    var second = first.InsertAfterSelf(new Paragraph(new Run(new Text("Second"))))!;
+                    if (extent == "boxFirst") second.InsertAfterSelf(new Paragraph(new Run(new Text("Third"))));
+                    if (edited && extent == "boxFirst") tail.InsertBeforeSelf(table);
+                    else if (edited) body.PrependChild(table);
                     else first.InsertAfterSelf(table);
                 }
                 if (extent == "otherCell") {
@@ -109,6 +116,7 @@ namespace OfficeIMO.Tests {
                     if (edited) table.InsertAfterSelf(new Paragraph());
                 }
 
+                if (edited && extent == "removed") continue;
                 string id = edited ? "19" : "4";
                 var run = first.Elements<Run>().First();
                 if (extent == "before") {
@@ -164,8 +172,13 @@ namespace OfficeIMO.Tests {
                 var body = main.Document.Body!;
                 if (kind == "picture") {
                     var pictures = body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().ToArray();
-                    var expected = accept || !picturesOnly ? new[] { imagePath } : extent == "deletedFirst" ?
-                        new[] { otherImage, imagePath } : new[] { imagePath, otherImage };
+                    var expected = (accept, extent) switch {
+                        (true, "removed") => System.Array.Empty<string>(),
+                        (true, "replaced") => new[] { otherImage },
+                        (false, "deletedFirst") => new[] { otherImage, imagePath },
+                        (false, "deletedLast") => new[] { imagePath, otherImage },
+                        _ => new[] { imagePath }
+                    };
                     Assert.Equal(expected.Length, pictures.Length);
                     for (int i = 0; i < pictures.Length; i++) {
                         Assert.Equal(accept, pictures[i].Ancestors<TextBoxContent>().Any());
@@ -179,6 +192,13 @@ namespace OfficeIMO.Tests {
                 var text = Assert.Single(body.Descendants<Text>(), t => t.Text == "Address");
                 Assert.Equal(accept, text.Ancestors<TextBoxContent>().Any());
                 Assert.Equal(place == "body" ? 0 : place == "cell" ? 1 : 2, text.Ancestors<Table>().Count());
+                if (accept && extent == "removed") {
+                    Assert.Empty(body.Descendants<Hyperlink>());
+                    Assert.Empty(body.Descendants<SdtRun>());
+                    Assert.Empty(body.Descendants<SimpleField>());
+                    Assert.Empty(body.Descendants<FieldCode>());
+                    continue;
+                }
                 void CheckRange(Element start, Element end) {
                     // A single whole-paragraph bookmark can surround the drawing
                     // and the restored text on their shared paragraph mark.
@@ -230,7 +250,10 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(address, main.HyperlinkRelationships.Single(r => r.Id == link.Id!.Value).Uri.AbsoluteUri);
                         break;
                     case "table":
-                        Assert.Equal(accept ? new[] { "Kept", "AddressSecond", "Tail" } : new[] { "Address", "Kept", "Second", "Tail" },
+                        string[] blocks = extent == "boxFirst"
+                            ? accept ? new[] { "AddressSecondThird", "Kept", "Tail" } : new[] { "Address", "Kept", "Second", "Third", "Tail" }
+                            : accept ? new[] { "Kept", "AddressSecond", "Tail" } : new[] { "Address", "Kept", "Second", "Tail" };
+                        Assert.Equal(blocks,
                             body.Elements().Where(e => e is Paragraph or Table).Select(e => string.Concat(e.Descendants<Text>().Select(t => t.Text))));
                         Assert.Equal("Kept", Assert.Single(body.Elements<Table>()).InnerText);
                         break;

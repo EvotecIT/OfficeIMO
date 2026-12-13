@@ -80,7 +80,7 @@ namespace OfficeIMO.Word {
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(context);
             var holder = context.CreateElement(W, "p");
             var boxes = RedlineStories.Active?.Boxes;
-            bool moved = boxes?.Paragraphs.Contains(sourceContext) == true;
+            bool moved = boxes?.Restores(sourceContext) == true;
             foreach (OfficeXmlNode child in sourceNodes) {
                 if (child.NamespaceId == W && DeletedCopyDroppedElements.Contains(child.LocalName) && !(moved && IsPermission(child)) &&
                     child.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd")) {
