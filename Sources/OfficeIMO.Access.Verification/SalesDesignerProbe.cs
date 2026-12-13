@@ -37,8 +37,11 @@ internal static class SalesDesignerProbe {
         throw new InvalidDataException("A change to directory row spacing passed the caption-only comparison.");
     }
 
+    internal static void CompareImported(AccessDocument expected, AccessDocument imported, string file, AccessEventKind review) =>
+        Compare(expected, imported, "Sales model", file, review, false, SalesOrigin.Access, independentBuild: true);
+
     private static void Compare(AccessDocument before, AccessDocument after, string source, string copy,
-        AccessEventKind review, bool captionsChanged, SalesOrigin origin) {
+        AccessEventKind review, bool captionsChanged, SalesOrigin origin, bool independentBuild = false) {
         SalesApplicationProbe.VerifyDefinitions(before, source, review, origin);
         SalesApplicationProbe.VerifyDefinitions(after, copy, review, origin);
         if (before.Profile != after.Profile || before.Tables.Count != after.Tables.Count || after.DataMacros.Count != 0 ||
@@ -47,7 +50,7 @@ internal static class SalesDesignerProbe {
             }).Status != AccessOperationStatus.Supported)
             throw new InvalidDataException($"Changed Sales profile, table catalog or unresolved event in {copy}.");
         CompareRelational(before, after);
-        if (!captionsChanged) SalesApplicationProbe.VerifyStreams(before, after, copy);
+        if (!captionsChanged && !independentBuild) SalesApplicationProbe.VerifyStreams(before, after, copy);
         var project = after.GetVbaProject();
         foreach (var module in before.GetVbaProject().Modules) {
             var saved = project.GetModule(module.Name);

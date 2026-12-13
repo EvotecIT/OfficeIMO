@@ -274,6 +274,28 @@ internal static class SalesApplicationProbe {
         CheckCatalogCopy(expected ?? baseline, changed);
     }
 
+    // Keep imported objects intact. Both the edit and its preview files belong
+    // to the fresh comparison directory, never to the supplied database.
+    internal static void EditImportedSales(string source, string models, string output) {
+        string extension = Path.GetExtension(source).ToLowerInvariant();
+        if (extension is not (".mdb" or ".accdb") || Directory.Exists(output))
+            throw new IOException("Supply a Sales MDB or ACCDB and a fresh output directory.");
+        using var expected = AccessDocument.Load(Path.Combine(models, "Sales" + extension));
+        using var expectedEdit = AccessDocument.Load(Path.Combine(models, "EditedSales" + extension));
+        Directory.CreateDirectory(output);
+        string copy = Path.Combine(output, "Sales" + extension);
+        string edited = Path.Combine(output, "EditedSales" + extension);
+        File.Copy(source, copy);
+        using var imported = AccessDocument.Load(copy);
+        SalesDesignerProbe.CompareImported(expected, imported, copy, AccessEventKind.Click);
+        VerifyViews(imported, copy, false);
+        Edit(imported, edited, SalesOrigin.Access);
+        using var changed = AccessDocument.Load(edited);
+        SalesDesignerProbe.CompareImported(expectedEdit, changed, edited, AccessEventKind.DoubleClick);
+        using var baseline = AccessDocument.Load(copy);
+        CheckCatalogCopy(baseline, changed);
+    }
+
     internal static void EditDaoSales(string source, string destination, string? application) {
         int relationships = application == null ? 6 : 4;
         using var original = AccessDocument.Load(source);

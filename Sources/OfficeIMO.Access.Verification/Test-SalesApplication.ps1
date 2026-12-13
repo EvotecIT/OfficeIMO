@@ -13,6 +13,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Test-SalesDao.ps1')
 . (Join-Path $PSScriptRoot 'New-SalesReportReference.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesDesigners.ps1')
+. (Join-Path $PSScriptRoot 'New-SalesApplicationReference.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
@@ -503,6 +504,7 @@ try {
     $inputs | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $referenceFolder 'inputs.json') -Encoding UTF8
     Test-DesktopSalesRoundTrip $engine $directory $copies $probe $fixtures | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $root 'desktop-base.json') -Encoding UTF8
+    New-SalesApplicationInputs $root
     $results = Test-SalesFiles $engine $directory $files
     Test-SalesMacroStorage $engine $directory $copies $probe
     $printFiles = Test-SalesPrintCopies $engine $directory $copies $files

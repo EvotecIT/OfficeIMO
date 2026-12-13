@@ -1,13 +1,17 @@
 # Independent inputs for named Access imports. No designer bytes or exported
 # definitions from the OfficeIMO application participate in their construction.
-function Get-SalesInvoicePicture([bool]$Edited) {
+function Get-SalesReferencePicture([bool]$Edited, [switch]$FormLogo) {
+    $scale = if ($FormLogo) { 2 } else { 1 }
+    $size = 24 * $scale
     $background = if ($Edited) { 90,94,0 } else { 88,49,26 }
     $bytes = [IO.MemoryStream]::new()
     $writer = [IO.BinaryWriter]::new($bytes)
     try {
-        foreach ($n in 40,24,24,0x180001,0,1728,3780,3780,0,0) { $writer.Write([int]$n) }
-        for ($y = 23; $y -ge 0; $y--) {
-            for ($x = 0; $x -lt 24; $x++) {
+        foreach ($n in 40,$size,$size,0x180001,0,($size * $size * 3),3780,3780,0,0) { $writer.Write([int]$n) }
+        for ($row = $size - 1; $row -ge 0; $row--) {
+            $y = [Math]::Floor($row / $scale)
+            for ($pixel = 0; $pixel -lt $size; $pixel++) {
+                $x = [Math]::Floor($pixel / $scale)
                 $bar = $y -lt 20 -and (($x -in 4..7 -and $y -ge 14) -or
                     ($x -in 10..13 -and $y -ge 9) -or ($x -in 16..19 -and $y -ge 4))
                 if ($bar) { $writer.Write([byte[]](72,195,255)) }
@@ -30,7 +34,7 @@ function Get-SalesReportDefinitions([bool]$Ace, [bool]$Edited) {
         '                    Name ="' + $Name + '"'
         if ($Kind -eq 'Image') {
             '                    PictureData = Begin'
-            Get-SalesInvoicePicture $Edited
+            Get-SalesReferencePicture $Edited
             '                    End'
         } else {
             $property = if ($Kind -eq 'Label') { 'Caption' } else { 'ControlSource' }
