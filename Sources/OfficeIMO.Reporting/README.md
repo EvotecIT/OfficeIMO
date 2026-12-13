@@ -1,36 +1,128 @@
 # OfficeIMO.Reporting
 
-Shared data binding, execution and pagination for OfficeIMO reports.
+Load a Crystal Reports `.rpt`, RDL or RDLC file, give it rows, and save it as PDF, Excel, Word, HTML, RTF, CSV, JSON, XML or page images. No Crystal runtime, report server or Office installation is needed, and the report's own queries never run.
 
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+## What works today
+
+Support is partial, so try your own reports before you plan around it.
+
+- **Crystal.** Of the 280 reports we test with, 226 load with rows supplied by an application, 129 can be laid out as PDF and 93 render to PDF from the rows saved in the file, about a third. These counts allow no presentation differences.
+- **RDL and RDLC.** Text boxes, tables with groups and totals, page headers and footers, parameters, embedded pictures and simple expressions work. Styling is limited to font size, so most reports designed with colours and borders don't load for page output yet.
+- **Unsupported reports say so.** A feature outside the supported set stops the export with a code and its location instead of printing a page with something missing. Rows can often still be exported to Excel or CSV.
+
+The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) lists every profile, limit and measurement.
+
+## Install
+
+Add the package for your report format and one for each output:
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj
+dotnet add package OfficeIMO.Reporting.Rdl
+dotnet add package OfficeIMO.Reporting.Pdf
 ```
 
-Load a definition with OfficeIMO.Reporting.Crystal or OfficeIMO.Reporting.Rdl. Bind data and parameters in ReportRunOptions. Request all required formats before preparing a run. Reuse the result with the matching exporter packages.
+| Package | Adds |
+| --- | --- |
+| `OfficeIMO.Reporting` | Shared engine, rows and parameters, JSON and XML output, report inventory |
+| `OfficeIMO.Reporting.Crystal` | `CrystalReport.Load` for `.rpt` files |
+| `OfficeIMO.Reporting.Rdl` | `RdlReport.Load` for `.rdl` and `.rdlc` files, and `SaveAsRdl` |
+| `OfficeIMO.Reporting.Pdf` | `SaveAsPdf`, `SaveAsImages`, `ToImages` |
+| `OfficeIMO.Reporting.Excel` | `SaveAsExcel` |
+| `OfficeIMO.Reporting.Word` | `SaveAsWord` |
+| `OfficeIMO.Reporting.Html` | `SaveAsHtml` |
+| `OfficeIMO.Reporting.Rtf` | `SaveAsRtf` |
+| `OfficeIMO.Reporting.Csv` | `SaveAsCsv` |
+
+## Save a report
+
+Load the report, then save it with its rows:
 
 ```csharp
+using System.Data;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 
-var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
-var result = plan.Prepare(options).Run();
+var sales = new DataTable("Sales");
+sales.Columns.Add("Region", typeof(string));
+sales.Columns.Add("Amount", typeof(decimal));
+sales.Rows.Add("North", 10m);
+sales.Rows.Add("South", 7.5m);
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
 ```
 
-## Bind typed rows
+Attach the rows once with `WithData` to save several formats. The pages are laid out once and reused:
 
-Use the report's dataset name. A supplied map must cover every input column. Without a map the definition selects matching public properties or dictionary keys. For an untrusted template, project only the fields you intend to share.
+```csharp
+using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Html;
+
+var filled = report.WithData(new ReportData(sales));
+filled.SaveAsPdf("RegionalSales.pdf");
+filled.SaveAsExcel("Rows.xlsx");
+filled.SaveAsExcel("Pages.xlsx", options: new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages });
+filled.SaveAsHtml("RegionalSales.html", options: new ReportHtmlExportOptions { Layout = ReportHtmlLayout.Responsive });
+```
+
+Every save has an async form and a stream overload, and returns an `OfficeConversionReport` that lists the differences from the original layout. Set `LossPolicy = OfficeLossPolicy.Fail` in the options to stop instead.
+
+## Rows and parameters
+
+`ReportData` holds everything one run needs. A report with several datasets takes one table per dataset name:
+
+```csharp
+var data = new ReportData { PrintDate = DateTimeOffset.Now, TimeZone = TimeZoneInfo.Local };
+data.Tables["Sales"] = sales;
+
+foreach (var parameter in report.Parameters) {
+    Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), optional: {parameter.IsOptional}");
+}
+if (report.Parameters.Any(parameter => parameter.Name == "Region")) data.Parameters.Set("Region", "North");
+report.SaveAsPdf("RegionalSales.pdf", data);
+```
+
+A parameter can be left out when it accepts no value, has a default, or isn't used by the layout. A missing, unknown or invalid value stops the export with a `REPORT_PARAMETER_...` code.
+
+Objects and dictionaries become rows with `CreateDataTable`. Pass a map when your names differ from the report's:
 
 ```csharp
 var records = new[] { new { Location = "North", Total = 37.5m } };
-var map = new Dictionary<string, string> { ["Region"] = "Location", ["Amount"] = "Total" };
-using var table = definition.CreateDataTable("Sales", records, map);
-var bindings = new ReportRunOptions();
-bindings.SetData("Sales", table);
-var run = definition.Compile(ReportOutputs.TabularXlsx).Prepare(bindings).Run();
-using var snapshot = run.CopyData("Sales");
+var names = new Dictionary<string, string> { ["Region"] = "Location", ["Amount"] = "Total" };
+using var table = report.CreateDataTable("Sales", records, names);
 ```
 
-`SetData(DataSet)` uses table names. During child binding, call `request.CreateDataTable()` on the subreport request to get the input schema for that invocation. The resolver supplies the rows. Preparation snapshots them before rendering.
+The map has to cover every column. For a report you don't trust, map only the values you intend to share.
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+`Culture`, `TimeZone`, `PrintDate` and `RefreshedAt` are never read from the computer. A report that prints its date asks you to set `PrintDate`. `MaxPages`, `MaxRows`, `MaxCells` and `MaxWork` bound a run.
+
+## Check a folder of reports
+
+`ReportInventory` reads definitions without running them and tells you which outputs each report supports:
+
+```csharp
+var inventory = ReportInventory.Scan("Reports", new ReportInventoryOptions {
+    Recurse = true,
+    Formats = [RdlReport.Format]
+});
+foreach (var entry in inventory.Entries) {
+    Console.WriteLine($"{entry.RelativePath}: {entry.Finding?.Code ?? entry.Readiness[ReportOutputs.Pdf].Code}");
+}
+inventory.SaveAsHtml("inventory.html");
+```
+
+Add `CrystalReport.Format`, or `CrystalReport.CreateFormat(options)` with your format key, to include `.rpt` files.
+
+## PowerShell and the command line
+
+The PSWriteOffice module and the `officeimo` tool use the same engine:
+
+```powershell
+$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
+Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales
+```
+
+```sh
+officeimo report export RegionalSales.rdlc sales.pdf --data sales.json
+```

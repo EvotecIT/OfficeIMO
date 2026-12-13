@@ -1,27 +1,74 @@
 # OfficeIMO.Reporting.Rdl
 
-First-party import and export of RDL and RDLC report definitions.
+Load RDL and RDLC reports in .NET, fill them with your own rows, and save them with the OfficeIMO.Reporting output packages. Connection strings and queries in the report are ignored.
 
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+## What works today
+
+| Area | Reads | Doesn't read |
+| --- | --- | --- |
+| Definitions | RDL and RDLC from the 2008, 2010 and 2016 schemas | Custom code, report variables, subreports |
+| Layout | Text boxes, tables with nested groups, page headers and footers, embedded pictures with `Fit` or `FitProportional` sizing | Charts, gauges, lines, rectangles, column groups, external or database pictures |
+| Text | Font size and text that grows, in black Arial | Colours, borders, bold, alignment, number formats on a text box |
+| Expressions | Fields, aggregates with a scope, `Parameters`, `&`, comparisons, `And`, `Or`, `Not`, `IIf`, `IsNothing`, `CStr`, `Join` and `Format` with a .NET pattern, `Globals!ExecutionTime`, and `Globals!PageNumber` and `TotalPages` in headers and footers | Arithmetic, date functions, `ReportItems`, `Code` |
+| Parameters | Types, defaults, allowed values and multiple values | Defaults and allowed values that come from a query |
+
+An unsupported feature stops page output with `RDL_UNSUPPORTED` and its line in the file. The rows can still be saved as Excel data, CSV, JSON or XML.
+
+## Install
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj
+dotnet add package OfficeIMO.Reporting.Rdl
+dotnet add package OfficeIMO.Reporting.Pdf
 ```
 
-Supply the Sales DataTable from your application. Connection strings and report commands are inert.
+## Save a report
 
 ```csharp
+using System.Data;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
 
-var definition = RdlReport.Load("RegionalSales.rdlc");
-var options = new ReportRunOptions();
-options.SetData("Sales", sales);
-var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+var sales = new DataTable("Sales");
+sales.Columns.Add("Region", typeof(string));
+sales.Columns.Add("Amount", typeof(decimal));
+sales.Rows.Add("North", 10m);
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
 ```
 
-The scoped aggregate subset includes `Sum`, `Avg`, `Min`, `Max`, `Count`, `CountDistinct`, `CountRows`, `First` and `Last`. Supported textboxes can grow with their content. A dynamic row member with `KeepTogether` moves to a fresh page if the complete group fits there. Oversized groups continue by row. Compile the requested outputs before accepting a definition.
+`RdlReportLoadOptions.UntrustedDefaults` lowers the size limit for reports you don't control.
 
-A detail row can sort on one field in ascending or descending order. Sorting applies within the containing group. Equal keys keep their input order, and blanks sort before values in ascending order. Text uses the run culture and ignores case. Supply one scalar type per sort field. Saving the definition to RDL or exchanging it as JSON preserves the sort. Multiple sort keys leave the data outputs available but prevent page rendering.
+## Parameters
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+Set values by name in `ReportData.Parameters`. Use an array for a parameter that accepts several values:
+
+```csharp
+var data = new ReportData(sales);
+foreach (var parameter in report.Parameters.Where(parameter => !parameter.IsOptional)) {
+    data.Parameters.Set(parameter.Name, parameter.ValueType == typeof(string) ? "North" : Activator.CreateInstance(parameter.ValueType));
+}
+report.SaveAsPdf("RegionalSales.pdf", data);
+```
+
+A default or a list of allowed values that comes from a query can't be read, because no query runs. Supply the value; it isn't checked against the missing list. A parameter that only feeds a query is optional, since you supply the rows.
+
+## Headers, footers and groups
+
+- `PrintOnFirstPage` and `PrintOnLastPage` work in reports with one section. A page without its header or footer keeps the empty space.
+- `Globals!ExecutionTime` prints `ReportData.PrintDate`.
+- `KeepTogether` on a row group moves the whole group to a new page when it fits there. A longer group continues row by row.
+- Detail rows can sort on one field. Equal values keep their order, blanks come first, and text ignores case.
+
+## Save as RDL
+
+`SaveAsRdl` writes a loaded report back as RDL, and turns a supported Crystal report into one:
+
+```csharp
+report.SaveAsRdl("Copy.rdl");
+```
+
+The returned `OfficeConversionReport` lists what couldn't be carried over. Set `RdlExportOptions.Package` to write a Crystal report and its subreports as one ZIP archive.
+
+See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for rows, options and the other formats, and the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for measurements.
