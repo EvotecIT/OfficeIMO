@@ -43,11 +43,11 @@ namespace OfficeIMO.Access.Verification {
             var report = document.Reports.Single();
             var streams = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             void Change() {
-                report.SetPageOrientation(OfficePageOrientation.Landscape);
-                report.SetPaperSize(AccessPaperSize.A3);
+                report.PageOrientation(OfficePageOrientation.Landscape);
+                report.PaperSize(AccessPaperSize.A3);
                 var sheet = report.ReadPageSettings();
                 var grid = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, Twips(180));
-                report.SetPageSettings(new AccessReportPageSettings(sheet.PageSize, Twips(420), Twips(480), Twips(540), Twips(600), grid));
+                report.PageSettings(new AccessReportPageSettings(sheet.PageSize, Twips(420), Twips(480), Twips(540), Twips(600), grid));
             }
             using (document.BeginUpdate()) Change();
             if (document.IsModified || !report.ReadPageSettings().PageSize.Equals(original.PageSize) ||

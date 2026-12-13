@@ -72,7 +72,7 @@ internal static class SalesApplicationProbe {
                 loaded.Forms["LineEditor"].Controls["LineLogo"].Bounds = Bounds(300, 30, 720, 720);
                 EditInvoiceLogo(loaded);
             }
-            loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
+            loaded.Macros["ReviewOrder"].Actions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
             loaded.Reports["SalesCover"].CodeBehind("Private Sub Report_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
             var project = loaded.GetVbaProject();
             project.SetModuleSource("SalesItem", "Option Explicit\r\nPrivate ItemNumber As Long\r\n");

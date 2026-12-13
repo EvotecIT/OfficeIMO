@@ -1029,7 +1029,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, schema.Dependencies.Count(d => d.SourceObjectId == form.Id && d.TargetObjectId == macro.Id));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("Done")));
             form.EditLayout(l => l.Label("Remark", "Edited", 100, 600, 1200, 360));
-            macro.SetActions(AccessMacroAction.StopMacro);
+            macro.Actions(AccessMacroAction.StopMacro);
             using var copy = AccessDocument.Load(new MemoryStream(Save(schema)));
             var host = copy.Forms["Inventory"];
             Assert.Equal("Review", Assert.Single(host.Definition!.EventBindings).Expression);

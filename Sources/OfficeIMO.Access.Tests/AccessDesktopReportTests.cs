@@ -29,7 +29,7 @@ namespace OfficeIMO.Access.Tests {
         public void DesktopBoundsRespectTheSavedGridAndRestoreTheImplicitOrigin() {
             using var document = OpenReport();
             var report = document.Reports["Listing"];
-            report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
+            report.PageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180, 0, 1200, 450)));
             var originals = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             Assert.Throws<ArgumentException>(() => report.Controls["Quantity"].Bounds = Bounds(210, 0, 1000, 400));
@@ -81,19 +81,19 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports["Listing"];
             var original = report.ReadPageSettings();
             var grid = new AccessReportColumns(2, order, 200, 80, 1200, 400);
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
+            Assert.Throws<ArgumentException>(() => report.PageSettings(new AccessReportPageSettings(
                 original.WidthTwips, original.HeightTwips, 100, 100, 9400, 100, grid)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
+            Assert.Throws<ArgumentException>(() => report.PageSettings(new AccessReportPageSettings(
                 original.WidthTwips, original.HeightTwips, 100, 100, 100, original.HeightTwips - 499, grid)));
             Assert.False(document.IsModified);
             using (document.BeginUpdate()) {
-                report.SetPageOrientation(OfficePageOrientation.Landscape);
+                report.PageOrientation(OfficePageOrientation.Landscape);
                 Assert.Equal(original.HeightTwips, report.ReadPageSettings().WidthTwips);
             }
             Assert.False(document.IsModified);
-            report.SetPageOrientation(OfficePageOrientation.Landscape);
-            report.SetPaperSize(AccessPaperSize.Letter);
-            report.SetPageSettings(new AccessReportPageSettings(15840, 12240, 420, 480, 540, 600, grid));
+            report.PageOrientation(OfficePageOrientation.Landscape);
+            report.PaperSize(AccessPaperSize.Letter);
+            report.PageSettings(new AccessReportPageSettings(15840, 12240, 420, 480, 540, 600, grid));
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;

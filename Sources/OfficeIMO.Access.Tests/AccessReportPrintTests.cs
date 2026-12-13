@@ -76,20 +76,20 @@ namespace OfficeIMO.Access.Tests {
             var host = Assert.Single(document.Reports);
             var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             var original = host.ReadPageSettings();
-            host.SetPageOrientation(OfficePageOrientation.Portrait);
+            host.PageOrientation(OfficePageOrientation.Portrait);
             Assert.False(document.IsModified);
-            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetPageOrientation((OfficePageOrientation)99));
-            Assert.Throws<InvalidOperationException>(() => document.Forms[0].SetPageOrientation(OfficePageOrientation.Landscape));
-            Assert.Throws<OperationCanceledException>(() => host.SetPageOrientation(OfficePageOrientation.Landscape,
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.PageOrientation((OfficePageOrientation)99));
+            Assert.Throws<InvalidOperationException>(() => document.Forms[0].PageOrientation(OfficePageOrientation.Landscape));
+            Assert.Throws<OperationCanceledException>(() => host.PageOrientation(OfficePageOrientation.Landscape,
                 new System.Threading.CancellationToken(true)));
             using (document.BeginUpdate()) {
-                host.SetPageOrientation(OfficePageOrientation.Landscape);
+                host.PageOrientation(OfficePageOrientation.Landscape);
                 Assert.Equal(original.HeightTwips, host.ReadPageSettings().WidthTwips);
             }
             Assert.False(document.IsModified);
             Assert.Equal(original.WidthTwips, host.ReadPageSettings().WidthTwips);
 
-            host.SetPageOrientation(OfficePageOrientation.Landscape);
+            host.PageOrientation(OfficePageOrientation.Landscape);
             using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
             var saved = Assert.Single(copy.Reports);
             var page = saved.ReadPageSettings();
@@ -110,7 +110,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, changes.Count);
             Assert.Equal(split ? 2 : 1, changes.Distinct().Count());
             Assert.Equal(split, changes.Any(path => path.EndsWith("/BlobDelta", StringComparison.Ordinal)));
-            saved.SetPageOrientation(OfficePageOrientation.Portrait);
+            saved.PageOrientation(OfficePageOrientation.Portrait);
             using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
             Assert.Equal(before.Count, restored.ApplicationStreams.Count);
             foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
@@ -122,17 +122,17 @@ namespace OfficeIMO.Access.Tests {
         public void PaperSizeKeepsOrientationAndUpdatesBothFormNames(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
-            report.SetPaperSize(AccessPaperSize.A4);
+            report.PaperSize(AccessPaperSize.A4);
             Assert.False(document.IsModified);
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetPaperSize((AccessPaperSize)48));
-            Assert.Throws<OperationCanceledException>(() => report.SetPaperSize(AccessPaperSize.Legal, new CancellationToken(true)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.PaperSize((AccessPaperSize)48));
+            Assert.Throws<OperationCanceledException>(() => report.PaperSize(AccessPaperSize.Legal, new CancellationToken(true)));
             using (document.BeginUpdate()) {
-                report.SetPaperSize(AccessPaperSize.A3);
+                report.PaperSize(AccessPaperSize.A3);
                 Assert.Equal(23811, report.ReadPageSettings().HeightTwips);
             }
             Assert.Equal(16840, report.ReadPageSettings().HeightTwips);
-            report.SetPageOrientation(OfficePageOrientation.Landscape);
-            report.SetPaperSize(AccessPaperSize.Letter);
+            report.PageOrientation(OfficePageOrientation.Landscape);
+            report.PaperSize(AccessPaperSize.Letter);
             using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
             var saved = Assert.Single(copy.Reports);
             var page = saved.ReadPageSettings();
@@ -147,7 +147,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(1, bytes[wide ? 78 : 46]);
                 Assert.Equal("Letter", encoding.GetString(bytes, wide ? 102 : 70, wide ? 64 : 32).Split('\0')[0]);
             }
-            saved.SetPaperSize(AccessPaperSize.A4);
+            saved.PaperSize(AccessPaperSize.A4);
             Assert.Equal(11908, saved.ReadPageSettings().HeightTwips);
         }
 
@@ -166,7 +166,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(new MemoryStream(bytes));
             var report = document.Reports[0];
             Assert.Equal(11908, report.ReadPageSettings().WidthTwips);
-            Assert.Throws<NotSupportedException>(() => report.SetPaperSize(AccessPaperSize.Letter));
+            Assert.Throws<NotSupportedException>(() => report.PaperSize(AccessPaperSize.Letter));
             Assert.False(document.IsModified);
             Assert.Equal(bytes, Save(document));
         }
@@ -179,8 +179,8 @@ namespace OfficeIMO.Access.Tests {
             var host = Assert.Single(document.Reports);
             host.Sections[AccessSection.Detail].Height = Twips(10000);
             var before = Save(document);
-            Assert.Throws<ArgumentException>(() => host.SetPageOrientation(OfficePageOrientation.Landscape));
-            Assert.Throws<ArgumentException>(() => host.SetPaperSize(AccessPaperSize.A6));
+            Assert.Throws<ArgumentException>(() => host.PageOrientation(OfficePageOrientation.Landscape));
+            Assert.Throws<ArgumentException>(() => host.PaperSize(AccessPaperSize.A6));
             Assert.Equal(before, Save(document));
             Assert.Equal(16840, host.ReadPageSettings().HeightTwips);
         }
@@ -234,7 +234,7 @@ namespace OfficeIMO.Access.Tests {
         public void DesktopLabelsCannotCrossSavedColumnEdges(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
-            report.SetPageSettings(Labels());
+            report.PageSettings(Labels());
             var original = Save(document);
             Assert.Throws<ArgumentException>(() => report.Controls["Label0"].Bounds = Bounds(1001, 1400, 4000, 400));
             Assert.Throws<ArgumentException>(() => report.Controls["Label0"].Bounds = Bounds(1000, 1401, 4000, 400));
@@ -247,7 +247,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(1000, label.LeftTwips);
             Assert.Equal(1400, label.TopTwips);
             saved.Width = Twips(5000);
-            saved.SetPageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
+            saved.PageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
                 new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, columnSpacing: Twips(300))));
             saved.Width = Twips(5354);
             Assert.Throws<ArgumentException>(() => saved.Width = Twips(5355));
@@ -263,15 +263,15 @@ namespace OfficeIMO.Access.Tests {
             var report = Assert.Single(document.Reports);
             var initial = report.ReadPageSettings();
             var streams = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
-            report.SetPageSettings(initial);
+            report.PageSettings(initial);
             Assert.False(document.IsModified);
             using (document.BeginUpdate()) {
-                report.SetPageSettings(Labels());
+                report.PageSettings(Labels());
                 Assert.Equal(2, report.ReadPageSettings().Columns!.Count);
             }
             Assert.Null(report.ReadPageSettings().Columns);
             Assert.Equal(360, report.ReadPageSettings().TopMarginTwips);
-            report.SetPageSettings(Labels());
+            report.PageSettings(Labels());
             using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
             var saved = Assert.Single(copy.Reports);
             var paper = saved.ReadPageSettings();
@@ -295,7 +295,7 @@ namespace OfficeIMO.Access.Tests {
                 }
                 Assert.Equal(expected, stream.Payload.GetBytes());
             }
-            saved.SetPageSettings(initial);
+            saved.PageSettings(initial);
             using var reset = AccessDocument.Load(new MemoryStream(Save(copy)));
             var restored = reset.Reports[0].ReadPageSettings();
             Assert.Null(restored.Columns);
@@ -324,13 +324,13 @@ namespace OfficeIMO.Access.Tests {
             var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             var source = withClass ? document.GetVbaProject().GetModule("Report_BoundReport").Source : null;
             using (document.BeginUpdate()) {
-                report.SetPageOrientation(OfficePageOrientation.Landscape);
+                report.PageOrientation(OfficePageOrientation.Landscape);
                 Assert.Equal(11908, report.ReadPageSettings().HeightTwips);
-                report.SetPaperSize(AccessPaperSize.Legal);
+                report.PaperSize(AccessPaperSize.Legal);
                 Assert.Equal(20160, report.ReadPageSettings().WidthTwips);
             }
             Assert.Equal(16840, report.ReadPageSettings().HeightTwips);
-            report.SetPageOrientation(OfficePageOrientation.Landscape);
+            report.PageOrientation(OfficePageOrientation.Landscape);
             using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
             var changed = copy.Reports["BoundReport"];
             var settings = changed.ReadPageSettings();
@@ -346,7 +346,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => changed.Sections[AccessSection.Detail].Height = Twips(11000));
             Assert.Throws<ArgumentException>(() => changed.Width = Twips(16121));
             Assert.Equal(landscape, Save(copy));
-            changed.SetPageOrientation(OfficePageOrientation.Portrait);
+            changed.PageOrientation(OfficePageOrientation.Portrait);
             using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
             Assert.Equal(before.Count, restored.ApplicationStreams.Count);
             foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
@@ -359,7 +359,7 @@ namespace OfficeIMO.Access.Tests {
             report.CodeBehind("Private Sub Label0_Click()\r\nDim count As Long\r\nEnd Sub\r\n");
             report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
             var before = Save(document);
-            Assert.Throws<NotSupportedException>(() => report.SetPageOrientation(OfficePageOrientation.Landscape));
+            Assert.Throws<NotSupportedException>(() => report.PageOrientation(OfficePageOrientation.Landscape));
             Assert.Equal(before, Save(document));
         }
 
@@ -371,16 +371,16 @@ namespace OfficeIMO.Access.Tests {
             report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
             var vba = document.GetVbaProject().GetModule("Report_BoundReport").Source;
             var before = Save(document);
-            Assert.Throws<InvalidOperationException>(() => document.Forms[0].SetPageSettings(Labels()));
-            Assert.Throws<OperationCanceledException>(() => report.SetPageSettings(Labels(), new System.Threading.CancellationToken(true)));
-            Assert.Throws<NotSupportedException>(() => report.SetPageSettings(new AccessReportPageSettings(16840, 11908, 0, 0, 0, 0)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(4099)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(height: 499)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(5355)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 3000, 0, 3000, 0)));
+            Assert.Throws<InvalidOperationException>(() => document.Forms[0].PageSettings(Labels()));
+            Assert.Throws<OperationCanceledException>(() => report.PageSettings(Labels(), new System.Threading.CancellationToken(true)));
+            Assert.Throws<NotSupportedException>(() => report.PageSettings(new AccessReportPageSettings(16840, 11908, 0, 0, 0, 0)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(Labels(4099)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(Labels(height: 499)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(Labels(5355)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(new AccessReportPageSettings(11908, 16840, 3000, 0, 3000, 0)));
             Assert.Equal(before, Save(document));
 
-            report.SetPageSettings(Labels());
+            report.PageSettings(Labels());
             var printed = Save(document);
             Assert.Throws<ArgumentException>(() => report.Controls["Label0"].Bounds = Bounds(1001, 100, 4000, 400));
             Assert.Throws<ArgumentException>(() => report.Controls["Label0"].Bounds = Bounds(100, 1401, 4000, 400));
@@ -403,11 +403,11 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            report.SetPageSettings(Labels());
+            report.PageSettings(Labels());
             Assert.Throws<ArgumentException>(() => report.EditLayout(l => l.Label("Outside", "No", 5010, 700, 1000, 300)));
             report.EditLayout(l => l.Label("Inside", "Yes", 100, 700, 1000, 300));
             report.Width = Twips(5000);
-            report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
+            report.PageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
                 new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, columnSpacing: Twips(300))));
             var before = Save(document);
             Assert.Throws<ArgumentException>(() => report.Width = Twips(5355));
@@ -440,7 +440,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(new MemoryStream(bytes));
             var report = document.Reports[0];
             Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
-            Assert.Throws<InvalidDataException>(() => report.SetPageSettings(Labels()));
+            Assert.Throws<InvalidDataException>(() => report.PageSettings(Labels()));
             Assert.Throws<InvalidDataException>(() => report.Width = Twips(8000));
             Assert.Throws<InvalidDataException>(() => report.Sections[AccessSection.PageFooter].Height = Twips(900));
             Assert.False(document.IsModified);

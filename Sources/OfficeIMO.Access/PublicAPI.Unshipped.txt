@@ -330,9 +330,9 @@ OfficeIMO.Access.AccessDesigner.ReadPageSettings(OfficeIMO.Drawing.OfficePageSiz
 OfficeIMO.Access.AccessDesigner.Sections.get -> OfficeIMO.Access.AccessDesignerSectionCollection!
 OfficeIMO.Access.AccessDesigner.SetClickMacro(string! controlName, params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
 OfficeIMO.Access.AccessDesigner.SetEventBinding(OfficeIMO.Access.AccessEventKind eventKind, string? expression, string? controlName = null, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPageOrientation(OfficeIMO.OfficePageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPageSettings(OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPaperSize(OfficeIMO.Access.AccessPaperSize size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PageOrientation(OfficeIMO.OfficePageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PageSettings(OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PaperSize(OfficeIMO.Access.AccessPaperSize size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessDesigner.Width.set -> void
 OfficeIMO.Access.AccessDesignerCollection
@@ -571,7 +571,7 @@ OfficeIMO.Access.AccessLoadOptions.TableNames.set -> void
 OfficeIMO.Access.AccessLoadOptionsFluent
 OfficeIMO.Access.AccessMacro
 OfficeIMO.Access.AccessMacro.Definition.get -> OfficeIMO.Access.AccessActionMacroInfo?
-OfficeIMO.Access.AccessMacro.SetActions(params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
+OfficeIMO.Access.AccessMacro.Actions(params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
 OfficeIMO.Access.AccessMacroAction
 OfficeIMO.Access.AccessMacroAction.Name.get -> string!
 OfficeIMO.Access.AccessMacroCollection
