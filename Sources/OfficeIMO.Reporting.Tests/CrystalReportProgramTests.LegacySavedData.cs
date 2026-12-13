@@ -18,23 +18,23 @@ public sealed partial class CrystalReportProgramTests {
     public void UnsupportedSelectionAllowsOnlyExplicitUnfilteredExtractionAndInertInspection() {
         using var source = LegacySavedRowsReport(selection: Formula("Record Selection", 1, "Unknown({Orders.Id})",
             dependency: Reference("Orders.Id", 0, 2))).Source;
-        var options = new CrystalReportOptions { FormatKey = new byte[16] };
-        Assert.Throws<ReportException>(() => CrystalReportImport.Load(source, options, useSavedData: true));
+        var options = new CrystalReportLoadOptions { FormatKey = new byte[16], UseSavedData = true };
+        Assert.Throws<ReportException>(() => CrystalReport.Load(source, options));
 
         source.Position = 0;
-        var selection = CrystalReportImport.ReadFormulas(source, options).Single(f => f.Kind == 1);
+        var selection = CrystalReport.ReadFormulas(source, options).Single(f => f.Kind == 1);
         Assert.Equal("Unknown({Orders.Id})", selection.Expression);
-        Assert.Equal(new CrystalFormulaReference("Orders.Id", 0, 2), Assert.Single(selection.Dependencies));
+        Assert.Equal("Orders.Id", Assert.Single(selection.Dependencies));
 
         source.Position = 0;
-        var raw = CrystalReportImport.ExtractSavedRecords(source, options);
-        string name = Assert.Single(raw.DatasetNames);
-        using var rows = raw.CopyData(name);
+        using var rows = CrystalReport.ReadSavedRecords(source, options);
         Assert.Equal(new[] { 1042, -13 }, rows.Rows.Cast<DataRow>().Select(r => (int)r["Orders.Id"]));
-        rows.Clear();
-        using var copy = raw.CopyData(name);
-        Assert.Equal(40944.4655m, copy.Rows[0]["Orders.Amount"]);
-        Assert.False(raw.Outputs.HasFlag(ReportOutputs.Pdf));
+        Assert.Equal(40944.4655m, rows.Rows[0]["Orders.Amount"]);
+
+        source.Position = 0;
+        options.FormatKey = null;
+        Assert.Equal("CRYSTAL_FORMAT_KEY_REQUIRED",
+            Assert.Throws<ReportException>(() => CrystalReport.ReadSavedRecords(source, options)).Code);
     }
 
     [Theory]
@@ -43,10 +43,10 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, true)]
     public void NativeCrystalElevenReadsTypedDatabaseRowsWithAnActiveCacheOrInactiveLegacySpan(bool hasFormulaCache, bool compactOptions) {
         using var native = LegacySavedRowsReport(cacheVariant: hasFormulaCache ? -1 : 7, compactOptions: compactOptions).Source;
-        var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 200);
+        var (definition, data) = CrystalReport.LoadReport(native, new byte[16], useSavedData: true, 200);
         using var saved = Assert.IsType<DataTable>(data);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = saved }
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(new ReportData {
+            Tables = { ["Records"] = saved }
         }).Run();
         var rows = Assert.Single(result.Tables);
         Assert.Equal(new[] { "Orders.Amount", "Orders.OrderDate", "Orders.Id" },
@@ -69,7 +69,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(6, "formula cache length without any batches")]
     public void NativeSavedReportRejectsAnUnmatchedFormulaCache(int variant, string reason) {
         using var native = LegacySavedRowsReport(cacheVariant: variant).Source;
-        var failure = Assert.Throws<InvalidDataException>(() => CrystalReportImport.ReadSavedData(native, new byte[16]));
+        var failure = Assert.Throws<InvalidDataException>(() => CrystalReport.ReadSavedData(native, new byte[16]));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(LegacyOutOfRangeDate, "outside the qualified date-only value profile")]
     public void NativeSavedReportRejectsDatabaseValuesOutsideTheirWireType(string batch, string reason) {
         using var native = LegacySavedRowsReport(databaseBatch: batch).Source;
-        var failure = Assert.Throws<NotSupportedException>(() => CrystalReportImport.ReadSavedData(native, new byte[16]));
+        var failure = Assert.Throws<NotSupportedException>(() => CrystalReport.ReadSavedData(native, new byte[16]));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -88,13 +88,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = source;
         const int rowHeaderBytes = 18 + 2 * 2;
         var limits = new OfficeLegacyImportLimits { MaxResourceBytes = metadataBytes + 2 * rowHeaderBytes + 2 * (21 + 9) };
-        using var rows = CrystalReportImport.ReadSavedData(native, new byte[16], limits);
+        using var rows = CrystalReport.ReadSavedData(native, new byte[16], limits);
         Assert.Equal(2, rows.Rows.Count);
 
         native.Position = 0;
         limits.MaxResourceBytes--;
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            CrystalReportImport.ReadSavedData(native, new byte[16], limits));
+            CrystalReport.ReadSavedData(native, new byte[16], limits));
         Assert.Equal(nameof(limits.MaxResourceBytes), failure.LimitName);
     }
 

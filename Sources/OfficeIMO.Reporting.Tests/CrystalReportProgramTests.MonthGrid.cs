@@ -45,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void MonthlyChartRowsKeepSecondsAndAnOptionalNumberDoesNotFilterTheDataset() {
         using var native = MonthlyReport();
-        var report = CrystalReportImport.Load(native);
+        var report = CrystalReport.Load(native);
         var prompt = Assert.Single(report.Parameters);
         Assert.True(prompt.IsOptional);
         Assert.Equal(typeof(double), prompt.ValueType);
@@ -53,9 +53,9 @@ public sealed partial class CrystalReportProgramTests {
         var first = new DateTime(2024, 1, 2, 9, 12, 27);
         rows.Rows.Add(first.AddMonths(1), 8);
         rows.Rows.Add(first, 9);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var plan = report.Compile(ReportOutputs.TabularXlsx);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var plan = report.Compile(ReportOutputs.ExcelData);
         var result = plan.Prepare(options).Run();
         using var table = result.CopyData("Records");
         Assert.Equal(first, table.Rows[0][GroupField]);
@@ -84,7 +84,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("directory")]
     public void MonthlyChartRequiresQualifiedScopeAndScalarParameters(string mutation) {
         using var native = MonthlyReport(mutation);
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReportImport.Load(native)).Code);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.Load(native)).Code);
     }
 
     [Fact]

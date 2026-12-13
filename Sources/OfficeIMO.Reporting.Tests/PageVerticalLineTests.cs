@@ -62,18 +62,18 @@ public sealed class PageVerticalLineTests {
     public void ConversionReportsTheLossOfAnAnchoredVerticalLine() {
         var definition = CreateReport();
         using var html = new MemoryStream();
-        var result = Run(definition, 1, ReportOutputs.FlowHtml).SaveAsFlowHtml(html);
+        var result = Run(definition, 1, ReportOutputs.HtmlResponsive).SaveAsFlowHtml(html);
         Assert.Contains(result.Diagnostics, finding => finding.Code == "REPORT_FLOW_DECORATION"
             && finding.LossKind == OfficeConversionLossKind.Omission);
 
         byte[] previous = [1, 2, 3];
         using var rdl = new MemoryStream(previous.ToArray());
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, finding => finding.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Equal(previous, rdl.ToArray());
     }
 
-    private static ReportDefinition CreateReport(bool reportFooter = true, double left = 7, double thickness = 1,
+    private static ReportDocument CreateReport(bool reportFooter = true, double left = 7, double thickness = 1,
         bool pageFooter = true, bool reportHeaderStart = false) {
         var pageHeader = Band(0, 10, 1);
         var bands = new ReportPageBands([Band(0, 5, reportHeaderStart ? 4 : null), pageHeader], [pageHeader],
@@ -84,15 +84,15 @@ public sealed class PageVerticalLineTests {
             PageVerticalLines = [new ReportPageVerticalLine(reportHeaderStart ? 4 : 1, 2, 3, left, 3, 15, thickness)]
         };
         var dataset = new ReportDataset("Records", new Dictionary<string, string>(StringComparer.Ordinal) { ["Value"] = "Value" });
-        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
+        return new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
     }
 
-    private static ReportResult Run(ReportDefinition definition, int count, ReportOutputs output) {
+    private static ReportResult Run(ReportDocument definition, int count, ReportOutputs output) {
         using var rows = new DataTable("Records");
         rows.Columns.Add("Value", typeof(int));
         for (int i = 0; i < count; i++) rows.Rows.Add(i);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         return definition.Compile(output).Prepare(options).Run();
     }
 

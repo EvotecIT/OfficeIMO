@@ -28,8 +28,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(38);
         rows.Rows.Add(0);
         rows.Rows.Add(DBNull.Value);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("de-DE"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("de-DE"), Tables = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData | ReportOutputs.ExcelPages).Prepare(options).Run();
         var placed = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { magnitude, "38", "0", "" }, placed.Select(text => text.Value));
         Assert.Equal(negative, placed[0].ScalarValue);
@@ -45,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
             pdf.ExtractText().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read);
         using var sheet = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(expectedFormat, (string?)numberFormat.Attribute("formatCode"));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         var ns = report.Root!.Name.Namespace;
         var textbox = Assert.Single(report.Descendants(ns + "Textbox"));

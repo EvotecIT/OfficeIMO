@@ -14,8 +14,8 @@ public sealed class ReportFooterSubreportTests {
         using var parent = ParentRows();
         DataTable? resolved = null;
         int calls = 0;
-        var options = new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
+        var options = new ReportData {
+            Tables = { ["Parent"] = parent },
             SubreportResolver = (request, _) => {
                 calls++;
                 Assert.Equal(30, request.Parameters["Document"]);
@@ -25,7 +25,7 @@ public sealed class ReportFooterSubreportTests {
             }
         };
 
-        var prepared = Definition().Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options);
+        var prepared = Definition().Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options);
         Assert.Equal(1, calls);
         using var child = Assert.IsType<DataTable>(resolved);
         parent.Clear();
@@ -50,7 +50,7 @@ public sealed class ReportFooterSubreportTests {
             Assert.Equal("30: Linked detail", pdf.ExtractText().Trim());
         }
         using var xlsx = new MemoryStream();
-        prepared.Run().SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        prepared.Run().SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var workbook = ExcelDocument.Load(xlsx);
         Assert.Equal(2, workbook.Sheets.Count);
@@ -67,7 +67,7 @@ public sealed class ReportFooterSubreportTests {
     [InlineData(false)]
     public void SuppressedFooterChildNeedsNoResolverAndDoesNotGrowTheParentBand(bool suppressChild) {
         using var parent = ParentRows();
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent } };
+        var options = new ReportData { Tables = { ["Parent"] = parent } };
         var result = Definition(suppressChild: suppressChild, suppressParent: !suppressChild)
             .Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -78,8 +78,8 @@ public sealed class ReportFooterSubreportTests {
     public void PositionedChildContentOutsideItsAuthoredWidthFailsPreparation() {
         using var parent = ParentRows();
         using var child = ChildRows();
-        var options = new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
+        var options = new ReportData {
+            Tables = { ["Parent"] = parent },
             SubreportResolver = (_, _) => child
         };
 
@@ -92,8 +92,8 @@ public sealed class ReportFooterSubreportTests {
     [Fact]
     public void ChildWithPageDependentAppearanceFailsBeforeCallingTheResolver() {
         using var parent = ParentRows();
-        var options = new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
+        var options = new ReportData {
+            Tables = { ["Parent"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         };
 
@@ -110,8 +110,8 @@ public sealed class ReportFooterSubreportTests {
         using var child = new DataTable();
         child.Columns.Add("Label", typeof(int));
         child.Rows.Add(42);
-        var options = new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
+        var options = new ReportData {
+            Tables = { ["Parent"] = parent },
             SubreportResolver = (_, _) => child
         };
 
@@ -137,7 +137,7 @@ public sealed class ReportFooterSubreportTests {
         Assert.Equal("FooterChild", error.Location);
     }
 
-    private static ReportDefinition Definition(bool suppressChild = false, bool suppressParent = false, double childWidth = 76,
+    private static ReportDocument Definition(bool suppressChild = false, bool suppressParent = false, double childWidth = 76,
         bool pageDependentChild = false, string childColumn = "Label", bool pageDependentLink = false) {
         var parentDataset = new ReportDataset("Parent", new Dictionary<string, string> { ["Number"] = "Number" },
             new Dictionary<string, Type> { ["Number"] = typeof(int) },
@@ -163,12 +163,12 @@ public sealed class ReportFooterSubreportTests {
             Background = pageDependentChild ? new Expression("Page color", scope => scope.PageNumber, dependsOnPage: true) : null
         };
         var culture = CultureInfo.InvariantCulture;
-        var childDefinition = new ReportDefinition("Positioned child", [childDataset],
+        var childDefinition = new ReportDocument("Positioned child", [childDataset],
             [new ReportSection(200, 200, 10, 10, 10, 10, 16, [childBand])], culture, parameters: [parameter]);
         var details = new ReportPositionedBandItem(new ReportRectangle(0, 0, 130, 24), [], parentDataset.Name);
         var footer = new ReportPositionedBandItem(new ReportRectangle(0, 24, 130, 6), [childItem],
             suppressedByDefault: suppressParent, lastRecordDataset: parentDataset.Name);
-        return new ReportDefinition("Linked footer", [parentDataset],
+        return new ReportDocument("Linked footer", [parentDataset],
             [new ReportSection(140, 64, 5, 5, 5, 5, 30, [details, footer])], culture) {
             PositionedSubreports = new ReportPositionedSubreports(links, [(childItem, childDefinition)], [footer])
         };

@@ -1,20 +1,29 @@
 # OfficeIMO.Reporting.Pdf
 
-PDF and page image export for paginated OfficeIMO reports.
-
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+Save Crystal, RDL and RDLC reports loaded with OfficeIMO.Reporting as PDF files and page images.
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj
+dotnet add package OfficeIMO.Reporting.Pdf
+dotnet add package OfficeIMO.Reporting.Rdl
 ```
-
-Use the extension on a ReportResult compiled for this output. Review conversion diagnostics when allowing presentation differences.
 
 ```csharp
+using System.Data;
 using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 
-result.SaveAsPdf("sales.pdf");
+var sales = new DataTable("Sales");
+sales.Columns.Add("Region", typeof(string));
+sales.Columns.Add("Amount", typeof(decimal));
+sales.Rows.Add("North", 10m);
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+var data = new ReportData(sales);
+report.SaveAsPdf("Sales.pdf", data);
+report.SaveAsImages("Pages", data, new ReportImageExportOptions { Scale = 2 });
 ```
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+`SaveAsImages` writes one PNG per page, and `ToImages` returns them in memory. Both use the same pages as the PDF.
+
+See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for what renders today, parameters and the other formats.

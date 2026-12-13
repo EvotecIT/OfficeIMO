@@ -104,8 +104,8 @@ public sealed partial class CrystalReportProgramTests {
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(5d, "A");
         rows.Rows.Add((double)last, "B");
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
+        var options = new ReportData { Culture = CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(output.Pages).Items.OfType<PlacedReportText>();

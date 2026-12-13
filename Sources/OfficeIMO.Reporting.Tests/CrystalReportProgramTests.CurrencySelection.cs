@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source))
         ]));
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("East", 20m);
         rows.Rows.Add("East", 10m);
@@ -28,9 +28,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("North", 20m);
         rows.Rows.Add("West", 20m);
         rows.Rows.Add("East", DBNull.Value);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var run = definition.Compile(ReportOutputs.DataXml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var run = definition.Compile(ReportOutputs.Xml | ReportOutputs.ExcelData).Prepare(options).Run();
         using var selected = run.CopyData("Records");
         Assert.Equal(byGroup ? new[] { "North", "North" } : new[] { "East", "North", "North" },
             selected.Rows.Cast<DataRow>().Select(row => (string)row[0]));
@@ -53,13 +53,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source))
         ]));
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("East", 22m);
         rows.Rows.Add("North", 15m);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var run = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var run = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         using var xml = new MemoryStream();
         run.SaveAsDataXml(xml);
         xml.Position = 0;
@@ -76,13 +76,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(XiSelectionData(SelectedTotals, true)))
         ]));
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("East", decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture));
         rows.Rows.Add("East", 1m);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        Assert.Equal(code, Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.TabularXlsx)
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        Assert.Equal(code, Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.ExcelData)
             .Prepare(options).Run()).Code);
     }
 

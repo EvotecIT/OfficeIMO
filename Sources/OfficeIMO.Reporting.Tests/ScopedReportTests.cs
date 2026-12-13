@@ -28,9 +28,8 @@ public sealed class ScopedReportTests {
         sales.ImportRow(records.Rows[0]);
         using var data = new DataSet();
         data.Tables.Add(sales);
-        var options = new ReportRunOptions();
-        options.SetData(data);
-        var prepared = report.Compile(ReportOutputs.TabularXlsx).Prepare(options);
+        var options = new ReportData(data);
+        var prepared = report.Compile(ReportOutputs.ExcelData).Prepare(options);
         sales.Clear();
         using var output = prepared.Run().CopyData("Sales");
         Assert.Equal(13.75m, output.Rows[0]["Amount"]);
@@ -70,7 +69,7 @@ public sealed class ScopedReportTests {
         }
         fixture = fixture.Replace("/reporting/2016/", $"/reporting/{version}/");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
-        ReportDefinition template = RdlReport.Load(source);
+        ReportDocument template = RdlReport.Load(source);
         Assert.True(source.CanRead);
         Assert.Equal($"RDL-{version}", template.Profile);
         ReportResult result = template.Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
@@ -104,7 +103,7 @@ public sealed class ScopedReportTests {
         rows.Rows.Add("Wide", DBNull.Value);
         rows.Rows.Add("Wide", Convert.ChangeType(-9007199254740992L, amountType, CultureInfo.InvariantCulture));
 
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } };
+        var options = new ReportData { Tables = { ["Sales"] = rows } };
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         using var rendered = new MemoryStream();
         result.SaveAsPdf(rendered);
@@ -136,7 +135,7 @@ public sealed class ScopedReportTests {
     public void ExchangedRdlPreservesTextAndPagePreviewWithBothFontProfiles(string title, bool standard) {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture().Replace("Regional sales", title)));
         var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png).Prepare(CreateBindings()).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Images).Prepare(CreateBindings()).Run();
         using var output = new MemoryStream();
         result.SaveAsPdf(output);
         using var pdf = PdfDocument.Load(output.ToArray());
@@ -144,9 +143,7 @@ public sealed class ScopedReportTests {
         var heading = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("sales"));
         Assert.Equal(standard, heading.BaseFont == "Helvetica");
         var image = Assert.Single(result.ToPagePngs(dpi: 72d));
-        using var page = new MemoryStream();
-        result.SavePageAsPng(1, page, dpi: 72d);
-        Assert.Equal(image.Bytes, page.ToArray());
+        Assert.Equal(image.Bytes, Assert.Single(result.ToPagePngs(dpi: 72d, page: 1)).Bytes);
     }
 
     [Fact]
@@ -156,7 +153,7 @@ public sealed class ScopedReportTests {
         string json = RdlReport.WriteExchange(RdlReport.Load(source));
         var report = RdlReport.ReadExchange(json);
         var options = CreateBindings();
-        options.Data["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
+        options.Tables["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
 
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         using var output = new MemoryStream();
@@ -185,7 +182,7 @@ public sealed class ScopedReportTests {
         source.Position = 0;
         var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
         using var artifact = new MemoryStream();
-        var conversion = RdlReport.Save(definition, artifact);
+        var conversion = ReportResultExports.SaveRdl(definition, artifact);
         Assert.False(conversion.HasLoss);
         Assert.True(artifact.CanWrite);
         artifact.Position = 0;
@@ -206,7 +203,7 @@ public sealed class ScopedReportTests {
         artifact.Position = 0;
         var report = RdlReport.Load(artifact);
         var options = CreateBindings();
-        options.Data["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
+        options.Tables["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         using var rendered = new MemoryStream();
         result.SaveAsPdf(rendered);
@@ -231,7 +228,7 @@ public sealed class ScopedReportTests {
         Assert.DoesNotContain(binding, exchange);
         var report = RdlReport.ReadExchange(exchange);
         using var stream = new MemoryStream();
-        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, stream));
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, stream));
         Assert.Equal(0, stream.Length);
         Assert.Contains(blocked.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_EXTERNAL_BINDING"
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -240,7 +237,7 @@ public sealed class ScopedReportTests {
             "</TextRuns></Paragraph></Paragraphs><CanShrink>true</CanShrink>");
         using var unsupported = new MemoryStream(Encoding.UTF8.GetBytes(unsupportedFixture));
         var unavailable = Assert.Throws<OfficeConversionException>(() =>
-            RdlReport.Save(RdlReport.Load(unsupported), stream, OfficeConversionLossPolicy.Allow));
+            ReportResultExports.SaveRdl(RdlReport.Load(unsupported), stream, OfficeLossPolicy.Report));
         Assert.Equal(0, stream.Length);
         Assert.Equal(new[] { "RDL_EXPORT_EXTERNAL_BINDING", "RDL_UNSUPPORTED" },
             unavailable.Report.Diagnostics.Select(diagnostic => diagnostic.Code));
@@ -249,11 +246,11 @@ public sealed class ScopedReportTests {
         try {
             string path = Path.Combine(directory, "report.rdlc");
             File.WriteAllText(path, "Existing definition");
-            Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, path));
+            Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, path));
             Assert.Equal("Existing definition", File.ReadAllText(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
 
-            var conversion = RdlReport.Save(report, path, OfficeConversionLossPolicy.Allow);
+            var conversion = ReportResultExports.SaveRdl(report, path, OfficeLossPolicy.Report);
             Assert.Equal(path, conversion.OutputPath);
             Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_EXTERNAL_BINDING");
             string artifact = File.ReadAllText(path);
@@ -276,7 +273,7 @@ public sealed class ScopedReportTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
         var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
         using var output = new MemoryStream();
-        Assert.False(RdlReport.Save(definition, output).HasLoss);
+        Assert.False(ReportResultExports.SaveRdl(definition, output).HasLoss);
         XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
         var heading = Assert.Single(XDocument.Load(output).Descendants(ns + "Textbox"), text => (string?)text.Attribute("Name") == "Heading");
         var element = Assert.Single(heading.Descendants(ns + "Value"));
@@ -301,7 +298,7 @@ public sealed class ScopedReportTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
         var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
         using var artifact = new MemoryStream();
-        RdlReport.Save(definition, artifact);
+        ReportResultExports.SaveRdl(definition, artifact);
         var report = RdlReport.Load(artifact);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
         using var rendered = new MemoryStream();
@@ -318,11 +315,11 @@ public sealed class ScopedReportTests {
         var legacy = JsonData.CreateObject(exchange.Properties.Where(property => property.Key != "metadata"));
         var definition = RdlReport.ReadExchange(legacy.ToString());
         using var output = new MemoryStream();
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, output));
         Assert.Equal(0, output.Length);
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_BINDING_UNASSESSED"
             && diagnostic.LossKind == OfficeConversionLossKind.Unassessed);
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_BINDING_UNASSESSED");
         Assert.Equal(1, RdlReport.Load(output).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run().PageCount);
     }
@@ -343,7 +340,7 @@ public sealed class ScopedReportTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture.ToString()));
         using var output = new MemoryStream();
         var error = Assert.Throws<OfficeConversionException>(() =>
-            RdlReport.Save(RdlReport.Load(source), output, OfficeConversionLossPolicy.Allow));
+            ReportResultExports.SaveRdl(RdlReport.Load(source), output, OfficeLossPolicy.Report));
         Assert.Equal(0, output.Length);
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == code);
     }
@@ -352,8 +349,8 @@ public sealed class ScopedReportTests {
     public void PreparedXlsxKeepsTypedRowsWhenTheSourceTableChanges() {
         var options = CreateBindings();
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
-        var prepared = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx).Prepare(options);
-        options.Data["Sales"].Rows[0]["Amount"] = 900m;
+        var prepared = RdlReport.Load(source).Compile(ReportOutputs.ExcelData).Prepare(options);
+        options.Tables["Sales"].Rows[0]["Amount"] = 900m;
 
         ReportResult result = prepared.Run();
         using var output = new MemoryStream();
@@ -370,7 +367,7 @@ public sealed class ScopedReportTests {
     [Fact]
     public void OnePreparedResultReplacesBothReportFilesWithCompleteOutputs() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
-        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(CreateBindings()).Run();
+        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(CreateBindings()).Run();
         using var directory = new DestinationDirectory();
         string pdfPath = Path.Combine(directory.Path, "sales.pdf");
         string xlsxPath = Path.Combine(directory.Path, "sales.xlsx");
@@ -434,9 +431,9 @@ public sealed class ScopedReportTests {
         var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
         using var rows = definition.CreateDataTable("Sales", Enumerable.Range(1, 40).Select(i =>
             new { Region = "Group" + i, Amount = (decimal)i }));
-        var options = new ReportRunOptions();
-        options.SetData("Sales", rows);
-        var run = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Docx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Sales"] = rows;
+        var run = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Word).Prepare(options).Run();
         Assert.Equal(3, run.PageCount);
         string[] Text(int page) => run.Pages[page].Items.OfType<OfficeIMO.Reporting.Model.PlacedReportText>().Select(item => item.Value).ToArray();
         Assert.Equal("18", Text(0).Last());
@@ -462,7 +459,7 @@ public sealed class ScopedReportTests {
     public void UnsupportedPrintBehaviorIsDiagnosedDuringCompile() {
         string unsupported = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanShrink>1</CanShrink>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(unsupported));
-        ReportDefinition report = RdlReport.Load(source);
+        ReportDocument report = RdlReport.Load(source);
 
         ReportException failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("RDL_UNSUPPORTED", failure.Code);
@@ -474,7 +471,7 @@ public sealed class ScopedReportTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
         var plan = RdlReport.Load(source).Compile(ReportOutputs.Pdf);
         var options = CreateBindings();
-        options.Data["Sales"].Columns["Amount"]!.ColumnName = "Other";
+        options.Tables["Sales"].Columns["Amount"]!.ColumnName = "Other";
 
         ReportException failure = Assert.Throws<ReportException>(() => plan.Prepare(options));
         Assert.Equal("REPORT_BINDING_COLUMN", failure.Code);
@@ -486,8 +483,8 @@ public sealed class ScopedReportTests {
     public void TabularExportDoesNotRequirePrintOnlyFeatures() {
         string fixture = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanShrink>1</CanShrink>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
-        ReportDefinition template = RdlReport.Load(source);
-        var result = template.Compile(ReportOutputs.TabularXlsx).Prepare(CreateBindings()).Run();
+        ReportDocument template = RdlReport.Load(source);
+        var result = template.Compile(ReportOutputs.ExcelData).Prepare(CreateBindings()).Run();
         using var output = new MemoryStream();
         result.SaveAsTabularXlsx(output);
         output.Position = 0;
@@ -517,9 +514,9 @@ public sealed class ScopedReportTests {
     [Fact]
     public void PreparationRejectsDataThatWouldExceedTheCellLimit() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
-        var plan = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx);
+        var plan = RdlReport.Load(source).Compile(ReportOutputs.ExcelData);
         var options = CreateBindings();
-        options.MaxDataCells = 5;
+        options.MaxCells = 5;
 
         var error = Assert.Throws<ReportException>(() => plan.Prepare(options));
         Assert.Equal("REPORT_CELL_LIMIT", error.Code);
@@ -528,10 +525,10 @@ public sealed class ScopedReportTests {
     [Fact]
     public void TabularExportKeepsTrailingBlankRows() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
-        var plan = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx);
+        var plan = RdlReport.Load(source).Compile(ReportOutputs.ExcelData);
         var options = CreateBindings();
-        options.Data["Sales"].Rows.Add(DBNull.Value, DBNull.Value);
-        options.Data["Sales"].Rows.Add(DBNull.Value, DBNull.Value);
+        options.Tables["Sales"].Rows.Add(DBNull.Value, DBNull.Value);
+        options.Tables["Sales"].Rows.Add(DBNull.Value, DBNull.Value);
 
         using var output = new MemoryStream();
         plan.Prepare(options).Run().SaveAsTabularXlsx(output);
@@ -543,9 +540,9 @@ public sealed class ScopedReportTests {
     [Fact]
     public void TabularExportRejectsWideNumbersBeforeWriting() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
-        var plan = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx);
+        var plan = RdlReport.Load(source).Compile(ReportOutputs.ExcelData);
         var options = CreateBindings();
-        options.Data["Sales"].Rows[0]["Amount"] = 1234567890123456m;
+        options.Tables["Sales"].Rows[0]["Amount"] = 1234567890123456m;
         using var output = new MemoryStream();
 
         var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run().SaveAsTabularXlsx(output));
@@ -596,9 +593,9 @@ public sealed class ScopedReportTests {
         west.Rows.Add(42);
         var east = west.Clone();
         east.Rows.Add(7);
-        options.SetData(westName, west);
-        options.SetData(eastName, east);
-        var result = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        options.Tables[westName] = west;
+        options.Tables[eastName] = east;
+        var result = RdlReport.Load(source).Compile(ReportOutputs.ExcelData).Prepare(options).Run();
 
         using var output = new MemoryStream();
         output.Write(new byte[1 << 20], 0, 1 << 20);
@@ -625,16 +622,16 @@ public sealed class ScopedReportTests {
     private static string GetFixture() =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc"));
 
-    private static ReportRunOptions CreateBindings() {
+    private static ReportData CreateBindings() {
         var data = new DataTable();
         data.Columns.Add("Region", typeof(string));
         data.Columns.Add("Amount", typeof(decimal));
         data.Rows.Add("North", 10m);
         data.Rows.Add("South", 7.5m);
         data.Rows.Add("North", 27.5m);
-        return new ReportRunOptions {
+        return new ReportData {
             Culture = CultureInfo.GetCultureInfo("en-US"),
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = data },
+            Tables = { ["Sales"] = data },
         };
     }
 }

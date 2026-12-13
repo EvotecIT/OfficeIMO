@@ -115,26 +115,39 @@ officeimo inspect report.docx --max-output-characters 4000
 
 ## Inspect and export reports
 
-Run `report inspect` on a local RPT, RDL or RDLC file to see its source hash, feature counts and result for each output format.
+`report inspect` checks a Crystal `.rpt`, RDL or RDLC file and returns its source hash, feature counts and a code for each output, without running the report.
 
 ```shell
 officeimo report inspect RegionalSales.rdlc
 ```
 
-The JSON code `REPORT_ESTATE_DEFINITION_COMPILED` means the definition compiled for that output. Rendering still depends on the data you supply. The CLI accepts no Crystal format key and cannot inspect encrypted definitions.
+`REPORT_DEFINITION_SUPPORTED` means the report can be saved in that format once it has rows. Any other code names what is missing. [What renders today](/docs/reporting/#what-renders-today) describes the supported set.
 
-To export an RDL or RDLC, supply a JSON file with the dataset and field names from the report. For example, save this as `sales.json` for a report that expects a `Sales` dataset with `Region` and `Amount` fields.
+`report export` saves the report. The output's extension selects PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML. For a report with a `Sales` dataset that has `Region` and `Amount` fields, save this as `sales.json`:
 
 ```json
-{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}
+{ "datasets": { "Sales": [{ "Region": "North", "Amount": 42 }] } }
 ```
 
 ```shell
-officeimo report export RegionalSales.rdlc sales.json sales.pdf
-officeimo report export RegionalSales.rdlc sales.json sales.xlsx
+officeimo report export RegionalSales.rdlc sales.pdf --data sales.json
+officeimo report export RegionalSales.rdlc pages.xlsx --data sales.json --excel-layout pages --force
+officeimo report export Orders.rpt orders.pdf --saved-data --format-key-file crystal-format.key
 ```
 
-Each export writes a new file and returns a JSON summary on standard output. Choose a new destination if the file already exists. Neither command executes report queries.
+| Option | Use |
+| --- | --- |
+| `--data <file>` | Rows from a JSON file. It can also hold a `parameters` object. |
+| `--parameter <name>=<value>` | Set a report parameter. Repeat it for several. |
+| `--saved-data` | Use the rows stored in a Crystal report. |
+| `--format-key-file <file>` | File with the 16-byte key that decrypts Crystal reports, as raw bytes or 32 hexadecimal digits. The tool doesn't include the key; [this section](/docs/reporting/#crystal-reports-and-the-format-key) explains it. |
+| `--dataset <name>` | Dataset to write to CSV when the report has several. |
+| `--excel-layout data\|pages` | Rows as tables, or one worksheet per page. |
+| `--html-layout pages\|responsive` | Printed pages, or content that adapts to the window. |
+| `--require-no-loss` | Stop instead of listing differences from the report. |
+| `--force` | Replace an existing file. |
+
+The command prints a JSON summary. It never runs a report's queries.
 
 ## Access databases
 

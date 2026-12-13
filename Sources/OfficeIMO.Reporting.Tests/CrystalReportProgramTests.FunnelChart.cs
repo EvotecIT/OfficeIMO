@@ -17,8 +17,8 @@ public sealed partial class CrystalReportProgramTests {
         int option, int summaryIndex, byte subtype, string message) {
         var report = ReadSummaryOperationsReport(reportHeaderExtra:
             FitToBoxChartWithUnknownStyle(option, summaryIndex, SummaryIdentifier, [14, 128, subtype]));
-        _ = report.Compile(ReportOutputs.TabularXlsx);
-        var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        _ = report.Compile(ReportOutputs.ExcelData);
+        var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", blocked.Code);
         Assert.Contains(message, blocked.Message);
     }
@@ -35,7 +35,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 17), [], dataset.Name);
         var body = new ReportPositionedGroupItem(dataset.Name, [], detail, []);
         var section = new ReportSection(310, 350, 8, 8, 8, 8, 17, [body], new ReportPageBands([header], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
         using var rows = new DataTable();
         foreach (var column in dataset.FieldTypes!) rows.Columns.Add(column.Key, column.Value);
         rows.Rows.Add("Later", 8d, 11, "Live");
@@ -47,9 +47,9 @@ public sealed partial class CrystalReportProgramTests {
 
         var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
-        Assert.Empty(report.Compile(ReportOutputs.TabularXlsx).Diagnostics);
-        var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var output = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
+        Assert.Empty(report.Compile(ReportOutputs.ExcelData).Diagnostics);
+        var plan = report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
+        var output = plan.Prepare(new ReportData { Tables = { [dataset.Name] = rows } }).Run();
         var image = Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(16, 8, 250, 135), image.Rectangle);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
@@ -62,7 +62,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.InRange(Math.Abs(earlier.Center - later.Center), 0, 1);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"
             && issue.LossKind == OfficeConversionLossKind.Approximation);
         var document = XDocument.Load(rdl);
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
 
         rows.Clear();
         rows.Rows.Add("Later", 8d, DBNull.Value, "Live");
-        var zero = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
+        var zero = plan.Prepare(new ReportData { Tables = { [dataset.Name] = rows } }).Run();
         var zeroImage = Assert.Single(Assert.Single(zero.Pages).Items.OfType<PlacedReportImage>());
         Assert.True(OfficePngReader.TryDecode(zeroImage.Bytes, out png));
         var firstColor = OfficeChartStyle.Default.Palette[0];

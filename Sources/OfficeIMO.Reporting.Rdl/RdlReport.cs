@@ -1,14 +1,15 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Serialization;
 
 namespace OfficeIMO.Reporting.Rdl;
 
-/// <summary>Reads and writes report definitions with explicit application dataset binding.</summary>
+/// <summary>Loads RDL and RDLC reports, and saves reports as RDL. Nothing here connects to a data source.</summary>
 public static partial class RdlReport {
     internal const int MaxXmlCharacters = 4_000_000;
 
-    internal static string WriteExchange(ReportDefinition definition) {
+    internal static string WriteExchange(ReportDocument definition) {
         ArgumentNullException.ThrowIfNull(definition);
         if (!SupportsExchangeProfile(definition.Profile)) {
             throw ReportSerializationJson.Invalid(definition.Profile, "The producer profile is outside the RDL exchange profile.");
@@ -16,33 +17,61 @@ public static partial class RdlReport {
         return ReportDefinitionSerializer.Write(definition, RdlReader.ExpressionLanguage);
     }
 
-    internal static ReportDefinition ReadExchange(string document) =>
+    internal static ReportDocument ReadExchange(string document) =>
         ReportDefinitionSerializer.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression, useRdlTextMetrics: true);
 
     private static bool SupportsExchangeProfile(string profile) => profile is "RDL-2008" or "RDL-2010" or "RDL-2016";
 
-    /// <summary>Loads an RDL or RDLC definition from a file without executing queries or expressions.</summary>
-    /// <exception cref="ReportException">The file is not a supported, well-formed RDL or RDLC definition.</exception>
-    public static ReportDefinition Load(string path, CancellationToken cancellationToken = default) {
+    /// <summary>Loads an RDL or RDLC file.</summary>
+    /// <param name="path">The .rdl or .rdlc file.</param>
+    /// <param name="options">Load settings. Null uses the defaults.</param>
+    /// <param name="cancellationToken">Cancels loading.</param>
+    /// <remarks>No query runs and no data connection is opened. Supply the rows when saving.</remarks>
+    /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>
+    public static ReportDocument Load(string path, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var source = File.OpenRead(path);
-        return Load(source, cancellationToken);
-    }
-
-    /// <summary>Loads a definition from the current stream position and leaves the caller's stream open.</summary>
-    /// <exception cref="ReportException">The stream is not a supported, well-formed RDL or RDLC definition.</exception>
-    public static ReportDefinition Load(Stream source, CancellationToken cancellationToken = default) {
-        XDocument document = ReadDocument(source, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return new RdlReader(document).Read();
+        using var source = File.OpenRead(path);
+        return Load(source, options, cancellationToken);
     }
 
-    private static XDocument ReadDocument(Stream source, CancellationToken token = default) {
+    /// <summary>Loads an RDL or RDLC report from the current stream position and leaves the stream open.</summary>
+    /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
+    public static ReportDocument Load(Stream source, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        options ??= new RdlReportLoadOptions();
+        options.Validate();
+        XDocument document = ReadDocument(source, cancellationToken, options.MaxInputCharacters);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new RdlReader(document, cancellationToken).Read();
+    }
+
+    /// <summary>Asynchronously reads and loads an RDL or RDLC file.</summary>
+    /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>
+    public static async Task<ReportDocument> LoadAsync(string path, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        return await LoadAsync(source, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asynchronously reads and loads an RDL or RDLC report from the current stream position. Leaves the stream open.</summary>
+    /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
+    public static async Task<ReportDocument> LoadAsync(Stream source, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        options ??= new RdlReportLoadOptions();
+        options.Validate();
+        // No supported encoding needs more than four bytes per character, and none has a longer byte order mark.
+        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(source, cancellationToken, 4L * options.MaxInputCharacters + 4).ConfigureAwait(false);
+        using var buffer = new MemoryStream(bytes, writable: false);
+        return Load(buffer, options, cancellationToken);
+    }
+
+    private static XDocument ReadDocument(Stream source, CancellationToken token = default, int maxCharacters = MaxXmlCharacters) {
         ArgumentNullException.ThrowIfNull(source);
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = MaxXmlCharacters,
+            MaxCharactersInDocument = maxCharacters,
             CloseInput = false,
         };
 

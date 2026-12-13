@@ -19,8 +19,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add(fitted);
         rows.Rows.Add(overflow);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
 
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
@@ -37,7 +37,7 @@ public sealed partial class CrystalReportProgramTests {
             .Select(group => (string?)group.Attribute("key")));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
     }
@@ -65,8 +65,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Zulu");
         rows.Rows.Add("Alpha");
         rows.Rows.Add("Alpha");
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var captions = Assert.Single(output.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "Totals for Alpha:\t", "Totals for Zulu:\t" }, captions.Select(caption => caption.Value));
         Assert.All(captions, caption => {
@@ -87,7 +87,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Totals for Zulu:", text);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_INLINE_TABS"
             && item.LossKind == OfficeConversionLossKind.Omission);
         var root = XDocument.Load(rdl).Root!;
@@ -104,7 +104,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(1, false)]
     public void EmbeddedGroupCaptionRequiresTheQualifiedGroupSlotAndBand(int ordinal, bool inDetail) {
         var definition = ReadGroupCaption(inHeader: true, ordinal, inDetail);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        _ = definition.Compile(ReportOutputs.ExcelData);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Embedded text field or layout", failure.Message);
@@ -120,8 +120,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("Alpha");
         for (int i = 0; i < secondGroupRows; i++) rows.Rows.Add("Beta");
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         string[][] expected = (keepTogether, secondGroupRows) switch {
             (false, _) => [["Totals for Alpha:\t", "Regional register", "Totals for Beta:\t", "Regional register"], ["Regional register"]],
             (true, 2) => [["Totals for Alpha:\t", "Regional register"], ["Totals for Beta:\t", "Regional register", "Regional register"]],
@@ -131,7 +131,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(rows.Rows.Count, Assert.Single(output.Tables).Rows.Count);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var root = XDocument.Load(rdl).Root!;
         var ns = root.Name.Namespace;
         var member = Assert.Single(root.Descendants(ns + "Group"), group => group.Element(ns + "GroupExpressions") is not null).Parent!;
@@ -146,12 +146,12 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         for (int i = 0; i < 4; i++) rows.Rows.Add("Alpha");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_GROUP_FIRST_PAGE_UNQUALIFIED", issue.Code);
 
-        var data = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var data = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Equal(4, Assert.Single(data.Tables).Rows.Count);
         Assert.Equal(5, Assert.Single(data.FlowSections).Body.Count);
     }
@@ -164,13 +164,13 @@ public sealed partial class CrystalReportProgramTests {
         var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber <> 2", limits, attributes: 5);
         var header = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
         var section = Assert.Single(groups.Sections) with { PageBands = Assert.Single(header.Sections).PageBands };
-        var definition = new ReportDefinition(groups.Profile, groups.Datasets, [section], groups.DefaultCulture);
+        var definition = new ReportDocument(groups.Profile, groups.Datasets, [section], groups.DefaultCulture);
 
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("Alpha");
         rows.Rows.Add("Beta");
-        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
     }
@@ -182,9 +182,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("West");
         rows.Rows.Add("East");
         rows.Rows.Add("East");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         using var table = result.CopyData("Records");
         Assert.Equal(new[] { "East", "East", "West" }, table.Rows.Cast<DataRow>().Select(row => row[GroupField]));
         using var pdf = new MemoryStream();
@@ -206,10 +206,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("West", DBNull.Value);
         rows.Rows.Add("East", "");
         rows.Rows.Add("East", "Text");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("Region", region);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(options).Run();
         var text = result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Select(item => item.Value).ToArray();
         Assert.Equal(captions, text.Count(value => value.StartsWith("Totals for ", StringComparison.Ordinal)));
         Assert.Equal(captions > 0, text.Contains("Totals for East:\t"));
@@ -225,8 +225,8 @@ public sealed partial class CrystalReportProgramTests {
         var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: GroupField);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(new string('x', CrystalFormulaTokens.MaximumStringCharacters + 1));
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("Region", "East");
         var plan = definition.Compile(ReportOutputs.Pdf);
         var failure = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
@@ -237,10 +237,10 @@ public sealed partial class CrystalReportProgramTests {
     public void GroupNameInASectionMustUseTheDeclaredKey() {
         var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: "Accounts.City");
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
-        definition.Compile(ReportOutputs.TabularXlsx);
+        definition.Compile(ReportOutputs.ExcelData);
     }
 
-    private static ReportDefinition ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
+    private static ReportDocument ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
         bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
@@ -318,7 +318,7 @@ public sealed partial class CrystalReportProgramTests {
             .. program, .. visibility, .. footerPredicate ?? [], .. extraProgram ?? []];
         OfficeCompoundStream[] prompts = !hasPrompts ? [] : [new("PromptManager", new byte[16])];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents)), .. prompts]));
-        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360, limits).Definition;
+        return CrystalReport.LoadReport(native, [], useSavedData: false, 360, limits).Definition;
 
         byte[] Area(bool header, byte[][] items) {
             ushort tag = header ? (ushort)0x0097 : (ushort)0x0099;

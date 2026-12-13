@@ -6,77 +6,316 @@ schema: 2.0.0
 ---
 # Export-OfficeReport
 ## SYNOPSIS
-Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
+Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.
 
 ## SYNTAX
-### LiteralPath (Default)
+### Path (Default)
 ```powershell
-Export-OfficeReport [-LiteralPath] <string> [-DataPath] <string> [-OutputPath] <string> [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeReport [-Path] <string[]> [[-OutputPath] <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Export-OfficeReport [[-OutputPath] <string>] -LiteralPath <string[]> [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
+The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
+The result lists every difference from the report, or the export fails with FailOnLoss.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf
+$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
+Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales
 ```
 
-The JSON file contains a datasets object with one array per named dataset. No queries are run.
+A report with several datasets takes a hashtable with one entry per dataset name.
 
 ### EXAMPLE 2
 ```powershell
-Export-OfficeReport ./RegionalSales.rdlc ./sales.json ./sales.xlsx -WhatIf
+Export-OfficeReport ./RegionalSales.rdlc ./Sales.xlsx -DataPath ./sales.json -Show
 ```
 
 
+### EXAMPLE 3
+```powershell
+$key = [IO.File]::ReadAllBytes('./crystal-format.key')
+Get-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key
+```
+
+Crystal Reports encrypts saved data with a key that belongs to the file format. The module does not include it.
+
 ## PARAMETERS
 
-### -DataPath
-JSON file with named datasets.
+### -Data
+Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.
 
 ```yaml
-Type: String
-Parameter Sets: LiteralPath
+Type: Object
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
-Required: True
-Position: 1
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DataPath
+JSON file with rows by dataset name, and optionally parameter values.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DatasetName
+Dataset written to a CSV file. Required when the report has several.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExcelLayout
+Excel workbook content: rows as tables, or one worksheet per report page.
+
+```yaml
+Type: ReportExcelLayout
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: Data, Pages
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -FailOnLoss
+Fail instead of listing differences from the report in the result.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Format
+File format written to OutputDirectory.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: pdf, xlsx, docx, html, rtf, csv, json, xml
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -FormatKey
+The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.
+
+```yaml
+Type: Byte[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -HtmlLayout
+HTML layout: the report pages, or content that adapts to the window.
+
+```yaml
+Type: ReportHtmlLayout
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: Pages, Responsive
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Local report definition without wildcard expansion.
+Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: LiteralPath
-Aliases: None
+Aliases: PSPath, FullName
 Possible values:
 
 Required: True
-Position: 0
+Position: named
+Default value: None
+Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputDirectory
+Destination folder for one or more reports. Each file keeps its report name.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -OutputPath
-New PDF or XLSX file. An existing file is never replaced.
+Destination file for one report. The extension selects the format.
 
 ```yaml
 Type: String
-Parameter Sets: LiteralPath
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Parameter
+Report parameter values by name.
+
+```yaml
+Type: Hashtable
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Path
+Gets or sets input paths with provider wildcard expansion.
+
+```yaml
+Type: String[]
+Parameter Sets: Path
 Aliases: None
 Possible values:
 
 Required: True
-Position: 2
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
+```
+
+### -Show
+Open each exported file in its default application.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ThrottleLimit
+Gets or sets the maximum number of concurrent background operations.
+
+```yaml
+Type: Int32
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UseSavedData
+Use the rows saved in a Crystal report. Needs FormatKey.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -91,7 +330,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.OfficeReportExportResult`
+- `OfficeIMO.OfficeConversionReport`
 
 ## RELATED LINKS
 

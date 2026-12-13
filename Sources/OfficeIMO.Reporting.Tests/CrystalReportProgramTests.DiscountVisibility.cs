@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void DiscountVisibilityUsesSelectedSummaryAndUnformattedCurrentValueInCrystalAndRdl() {
         using var source = DiscountVisibilityReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -23,10 +23,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0.004d, "Nonzero", "Use");
         rows.Rows.Add(DBNull.Value, "Missing", "Use");
         rows.Rows.Add(500d, "Excluded", "Skip");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("ObjectId@", 13d);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData);
         var invoice = plan.Prepare(options);
         options.Parameters.Set("ObjectId@", 15d);
         var delivery = plan.Prepare(options).Run();
@@ -53,7 +53,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("Excluded", rendered.ExtractText());
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE");
         var exported = XDocument.Load(rdl);
         XNamespace ns = exported.Root!.Name.Namespace;
@@ -78,19 +78,19 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 detailObject: DiscountVisibilityField("Items.Code", 0, 7, numeric: true, left: 0, pool: 0))];
         using var native = BlankSectionReport(source);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(0d, "zero");
         rows.Rows.Add(1d, "nonzero");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(0d, Assert.Single(page.Items.OfType<PlacedReportText>()).ScalarValue);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE" &&
             item.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -98,11 +98,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeVisibilitySummaryRequiresTheDeclaredReportSummarySlot() {
         using var source = DiscountVisibilityReport(summarySlot: 1);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Unqualified print visibility summary", failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static MemoryStream DiscountVisibilityReport(int summarySlot = 0) {

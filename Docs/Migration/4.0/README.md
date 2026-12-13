@@ -30,6 +30,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` |
 | [Microsoft Project](project.md) | `OfficeIMO.Project`, `OfficeIMO.Project.Pdf`, `OfficeIMO.Workflows` |
+| [Reporting](reporting.md) | `OfficeIMO.Reporting`, `OfficeIMO.Reporting.Crystal`, `OfficeIMO.Reporting.Rdl`, `OfficeIMO.Reporting.Pdf`, `OfficeIMO.Reporting.Excel`, `OfficeIMO.Reporting.Word`, `OfficeIMO.Reporting.Html`, `OfficeIMO.Reporting.Rtf`, `OfficeIMO.Reporting.Csv` |
 | [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` |
 | [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` |

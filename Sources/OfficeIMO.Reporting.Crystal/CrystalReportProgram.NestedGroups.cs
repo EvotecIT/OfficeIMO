@@ -65,8 +65,8 @@ internal sealed partial class CrystalReportProgram {
         Require(_parameters.Count == 5 && _parameters[0].ValueType == typeof(DateTime) && _parameters[1].ValueType == typeof(double)
             && _parameterBindings.Select(binding => binding.IsCommand).SequenceEqual(new[] { true, true, false, false, false })
             && _parameters.Take(2).All(input => input.Name.StartsWith("@", StringComparison.Ordinal))
-            && _parameters.Skip(2).All(input => input.ValueType == typeof(string) && !input.IsOptional
-                && !input.AllowsMultipleValues && input.GetChoices().Count == 0), "Procedure group parameters");
+            && _parameters.Skip(2).All(input => input.ValueType == typeof(string) && !input.AllowsNull
+                && !input.AllowsMultipleValues && input.Choices.Count == 0), "Procedure group parameters");
     }
 
     private void BindNestedGroups(bool isVersionEleven, bool hasChildren, bool tabularOnly, bool procedureGroups) {

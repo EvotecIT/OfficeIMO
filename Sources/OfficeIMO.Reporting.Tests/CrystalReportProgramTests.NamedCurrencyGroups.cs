@@ -26,8 +26,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("E", 5m);
         rows.Rows.Add("G", 4.9999m);
 
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Equal(new[] { "Totals for Preferred:\t", "Totals for General:\t", "Totals for Budget:\t", "Totals for Other:\t" },
             output.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
         using var data = new MemoryStream();
@@ -43,7 +43,7 @@ public sealed partial class CrystalReportProgramTests {
             dataset.Element("Rows")!.Elements().Select(row => row.Element("Value")!.Value));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_GROUP_ORDER");
         rdl.Position = 0;
         var report = XDocument.Load(rdl).Root!;
@@ -85,7 +85,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Conditional group page break", issue.Message);
     }
 
-    private static ReportDefinition ReadNamedCurrencyGroups(bool conflictingOrder = false, int nameLength = 255, bool deferredWidth = false,
+    private static ReportDocument ReadNamedCurrencyGroups(bool conflictingOrder = false, int nameLength = 255, bool deferredWidth = false,
         bool compactGroupBands = false) {
         const string field = "{" + NamedGroupAmount + "}";
         byte[] group = Record(0x00e5, Reference(NamedGroupAmount, 0, 1), [0, 3, 3], Name("Other"), Word(0), Word(0), Name("Other"),

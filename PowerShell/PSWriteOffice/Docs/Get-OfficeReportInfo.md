@@ -6,38 +6,54 @@ schema: 2.0.0
 ---
 # Get-OfficeReportInfo
 ## SYNOPSIS
-Checks report definitions and returns compilation codes without running queries or reading saved rows.
+Shows what Crystal Reports, RDL and RDLC files contain and which outputs they support.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficeReportInfo [-Path] <string[]> [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeReportInfo [-Path] <string[]> [-FormatKey <byte[]>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeReportInfo -LiteralPath <string[]> [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeReportInfo -LiteralPath <string[]> [-FormatKey <byte[]>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Checks report definitions and returns compilation codes without running queries or reading saved rows.
+No queries are run and no rows are read.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-(Get-OfficeReportInfo -LiteralPath ./RegionalSales.rdlc).OutputCodes
+(Get-OfficeReportInfo -Path ./RegionalSales.rdlc).OutputCodes
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo
+Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo | Select-Object Path, Profile, Finding
 ```
 
-Protected definitions return a blocked finding. Compilation does not qualify rendering.
+Encrypted reports show a blocked finding unless you supply FormatKey.
 
 ## PARAMETERS
+
+### -FormatKey
+The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.
+
+```yaml
+Type: Byte[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -LiteralPath
 Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.

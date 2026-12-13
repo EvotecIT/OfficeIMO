@@ -26,8 +26,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("B", 30, 99, "Live");
         rows.Rows.Add("B", 40, 1000, "Skip");
 
-        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows },
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(new ReportData {
+            Tables = { ["Records"] = rows },
             Culture = CultureInfo.GetCultureInfo("en-US")
         }).Run();
         Assert.Equal(new[] { "66.7%", "High claims", "33.3%", "Standard claims" },
@@ -42,7 +42,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { -25d, 48.5d }, groups.Select(group => (double)Summary(group, "@Target")));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var root = XDocument.Load(rdl).Root!;
         XNamespace ns = root.Name.Namespace;
         var group = Assert.Single(root.Descendants(ns + "Group"), group => group.Element(ns + "GroupExpressions") is not null);
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
         var report = ReadScopedSummaryReport(eagerDivision: true);
         using var rows = ScopeSummaryRows();
         rows.Rows.Add("A", 10, 100, "Live");
-        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } });
         var failure = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", failure.Code);
         Assert.Equal("Note", failure.Location);
@@ -97,8 +97,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", 20, 45, "Live");
         rows.Rows.Add("B", 30, 99, "Live");
         rows.Rows.Add("B", 40, 1000, "Skip");
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable> { ["Records"] = rows },
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows },
             Culture = CultureInfo.GetCultureInfo("en-US")
         }).Run();
         Assert.Equal(new[] { "66.7%", "A 100.00", "33.3%", "B 99.00" },
@@ -116,11 +116,11 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", "Waiting");
         rows.Rows.Add("East", DBNull.Value);
         rows.Rows.Add("East", "Ready");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("Minimum", (double)minimum);
         options.Parameters.Set("Status", status);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         var labels = result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Select(text => text.Value);
         Assert.Equal(visible ? new[] { "Totals for East:\t" } : Array.Empty<string>(), labels);
         Assert.Equal(3, Assert.Single(result.Tables).Rows.Count);
@@ -139,8 +139,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("West", "Waiting");
         rows.Rows.Add("East", "Ready");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("Minimum", 1d);
         options.Parameters.Set("Status", "Ready");
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
@@ -165,28 +165,28 @@ public sealed partial class CrystalReportProgramTests {
                 .. NativeRecordSummary(6, SummaryIdentifier, 1, 4, 4, 1)]);
         Assert.Equal(diagnostic, Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
         if (secondary != 7) {
-            Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+            Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
             return;
         }
         using var rows = report.CreateDataTable("Records");
         rows.Rows.Add("East", 21);
         rows.Rows.Add("East", 22);
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
-        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx, OfficeConversionLossPolicy.Allow);
+        var options = new ReportData { Culture = CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Report);
         Assert.Equal(diagnostic, Assert.Single(plan.Diagnostics).Code);
         var result = plan.Prepare(options).Run();
         Assert.Equal(diagnostic, Assert.Single(result.LossesFor(ReportOutputs.Pdf)).Code);
-        Assert.Empty(result.LossesFor(ReportOutputs.TabularXlsx));
+        Assert.Empty(result.LossesFor(ReportOutputs.ExcelData));
         var page = Assert.Single(result.Pages);
         var label = Assert.Single(page.Items.OfType<PlacedReportText>());
         Assert.Equal(("1.70", ReportTextAlignment.Center), (label.Value, label.Alignment));
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == diagnostic);
     }
 
-    private static ReportDefinition FooterCountDefinition(string key, bool footerRecord = false) {
+    private static ReportDocument FooterCountDefinition(string key, bool footerRecord = false) {
         const string field = "Accounts.Status";
         byte[] predicate = [
             .. LanguageParameter("Minimum", 0, compactScalar: true),
@@ -203,7 +203,7 @@ public sealed partial class CrystalReportProgramTests {
             extraProgram: [.. Field("Status", CrystalSavedFieldType.String), .. NativeRecordSummary(6, field, 1, 4, 4, 1)]);
     }
 
-    private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
+    private static ReportDocument ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
         bool eagerDivision = false, bool mixed = false, CrystalSavedFieldType identifierType = CrystalSavedFieldType.Int32) {
         const string countName = "Count of " + SummaryIdentifier;
         string identifier = "{" + SummaryIdentifier + "}";

@@ -13,7 +13,7 @@ public sealed class ReportParameter {
         Minimum = minimum;
         Maximum = maximum;
         MaxLength = maxLength;
-        IsOptional = isOptional;
+        AllowsNull = isOptional;
         AllowsMultipleValues = allowsMultipleValues;
         AllowsRange = allowsRange;
         AllowsCustomValues = allowsCustomValues;
@@ -26,8 +26,11 @@ public sealed class ReportParameter {
 
     /// <summary>Gets the normalized CLR type of an individual value or range endpoint.</summary>
     public Type ValueType { get; }
-    /// <summary>Gets whether the caller can omit this parameter.</summary>
-    public bool IsOptional { get; }
+    /// <summary>Gets whether the caller can omit this parameter, because it accepts no value or the report supplies one.</summary>
+    public bool IsOptional => AllowsNull || SavedValue is not null;
+    /// <summary>Whether a null value is valid. A parameter with only a default is optional but still rejects null.</summary>
+    internal bool AllowsNull { get; }
+    internal bool RejectsEmptyText { get; init; }
     /// <summary>Gets whether this parameter accepts an array of individual values.</summary>
     public bool AllowsMultipleValues { get; }
     /// <summary>Gets whether this parameter accepts a range.</summary>
@@ -45,19 +48,24 @@ public sealed class ReportParameter {
     public bool RestrictsToChoices => _choiceValues is not null;
 
     /// <summary>Returns the declared choices in order. Values and labels may contain sensitive report data.</summary>
-    public IReadOnlyList<ReportParameterChoice> GetChoices() => _choices;
+    public IReadOnlyList<ReportParameterChoice> Choices => _choices;
 
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, IsOptional, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
-            SavedValue = (value, isFixed), IsDateOnly = IsDateOnly
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+            SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
+        };
+
+    internal ReportParameter WithNullAllowed() =>
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+            SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal bool AcceptsValue(object value) {
         if (value is double number && (double.IsNaN(number) || double.IsInfinity(number)
             || number < Minimum || number > Maximum)) return false;
-        if (value is string text && text.Length > MaxLength) return false;
+        if (value is string text && (text.Length > MaxLength || RejectsEmptyText && text.Length == 0)) return false;
         return _choiceValues is null || _choiceValues.Contains(value);
     }
 }

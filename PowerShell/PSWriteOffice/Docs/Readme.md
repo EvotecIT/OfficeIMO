@@ -608,7 +608,7 @@ Exports objects as a designed presentation with editable tables and optional cha
 Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report.
 
 ### [Export-OfficeReport](Export-OfficeReport.md)
-Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
+Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.
 
 ### [Export-OfficeToml](Export-OfficeToml.md)
 Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml.
@@ -818,7 +818,7 @@ Returns project tasks as pipeline objects.
 Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport.
 
 ### [Get-OfficeReportInfo](Get-OfficeReportInfo.md)
-Checks report definitions and returns compilation codes without running queries or reading saved rows.
+Shows what Crystal Reports, RDL and RDLC files contain and which outputs they support.
 
 ### [Get-OfficeTomlNode](Get-OfficeTomlNode.md)
 Gets nodes of a live TOML document by path, as Path, Value, Node, Line and Column objects.

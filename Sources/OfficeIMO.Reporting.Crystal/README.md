@@ -1,24 +1,61 @@
 # OfficeIMO.Reporting.Crystal
 
-Native Crystal report input for OfficeIMO reporting.
+Read Crystal Reports `.rpt` files in .NET without the Crystal runtime, fill them with your own rows or the rows saved in the file, and save them with the OfficeIMO.Reporting output packages.
 
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+## What works today
+
+Crystal support is partial. Of the 280 reports we test with:
+
+| Operation | Reports |
+| --- | ---: |
+| Read the saved rows without running the report | 197 |
+| Load the report for rows supplied by an application | 226 |
+| Export the report's saved data to Excel rows | 171 |
+| Lay out as PDF and as Excel rows with no differences | 129 |
+| Render saved data to PDF with no differences | 93, about a third |
+
+Charts, cross-tabs, formulas and subreports work in specific layouts only. A report that needs anything else stops with a code and the object's location. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) has the details.
+
+## Install
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj
+dotnet add package OfficeIMO.Reporting.Crystal
+dotnet add package OfficeIMO.Reporting.Pdf
 ```
 
-Supply a 16-byte key for protected content. OfficeIMO has no built-in format key. Omit the saved-data flag to bind your own rows with `ReportRunOptions.SetData`. Use `definition.CreateDataTable("Records")` for the expected schema. No database is opened.
+## The format key
+
+Crystal Reports encrypts most of what a `.rpt` file contains, its definition and its saved rows, with a 16-byte key. The key belongs to the file format: it is the same for every report, and it isn't a password you chose. OfficeIMO doesn't include it, doesn't derive it and can't tell you what it is. You supply it as `FormatKey`, and OfficeIMO uses it only to decrypt the file in memory.
+
+Without the key, loading an encrypted report stops with `CRYSTAL_FORMAT_KEY_REQUIRED`, and an inventory lists the file as `CRYSTAL_INVENTORY_PROTECTED_DEFINITION`. Reports that aren't encrypted load without it. Keep the key where you keep other secrets: out of source control, scripts and command history.
+
+## Save a report with its saved data
 
 ```csharp
 using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Pdf;
 
-var definition = CrystalReportImport.Load("orders.rpt", new CrystalReportOptions { FormatKey = callerKey }, useSavedData: true);
-var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run();
+byte[] key = File.ReadAllBytes("crystal-format.key"); // the 16 bytes you supply
+
+var report = CrystalReport.Load("Orders.rpt", new CrystalReportLoadOptions { FormatKey = key, UseSavedData = true });
+report.SaveAsPdf("Orders.pdf");
 ```
 
-A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the definition without saved data and pass fresh rows. A report saved with an empty data catalog also needs application rows.
+## Save a report with your own rows
+
+Leave out `UseSavedData` and pass the rows. `CreateDataTable` returns an empty table with the columns the report expects:
+
+```csharp
+var live = CrystalReport.Load("Orders.rpt", new CrystalReportLoadOptions { FormatKey = key });
+using var orders = live.CreateDataTable(live.DatasetNames[0]);
+// Fill the table from your own source.
+live.SaveAsPdf("Orders.pdf", new ReportData(orders));
+```
+
+OfficeIMO never connects to the report's database or runs its commands. `DefaultPaperSize` fills in a paper size the report leaves to the printer, and `SubstitutePrinterFonts` accepts replacement fonts for printer fonts. `CrystalReportLoadOptions.UntrustedDefaults` lowers the limits for files you don't control.
+
+A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the report without `UseSavedData` and pass fresh rows. A report saved with an empty data catalog also needs application rows.
 
 For the version 14 procedure layout with repeated text groups, supply fresh rows and all five parameters. Bind the timestamp and number under their declared names, including the leading `@`, and set the three text prompts separately. The caller obtains the data. OfficeIMO does not connect to the database or run the procedure.
 
@@ -32,38 +69,30 @@ For a database picture in the group header, use `Convert.ToBase64String(bitmapBy
 
 ## Supply linked child rows
 
-Set `ReportRunOptions.SubreportResolver` before calling `Prepare` for a report that needs linked child data. Use `request.CreateDataTable()` to create the requested schema and `request.Parameters` to select the rows. Preparation snapshots the returned table. Returning `null` reports missing data.
+Set `ReportData.SubreportResolver` for a report that needs linked child data. Use `request.CreateDataTable()` to create the requested schema and `request.Parameters` to select the rows. The returned table is copied. Returning `null` stops the export with `REPORT_SUBREPORT_DATA_MISSING`.
 
-For a page header linked only to report parameters, preparation makes one request per placement. The same snapshot repeats on every page. Both `PageNumber` and `DetailRowIndex` are null. A detail placement receives a separate request for each visible invocation with the zero-based parent row index.
+For a page header linked only to report parameters, there is one request per placement. The same snapshot repeats on every page. Both `PageNumber` and `DetailRowIndex` are null. A detail placement receives a separate request for each visible invocation with the zero-based parent row index.
 
-A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. Reusing the prepared report reuses the same child rows and running values.
+A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. A document from `WithData` keeps the same child rows for every save.
 
-An on-demand child stays inactive. For the supported version 14 integer detail link, compile the parent for tabular output to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
+An on-demand child stays inactive. For the supported version 14 integer detail link, save the parent as Excel data or CSV to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
 
-## Inspect parameters, formulas and stored data
+## Read parameters, formulas and stored rows
 
-`ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. Use the declared name for binding even when a prompt caption differs. Inspection also recognizes compact XI text ranges where the prompt repeats a shortened caption. Check `RestrictsToChoices` before treating suggested values as the only valid inputs. The inventory can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.
+`ReadParameters` lists the inputs a report declares, with their types, limits and choices, even when the report itself can't run. Bind by the declared name, not the prompt caption. `RestrictsToChoices` tells you whether a value has to come from `Choices` or the list only suggests values.
 
-Use `Minimum`, `Maximum` and `MaxLength` for the effective input limits. Call `GetChoices()` for the typed values and display labels in declaration order. When `RestrictsToChoices` is true, bind a listed value. Otherwise the list offers suggestions. Treat values and labels as potentially sensitive.
+`ReadFormulas` returns the source text of the report's formulas. Treat it as untrusted and possibly sensitive.
 
-`ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.
-
-`ExtractSavedRecords` reads the **unfiltered root snapshot**. It can expose data omitted by report selection or suppression. Use it only when access to all stored rows is appropriate. It does not evaluate formulas or include child rows. The result supports data exports only.
+`ReadSavedRecords` returns **all** rows stored in the main report, including rows its selection or suppression would hide. It runs no formulas and leaves out subreports.
 
 ```csharp
-using OfficeIMO.Reporting.Excel;
-
-var options = new CrystalReportOptions { FormatKey = callerKey };
-var parameters = CrystalReportImport.ReadParameters("orders.rpt", options);
-foreach (var parameter in parameters) {
-    var choices = parameter.GetChoices();
-    Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), {choices.Count} choices");
+var options = new CrystalReportLoadOptions { FormatKey = key };
+foreach (var parameter in CrystalReport.ReadParameters("Orders.rpt", options)) {
+    Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), {parameter.Choices.Count} choices");
 }
 
-var slots = CrystalReportImport.ReadFormulas("orders.rpt", options);
-var snapshot = CrystalReportImport.ExtractSavedRecords("orders.rpt", options);
-using var rows = snapshot.CopyData("SavedRecords");
-snapshot.SaveAsTabularXlsx("stored-rows.xlsx");
+using var rows = CrystalReport.ReadSavedRecords("Orders.rpt", options);
+Console.WriteLine(rows.Rows.Count);
 ```
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for parameters, options and the other formats.

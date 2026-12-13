@@ -33,7 +33,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset) {
             PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter,
             PrintAtPageBottom = PrintAtPageBottom, EvaluateOnPlacementPage = EvaluateOnPlacementPage,
-            UnderlaysFollowing = UnderlaysFollowing, BackgroundRgb = BackgroundRgb, Background = Background
+            HidesContent = HidesContent, UnderlaysFollowing = UnderlaysFollowing, BackgroundRgb = BackgroundRgb, Background = Background
         };
 
     internal ReportPageBreak PageBreakBefore { get; init; }
@@ -43,10 +43,15 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal bool EvaluateOnPlacementPage { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
+    /// <summary>Leaves the band empty on selected pages while it keeps its height.</summary>
+    internal ReportExpression? HidesContent { get; init; }
+    /// <summary>The band can grow, so its height is measured before the final page count is known.</summary>
+    internal bool ReservesMeasuredHeight { get; init; }
     private bool HasFixedHeight => !_hasGrowingItems && _detailDataset is null && !_suppressIfBlank;
     internal bool CanReserveHeight => HasFixedHeight && !VisibilityDependsOnPage;
     internal bool CanReserveHeaderHeight => HasFixedHeight && _suppress?.DependsOnPageCount != true;
-    internal bool UsesPageCount => _itemsUsePageCount || _suppress?.DependsOnPageCount == true || Background?.DependsOnPageCount == true;
+    internal bool UsesPageCount => _itemsUsePageCount || _suppress?.DependsOnPageCount == true || Background?.DependsOnPageCount == true
+        || HidesContent?.DependsOnPageCount == true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal ReportExpression? SectionSuppression => _suppress;
     internal bool SectionSuppressedByDefault => _suppressedByDefault;
@@ -108,6 +113,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             return ReportBand.Space(0);
         }
         if (exceedsPageHeight) throw BandOverflow();
+        if (HidesContent?.Evaluate(scope, token) is true) return ReportBand.Space(height);
         int? rgb = Background?.Evaluate(scope, token) as int? ?? BackgroundRgb;
         if (rgb is >= 0) {
             scope.SpendWork(1);

@@ -17,9 +17,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 4; i++) rows.Rows.Add(i, $"Order {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         Assert.Contains(result.Pages[0].Items.OfType<PlacedReportText>(), text => text.Value == "Inside header");
         Assert.IsType<PlacedReportFilledBox>(result.Pages[0].Items[0]);
@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain(rendered.Render.Drawing(2).Shapes, shape => shape.Shape.StrokeColor == blue);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_HEADER_BOX_ANCHORS");
         rdl.Position = 0;
         var report = XElement.Load(rdl);
@@ -52,7 +52,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True((int)rectangle.Element(ns + "ZIndex")! < (int)inside.Element(ns + "ZIndex")!);
 
         using var xlsx = new MemoryStream();
-        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow, default);
+        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report, default);
         Assert.Single(workbook.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_BOX_OUTLINE"
             && diagnostic.Location!.StartsWith("Page 1", StringComparison.Ordinal));
     }
@@ -62,7 +62,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(2, true, "anchor bounds or visibility")]
     public void NativeSpanningHeaderBoxRequiresAReachableEndBand(int endSection, bool suppressEnd, string diagnostic) {
         var definition = ReadSpanningReportHeaderBox(endSection, suppressEnd);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        _ = definition.Compile(ReportOutputs.ExcelData);
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains(diagnostic, error.Message);
@@ -75,9 +75,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Order A");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items;
         var box = Assert.Single(items.OfType<PlacedReportFilledBox>());
         Assert.Equal(45d, box.Rectangle.Height);
@@ -85,7 +85,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal((short)7, Assert.IsType<short>(Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())[0]));
     }
 
-    private static ReportDefinition ReadSpanningReportHeaderBox(int endSection, bool suppressEnd = false, bool emptyDetail = false) {
+    private static ReportDocument ReadSpanningReportHeaderBox(int endSection, bool suppressEnd = false, bool emptyDetail = false) {
         byte[] box = [
             .. Record(0x00ac, Record(0x00a9, Record(0x009e, Dword(6000), Dword(700), new byte[8], Name("Report header box"), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0],
@@ -102,6 +102,6 @@ public sealed partial class CrystalReportProgramTests {
             reportHeaderBands: [(600, box, false), (400, InlineCalculatedTextObject(InlineLiteralRun("Inside header")), false),
                 (200, [], suppressEnd)])];
         using var source = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
     }
 }

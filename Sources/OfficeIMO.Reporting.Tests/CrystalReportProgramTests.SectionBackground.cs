@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         bool versionEleven, bool compactFlags = false) {
         int authoredColor = versionEleven && oddRgb == -1 ? -1 : 0x332211;
         using var native = NativeSectionBackground(oddColor, authoredColor, versionEleven, compactFlags: compactFlags);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -27,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
         foreach (int day in new[] { 5, 1, 4, 7, 3, 2, 6 }) {
             rows.Rows.Add((short)day, day == 2 ? "Exclude" : "Use", 0d, new DateTime(2026, 12, day));
         }
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         int evenRgb = oddColor is null ? 0x112233 : versionEleven ? 0xc0c0c0 : 0x204060;
@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Check(page, [5, 6, 7], [evenRgb, oddRgb, evenRgb]));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         var band = Assert.Single(xml.Descendants(ns + "CellContents")).Element(ns + "Rectangle");
@@ -70,7 +70,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Sort("Items.DisplayDate", 3), .. Sort("Items.Unused", 2),
             .. ConditionalDetailLayout(-1, -1, sectionColorSlot: 7, pageHeight: 2220,
                 detailObject: placeCounter ? PrintCounterObject(false) : null)]);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 200);
         if (!placeCounter) {
             var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
             Assert.Contains("Missing visible print-time counter", failure.Message);
@@ -82,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Unused", typeof(double));
         rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
         for (short i = 0; i < 5; i++) rows.Rows.Add(i, "Label", 0d, new DateTime(2026, 9, 1));
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var pages = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages;
         Assert.Equal(2, pages.Count);
@@ -95,7 +95,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalXiSectionBackgroundRejectsAnUnverifiedRecordNumberOrdinal() {
         using var native = NativeSectionBackground("DefaultAttribute", -1, versionEleven: true, ordinal: 13);
         var failure = Assert.Throws<ReportException>(() => {
-            var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+            var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
             definition.Compile(ReportOutputs.Pdf);
         });
         Assert.Contains("section background record number", failure.Message, StringComparison.OrdinalIgnoreCase);
@@ -106,7 +106,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("crNoColor", null)]
     public void NativeSectionBackgroundUsesTheBoundBooleanAndTheAuthoredNullFallback(string other, int? otherRgb) {
         using var native = NativeCalculatedSectionBackground("RGB(255,220,220)", other);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -115,7 +115,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7, "Matches", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
         rows.Rows.Add(0, "Different", new DateTime(2026, 12, 5), new DateTime(2026, 12, 9));
         rows.Rows.Add(DBNull.Value, "Missing", new DateTime(2026, 12, 6), new DateTime(2026, 12, 10));
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items;
@@ -127,7 +127,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(0x112233, colors[captions[2].Rectangle.Top]);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
         string background = Assert.Single(xml.Descendants(ns + "BackgroundColor")).Value;
@@ -140,8 +140,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeSectionBackgroundRejectsAnRgbComponentOutsideItsByteRange() {
         using var native = NativeCalculatedSectionBackground("RGB(256,0,0)", "crWhite");
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
         Assert.Contains("component must be between 0 and 255", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Message);
     }
 

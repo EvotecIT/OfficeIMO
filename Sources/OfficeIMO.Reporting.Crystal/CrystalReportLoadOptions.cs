@@ -1,0 +1,70 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Settings for loading Crystal Reports files.</summary>
+public sealed class CrystalReportLoadOptions {
+    private byte[]? _formatKey;
+
+    /// <summary>New settings with lower limits for files from outside sources. Change them freely.</summary>
+    public static CrystalReportLoadOptions UntrustedDefaults => new() {
+        Limits = new OfficeLegacyImportLimits {
+            MaxInputBytes = 16 * 1024 * 1024,
+            MaxTextCharacters = 1024 * 1024,
+            MaxRecords = 250_000,
+            MaxItems = 50_000,
+            MaxCompoundStreams = 256,
+            MaxResourceBytes = 32 * 1024 * 1024,
+            MaxImagePixels = 8 * 1024 * 1024
+        }
+    };
+
+    /// <summary>Gets or sets the 16-byte key that decrypts encrypted report content.</summary>
+    /// <remarks>
+    /// Crystal Reports encrypts saved data, and often the report definition too, with a key that belongs to the file format.
+    /// It is not a password chosen by the report's author. OfficeIMO does not include that key, so your application
+    /// supplies it. Without it, encrypted reports and saved data fail with <c>CRYSTAL_FORMAT_KEY_REQUIRED</c>, and an
+    /// inventory lists them as blocked. The value is copied on assignment and on read, and never appears in messages.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The key is not exactly 16 bytes long.</exception>
+    public byte[]? FormatKey {
+        get => _formatKey is null ? null : (byte[])_formatKey.Clone();
+        set {
+            if (value is not null && value.Length != CrystalDefinitionPayload.BlockLength) {
+                throw new ArgumentException("The Crystal format key must be exactly 16 bytes long.", nameof(value));
+            }
+            _formatKey = value is null ? null : (byte[])value.Clone();
+        }
+    }
+
+    /// <summary>Gets or sets whether the report uses the rows saved in the file instead of rows you supply. Needs <see cref="FormatKey"/>.</summary>
+    public bool UseSavedData { get; set; }
+
+    /// <summary>Gets or sets the size limits for the file and its content. Null uses the defaults.</summary>
+    public OfficeLegacyImportLimits? Limits { get; set; }
+
+    /// <summary>Gets or sets the page margin for reports that store none. Defaults to 10 points.</summary>
+    public OfficeLength DefaultMargin { get; set; } = OfficeLength.Points(10);
+
+    /// <summary>Gets or sets the paper size for reports that take it from the printer. Null reports the missing size when exporting pages.</summary>
+    public OfficePageSize? DefaultPaperSize { get; set; }
+
+    /// <summary>Gets or sets whether fonts built into a printer may be replaced with similar ones. Each replacement is reported as a difference.</summary>
+    public bool SubstitutePrinterFonts { get; set; }
+
+    /// <summary>Creates an independent copy of these settings, including <see cref="Limits"/>.</summary>
+    public CrystalReportLoadOptions Clone() => new() {
+        FormatKey = _formatKey, UseSavedData = UseSavedData, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
+        DefaultPaperSize = DefaultPaperSize, SubstitutePrinterFonts = SubstitutePrinterFonts
+    };
+
+    internal int MarginTwips => checked((int)DefaultMargin.ToTwips());
+
+    internal (int Width, int Height)? PaperTwips => DefaultPaperSize is { } size
+        ? (checked((int)size.Width.ToTwips()), checked((int)size.Height.ToTwips())) : null;
+
+    internal void Validate() {
+        if (DefaultMargin < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(DefaultMargin));
+        if (PaperTwips is { Width: <= 0 } or { Height: <= 0 }) throw new ArgumentOutOfRangeException(nameof(DefaultPaperSize));
+    }
+}

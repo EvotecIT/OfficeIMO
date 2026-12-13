@@ -29,8 +29,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Blank", day, DBNull.Value, DBNull.Value);
         rows.Rows.Add("Zero", day, day, 0d);
         rows.Rows.Add("Two B", day, day.AddDays(2), 3d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
+        var options = new ReportData { Tables = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.Pdf).Prepare(options).Run();
         using var output = new MemoryStream();
         result.SaveAsDataXml(output);
         output.Position = 0;
@@ -45,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
             text.Where(item => !item.Value.StartsWith("Totals for", StringComparison.Ordinal)).Select(item => item.ScalarValue));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
         var rdlGroup = Assert.Single(document.Descendants(ns + "Group"), item => item.Element(ns + "GroupExpressions") is not null);
@@ -69,7 +69,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Unmatched calculated group direction operand", issue.Message);
     }
 
-    private static ReportDefinition ReadCalculatedNumericGroupReport(int orderOperand = 6) {
+    private static ReportDocument ReadCalculatedNumericGroupReport(int orderOperand = 6) {
         const string key = "@Elapsed days";
         const string cost = "@Absolute cost";
         var summary = Record(0x007f, Record(0x007e,
@@ -102,7 +102,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [textbox], program.Dataset.Name);
         var group = new ReportPositionedGroupItem(program.Dataset.Name, [], detail, []);
         var page = new ReportSection(200, 320, 10, 10, 10, 10, 20, [group], new ReportPageBands([], [], []));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [page], CultureInfo.InvariantCulture);
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [page], CultureInfo.InvariantCulture);
 
         using var rows = new DataTable();
         foreach (var column in program.Dataset.FieldTypes!) rows.Columns.Add(column.Key, column.Value);
@@ -113,8 +113,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", new DateTime(2025, 3, 1), 5, 3d);
         rows.Rows.Add("A", lateMarch.Date.AddHours(8), 32, DBNull.Value);
         rows.Rows.Add("A", DBNull.Value, 99, 11d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
+        var options = new ReportData { Tables = { [program.Dataset.Name] = rows } };
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.Pdf).Prepare(options).Run();
         var table = Assert.Single(result.Tables);
         Assert.Equal(new[] { 99, 5, 10, 30, 31, 32 }, table.Rows.Cast<DataRow>().Select(row => (int)row[MonthIdentifierField]));
         Assert.Equal(lateMarch, table.Rows[4][MonthDateField]);
@@ -132,7 +132,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(28d, (double)Summary(dataset, "sum"));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
         const string key = "=If(IsNothing(Fields!Accounts_Booked.Value), 0, CDate(Fields!Accounts_Booked.Value).Year * 12 + CDate(Fields!Accounts_Booked.Value).Month)";
@@ -171,14 +171,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", new DateTime(2026, 3, 12));
         rows.Rows.Add("A", new DateTime(2026, 3, 14));
         rows.Rows.Add("A", DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("fr-FR") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("fr-FR") };
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "mars 2026", "décembre 2026" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Where(item => !string.IsNullOrEmpty(item.Value))
                 .Select(item => item.Value));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_DATE_FORMAT");
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;

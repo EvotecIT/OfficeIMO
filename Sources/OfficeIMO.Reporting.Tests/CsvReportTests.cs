@@ -28,9 +28,9 @@ public sealed class CsvReportTests {
             }, Execution: execution),
             new ReportDataset("Other", new Dictionary<string, string>(StringComparer.Ordinal) { ["Label"] = "Label" })
         };
-        var definition = new ReportDefinition("CSV details", reports, [], CultureInfo.GetCultureInfo("pl-PL"));
+        var definition = new ReportDocument("CSV details", reports, [], CultureInfo.GetCultureInfo("pl-PL"));
         var plan = definition.Compile(ReportOutputs.Csv);
-        var inputs = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Orders"] = orders, ["Other"] = other } };
+        var inputs = new ReportData { Tables = { ["Orders"] = orders, ["Other"] = other } };
         var prepared = plan.Prepare(inputs);
         orders.Rows[0]["Value"] = 1m;
         var result = prepared.Run();
@@ -76,9 +76,9 @@ public sealed class CsvReportTests {
         var dataset = new ReportDataset("Notes", new Dictionary<string, string>(StringComparer.Ordinal) {
             ["Note"] = "Note", ["Amount"] = "Amount"
         });
-        var definition = new ReportDefinition("CSV notes", [dataset], [], CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.Csv).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Notes"] = rows }
+        var definition = new ReportDocument("CSV notes", [dataset], [], CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.Csv).Prepare(new ReportData {
+            Tables = { ["Notes"] = rows }
         }).Run();
 
         using var stream = new MemoryStream();

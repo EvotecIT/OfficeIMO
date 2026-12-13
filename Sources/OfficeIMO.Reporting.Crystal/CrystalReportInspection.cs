@@ -27,7 +27,7 @@ internal enum CrystalReportFeature {
 internal sealed record CrystalReportInspection(string SourceSha256, string DefinitionSha256,
     IReadOnlyDictionary<CrystalReportFeature, int> Features) {
     internal string? Fingerprint { get; init; }
-    internal ReportDefinition? Definition { get; init; }
+    internal ReportDocument? Definition { get; init; }
     internal int? DeclaredSavedRows { get; init; }
     internal bool? RecordSelectionUsesParameters { get; init; }
     internal bool? CommandUsesParameters { get; init; }
