@@ -388,6 +388,12 @@ internal static class SalesApplicationProbe {
     }
 
     private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent, bool sharedResources = true) {
+        VerifyDefinitions(app, path, reviewEvent, sharedResources);
+        VerifyViews(app, path, reviewEvent == AccessEventKind.DoubleClick);
+        Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.VbaProject.Modules.Count} modules");
+    }
+
+    internal static void VerifyDefinitions(AccessDocument app, string path, AccessEventKind reviewEvent, bool sharedResources) {
         if (sharedResources && app.Format == AccessFileFormat.Accdb) {
             var logo = app.Resources.Single();
             if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
@@ -427,9 +433,6 @@ internal static class SalesApplicationProbe {
         CheckBinding(customer, "CityText", AccessEventKind.AfterUpdate);
         CheckBinding(app.Reports["SalesCover"], null, AccessEventKind.Open);
         CheckBinding(app.Forms["OrderEditor"], "Review", reviewEvent, "ReviewOrder");
-
-        VerifyViews(app, path, reviewEvent == AccessEventKind.DoubleClick);
-        Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {modules.Modules.Count} modules");
     }
 
     private static void VerifyViews(AccessDocument app, string path, bool edited, string? fullApplication = null) {

@@ -1,13 +1,15 @@
 ﻿param(
     [Parameter(Mandatory)][string] $OutputDirectory,
     [Parameter(Mandatory)][string] $ArtifactsDirectory,
-    [switch] $ExportNativeReports
+    [switch] $ExportNativeReports,
+    [switch] $VerifyNativeDesigners
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
 . (Join-Path $PSScriptRoot 'Test-SalesPrint.ps1')
+. (Join-Path $PSScriptRoot 'Test-SalesDesigners.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
@@ -533,6 +535,8 @@ try {
     foreach ($result in $results) {
         $copy = Join-Path $copies $result.File
         Copy-CompactedSales $engine (Join-Path $directory $result.File) $copy $result.Sha256
+        dotnet $probe --verify-sales-copy (Join-Path $directory $result.File) $copy | Out-Host
+        if ($LASTEXITCODE) { throw "Sales definitions changed during compaction of $copy." }
         # Only the fresh Jet 4 and ACE 12 copies accept this local row edit.
         # The saved parameterized ChangeStatus query stays inert.
         $db = Open-AccessFixture $engine $copy -Writable -Exclusive
@@ -561,13 +565,18 @@ try {
     $results
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
 
-if ($ExportNativeReports) {
+if ($ExportNativeReports -or $VerifyNativeDesigners) {
     if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Use an isolated desktop without another Access instance.' }
-    if ([Globalization.CultureInfo]::CurrentCulture.Name -ne 'pl-PL') { throw 'Sales PDF comparison requires pl-PL formatting.' }
+    if ($ExportNativeReports -and [Globalization.CultureInfo]::CurrentCulture.Name -ne 'pl-PL') { throw 'Sales PDF comparison requires pl-PL formatting.' }
     $application = New-Object -ComObject Access.Application
     try {
         $application.AutomationSecurity = 3
-        Export-SalesPrintFiles $application $directory (Join-Path $root 'native') $printFiles
+        if ($ExportNativeReports) {
+            Export-SalesPrintFiles $application $directory (Join-Path $root 'native') $printFiles
+        }
+        if ($VerifyNativeDesigners) {
+            Test-SalesDesignerResave $application $directory (Join-Path $root 'designers') $results $probe
+        }
     } finally {
         try { $application.Quit(2) }
         finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($application) }

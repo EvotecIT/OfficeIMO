@@ -38,6 +38,16 @@ if (args.Length == 3 && args[0] == "--verify-sales-macros") {
     return;
 }
 
+if (args.Length == 3 && args[0] is "--verify-sales-copy" or "--verify-sales-resave") {
+    try {
+        OfficeIMO.Access.Verification.SalesDesignerProbe.Compare(args[1], args[2], args[0] == "--verify-sales-resave");
+    } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException or KeyNotFoundException) {
+        Console.Error.WriteLine(ex.Message);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--verify-sales-compaction") {
     OfficeIMO.Access.Verification.SalesApplicationProbe.VerifyCompaction(args[1], args[2]);
     return;
