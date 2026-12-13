@@ -124,6 +124,8 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     }
     $rows = $Database.OpenRecordset("SELECT [ParentId], [Name], [Lv] FROM [MSysAccessStorage] WHERE [Name] IN ('Blob','TypeInfo') AND [Lv] IS NOT NULL", 4)
     $blobs = @{}
+    $pictures = @{}
+    $pictureTypes = @{}
     $found = @{}
     $types = @{}
     try {
@@ -138,6 +140,30 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
                 $bytes = [byte[]]$field.GetChunk(0, $length)
                 $hex = [BitConverter]::ToString($bytes)
                 if ($rows.Fields.Item(1).Value -eq 'Blob') { $blobs.Add($id, $hex) }
+                if (!$Compact) {
+                    foreach ($picture in 'InvoiceLogo','LineLogo') {
+                        $invoice = $picture -eq 'InvoiceLogo'
+                        if ($rows.Fields.Item(1).Value -eq 'Blob') {
+                            $tag = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($picture))
+                            if ($hex.Contains($tag)) {
+                                $size = if ($invoice) { 24 } else { 48 }
+                                $color = if ($invoice -and $Edited) { '5A-5E-00' } else { '58-31-1A' }
+                                $prefix = [byte[]](223,0,0,0,188,0,11,0,0,0,0,0,255,255)
+                                $length = $size * $size * 3
+                                foreach ($number in @(($length + 40),40,$size,$size,0x180001,0,$length,3780,3780,0,0)) {
+                                    $prefix += [BitConverter]::GetBytes([int]$number)
+                                }
+                                $marker = [BitConverter]::ToString($prefix)
+                                if (!$hex.Contains("$tag-$marker-$color")) { throw "Unexpected bitmap for $picture." }
+                                $pictures.Add($picture, $id)
+                            }
+                        } else {
+                            $type = if ($invoice) { '1B' } else { '0F' }
+                            $tag = [BitConverter]::ToString([Text.Encoding]::ASCII.GetBytes($picture))
+                            if ($hex -match "67-$type-00-00-(?:[0-9A-F]{2}-){4}$tag-00-00") { $pictureTypes.Add($picture, $id) }
+                        }
+                    }
+                }
                 foreach ($name in $expected.Keys) {
                     if ($rows.Fields.Item(1).Value -eq 'Blob') {
                         $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($expected[$name]))
@@ -158,6 +184,16 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     }
     if ($found.CustomerKey -ne $found.EmployeeKey -or $found.ProductKey -eq $found.CustomerKey) {
         throw 'Lookup records belong to the wrong forms.'
+    }
+    if (!$Compact) {
+        foreach ($picture in 'InvoiceLogo','LineLogo') {
+            if (!$pictures.ContainsKey($picture) -or $pictures[$picture] -ne $pictureTypes[$picture]) {
+                throw "Missing or mismatched native bitmap records for $picture."
+            }
+        }
+        if ($pictures.LineLogo -ne $found.ProductKey -or $pictures.InvoiceLogo -eq $pictures.LineLogo) {
+            throw 'Unexpected image ownership.'
+        }
     }
     Test-SalesBindings $blobs $Compact $Edited
 }

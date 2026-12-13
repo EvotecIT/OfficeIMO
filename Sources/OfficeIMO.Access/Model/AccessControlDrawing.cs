@@ -3,6 +3,16 @@ using System.Globalization;
 
 namespace OfficeIMO.Access {
     internal static class AccessControlDrawing {
+        internal static void DrawBitmap(OfficeDrawing drawing, byte[] bitmap, double x, double y, double width, double height,
+            ref int remaining, CancellationToken token) {
+            remaining -= bitmap.Length;
+            if (remaining < 0) throw new InvalidOperationException("The drawing exceeds 16 MiB of embedded bitmaps.");
+            if (!OfficeDibReader.TryDecode(bitmap, new OfficeRasterDecodeOptions { CancellationToken = token }, out var image))
+                throw new InvalidDataException("Invalid embedded bitmap.");
+            var placement = new OfficeImagePlacement(x, y, width, height);
+            drawing.AddImage(OfficePngWriter.Encode(image!, token), "image/png", new OfficeImageProjection(placement));
+        }
+
         // A bound text box uses the field's display defaults. This is separate
         // from expression coercion, which still requires explicit date formatting.
         internal static string DisplayText(object value, CultureInfo culture, bool bound) => value switch {

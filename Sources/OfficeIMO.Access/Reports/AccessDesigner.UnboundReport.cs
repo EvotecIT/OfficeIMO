@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
             return (font, color);
         }
 
-        /// <summary>Places one unbound Detail section and optional static page labels on explicit paper geometry.</summary>
+        /// <summary>Places one unbound Detail section and optional static page content on explicit paper geometry.</summary>
         /// <remarks>No printer, database records, expressions or event handlers are consulted.</remarks>
         public AccessReportPage CreateUnboundReportPage(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
@@ -55,7 +55,7 @@ namespace OfficeIMO.Access {
                 var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 foreach (var label in section.Children) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    remaining -= label.Caption!.Length;
+                    remaining -= label.Caption?.Length ?? 0;
                     if (remaining < 0) throw new InvalidOperationException("The report page exceeds one million text characters.");
                     values.Add(label.Name!, label.Caption);
                 }

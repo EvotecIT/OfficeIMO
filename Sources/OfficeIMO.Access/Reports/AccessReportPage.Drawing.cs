@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
         // choice on each run so downstream exporters need no document-wide override.
         private static readonly OfficeTextFeatureSettings ReportFeatures = OfficeTextFeatureSettings.Default.With("kern", 0);
 
-        /// <summary>Draws the page in points, with clipped text and inert check boxes. Uses DefaultFont unless overridden.</summary>
+        /// <summary>Draws the page in points, with clipped text, embedded images and inert check boxes. Uses DefaultFont unless overridden.</summary>
         public OfficeDrawing CreateDrawing(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             const double twips = 20;
@@ -16,6 +16,7 @@ namespace OfficeIMO.Access {
             drawing.AddShape(paper, 0, 0);
             font ??= DefaultFont;
             int remaining = 1000000;
+            int remainingImages = 16 * 1024 * 1024;
             foreach (var placement in Sections) {
                 var section = placement.Content;
                 foreach (var control in section.Layout.Children) {
@@ -24,6 +25,11 @@ namespace OfficeIMO.Access {
                     double y = (placement.Top + control.Top!.Value) / twips;
                     double width = Math.Min(control.Width!.Value / twips, drawing.Width - x);
                     double height = Math.Min(control.Height!.Value / twips, drawing.Height - y);
+                    if (control.NativeKind == 103) {
+                        var bitmap = control.Properties.Single(p => p.NativeCode == 188).Payload.GetBytes();
+                        AccessControlDrawing.DrawBitmap(drawing, bitmap, x, y, width, height, ref remainingImages, cancellationToken);
+                        continue;
+                    }
                     var value = section.Values[control.Name!];
                     if (control.NativeKind == 106) {
                         AccessControlDrawing.DrawCheckBox(drawing, x, y, width, height, value is true);

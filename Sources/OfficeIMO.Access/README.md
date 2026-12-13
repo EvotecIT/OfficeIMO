@@ -406,7 +406,7 @@ var drawing = document.Forms["BoundForm2"].CreateFormPreview(
     "Contacts", record, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), lookups: new[] { lookup });
 ```
 
-For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
+For an unbound form with labels, buttons or supported embedded images, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
 
 ### Preview several records
 
@@ -696,6 +696,26 @@ var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 ```
 
 Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
+
+## Embed a bitmap in a form or report
+
+Use `AccessDesign.EmbeddedImage` for an opaque raster in a new ACE 12 layout. Give the left and top positions in twips. At 96 dpi each pixel occupies 15 twips, so a 48 × 48 image takes 720 × 720 twips. The control owns a copy of the pixels and has no external file dependency.
+
+```csharp
+using var model = AccessDocument.Create();
+using var app = model.BuildApplication();
+var logo = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Logo.png"));
+var layout = new AccessDesign("Product")
+    .EmbeddedImage("Brand", logo, 120, 120);
+var form = app.Forms.Add("ProductForm", layout);
+app.Reports.Add("ProductReport", layout);
+
+var alternate = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Alternate.png"));
+form.ReplaceEmbeddedImage("Brand", alternate);
+app.Save("products.accdb");
+```
+
+Use an opaque replacement of the same dimensions. The report keeps the original image. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](SUPPORT.md#embedded-control-bitmaps).
 
 ## Read an embedded control image
 

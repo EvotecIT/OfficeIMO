@@ -35,6 +35,8 @@ namespace OfficeIMO.Access {
             if (!compact) events?.Invoke("control:" + name);
         }
 
+        internal static byte[] BitmapMetadata() => new byte[] { 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
         private static int TabIndexId(int kind) => kind switch {
             104 or 106 => 105,
             109 => 107,
@@ -51,11 +53,11 @@ namespace OfficeIMO.Access {
                         throw new ArgumentException("Add the form section before setting its tab order.");
                     continue;
                 }
-                var inputs = layout.Controls.Where(c => c.Kind != 100 && c.Section == section).Select(c => c.Name).ToArray();
+                var inputs = layout.Controls.Where(c => c.Kind is not (100 or 103) && c.Section == section).Select(c => c.Name).ToArray();
                 int index = 0;
                 if (layout.RequestedTabOrders.TryGetValue(section, out var requested)) {
                     if (requested.Length != inputs.Length || !new HashSet<string>(requested, tabs.Comparer).SetEquals(inputs))
-                        throw new ArgumentException($"List every non-label control in {section} exactly once.");
+                        throw new ArgumentException($"List every keyboard input in {section} exactly once.");
                     foreach (string name in requested) tabs.Add(name, index++);
                 } else {
                     // Compact the retained order after removals and append newly added inputs.
@@ -72,6 +74,8 @@ namespace OfficeIMO.Access {
             LayoutState? state = null) {
             if (report && layout.Controls.Any(c => c.Kind == 111))
                 throw new NotSupportedException("Combo boxes require a form.");
+            if (compact && layout.Controls.Any(c => c.Kind == 103))
+                throw new NotSupportedException("Embedded bitmap controls require an expanded ACE 12 layout.");
             var tabs = FormTabs(layout, report);
             byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
                 ? value : Guid.NewGuid().ToByteArray();
@@ -162,6 +166,19 @@ namespace OfficeIMO.Access {
                 Marker(255);
                 writer.Write((ushort)controls.Length);
                 foreach (var control in controls) {
+                    if (control.Kind == 103) {
+                        writer.Write(control.Kind);
+                        Property(96, 54, 3, 4, BitConverter.GetBytes((short)control.Left));
+                        Property(97, 141, 3, 4, BitConverter.GetBytes((short)control.Top));
+                        Property(98, 150, 3, 4, BitConverter.GetBytes((short)control.Width));
+                        Property(99, 44, 3, 4, BitConverter.GetBytes((short)control.Height));
+                        Property(220, 20, 10, 4, unicode.GetBytes(control.Name));
+                        Property(223, 188, 11, -65536, control.Bitmap!);
+                        Property(227, 99, 11, -65536, BitmapMetadata());
+                        Property(235, 376, 9, 0, Identity("control:" + control.Name));
+                        Marker(253);
+                        continue;
+                    }
                     if (control.Kind == 111) {
                         writer.Write(control.Kind);
                         WriteComboProperties(Property, control.Name, control.Field!.Name, layout.ComboSql(control.Name),
@@ -195,7 +212,7 @@ namespace OfficeIMO.Access {
             if (reportSections) SectionType(154, "ReportFooter");
             foreach (var control in layout.Controls) {
                 types.Write((byte)control.Kind);
-                types.Write((byte)(report ? 27 : control.Kind switch { 100 => 13, 104 => 11, 106 => 6, 109 => 18, 111 => 19, _ => throw new InvalidDataException() }));
+                types.Write((byte)(report ? 27 : control.Kind switch { 100 => 13, 103 => 15, 104 => 11, 106 => 6, 109 => 18, 111 => 19, _ => throw new InvalidDataException() }));
                 types.Write((short)0);
                 types.Write(++ordinal);
                 types.Write(Encoding.ASCII.GetBytes(control.Name));

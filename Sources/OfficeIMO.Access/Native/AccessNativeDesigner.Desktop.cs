@@ -287,16 +287,16 @@ namespace OfficeIMO.Access {
 
         internal static AccessDesignerNode[] OrderedInputs(AccessDesignerNode section, bool desktop) {
             var controls = section.Children;
-            var inputs = new AccessDesignerNode[controls.Count(c => c.NativeKind != 100)];
+            var inputs = new AccessDesignerNode[controls.Count(c => c.NativeKind is not (100 or 103))];
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var control in controls) {
                 if (desktop) GeometryId(control, true);
-                else if (control.NativeKind is not (100 or 104 or 106 or 109 or 111) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
+                else if (control.NativeKind is not (100 or 103 or 104 or 106 or 109 or 111) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
                     throw new NotSupportedException("Unsupported form control in the tab order.");
                 if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
-                if (control.NativeKind == 100) {
+                if (control.NativeKind is 100 or 103) {
                     if (control.Properties.Any(p => p.NativeCode == 261))
-                        throw new NotSupportedException("A label cannot participate in the tab order.");
+                        throw new NotSupportedException("A static control cannot participate in the tab order.");
                     continue;
                 }
                 // Access omits the zero TabIndex. Require a complete permutation

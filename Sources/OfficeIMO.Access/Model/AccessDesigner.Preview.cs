@@ -80,6 +80,7 @@ namespace OfficeIMO.Access {
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
             int remainingText = 1000000;
+            int remainingImages = 16 * 1024 * 1024;
             var aggregates = layout.Controls.Where(c => c.Expression?.HasAggregate == true).Select(c => c.Expression!).ToArray();
             var totals = aggregates.Length == 0 ? null : new AccessAggregateScope.Group(aggregates, cancellation);
             AccessExpressionContext? current = null;
@@ -130,6 +131,10 @@ namespace OfficeIMO.Access {
                     double x = control.Left / twipsPerPoint, y = (offsetTwips + control.Top) / twipsPerPoint;
                     double width = Math.Min(control.Width / twipsPerPoint, drawing.Width - x);
                     double height = Math.Min(control.Height / twipsPerPoint, drawing.Height - y);
+                    if (control.Kind == 103) {
+                        AccessControlDrawing.DrawBitmap(drawing, control.Bitmap!, x, y, width, height, ref remainingImages, cancellation);
+                        continue;
+                    }
                     if (control.Kind == 106) {
                         AccessControlDrawing.DrawCheckBox(drawing, x, y, width, height, display.Checked);
                         continue;

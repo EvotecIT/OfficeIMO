@@ -112,7 +112,7 @@ namespace OfficeIMO.Access {
             var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (var control in layout.Children) {
                 cancellation.ThrowIfCancellationRequested();
-                values.Add(control.Name!, control.Caption ?? (_expressions.TryGetValue(control.Name!, out var expression)
+                values.Add(control.Name!, control.NativeKind == 103 ? null : control.Caption ?? (_expressions.TryGetValue(control.Name!, out var expression)
                     ? expression.Evaluate(context) : row.Resolve(control.ControlSource!)));
             }
             return new AccessReportSection(section, layout, key, new ReadOnlyDictionary<string, object?>(values));

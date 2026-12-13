@@ -25,8 +25,8 @@ namespace OfficeIMO.Access {
                 Read(host, sections, Purpose.UnboundReport);
             }
             if (sections.Keys.Any(k => k is not (AccessSection.PageHeader or AccessSection.Detail or AccessSection.PageFooter)) ||
-                sections.Values.SelectMany(n => n.Children).Any(n => n.NativeKind != 100 || n.Caption == null))
-                throw new NotSupportedException("Use static labels in Detail and optional page sections.");
+                sections.Values.SelectMany(n => n.Children).Any(n => n.NativeKind != 103 && (n.NativeKind != 100 || n.Caption == null)))
+                throw new NotSupportedException("Use labels or embedded images in Detail and optional page sections.");
             return sections;
         }
 
@@ -190,7 +190,12 @@ namespace OfficeIMO.Access {
                             Check(control, 54, 141, 150, 44, 261, 20, sourceCode, 376);
                         else Check(control, 54, 141, 150, 44, 20, sourceCode, 376);
                     }
-                    if (control.NativeKind == 100 && control.Caption != null) {
+                    if (control.NativeKind == 103) {
+                        if (host.Document.Profile != AccessFormatProfile.Ace12)
+                            throw new NotSupportedException("Embedded images require ACE 12.");
+                        RequireBitmap(control);
+                        layout.AddBitmap(name, control.Properties[5].Payload.GetBytes(), x, y, w, h, section.Key);
+                    } else if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Label(name, control.Caption, x, y, w, h, section.Key);
                     } else if (purpose is Purpose.Form or Purpose.Edit && control.NativeKind == 104 && control.Caption != null) {
@@ -222,6 +227,19 @@ namespace OfficeIMO.Access {
             }
             layout.Validate(host.Document);
             return layout;
+        }
+
+        internal static AccessDesignerProperty RequireBitmap(AccessDesignerNode control) {
+            if (control.NativeKind != 103 || control.Children.Count != 0 ||
+                !control.Properties.Select(p => p.NativeId).SequenceEqual(new uint[] { 96, 97, 98, 99, 220, 223, 227, 235 }) ||
+                !control.Properties.Select(p => p.NativeCode).SequenceEqual(new ushort[] { 54, 141, 150, 44, 20, 188, 99, 376 }) ||
+                control.Properties.Any(p => p.NativeCode is not (188 or 99) && !IsSupported(p)) ||
+                control.Properties[6] is not { NativeType: 11, NativeDefaultWidth: 0xffff0000 } metadata ||
+                !metadata.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.BitmapMetadata()) ||
+                !control.TryDecodeEmbeddedImage(out var bitmap) ||
+                bitmap!.Width * AccessDesign.ImageTwipsPerPixel != control.Width || bitmap.Height * AccessDesign.ImageTwipsPerPixel != control.Height)
+                throw new NotSupportedException("Expected a native-size ACE 12 embedded bitmap.");
+            return control.Properties[5];
         }
 
         private static void CheckProperties(AccessDesignerNode node, ushort[] codes) {

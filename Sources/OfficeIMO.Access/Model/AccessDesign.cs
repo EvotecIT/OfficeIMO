@@ -42,7 +42,7 @@ namespace OfficeIMO.Access {
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
     public sealed partial class AccessDesign {
         internal readonly record struct Control(short Kind, string Name, string? Caption, AccessColumn? Field,
-            int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression, string? Output = null);
+            int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression, string? Output = null, byte[]? Bitmap = null);
 
         internal readonly List<Control> Controls = new();
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
         public AccessDesign TabOrder(params string[] controlNames) => TabOrder(AccessSection.Detail, controlNames);
 
         /// <summary>Sets the keyboard order within one form section without changing drawing order.</summary>
-        /// <remarks>List each non-label control in the final section exactly once. Compact desktop Jet forms support Detail only.</remarks>
+        /// <remarks>List each keyboard input in the final section exactly once. Compact desktop Jet forms support Detail only.</remarks>
         public AccessDesign TabOrder(AccessSection section, params string[] controlNames) {
             if (section is not (AccessSection.Detail or AccessSection.FormHeader or AccessSection.FormFooter))
                 throw new ArgumentOutOfRangeException(nameof(section));
@@ -334,7 +334,7 @@ namespace OfficeIMO.Access {
         }
 
         private AccessDesign Add(short kind, string name, string? caption, AccessColumn? field,
-            int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null, string? outputName = null) {
+            int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null, string? outputName = null, byte[]? bitmap = null) {
             int sectionHeight = section switch {
                 AccessSection.Detail => DetailHeight,
                 AccessSection.ReportHeader when ReportHeaderHeight > 0 => ReportHeaderHeight,
@@ -352,22 +352,22 @@ namespace OfficeIMO.Access {
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
-            if (section == AccessSection.ReportHeader && kind != 100 ||
-                section == AccessSection.ReportFooter && kind != 100 && expression == null)
-                throw new NotSupportedException("Use labels in report sections and aggregate text boxes in the report footer.");
-            if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100 && expression == null)
-                throw new NotSupportedException("Page sections support labels and page expressions.");
+            if (section == AccessSection.ReportHeader && kind is not (100 or 103) ||
+                section == AccessSection.ReportFooter && kind is not (100 or 103) && expression == null)
+                throw new NotSupportedException("Use labels or embedded images in report sections and aggregate text boxes in the report footer.");
+            if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind is not (100 or 103) && expression == null)
+                throw new NotSupportedException("Page sections support labels, embedded images and page expressions.");
             ValidateName(name);
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
             ValidateBounds(Width, sectionHeight, left, top, width, height);
-            if (kind is not (106 or 109 or 111)) ValidateCaption(caption!);
+            if (kind is not (103 or 106 or 109 or 111)) ValidateCaption(caption!);
             if (field != null) {
                 field.EnsureAttached();
                 if (outputName == null) UseField(field);
             }
-            Controls.Add(new Control(kind, name, caption, field, left, top, width, height, section, expression, outputName));
+            Controls.Add(new Control(kind, name, caption, field, left, top, width, height, section, expression, outputName, bitmap));
             return this;
         }
 

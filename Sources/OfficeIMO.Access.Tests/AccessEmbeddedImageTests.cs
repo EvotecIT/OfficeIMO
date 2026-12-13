@@ -3,6 +3,77 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessEmbeddedImageTests {
+        [Fact]
+        public void NewImagesRoundTripThroughFormsReportsAndLayoutEdits() {
+            using var model = AccessDocument.Create();
+            using var app = model.BuildApplication();
+            var raster = new OfficeRasterImage(5, 3);
+            var layout = new AccessDesign("Product");
+            Assert.Throws<ArgumentException>(() => layout.EmbeddedImage("Photo", raster, 200, 300));
+            for (int y = 0; y < 3; y++)
+                for (int x = 0; x < 5; x++)
+                    raster.SetPixel(x, y, OfficeColor.FromRgb((byte)(30 * x), (byte)(100 * y), 120));
+            var expected = raster.GetPixels();
+            layout.EmbeddedImage("Photo", raster, 200, 300);
+            raster.SetPixel(0, 0, OfficeColor.White);
+            var form = app.Forms.Add("ProductForm", layout);
+            app.Reports.Add("ProductReport", layout);
+            form.EditLayout(edit => edit.Label("Title", "Products", 500, 300, 2000, 300));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            var savedForm = reopened.Forms["ProductForm"];
+            var photo = savedForm.Definition!.Children.Single().Children.Single(n => n.Name == "Photo");
+            Assert.True(photo.TryDecodeEmbeddedImage(out var image));
+            Assert.Equal(expected, image!.GetPixels());
+            void Check(OfficeDrawing drawing, double x, double y) {
+                var picture = Assert.Single(drawing.Images);
+                var rect = picture.Projection.Placement;
+                Assert.Equal(x, rect.X);
+                Assert.Equal(y, rect.Y);
+                Assert.Equal(3.75, rect.Width);
+                Assert.Equal(2.25, rect.Height);
+                Assert.Equal(expected, OfficeRasterImageDecoder.Decode(picture.Bytes).GetPixels());
+            }
+            Check(savedForm.CreateFormPreview(), 10, 15);
+            var report = reopened.Reports["ProductReport"];
+            Check(report.CreateUnboundReportPage(new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100)).CreateDrawing(), 20, 20);
+            Assert.Throws<ArgumentException>(() => report.ReplaceEmbeddedImage("Photo", new OfficeRasterImage(6, 3)));
+            Assert.Throws<ArgumentException>(() => report.ReplaceEmbeddedImage("Missing", raster));
+            Assert.Throws<OperationCanceledException>(() => report.ReplaceEmbeddedImage("Photo", raster, new CancellationToken(true)));
+            Assert.False(reopened.IsModified);
+            using (reopened.BeginUpdate()) {
+                report.ReplaceEmbeddedImage("Photo", raster);
+                var edited = report.Definition!.Children.Single().Children.Single();
+                Assert.True(edited.TryDecodeEmbeddedImage(out var changed));
+                Assert.Equal(raster.GetPixels(), changed!.GetPixels());
+            }
+            Assert.False(reopened.IsModified);
+            Check(report.CreateUnboundReportPage(new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100)).CreateDrawing(), 20, 20);
+            savedForm.EditLayout(edit => edit.RemoveControl("Photo"));
+            Assert.Empty(savedForm.CreateFormPreview().Images);
+            using var jet = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            using var mdb = jet.BuildApplication();
+            Assert.Throws<NotSupportedException>(() => mdb.Forms.Add("ProductForm", layout));
+            Assert.Empty(mdb.Forms);
+        }
+
+        [Fact]
+        public void BitmapBudgetAppliesAcrossControlsAndRemovalReleasesIt() {
+            using var model = AccessDocument.Create();
+            using var app = model.BuildApplication();
+            var raster = new OfficeRasterImage(512, 512);
+            for (int y = 0; y < raster.Height; y++)
+                for (int x = 0; x < raster.Width; x++)
+                    raster.SetPixel(x, y, OfficeColor.White);
+            var layout = new AccessDesign("Product", 18000, 8000).EmbeddedImage("Photo", raster, 0, 0);
+            Assert.Throws<NotSupportedException>(() => layout.EmbeddedImage("Other", raster, 8000, 0));
+            layout.RemoveControl("Photo").EmbeddedImage("Other", raster, 8000, 0);
+            var form = app.Forms.Add("ProductForm", layout);
+            Assert.Equal("Other", form.Definition!.Children.Single().Children.Single().Name);
+        }
+
         private static byte[] Bitmap(bool trailer) {
             using var output = new MemoryStream();
             using var writer = new BinaryWriter(output);

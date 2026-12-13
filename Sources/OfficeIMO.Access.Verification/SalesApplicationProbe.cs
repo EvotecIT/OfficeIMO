@@ -38,8 +38,10 @@ internal static class SalesApplicationProbe {
         loaded.Forms["CustomerEditor"].SetCaption("Customer details");
         loaded.Reports["SalesCover"].SetCaption("Sales summary");
         loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
-        if (loaded.Format == AccessFileFormat.Accdb)
+        if (loaded.Format == AccessFileFormat.Accdb) {
             loaded.Resources.Single().ReplacePng(Logo(true));
+            loaded.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+        }
         loaded.Save(edited);
         using var reopened = AccessDocument.Load(edited);
         if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
@@ -173,11 +175,14 @@ internal static class SalesApplicationProbe {
             .TextBox("StatusText", orders["OrderStatus"], 100, 560, 2000, 360)
             .Button("Review", "Review", 100, 1020, 1800, 360).TabOrder("CustomerKey", "EmployeeKey", "StatusText", "Review"));
         order.BindMacro(AccessEventKind.Click, review, "Review");
-        app.Forms.Add("LineEditor", new AccessDesign("Order lines", 7200, 600).FormView(AccessFormView.Continuous)
+        var lineLayout = new AccessDesign("Order lines", 7200, 600).FormView(AccessFormView.Continuous)
             .ComboBox("ProductKey", lines["ProductId"], products["ProductId"], products["Sku"], 100, 100, 1400, 360)
             .TextBox("Quantity", lines["Units"], 1600, 100, 1400, 360)
-            .TextBox("PriceText", lines["UnitPrice"], 3100, 100, 1400, 360).TabOrder("ProductKey", "Quantity", "PriceText"));
-        app.Reports.Add("Invoice", new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
+            .TextBox("PriceText", lines["UnitPrice"], 3100, 100, 1400, 360).TabOrder("ProductKey", "Quantity", "PriceText");
+        if (app.Format == AccessFileFormat.Accdb)
+            lineLayout.FormSections(780, 60).EmbeddedImage("LineLogo", LogoImage(false), 100, 30, AccessSection.FormHeader);
+        app.Forms.Add("LineEditor", lineLayout);
+        var invoice = new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
             .GroupBy(lines["OrderId"], 900, 600, AccessGroupKeepTogether.WholeGroup)
             .Label("InvoiceTitle", "Invoice", 100, 0, 1200, 360, AccessSection.GroupHeader)
             .TextBox("InvoiceNumber", lines["OrderId"], 1500, 0, 1800, 360, AccessSection.GroupHeader)
@@ -190,7 +195,10 @@ internal static class SalesApplicationProbe {
             .TextBox("ItemPrice", lines["UnitPrice"], 2700, 0, 2000, 360)
             .CalculatedTextBox("LineTotal", AccessExpression.Parse("=Format([Units]*[UnitPrice],\"Currency\")"), 5000, 0, 2000, 360)
             .Label("TotalLabel", "Total", 2700, 0, 2000, 360, AccessSection.GroupFooter)
-            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Format(Sum([Units]*[UnitPrice]),\"Currency\")"), 5000, 0, 2000, 360, AccessSection.GroupFooter));
+            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Format(Sum([Units]*[UnitPrice]),\"Currency\")"), 5000, 0, 2000, 360, AccessSection.GroupFooter);
+        if (app.Format == AccessFileFormat.Accdb)
+            invoice.EmbeddedImage("InvoiceLogo", LogoImage(false, 2), 6640, 0, AccessSection.GroupHeader);
+        app.Reports.Add("Invoice", invoice);
         app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500)
             .GroupBy(orders["SalesMonth"], 420, 420)
             .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
@@ -221,17 +229,20 @@ internal static class SalesApplicationProbe {
         app.SetVbaProject(project);
     }
 
-    private static byte[] Logo(bool edited) {
-        var image = new OfficeRasterImage(48, 48);
+    private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
+
+    private static OfficeRasterImage LogoImage(bool edited, int scale = 1) {
+        var image = new OfficeRasterImage(48 / scale, 48 / scale);
         var background = edited ? OfficeColor.FromRgb(0, 94, 90) : OfficeColor.FromRgb(26, 49, 88);
         var bar = OfficeColor.FromRgb(255, 195, 72);
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++) {
-                int column = (x - 8) / 12;
-                bool inside = x >= 8 && x < 40 && (x - 8) % 12 < 8 && y >= 28 - column * 10 && y < 40;
+                int px = x * scale, py = y * scale;
+                int column = (px - 8) / 12;
+                bool inside = px >= 8 && px < 40 && (px - 8) % 12 < 8 && py >= 28 - column * 10 && py < 40;
                 image.SetPixel(x, y, inside ? bar : background);
             }
-        return OfficePngWriter.Encode(image);
+        return image;
     }
 
     private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent) {
@@ -284,6 +295,9 @@ internal static class SalesApplicationProbe {
         var editor = app.Forms["LineEditor"];
         var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
             new DateTime(2026, 1, 1), lookups: new[] { lookup });
+        if (app.Format == AccessFileFormat.Accdb &&
+            !OfficeRasterImageDecoder.Decode(drawing.Images.Single().Bytes).GetPixels().SequenceEqual(LogoImage(false).GetPixels()))
+            throw new InvalidDataException("The embedded form logo changed.");
         string preview = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
         var codes = XDocument.Parse(preview).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
             .Select(t => t.Value).Where(t => t.StartsWith("P", StringComparison.Ordinal));
@@ -314,7 +328,14 @@ internal static class SalesApplicationProbe {
             if (report == "CustomerDirectory" && !page.Sections.Where(s => s.Content.Section == AccessSection.Detail)
                 .Select(s => s.Content.Values["ActiveCustomer"]).SequenceEqual(new object[] { true, false }))
                 throw new InvalidDataException("Unexpected customer check box states.");
-            string svg = OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing(), 1, OfficeSvgSizeUnit.Point);
+            var pageDrawing = page.CreateDrawing();
+            if (report == "Invoice" && app.Format == AccessFileFormat.Accdb) {
+                var pixels = LogoImage(reviewEvent == AccessEventKind.DoubleClick, 2).GetPixels();
+                if (pageDrawing.Images.Count != expected.Length || pageDrawing.Images.Any(i =>
+                    !OfficeRasterImageDecoder.Decode(i.Bytes).GetPixels().SequenceEqual(pixels)))
+                    throw new InvalidDataException("Unexpected invoice logo.");
+            }
+            string svg = OfficeDrawingSvgExporter.ToSvg(pageDrawing, 1, OfficeSvgSizeUnit.Point);
             var labels = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             if (!labels.SequenceEqual(text))
                 throw new InvalidDataException($"Unexpected text in {report}: {string.Join(", ", labels)}");
