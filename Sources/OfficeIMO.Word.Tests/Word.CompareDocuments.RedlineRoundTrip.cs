@@ -978,6 +978,97 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData("together")]
+        [InlineData("emptyRun")]
+        [InlineData("repeatedAnchor")]
+        [InlineData("heading")]
+        [InlineData("separate")]
+        [InlineData("deletedBetween")]
+        [InlineData("nested")]
+        [InlineData("paragraphBookmark")]
+        [InlineData("cellBookmark")]
+        [InlineData("nestedBookmark")]
+        [InlineData("spanningBookmark")]
+        public void CompareRedlineRestoresBoxedTableGroups(string scenario) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_box_tables_" + scenario);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            bool bookmark = scenario.EndsWith("Bookmark", System.StringComparison.Ordinal);
+            bool nested = scenario is "nested" or "nestedBookmark";
+            bool multiple = !bookmark || scenario == "spanningBookmark";
+            foreach (string file in new[] { source, target }) {
+                bool edited = file == target;
+                using (var document = WordDocument.Create(file)) {
+                    if (scenario == "repeatedAnchor") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "C";
+                    if (scenario == "heading" && !edited) document.AddParagraph("Schedule");
+                    if (edited) {
+                        var holder = scenario == "heading" ? document.AddParagraph("Schedule") :
+                            scenario == "emptyRun" ? document.AddParagraph("") : document.AddParagraph();
+                        holder.AddTextBox("", WordImageTextWrapping.Square);
+                        if (scenario == "separate") document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                    }
+                    document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "A";
+                    if (!edited && scenario == "deletedBetween") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Removed";
+                    if (multiple) document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "B";
+                    document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "C";
+                    document.Save();
+                }
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(file, true);
+                var body = package.MainDocumentPart!.Document.Body!;
+                var tables = body.Elements<Table>().Skip(scenario == "repeatedAnchor" ? 1 : 0).ToArray();
+                var cell = tables[0].Descendants<TableCell>().Single();
+                if (nested) {
+                    var inner = (Table)tables[0].CloneNode(true);
+                    inner.Descendants<Text>().Single().Text = "Inner";
+                    cell.Append(inner, new Paragraph());
+                    cell = inner.Descendants<TableCell>().Single();
+                }
+                if (bookmark) {
+                    var first = cell.Elements<Paragraph>().First();
+                    var last = multiple ? tables[1].Descendants<Paragraph>().First() : first;
+                    string id = edited ? "17" : "4";
+                    var start = new BookmarkStart { Name = "Schedule", Id = id };
+                    var end = new BookmarkEnd { Id = id };
+                    if (scenario == "cellBookmark") {
+                        first.InsertBeforeSelf(start);
+                        last.InsertAfterSelf(end);
+                    } else {
+                        first.Elements<Run>().First().InsertBeforeSelf(start);
+                        last.Append(end);
+                    }
+                }
+                if (edited) {
+                    var boxes = body.Descendants<TextBoxContent>().ToArray();
+                    foreach (var table in tables.Take(tables.Length - 1)) {
+                        table.Remove();
+                        var box = table == tables[0] ? boxes.First() : boxes.Last();
+                        box.InsertBefore(table, box.Elements<Paragraph>().First());
+                    }
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { false, true }) {
+                using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(accept ? target : source, false);
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var expected = input.MainDocumentPart!.Document.Body!;
+                var actual = result.MainDocumentPart!.Document.Body!;
+                Assert.Equal(expected.ChildElements.Select(e => e.LocalName), actual.ChildElements.Select(e => e.LocalName));
+                Assert.Equal(expected.Descendants<Table>().Select(t => (t.Parent!.LocalName, t.InnerText)),
+                    actual.Descendants<Table>().Select(t => (t.Parent!.LocalName, t.InnerText)));
+                Assert.Equal(expected.Descendants<TextBoxContent>().Select(b => b.InnerText), actual.Descendants<TextBoxContent>().Select(b => b.InnerText));
+                if (!bookmark) continue;
+                var start = Assert.Single(actual.Descendants<BookmarkStart>());
+                var end = Assert.Single(actual.Descendants<BookmarkEnd>());
+                Assert.Equal("Schedule", start.Name!.Value);
+                Assert.Equal(start.Id!.Value, end.Id!.Value);
+                Assert.Equal(accept, start.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept, end.Ancestors<TextBoxContent>().Any());
+                var range = actual.Descendants().SkipWhile(node => node != start).TakeWhile(node => node != end);
+                Assert.Equal(nested ? "Inner" : multiple ? "AB" : "A", string.Concat(range.OfType<Text>().Select(t => t.Text)));
+            }
+        }
+
+        [Theory]
         [InlineData("BackgroundImage.png")]
         [InlineData("EvotecLogo.png")]
         public void CompareRedlineRestoresBoxedPicture(string replacement) {

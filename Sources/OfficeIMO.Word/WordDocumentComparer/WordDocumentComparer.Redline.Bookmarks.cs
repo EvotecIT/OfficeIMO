@@ -79,9 +79,10 @@ namespace OfficeIMO.Word {
                 !start.Parent.Children().ToList().SkipWhile(child => child != end).Skip(1).Any(HasVisibleContent);
         }
 
-        private static List<OfficeXmlNode> BoxMarkers(List<OfficeXmlNode> paragraphs, params string[] names) =>
-            paragraphs.SelectMany(paragraph => paragraph.DescendantElements(excludeUnknownContent: false)
-                .Where(node => node.NamespaceId == W && names.Contains(node.LocalName) && AncestorW(node, "p") == paragraph)).ToList();
+        private static List<OfficeXmlNode> BoxMarkers(List<OfficeXmlNode> blocks, params string[] names) =>
+            blocks.SelectMany(block => block.DescendantElements(excludeUnknownContent: false)
+                .Where(node => node.NamespaceId == W && names.Contains(node.LocalName) &&
+                    (block.Is(W, "tbl") || AncestorW(node, "p") == block))).ToList();
 
         private static void TrackRestoredBoxMarkers(OfficeXmlNode paragraph, HashSet<string> bookmarks, HashSet<string>? comments,
             WordComparisonOptions options) {
