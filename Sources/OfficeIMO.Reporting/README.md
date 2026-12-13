@@ -95,7 +95,7 @@ using var table = report.CreateDataTable("Sales", records, names);
 
 The map has to cover every column. For a report you don't trust, map only the values you intend to share.
 
-`Culture`, `TimeZone`, `PrintDate` and `RefreshedAt` are never read from the computer. A report that prints its date asks you to set `PrintDate`. `MaxPages`, `MaxRows`, `MaxCells` and `MaxWork` bound a run.
+Nothing is read from the computer: text uses the invariant culture unless you set `Culture` in the output options, and times use UTC unless you set `TimeZone`. A report that prints its date needs `PrintDate`. `MaxPages`, `MaxRows`, `MaxCells` and `MaxWork` bound a run.
 
 ## Check a folder of reports
 

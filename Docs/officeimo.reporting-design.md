@@ -173,14 +173,13 @@ using OfficeIMO.Reporting.Rdl;
 
 DataTable invoices = LoadInvoices(); // named after the report dataset
 var data = new ReportData(invoices) {
-    Culture = CultureInfo.GetCultureInfo("en-GB"),
     TimeZone = TimeZoneInfo.Utc,
     PrintDate = DateTimeOffset.UtcNow
 };
 data.Parameters.Set("InvoiceId", 12345);
 
 ReportDocument invoice = RdlReport.Load("Invoice.rdl").WithData(data);
-invoice.SaveAsPdf("Invoice.pdf");
+invoice.SaveAsPdf("Invoice.pdf", options: new ReportPdfExportOptions { Culture = CultureInfo.GetCultureInfo("en-GB") });
 invoice.SaveAsExcel("Invoice.xlsx");
 ~~~
 
