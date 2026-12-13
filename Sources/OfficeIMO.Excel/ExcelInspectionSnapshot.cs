@@ -1002,6 +1002,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal bool OverridesTableFontColor { get; set; }
 
+        /// <summary>Whether the cell's font or a conditional format says the text is not bold, which a table style's bold can't undo.</summary>
+        internal bool IsExplicitlyNotBold { get; set; }
+
         /// <summary>
         /// Physical font size, when specified by the resolved style.
         /// </summary>

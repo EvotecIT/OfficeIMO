@@ -64,6 +64,21 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     }
 
     [Fact]
+    public void BubbleData_KeepsTheSecondaryAxisOfTheSeries() {
+        using ExcelDocument document = CreateLiteralChart(false, native => {
+            uint[] ids = native.Elements<C.AxisId>().Select(axis => axis.Val!.Value).ToArray();
+            foreach (C.ValueAxis axis in native.Parent!.Elements<C.ValueAxis>().Where(axis => ids.Contains(axis.AxisId!.Val!.Value)))
+                axis.AxisPosition!.Val = axis.AxisPosition.Val! == C.AxisPositionValues.Left ? C.AxisPositionValues.Right : C.AxisPositionValues.Top;
+        });
+        ExcelChart chart = document.Sheets.Single().Charts.Single();
+
+        Assert.True(chart.TryGetData(out OfficeChartData data));
+        Assert.Equal(OfficeChartAxisGroup.Secondary, Assert.Single(data.Series).AxisGroup);
+        Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.Equal(OfficeChartAxisGroup.Secondary, Assert.Single(snapshot.Data.Series).AxisGroup);
+    }
+
+    [Fact]
     public void BubbleSnapshot_SeriesOrderKeepsCoordinatesSizesAndStylesTogether() {
         using ExcelDocument document = CreateLiteralChart(false, native => {
             C.BubbleChartSeries first = native.Elements<C.BubbleChartSeries>().Single();

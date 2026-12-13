@@ -262,6 +262,7 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
             ImageFileNameGenerator = ImageFileNameGenerator,
             ListingCardMetadataMode = ListingCardMetadataMode,
             Output = _output.Clone(),
+            ImageFiles = ImageFiles,
             MaxInputCharacters = MaxInputCharacters,
             MaxTableExpandedColumns = MaxTableExpandedColumns,
             MaxDefinitionListEntryExpansions = MaxDefinitionListEntryExpansions
@@ -361,6 +362,9 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
         effective.Validate();
         return effective;
     }
+
+    /// <summary>Image files of the running conversion. Only the conversion's own copy of the options has one.</summary>
+    internal HtmlMarkdownImageFiles? ImageFiles { get; set; }
 
     internal bool EmbedsImages => ImageExportMode is OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded;
     internal bool PreservesUnknownBlocks => UnknownBlockHandling == MarkdownHtmlUnknownTagHandling.Preserve;

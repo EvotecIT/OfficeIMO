@@ -679,6 +679,30 @@ public sealed class MarkdownHtmlToMarkdownTests {
     }
 
     [Fact]
+    public async Task SaveAsMarkdown_RefusedForItsSizeRemovesTheImagesItWrote() {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "OfficeIMO.HtmlImages." + Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            HtmlConversionDocument html = HtmlConversionDocument.Parse("<p><img src=\"data:image/png;base64,AQID\"></p>");
+            string output = Path.Combine(directory, "page.md");
+            HtmlMarkdownExportOptions Options(long limit) => new() {
+                ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = directory, MaxOutputBytes = limit
+            };
+            html.SaveAsMarkdown(output, Options(OfficeOutputOptions.DefaultMaxOutputBytes));
+            string[] written = Directory.GetFiles(directory);
+            Assert.Equal(2, written.Length);
+            long total = written.Sum(file => new FileInfo(file).Length);
+            foreach (string file in written) File.Delete(file);
+
+            Assert.ThrowsAny<Exception>(() => html.SaveAsMarkdown(output, Options(total - 1)));
+            await Assert.ThrowsAnyAsync<Exception>(() => html.SaveAsMarkdownAsync(output, Options(total - 1)));
+
+            Assert.Empty(Directory.GetFiles(directory));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void HtmlToMarkdown_EncodesSavedBase64PictureSrcSetPathsBeforeDescriptors() {
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO HtmlImages." + Guid.NewGuid().ToString("N"));
         try {

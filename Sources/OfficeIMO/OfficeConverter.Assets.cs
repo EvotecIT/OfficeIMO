@@ -3,9 +3,10 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO;
 
 public static partial class OfficeConverter {
-    private static async Task CheckAssetsAsync(OfficeConversionAssets assets, OfficeConversionOptions settings,
+    private static async Task CheckAssetsAsync(OfficeConversionAssets assets, OfficeConversionOptions settings, long outputBytes,
         string? source, string? output, CancellationToken token, FileStream? sourceStream = null, FileStream? outputStream = null) {
         if (assets.Pending.Count == 0) return;
+        assets.CheckTotal(settings, outputBytes);
         foreach (OfficeConversionAssets.Asset asset in assets.Pending) {
             if ((source != null && OfficePathIdentity.AreEquivalent(source, asset.TargetPath))
                 || (output != null && OfficePathIdentity.AreEquivalent(output, asset.TargetPath))

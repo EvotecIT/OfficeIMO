@@ -209,6 +209,7 @@ namespace OfficeIMO.Excel {
         internal OfficeSeries ToShared(OfficeChartType chartType) {
             OfficeChartType? renderKind = ChartType == chartType ? null : ChartType;
             if (BubbleSizes != null && XValues != null) return ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true)
+                .WithRenderKind(OfficeChartType.Bubble, AxisGroup)
                 .WithTrendline(Trendline).WithErrorBars(ErrorBars);
             return new OfficeSeries(Name, Values, XValues, ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
                 ExcelRangeImageRenderer.ResolvePointColors(PointColorArgb), ShowMarkers, connectLine: ConnectLine,

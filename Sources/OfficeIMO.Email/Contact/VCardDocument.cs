@@ -121,7 +121,12 @@ public sealed partial class VCardDocument {
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
     public string Serialize(ContentLineSaveOptions? options = null) {
         ContentLineSaveOptions effective = ContentLineSaveOptions.Snapshot(options);
-        return OfficeReportDelivery.Complete(options, "vCard", () => effective.Encoding.GetString(SerializeCore(effective)));
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            var saved = new OfficeSaveReport("vCard");
+            string text = effective.Encoding.GetString(SerializeCore(effective, saved));
+            report = saved.ToStream("vCard", Cards.Count);
+            return text;
+        });
     }
 
     /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>
@@ -141,7 +146,7 @@ public sealed partial class VCardDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public OfficeConversionReport Save(string path, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = ContentLineSaveOptions.Snapshot(options);
-        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("vCard", path, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("vCard", path, options, Cards.Count, saved => SerializeCore(options, saved), cancellationToken);
         FilePath = report.OutputPath;
         return report;
     }
@@ -153,7 +158,7 @@ public sealed partial class VCardDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public OfficeConversionReport Save(Stream stream, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = ContentLineSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.SaveToStream("vCard", stream, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+        return OfficeOutputBytes.SaveToStream("vCard", stream, options, Cards.Count, saved => SerializeCore(options, saved), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
@@ -170,7 +175,7 @@ public sealed partial class VCardDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public async Task<OfficeConversionReport> SaveAsync(string path, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = ContentLineSaveOptions.Snapshot(options);
-        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("vCard", path, options, Cards.Count, saved => SerializeCore(options), cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("vCard", path, options, Cards.Count, saved => SerializeCore(options, saved), cancellationToken).ConfigureAwait(false);
         FilePath = report.OutputPath;
         return report;
     }
@@ -182,7 +187,7 @@ public sealed partial class VCardDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public Task<OfficeConversionReport> SaveAsync(Stream stream, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = ContentLineSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.SaveToStreamAsync("vCard", stream, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+        return OfficeOutputBytes.SaveToStreamAsync("vCard", stream, options, Cards.Count, saved => SerializeCore(options, saved), cancellationToken);
     }
 
     /// <summary>Returns the document as encoded bytes.</summary>
@@ -192,12 +197,12 @@ public sealed partial class VCardDocument {
         if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = ContentLineSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(SerializeCore(options), options);
+        return OfficeOutputBytes.Check(SerializeCore(options, new OfficeSaveReport("vCard")), options);
     }
 
-    private byte[] SerializeCore(ContentLineSaveOptions options) {
+    private byte[] SerializeCore(ContentLineSaveOptions options, OfficeSaveReport saved) {
         ValidateCards(_cards);
-        return ContentLineCodec.Serialize(_cards, options,
+        return ContentLineCodec.Serialize(_cards, options, "vCard", saved,
             card => GetVersion(card) == VCardVersion.V4_0
                 ? ContentLineParameterEncoding.Rfc6868
                 : ContentLineParameterEncoding.Legacy);

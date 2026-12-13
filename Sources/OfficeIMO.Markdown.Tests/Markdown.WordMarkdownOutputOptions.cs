@@ -27,6 +27,21 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     }
 
     [Fact]
+    public void MaxOutputBytes_CountsTheImagesWithTheMarkdownBeforeEitherIsWritten() {
+        using WordDocument word = DocumentWithImage();
+        string output = Path.Combine(_directory, "report.md");
+        word.SaveAsMarkdown(output);
+        long total = Directory.GetFiles(_directory).Sum(file => new FileInfo(file).Length);
+        foreach (string file in Directory.GetFiles(_directory)) File.Delete(file);
+
+        Assert.ThrowsAny<Exception>(() => word.SaveAsMarkdown(output, new WordMarkdownExportOptions { MaxOutputBytes = total - 1 }));
+        Assert.Empty(Directory.GetFiles(_directory));
+
+        word.SaveAsMarkdown(output, new WordMarkdownExportOptions { MaxOutputBytes = total });
+        Assert.Equal(2, Directory.GetFiles(_directory).Length);
+    }
+
+    [Fact]
     public void FileConflictRename_LeavesTheEarlierDocumentAndItsImagesAlone() {
         using WordDocument word = DocumentWithImage();
         string output = Path.Combine(_directory, "report.md");

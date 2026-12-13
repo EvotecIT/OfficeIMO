@@ -114,7 +114,7 @@ public static partial class OfficeConverter {
             if (!OfficeRuntimeCompatibility.FixedTimeEquals(sourceHash, currentHash))
                 throw new IOException("The source changed during conversion; no output was published.");
             await CheckStagingAsync(settings.PublicationGuard, Path.GetDirectoryName(outputPath)!, cancellationToken).ConfigureAwait(false);
-            await CheckAssetsAsync(assets, settings, inputPath, outputPath, cancellationToken).ConfigureAwait(false);
+            await CheckAssetsAsync(assets, settings, output.Length, inputPath, outputPath, cancellationToken).ConfigureAwait(false);
             await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
             outputPath = await PublishConvertedOutputAsync(output, outputPath, settings, cancellationToken).ConfigureAwait(false);
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
@@ -158,7 +158,7 @@ public static partial class OfficeConverter {
             if (settings.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             cancellationToken.ThrowIfCancellationRequested();
             await OfficeConversionFailures.RunAsync(report, async () => {
-                await CheckAssetsAsync(assets, settings, settings.ResourceSourcePath, outputPath, cancellationToken,
+                await CheckAssetsAsync(assets, settings, output.Length, settings.ResourceSourcePath, outputPath, cancellationToken,
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
                 await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 internal enum ContentLineParameterEncoding {
@@ -67,6 +69,7 @@ internal static class ContentLineCodec {
     }
 
     internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineSaveOptions options,
+        string format, OfficeSaveReport saved,
         Func<ContentLineComponent, ContentLineParameterEncoding>? parameterEncoding = null) {
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(options);
@@ -78,7 +81,7 @@ internal static class ContentLineCodec {
                 ContentLineParameterEncoding.Rfc6868;
             WriteComponent(output, component, options, encoding, 1, active, ref outputBytes);
         }
-        byte[] bytes = options.Encoding.GetBytes(output.ToString());
+        byte[] bytes = OfficeOutputBytes.Encode(output.ToString(), options.Encoding, options, format, saved);
         if (bytes.LongLength > options.MaxOutputBytes)
             throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
         return bytes;

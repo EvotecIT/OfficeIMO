@@ -1,0 +1,21 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Email",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Html.Rtf",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.OneNote.Html",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Yaml"
+  ],
+  "description": "`MaxOutputBytes` counts the stylesheet and image files a conversion writes next to its HTML or Markdown, and a save over the limit writes none of them. Text output reports what it leaves out the same way a save does: comments a YAML reformat drops, omitted Markdown front matter and abbreviations, and vCard or iCalendar characters the chosen encoding can't represent. vCard and iCalendar output now refuses such characters by default, as `LossPolicy = Fail` says; set `Report` to replace them."
+}

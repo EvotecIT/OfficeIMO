@@ -34,15 +34,33 @@ internal sealed class OfficeHtmlStylesheetFile {
         output.StylesheetFile = file;
     }
 
-    /// <summary>Writes the stylesheet of a completed path save, when the conversion produced one.</summary>
-    internal static void Write(OfficeHtmlDocumentOptions output, OfficeOutputOptions options, CancellationToken cancellationToken) {
-        if (output.StylesheetFile is not { Content: { } content } file) return;
-        OfficeOutputBytes.ToPath(file.Path, OfficeConversionOutput.Text(content), options, cancellationToken);
+    /// <summary>Encoded size of the stylesheet the conversion produced, or 0 when there is none to write.</summary>
+    internal static long ByteCount(OfficeHtmlDocumentOptions output) =>
+        output.StylesheetFile?.Content is { } content ? OfficeConversionOutput.Text(content).LongLength : 0;
+
+    /// <summary>
+    /// Writes the stylesheet of a path save, when the conversion produced one. Call it before writing the HTML file: both files
+    /// together have to fit the output limit and a protected HTML file refuses the save, so a refused save writes neither, and a
+    /// failed one leaves no HTML file that links a missing stylesheet.
+    /// </summary>
+    internal static void Write(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
+        CancellationToken cancellationToken) {
+        if (Prepare(output, htmlPath, html, options) is not { } stylesheet) return;
+        OfficeOutputBytes.ToPath(output.StylesheetFile!.Path, stylesheet, options, cancellationToken);
     }
 
     /// <inheritdoc cref="Write"/>
-    internal static Task WriteAsync(OfficeHtmlDocumentOptions output, OfficeOutputOptions options, CancellationToken cancellationToken) =>
-        output.StylesheetFile is { Content: { } content } file
-            ? OfficeOutputBytes.ToPathAsync(file.Path, OfficeConversionOutput.Text(content), options, cancellationToken)
+    internal static Task WriteAsync(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options,
+        CancellationToken cancellationToken) =>
+        Prepare(output, htmlPath, html, options) is { } stylesheet
+            ? OfficeOutputBytes.ToPathAsync(output.StylesheetFile!.Path, stylesheet, options, cancellationToken)
             : Task.CompletedTask;
+
+    private static byte[]? Prepare(OfficeHtmlDocumentOptions output, string htmlPath, byte[] html, OfficeOutputOptions options) {
+        if (output.StylesheetFile?.Content is not { } content) return null;
+        byte[] stylesheet = OfficeConversionOutput.Text(content);
+        OfficeBoundedDocumentSave.EnsureWithinLimit(html.LongLength + stylesheet.LongLength, options);
+        OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), htmlPath);
+        return stylesheet;
+    }
 }

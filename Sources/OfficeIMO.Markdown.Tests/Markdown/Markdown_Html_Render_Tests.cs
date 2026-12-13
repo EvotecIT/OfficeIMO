@@ -140,6 +140,37 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.True(File.Exists(cssPath));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async System.Threading.Tasks.Task External_Css_Counts_Toward_The_Output_Limit_Before_Either_File_Is_Written(bool async) {
+            string temp = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+            try {
+                MarkdownDocument doc = MarkdownDocument.Create().H1("Title");
+                string path = Path.Combine(temp, "sample.html"), css = Path.ChangeExtension(path, ".css");
+                MarkdownHtmlExportOptions Options(long limit) => new() {
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile },
+                    Style = MarkdownHtmlStyle.Clean, MaxOutputBytes = limit
+                };
+                async System.Threading.Tasks.Task Save(long limit) {
+                    if (async) await doc.SaveAsHtmlAsync(path, Options(limit));
+                    else doc.SaveAsHtml(path, Options(limit));
+                }
+                await Save(OfficeOutputOptions.DefaultMaxOutputBytes);
+                long total = new FileInfo(path).Length + new FileInfo(css).Length;
+                await Save(total);
+                File.WriteAllText(path, "old page");
+                File.WriteAllText(css, "old styles");
+
+                await Assert.ThrowsAnyAsync<Exception>(() => Save(total - 1));
+
+                Assert.Equal("old page", File.ReadAllText(path));
+                Assert.Equal("old styles", File.ReadAllText(css));
+            } finally {
+                Directory.Delete(temp, recursive: true);
+            }
+        }
+
         [Fact]
         public void Html_Rendering_Does_Not_Mutate_Reusable_Options() {
             var options = new MarkdownHtmlExportOptions
