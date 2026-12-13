@@ -81,7 +81,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             byte[] image = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png"));
             using WordDocument document = WordDocument.Create();
             for (int i = 0; i < 100; i++) {
-                using var stream = new MemoryStream(image.Concat(BitConverter.GetBytes(i)).ToArray());
+                using var stream = new MemoryStream(image);
                 document.AddParagraph().AddImage(stream, i + ".png", OfficeLength.Points(20), OfficeLength.Points(20));
             }
             document.SaveCopy(path);
