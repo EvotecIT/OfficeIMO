@@ -883,7 +883,7 @@ namespace OfficeIMO.Access.Tests {
             var form = app.Forms.Add("Inventory", new AccessDesign("Items").Label("Title", "Products", 100, 100, 1200, 360));
             var report = app.Reports.Add("Listing", new AccessDesign("Items").Label("Heading", "Products", 100, 100, 1200, 360));
             const string options = "Option Compare Database ' Keep database comparison\r\nOption Explicit\r\n";
-            const string handler = "_Error(DataErr As Integer, Response As Integer) ' Handler\r\n";
+            const string handler = "_Error(DataErr As Integer, byref\tResponse As Integer) ' Handler\r\n";
             form.CodeBehind(options + "Private Sub Form" + handler + "    Response = 0 ' Continue\r\nEnd Sub\r\n");
             report.CodeBehind(options + "Private Sub Report" + handler + "    response=1 ' Display\r\nEnd Sub\r\n");
             form.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
@@ -1208,6 +1208,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(before, Save(db));
 
             const string open = "Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n";
+            foreach (var parameter in new[] { "ByVal Cancel As Integer", "ByRef ByRef Cancel As Integer",
+                "ByRefCancel As Integer", "ByRef Cancel As Long", "Optional Cancel As Integer" }) {
+                form.CodeBehind(open.Replace("Cancel As Integer", parameter));
+                var unchanged = Save(db);
+                Assert.Throws<InvalidOperationException>(() => form.BindProcedure(AccessEventKind.Open));
+                Assert.Equal(unchanged, Save(db));
+            }
             form.CodeBehind(open + "Private Sub FORM_Open()\r\nEnd Sub\r\n");
             var duplicate = Save(db);
             Assert.Throws<NotSupportedException>(() => form.BindProcedure(AccessEventKind.Open));
@@ -1221,7 +1228,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(duplicate, Save(db));
             Assert.Throws<NotSupportedException>(() => form.BindProcedure(AccessEventKind.Open));
 
-            form.CodeBehind(open + "Private Sub Title1_Click()\r\nEnd Sub\r\n");
+            form.CodeBehind(open.Replace("Cancel As Integer", "ByRef Cancel As Integer") + "Private Sub Title1_Click()\r\nEnd Sub\r\n");
             var source = db.GetVbaProject().GetModule("Form_BoundForm1").Source;
             form.BindProcedure(AccessEventKind.Open);
             form.BindProcedure(AccessEventKind.Click, "title1");

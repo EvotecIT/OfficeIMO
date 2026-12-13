@@ -771,7 +771,7 @@ contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "Group
 database.Save("contacts-with-binding.mdb");
 ```
 
-Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
+Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. For example, `Private Sub Form_Open(ByRef Cancel As Integer)` and `Private Sub Form_Open(Cancel As Integer)` both match `AccessEventKind.Open`. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
 
 For other VBA source, `SetEventBinding` accepts the raw marker `"[Event Procedure]"` when the designer has code-behind. That operation leaves declaration matching to the caller. Pass `null` instead of the marker to clear an event without removing its procedure.
 

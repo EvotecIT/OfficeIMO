@@ -203,9 +203,9 @@ internal static class EventMetadataProbe {
                             for (int k = 0; k < func.cParams; k++) {
                                 var address = IntPtr.Add(func.lprgelemdescParam, k * Marshal.SizeOf<Com.ELEMDESC>());
                                 var type = Marshal.PtrToStructure<Com.ELEMDESC>(address).tdesc;
-                                if ((VarEnum)type.vt == VarEnum.VT_PTR)
-                                    type = Marshal.PtrToStructure<Com.TYPEDESC>(type.lpValue);
-                                args.Add(names[k + 1] + " As " + (VarEnum)type.vt);
+                                bool byReference = (VarEnum)type.vt == VarEnum.VT_PTR;
+                                if (byReference) type = Marshal.PtrToStructure<Com.TYPEDESC>(type.lpValue);
+                                args.Add((byReference ? "ByRef " : "ByVal ") + names[k + 1] + " As " + (VarEnum)type.vt);
                             }
                             results.Add($"{name}.{names[0]}({string.Join(", ", args)})");
                         } finally { info.ReleaseFuncDesc(p); }

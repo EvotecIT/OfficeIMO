@@ -161,11 +161,30 @@ namespace OfficeIMO.Access {
                 string procedureName = open > 0 ? declaration.Substring(0, open).Trim() : "";
                 if (procedureName.Length == 0 || handlers.ContainsKey(procedureName))
                     throw new NotSupportedException("Invalid or duplicate event procedure name.");
+                declaration = NormalizeHandlerArguments(declaration, open);
                 handlers.Add(procedureName, declaration);
             }
             if (declaration != null)
                 throw new NotSupportedException("A complete bound event procedure is required.");
             return handlers;
+        }
+
+        // The qualified Access event parameters are all references. VBA permits
+        // spelling out ByRef on individual arguments. Normalize for comparison only,
+        // never the module source. Preserve unknown syntax as a signature mismatch.
+        private static string NormalizeHandlerArguments(string declaration, int open) {
+            if (declaration.Length > 512 || open == declaration.Length - 2) return declaration;
+            var arguments = declaration.Substring(open + 1, declaration.Length - open - 2).Split(',');
+            if (arguments.Length > 4) return declaration;
+            var spacing = new[] { ' ', '\t' };
+            for (int i = 0; i < arguments.Length; i++) {
+                string[] words = arguments[i].Split(spacing, StringSplitOptions.RemoveEmptyEntries);
+                int start = words.Length == 4 && words[0].Equals("ByRef", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                if (words.Length != start + 3 || !words[start + 1].Equals("As", StringComparison.OrdinalIgnoreCase))
+                    return declaration;
+                arguments[i] = words[start] + " As " + words[start + 2];
+            }
+            return declaration.Substring(0, open + 1) + string.Join(", ", arguments) + ")";
         }
 
         // Only a literal write to a supported argument of this handler can qualify.

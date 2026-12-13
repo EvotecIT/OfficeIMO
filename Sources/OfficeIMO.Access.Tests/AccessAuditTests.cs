@@ -16,7 +16,7 @@ namespace OfficeIMO.Access.Tests {
             form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\nPrivate Sub Title_Click()\r\nEnd Sub\r\n");
             form.BindProcedure(AccessEventKind.Open);
             form.BindProcedure(AccessEventKind.Click, "Title");
-            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            report.CodeBehind("Private Sub Report_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
             report.BindProcedure(AccessEventKind.Open);
             AccessDocument Reopen() {
                 using var buffer = new MemoryStream();
