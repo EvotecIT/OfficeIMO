@@ -162,7 +162,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
         Assert.Contains(document.LegacyDocUnsupportedFeatures, finding => finding.Code == code);
         using var strict = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => document.Save(strict));
+        Assert.Throws<OfficeConversionException>(() => document.Save(strict));
         Assert.Equal(0, strict.Length);
         using var allowed = new MemoryStream();
         document.Save(allowed, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });

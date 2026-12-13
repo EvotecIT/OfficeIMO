@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Edited with VBA preserved");
 
             using var conversionOutput = new MemoryStream(new byte[] { 7, 8, 9 }, writable: true);
-            NotSupportedException conversionException = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException conversionException = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(conversionOutput, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
             Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), conversionException.Message);
             Assert.Equal(new byte[] { 7, 8, 9 }, conversionOutput.ToArray());
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
                 feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject);
             using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
 
             Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), exception.Message);
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
                 feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature);
             using var blockedOutput = new MemoryStream(new byte[] { 4, 3, 2, 1 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(blockedOutput, ExcelFileFormat.Xls));
 
             Assert.Contains("DigitalSignature", exception.Message);

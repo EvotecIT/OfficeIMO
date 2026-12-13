@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(docPath);
 
-            Assert.Throws<NotSupportedException>(() => document.Save(blockedPath));
+            Assert.Throws<OfficeConversionException>(() => document.Save(blockedPath));
             Assert.False(File.Exists(blockedPath));
 
             document.Save(allowedPath, new WordSaveOptions {

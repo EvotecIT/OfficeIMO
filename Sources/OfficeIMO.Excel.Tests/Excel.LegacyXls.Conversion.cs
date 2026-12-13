@@ -520,7 +520,7 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument document = ExcelDocument.Load(xlsPath);
 
-                Assert.Throws<NotSupportedException>(() => document.Save(blockedPath));
+                Assert.Throws<OfficeConversionException>(() => document.Save(blockedPath));
                 Assert.False(File.Exists(blockedPath));
 
                 document.Save(allowedPath, new ExcelSaveOptions {
@@ -550,7 +550,7 @@ namespace OfficeIMO.Tests {
                     .GetField("_legacyXlsUnsupportedFeatures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                     .SetValue(document, Array.Empty<LegacyXlsUnsupportedFeature>());
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(destinationPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(destinationPath));
 
                 Assert.Contains(nameof(ExcelDocument.LegacyXlsPreservedFeatures), exception.Message, StringComparison.Ordinal);
                 Assert.False(File.Exists(destinationPath));

@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, item =>
                     item.Code == "ppt-write-preserved-linked-ole");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(exactPreflight.CanWrite);
                 Assert.Contains(exactPreflight.Findings, item =>
                     item.Code == "ppt-write-preserved-activex");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests {
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
                 finding.Code == "ppt-write-preserved-linked-ole");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(sourceBytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 finding.Code == "ppt-write-embedded-package");
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-external-relationship");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-custom-xml");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
                 finding.Code == "ppt-write-package-part");
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-external-relationship");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 

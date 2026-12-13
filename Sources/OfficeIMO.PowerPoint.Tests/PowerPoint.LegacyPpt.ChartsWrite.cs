@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
                     preflight.Findings, candidate =>
                         candidate.Code == "ppt-write-chart-converted");
                 Assert.Equal(LegacyPptFeature.Charts, finding.Feature);
-                Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+                Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report

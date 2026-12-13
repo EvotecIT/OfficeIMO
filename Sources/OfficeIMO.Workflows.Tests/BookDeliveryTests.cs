@@ -82,7 +82,7 @@ public sealed class BookDeliveryTests {
         Assert.DoesNotContain("META-INF/signatures.xml", Entries(delivery["publication.epub"]).Keys);
         using var json = JsonDocument.Parse(delivery["manifest.json"]);
         Assert.Contains(json.RootElement.GetProperty("WriterDiagnostics").EnumerateArray(),
-            finding => finding.GetProperty("LossKind").GetString() == "Omission");
+            finding => finding.GetProperty("Code").GetString() == "EPUB_WRITE_SIGNATURE_REMOVED");
         // Export policy does not silently remove the signature from the editable source model.
         Assert.Throws<InvalidOperationException>(() => project.Export());
     }

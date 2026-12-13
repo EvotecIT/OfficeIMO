@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 candidate => candidate.Code == "ppt-write-table");
             Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
             Assert.Contains("Merged", finding.Description);
-            Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] converted = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
             Assert.Contains("shared vertical edge", finding.Description,
                 StringComparison.Ordinal);
-            Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
         [Fact]
