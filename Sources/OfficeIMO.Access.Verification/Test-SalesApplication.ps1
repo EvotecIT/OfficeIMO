@@ -563,7 +563,12 @@ if ($BuildReferenceReports -or $ExportNativeReports -or $VerifyNativeDesigners) 
             } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
         }
         if ($ExportNativeReports) {
-            Export-SalesPrintFiles $application $directory (Join-Path $root 'native') $printFiles
+            Export-SalesPrintFiles $application (Join-Path $directory 'print') (Join-Path $root 'native') $printFiles
+            if ($BuildReferenceReports) {
+                $databases = Join-Path $referenceFolder 'databases'
+                $reference = Get-Content -LiteralPath (Join-Path $databases 'results.json') -Raw | ConvertFrom-Json
+                Export-SalesPrintFiles $application $databases (Join-Path $referenceFolder 'native') $reference.Files
+            }
         }
         if ($VerifyNativeDesigners) {
             Test-SalesDesignerResave $application $directory (Join-Path $root 'designers') $results $probe

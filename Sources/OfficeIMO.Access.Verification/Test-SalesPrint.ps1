@@ -54,13 +54,12 @@ function Test-SalesPrintCopies($Engine, $Directory, $Copies, $Files) {
 }
 
 # Called only by the explicit desktop switch after the independent catalog and drawing checks.
-function Export-SalesPrintFiles($Application, $Directory, $Output, $PrintFiles) {
+function Export-SalesPrintFiles($Application, $Source, $Output, $PrintFiles) {
     $ErrorActionPreference = 'Stop'
     if ($Output -notmatch '^[A-Za-z]:[\\/]' -or (Test-Path -LiteralPath $Output)) {
         throw 'Use a fresh local print output directory.'
     }
     $folder = (New-Item -ItemType Directory -Path $Output).FullName
-    $source = Join-Path $Directory 'print'
     $views = 'Invoice','Invoice-1','Invoice-2','Invoice-3','MonthlySales','CustomerDirectory','SalesCover'
     $exports = foreach ($file in 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb') {
         $entry = @($PrintFiles | Where-Object File -CEQ $file)
@@ -75,6 +74,7 @@ function Export-SalesPrintFiles($Application, $Directory, $Output, $PrintFiles) 
         }
         $Application.OpenCurrentDatabase($copy, $true)
         try {
+            if ($Application.CurrentProject.FullName -ine $copy) { throw "Unexpected active print database for $file." }
             foreach ($view in $views) {
                 $report = $view.Split('-')[0]
                 $pdf = Join-Path $folder "$file-$view.pdf"

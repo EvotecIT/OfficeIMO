@@ -82,9 +82,9 @@ if (args.Length == 3 && args[0] == "--verify-sales-compaction") {
     return;
 }
 
-if (args.Length == 4 && args[0] == "--compare-sales-pdfs") {
+if (args.Length == 4 && args[0] is "--compare-sales-pdfs" or "--compare-reference-pdfs") {
     try {
-        OfficeIMO.Access.Verification.SalesPdfComparison.Compare(args[1], args[2], args[3]);
+        OfficeIMO.Access.Verification.SalesPdfComparison.Compare(args[1], args[2], args[3], args[0] == "--compare-reference-pdfs");
     } catch (InvalidDataException ex) {
         Console.Error.WriteLine(ex.Message);
         Environment.ExitCode = 1;

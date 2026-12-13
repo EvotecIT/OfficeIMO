@@ -9,19 +9,28 @@ namespace OfficeIMO.Access.Verification;
 internal static class SalesPdfComparison {
     private static readonly string[] Views = { "Invoice", "Invoice-1", "Invoice-2", "Invoice-3", "MonthlySales", "CustomerDirectory", "SalesCover" };
 
-    internal static void Compare(string sales, string rendered, string output) {
+    internal static void Compare(string sales, string rendered, string output, bool independentReference) {
         if (Directory.Exists(output)) throw new IOException("Use a fresh comparison directory.");
-        string native = Path.Combine(sales, "native");
+        string root = independentReference ? Path.Combine(sales, "reference") : sales;
+        string native = Path.Combine(root, "native");
+        string databases = independentReference ? Path.Combine(root, "databases") : Path.Combine(sales, "applications", "print");
         using var exports = JsonDocument.Parse(File.ReadAllText(Path.Combine(native, "native.json")));
         using var candidates = JsonDocument.Parse(File.ReadAllText(Path.Combine(rendered, "render.json")));
         using var applications = JsonDocument.Parse(File.ReadAllText(Path.Combine(sales, "sales.json")));
-        using var print = JsonDocument.Parse(File.ReadAllText(Path.Combine(sales, "print.json")));
+        using var print = JsonDocument.Parse(File.ReadAllText(independentReference
+            ? Path.Combine(databases, "results.json") : Path.Combine(sales, "print.json")));
+        var inventory = print.RootElement;
+        if (independentReference) {
+            if (inventory.GetProperty("AutomationSecurity").GetInt32() != 3)
+                throw new InvalidDataException("Expected disabled active content during reference import.");
+            inventory = inventory.GetProperty("Files");
+        }
         if (exports.RootElement.GetProperty("AutomationSecurity").GetInt32() != 3 ||
             exports.RootElement.GetProperty("Culture").GetString() != "pl-PL" ||
             candidates.RootElement.GetProperty("culture").GetString() != "pl-PL")
             throw new InvalidDataException("Expected disabled active content and Polish regional formatting.");
         var sources = applications.RootElement.EnumerateArray().ToDictionary(r => r.GetProperty("File").GetString()!);
-        var copies = print.RootElement.EnumerateArray().ToDictionary(r => r.GetProperty("File").GetString()!);
+        var copies = inventory.EnumerateArray().ToDictionary(r => r.GetProperty("File").GetString()!);
         var expected = exports.RootElement.GetProperty("Reports").EnumerateArray()
             .ToDictionary(r => (r.GetProperty("File").GetString()!, r.GetProperty("View").GetString()!));
         var actual = candidates.RootElement.GetProperty("results").EnumerateArray()
@@ -35,7 +44,7 @@ internal static class SalesPdfComparison {
             if (!sources.TryGetValue(file, out var application) || !copies.TryGetValue(file, out var printCopy))
                 throw new InvalidDataException($"Missing Sales database {file}.");
             string source = CheckHash(Path.Combine(sales, "applications", file), application, "Sha256");
-            string copy = CheckHash(Path.Combine(sales, "applications", "print", file), printCopy, "Sha256");
+            string copy = CheckHash(Path.Combine(databases, file), printCopy, "Sha256");
             foreach (string view in Views) {
                 string name = file + "-" + view;
                 if (!expected.TryGetValue((file, view), out var before) || !actual.TryGetValue(name, out var after))
@@ -57,10 +66,10 @@ internal static class SalesPdfComparison {
                     var boxes = view == "CustomerDirectory"
                         ? CompareBoxes(reference, rendered, name, after, Path.Combine(output, name))
                         : null;
-                    results.Add(new { name, source, copy, nativeHash, candidateHash, measurements, boxes });
+                    results.Add(new { name, independentReference, source, copy, nativeHash, candidateHash, measurements, boxes });
                 } catch (InvalidDataException ex) {
                     failures++;
-                    results.Add(new { name, source, copy, nativeHash, candidateHash, difference = ex.Message });
+                    results.Add(new { name, independentReference, source, copy, nativeHash, candidateHash, difference = ex.Message });
                 }
             }
         }
