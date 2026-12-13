@@ -54,7 +54,7 @@ namespace OfficeIMO.Access.Verification {
                     if (item.Name != "div" || item.Value != text.Text || item.HasElements ||
                         (string?)item.Attribute("class") != "report-text report-line report-clip") throw Mismatch();
                     var style = ((string?)item.Attribute("style") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
-                        .Select(s => s.Split(':', 2)).ToDictionary(pair => pair[0], pair => pair[1]);
+                        .Select(s => s.Split(':', 2)).ToDictionary(pair => pair[0].Trim(), pair => pair[1].Trim());
                     bool Matches(string property, double value) => style.TryGetValue(property, out var raw) &&
                         raw.EndsWith("pt", StringComparison.Ordinal) &&
                         double.TryParse(raw[..^2], NumberStyles.Float, CultureInfo.InvariantCulture, out var points) &&
@@ -62,6 +62,13 @@ namespace OfficeIMO.Access.Verification {
                     var pad = text.Padding;
                     if (style.TryGetValue("color", out var color) ? color is not ("#000" or "#000000") : !_blackTextDefault)
                         throw new InvalidDataException($"Expected black text at HTML item {index} in {name} page {page.Number}.");
+                    // An explicit OpenType setting takes precedence over font-kerning.
+                    // Accept the two forms used for nominal advances on this fixed layout.
+                    bool nominal = style.TryGetValue("font-feature-settings", out var features)
+                        ? features is "\"kern\" 0" or "'kern' 0" or "\"kern\" off" or "'kern' off"
+                        : style.GetValueOrDefault("font-kerning") == "none";
+                    if (!nominal)
+                        throw new InvalidDataException($"Expected disabled kerning at HTML item {index} in {name} page {page.Number}.");
                     if (!style.TryGetValue("font-family", out var family) || !family.StartsWith("\"Arial\",", StringComparison.Ordinal) ||
                         !Matches("line-height", text.Font.Size * 1.2) || !Matches("left", group.X + pad.Left) || !Matches("top", group.Y + pad.Top) ||
                         !Matches("width", group.ClipPath.Width - pad.Horizontal) ||
