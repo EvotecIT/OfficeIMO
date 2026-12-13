@@ -8617,13 +8617,13 @@
               "pipeline": "none"
             },
             {
-              "name": "EnableUnderline",
+              "name": "IncludeUnderline",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "EnableHighlight",
+              "name": "IncludeHighlight",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8768,7 +8768,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Markdown-to-Word settings (template insertion, images, profile) for Convert-OfficeDocument -To Word.",
-      "outputType": "MarkdownToWordOptions",
+      "outputType": "MarkdownWordExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8883,14 +8883,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FitImagesToPageContentWidth",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FitImagesToContextWidth",
-              "type": "switch",
+              "name": "ImageFit",
+              "type": "WordMarkdownImageFitMode",
               "mandatory": false,
               "pipeline": "none"
             },
