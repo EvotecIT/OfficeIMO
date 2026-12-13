@@ -24,17 +24,17 @@ Drop the `Set` prefix on tasks and resources; the methods write the same values:
 | `ProjectResource.SetMaterial(...)` | `ProjectResource.Material(...)` |
 | `ProjectResource.SetCalendar(...)` | `ProjectResource.Calendar(...)` |
 
-## Access code-behind
+## Access designers, code-behind and macros
 
-`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names.
+Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.
+
+- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.
+- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.
+- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`.
 
 ## Access table edits
 
 Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`.
-
-## Access designers and macros
-
-Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` or `designer.CodeBehind(...)` on that type. Use `AccessMacro` for items in `document.Macros` and read `macro.Definition?.Actions`. Use the common `AccessApplicationObject` base for catalog identity and native streams. Recompile callers that use the typed collections. For table data macros, use `AccessDataMacroInfo.EventKind` to identify a recognized event and `NativePropertyName` for the exact stored key. `Event` now returns `BeforeChange` and `BeforeDelete` for the native keys `ValidateUpdate` and `ValidateDelete`.
 
 ## Access associated saves
 
