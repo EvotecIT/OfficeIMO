@@ -52,7 +52,7 @@ public sealed partial class EmailStoreSession {
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
-            string candidate = Path.Combine(root, "officeimo-email-store-export.tsv");
+            string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             try {
                 if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
                     exportDiagnostics.Add(new EmailStoreDiagnostic(
@@ -69,10 +69,10 @@ public sealed partial class EmailStoreSession {
             }
         }
         if (maildirFlagsCouldNotBeWritten) {
-            // The manifest keeps the state beside the messages, so it is only lost when no manifest was written.
+            // The reader restores the state from the manifest, so it is only lost when no manifest was written.
             exportDiagnostics.Add(manifestPath != null
                 ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY",
-                    "The destination file system does not permit the Maildir ':2,' suffix; messages were delivered to new and flag state remains in the export manifest.",
+                    "The destination file system does not permit the Maildir ':2,' suffix, so read, flagged, answered and other message state is in the export manifest. OfficeIMO restores it from there; other Maildir programs show these messages as new.",
                     EmailStoreDiagnosticSeverity.Information, root)
                 : MaildirFlagsNotWritten(root));
         }
@@ -236,7 +236,7 @@ public sealed partial class EmailStoreSession {
     private static string BuildMaildirFileName(string itemId, string? flags) {
         string infoSuffix = flags == null ? string.Empty : ":2," + flags;
         string fixedSuffix = "." + EmailStoreExportPathBuilder.GetStableHash(itemId) +
-            ".officeimo" + infoSuffix;
+            MailboxDirectoryStoreSessionBackend.ExportedMaildirExtension + infoSuffix;
         int stableBytes = EmailStoreExportPathBuilder.MaximumPortableComponentBytes -
             EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes -
             Encoding.UTF8.GetByteCount(fixedSuffix);

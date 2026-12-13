@@ -162,7 +162,7 @@ public sealed partial class EmailStoreSession {
 
         string? manifestPath = null;
         if (effective.Output.WriteManifest) {
-            string candidate = Path.Combine(root, "officeimo-email-store-export.tsv");
+            string candidate = Path.Combine(root, MailboxDirectoryStoreSessionBackend.ExportManifestName);
             if (File.Exists(candidate) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
                 exportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
