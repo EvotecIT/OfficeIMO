@@ -1,30 +1,30 @@
 #nullable enable
-OfficeIMO.Workflows.AccessDataWorkflow
-OfficeIMO.Workflows.AccessReportImageOptions
-OfficeIMO.Workflows.AccessReportImageOptions.AccessReportImageOptions() -> void
-OfficeIMO.Workflows.AccessReportImageOptions.Clone() -> OfficeIMO.Workflows.AccessReportImageOptions!
-OfficeIMO.Workflows.AccessReportImageOptions.FontFamily.get -> string!
-OfficeIMO.Workflows.AccessReportImageOptions.FontFamily.set -> void
-OfficeIMO.Workflows.AccessReportWorkflow
-OfficeIMO.Workflows.AccessTableExportReport
-OfficeIMO.Workflows.AccessTableExportReport.<Clone>$() -> OfficeIMO.Workflows.AccessTableExportReport!
-OfficeIMO.Workflows.AccessTableExportReport.AccessTableExportReport(int SchemaVersion, string? SourceSha256, string! Table, string! Format, string! OutputFile, long RowsWritten, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-OfficeIMO.Workflows.AccessTableExportReport.Deconstruct(out int SchemaVersion, out string? SourceSha256, out string! Table, out string! Format, out string! OutputFile, out long RowsWritten, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-OfficeIMO.Workflows.AccessTableExportReport.Equals(OfficeIMO.Workflows.AccessTableExportReport? other) -> bool
-OfficeIMO.Workflows.AccessTableExportReport.Format.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.Format.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Workflows.AccessTableExportReport.Notes.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.OutputFile.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.OutputFile.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.RowsWritten.get -> long
-OfficeIMO.Workflows.AccessTableExportReport.RowsWritten.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.SchemaVersion.get -> int
-OfficeIMO.Workflows.AccessTableExportReport.SchemaVersion.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.SourceSha256.get -> string?
-OfficeIMO.Workflows.AccessTableExportReport.SourceSha256.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.Table.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.Table.init -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions
+OfficeIMO.Workflows.AccessHtmlExportOptions.AccessHtmlExportOptions() -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions.Clone() -> OfficeIMO.Workflows.AccessHtmlExportOptions!
+OfficeIMO.Workflows.AccessHtmlExportOptions.MaxPages.get -> int?
+OfficeIMO.Workflows.AccessHtmlExportOptions.MaxPages.set -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions.Title.get -> string!
+OfficeIMO.Workflows.AccessHtmlExportOptions.Title.set -> void
+OfficeIMO.Workflows.AccessImageExportOptions
+OfficeIMO.Workflows.AccessImageExportOptions.AccessImageExportOptions() -> void
+OfficeIMO.Workflows.AccessImageExportOptions.Clone() -> OfficeIMO.Workflows.AccessImageExportOptions!
+OfficeIMO.Workflows.AccessImageExportOptions.FontFamily.get -> string?
+OfficeIMO.Workflows.AccessImageExportOptions.FontFamily.set -> void
+OfficeIMO.Workflows.AccessPdfExportOptions
+OfficeIMO.Workflows.AccessPdfExportOptions.AccessPdfExportOptions() -> void
+OfficeIMO.Workflows.AccessPdfExportOptions.Clone() -> OfficeIMO.Workflows.AccessPdfExportOptions!
+OfficeIMO.Workflows.AccessPdfExportOptions.Font.get -> OfficeIMO.Pdf.PdfEmbeddedFontFamily?
+OfficeIMO.Workflows.AccessPdfExportOptions.Font.set -> void
+OfficeIMO.Workflows.AccessPdfExportOptions.MaxPages.get -> int?
+OfficeIMO.Workflows.AccessPdfExportOptions.MaxPages.set -> void
+OfficeIMO.Workflows.AccessReportExtensions
+OfficeIMO.Workflows.AccessTableExportOptions
+OfficeIMO.Workflows.AccessTableExportOptions.AccessTableExportOptions() -> void
+OfficeIMO.Workflows.AccessTableExportOptions.Clone() -> OfficeIMO.Workflows.AccessTableExportOptions!
+OfficeIMO.Workflows.AccessTableExportOptions.MaxRows.get -> long
+OfficeIMO.Workflows.AccessTableExportOptions.MaxRows.set -> void
+OfficeIMO.Workflows.AccessTableExtensions
 OfficeIMO.Workflows.BookManuscriptImporter
 OfficeIMO.Workflows.BookOnixAccessibilityCertification
 OfficeIMO.Workflows.BookOnixAccessibilityCertification.<Clone>$() -> OfficeIMO.Workflows.BookOnixAccessibilityCertification!
@@ -3261,9 +3261,6 @@ const OfficeIMO.Workflows.PdfRedactionDecisionManifest.CurrentSchema = "officeim
 const OfficeIMO.Workflows.PdfRedactionRecipe.CurrentSchema = "officeimo.pdf.redaction.recipe.v1" -> string!
 const OfficeIMO.Workflows.PdfRedactionWorkflowResult.CurrentSchema = "officeimo.pdf.redaction.result.v1" -> string!
 const OfficeIMO.Workflows.PdfRedactionWorkflowResult.PlanSchema = "officeimo.pdf.redaction.plan.v1" -> string!
-override OfficeIMO.Workflows.AccessTableExportReport.Equals(object? obj) -> bool
-override OfficeIMO.Workflows.AccessTableExportReport.GetHashCode() -> int
-override OfficeIMO.Workflows.AccessTableExportReport.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.ToString() -> string!
@@ -3523,18 +3520,28 @@ override OfficeIMO.Workflows.WebArticleMetadata.ToString() -> string!
 override OfficeIMO.Workflows.WebArticleSource.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.WebArticleSource.GetHashCode() -> int
 override OfficeIMO.Workflows.WebArticleSource.ToString() -> string!
-static OfficeIMO.Workflows.AccessDataWorkflow.ExportAttachments(OfficeIMO.Access.AccessDocument! document, string! tableName, string! columnName, string! outputDirectory, long maxRows = 1000000, long maxAttachmentBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAttachmentExportReport!
-static OfficeIMO.Workflows.AccessDataWorkflow.ExportTable(OfficeIMO.Access.AccessDocument! document, string! tableName, string! destination, long maxRows = 1000000, long maxCsvBytes = 1073741824, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.AccessTableExportReport!
-static OfficeIMO.Workflows.AccessReportWorkflow.CreatePdf(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Pdf.PdfEmbeddedFontFamily! font, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToFixedHtml(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportAsyncConsumer! consumer, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
-static OfficeIMO.Workflows.AccessTableExportReport.operator !=(OfficeIMO.Workflows.AccessTableExportReport? left, OfficeIMO.Workflows.AccessTableExportReport? right) -> bool
-static OfficeIMO.Workflows.AccessTableExportReport.operator ==(OfficeIMO.Workflows.AccessTableExportReport? left, OfficeIMO.Workflows.AccessTableExportReport? right) -> bool
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Workflows.AccessReportExtensions.ToImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportAsyncConsumer! consumer, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Workflows.AccessTableExtensions.SaveAsCsv(this OfficeIMO.Access.AccessTable! table, string! path, OfficeIMO.Workflows.AccessTableExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessTableExtensions.SaveAsExcel(this OfficeIMO.Access.AccessTable! table, string! path, OfficeIMO.Workflows.AccessTableExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.Workflows.BookManuscriptImporter.CreateLocalResourceResolver(string! manuscriptPath, long maximumResourceBytes = 10485760) -> OfficeIMO.Html.HtmlRenderResourceResolver!
 static OfficeIMO.Workflows.BookManuscriptImporter.ImportBytesAsync(byte[]! bytes, string! extension, OfficeIMO.Epub.EpubManuscriptOptions! options, OfficeIMO.Html.HtmlConversionDocumentOptions? htmlOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!
 static OfficeIMO.Workflows.BookManuscriptImporter.ImportFileAsync(string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, long maximumInputBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!

@@ -1,0 +1,6 @@
+Sku,Name,Price,Stock,Checked,Active
+1001,Notebook A5,3.20,240,2026-10-02,true
+1002,Gel pen blue,1.15,900,2026-10-02,true
+1003,Desk lamp,34.90,18,2026-09-28,true
+1004,Paper tray,12.50,0,2026-09-28,false
+1005,Monitor arm,79.00,12,2026-10-05,true

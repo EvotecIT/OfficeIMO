@@ -49,6 +49,14 @@
     {
       "id": "project",
       "label": "Project"
+    },
+    {
+      "id": "access",
+      "label": "Access"
+    },
+    {
+      "id": "reporting",
+      "label": "Reporting"
     }
   ],
   "operations": [
@@ -2681,7 +2689,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/excel/report-workflow.png",
-      "image_width": 975,
+      "image_width": 1048,
       "image_height": 466,
       "image_alt": "Dependency-free render of the generated workbook: a styled title band, a twelve-row revenue table with margin formulas and a total row, a colour scale on margin percent, and a regional column chart",
       "title": "Operational Excel report",
@@ -6811,15 +6819,15 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-delivery-gantt.ps1",
-        "source_sha256": "",
         "file_name": "delivery-plan.pdf",
         "artifact_url": "/downloads/showcase/workflows/project-delivery-gantt/powershell.pdf",
         "artifact_label": "Download PDF",
         "image": "/downloads/showcase/workflows/project-delivery-gantt/powershell.webp",
-        "image_width": 0,
-        "image_height": 0,
+        "image_width": 1600,
+        "image_height": 496,
         "image_alt": "A Gantt chart with progress and a launch milestone, written by the PowerShell version of the example",
-        "guide_url": "/docs/project/"
+        "guide_url": "/docs/project/",
+        "source_sha256": "9e80b7e06ad3d1279f290aae6cdb9fcab0467d9a8cb67f04a9f4488c84bb531c"
       },
       "languages": [
         "csharp",
@@ -6921,15 +6929,15 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-dependency-network.ps1",
-        "source_sha256": "",
         "file_name": "dependency-map.pdf",
         "artifact_url": "/downloads/showcase/workflows/project-dependency-network/powershell.pdf",
         "artifact_label": "Download PDF",
         "image": "/downloads/showcase/workflows/project-dependency-network/powershell.webp",
-        "image_width": 0,
-        "image_height": 0,
+        "image_width": 2134,
+        "image_height": 882,
         "image_alt": "A dependency network with parallel lanes, written by the PowerShell version of the example",
-        "guide_url": "/docs/project/"
+        "guide_url": "/docs/project/",
+        "source_sha256": "f3571fe75611ad9eec9cebcc62148c5bfe5efccc117b73c31edda30dc2d848ea"
       },
       "languages": [
         "csharp",
@@ -7039,15 +7047,15 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-milestone-timeline.ps1",
-        "source_sha256": "",
         "file_name": "milestones.pdf",
         "artifact_url": "/downloads/showcase/workflows/project-milestone-timeline/powershell.pdf",
         "artifact_label": "Download PDF",
         "image": "/downloads/showcase/workflows/project-milestone-timeline/powershell.webp",
-        "image_width": 0,
-        "image_height": 0,
+        "image_width": 1600,
+        "image_height": 664,
         "image_alt": "A release timeline with milestones, written by the PowerShell version of the example",
-        "guide_url": "/docs/project/"
+        "guide_url": "/docs/project/",
+        "source_sha256": "aec4cacda482839d3b7b2d97f9a7170100409c16a4f3f149698448e984d8f431"
       },
       "languages": [
         "csharp",
@@ -7072,8 +7080,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/project-team-workload/preview.png",
-      "image_width": 6667,
-      "image_height": 2705,
+      "image_width": 1600,
+      "image_height": 400,
       "image_alt": "Daily hours for three people after leveling, with nobody above eight hours",
       "title": "Team workload before and after leveling",
       "description": "Find people who are booked twice on the same day in C# or PowerShell, level the plan, and compare the daily workload before and after.",
@@ -7116,14 +7124,14 @@
         {
           "url": "/downloads/showcase/workflows/project-team-workload/preview.png",
           "label": "After leveling",
-          "width": 0,
-          "height": 0
+          "width": 1600,
+          "height": 400
         },
         {
           "url": "/downloads/showcase/workflows/project-team-workload/before.png",
           "label": "Before leveling",
-          "width": 0,
-          "height": 0
+          "width": 1600,
+          "height": 400
         }
       ],
       "walkthrough_url": "/showcase/project-team-workload/",
@@ -7153,15 +7161,15 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-team-workload.ps1",
-        "source_sha256": "",
         "file_name": "workload.pdf",
         "artifact_url": "/downloads/showcase/workflows/project-team-workload/powershell.pdf",
         "artifact_label": "Download PDF",
         "image": "/downloads/showcase/workflows/project-team-workload/powershell.webp",
-        "image_width": 0,
-        "image_height": 0,
+        "image_width": 1600,
+        "image_height": 400,
         "image_alt": "Daily hours per person after leveling, written by the PowerShell version of the example",
-        "guide_url": "/docs/project/"
+        "guide_url": "/docs/project/",
+        "source_sha256": "17b45f23f23aba5a687badeacc975fecea623063deb90e2f40375508847b4659"
       },
       "languages": [
         "csharp",
@@ -9185,6 +9193,294 @@
         "image_height": 1056,
         "image_alt": "Service desk handover reference, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/open-text-formats/"
+      },
+      "languages": [
+        "csharp",
+        "powershell"
+      ]
+    },
+    {
+      "id": "access-equipment-loans",
+      "format": "Access",
+      "format_id": "access",
+      "operations": [
+        "create",
+        "render"
+      ],
+      "operation_tags": "create render",
+      "tags": "dotnet csharp access accdb database relationship query report",
+      "badge_tags": [
+        "Create",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/access-equipment-loans/preview.png",
+      "image_width": 1123,
+      "image_height": 792,
+      "image_alt": "Equipment report grouped by category, with due dates and the longest loan in each group",
+      "title": "Equipment loans database and report",
+      "description": "Create an Access database in C# with related tables, a parameter query and a grouped report, then export the report to PDF without Access installed.",
+      "input": "People, loans, and the report layout",
+      "output": "ACCDB + PDF",
+      "proof": "The example writes the database and the report PDF. The runner reopens the database, checks its tables, query, relationship and report, and checks that the PDF is one page.",
+      "limit": "The query is saved in the database for Access to run. The report export uses the rows you pass to it.",
+      "artifact_url": "/downloads/showcase/workflows/access-equipment-loans/example.accdb",
+      "artifact_label": "Download Access database",
+      "evidence_url": "/downloads/showcase/workflows/access-equipment-loans/preview.png",
+      "evidence_label": "Preview equipment loans database and report",
+      "source_url": "/downloads/showcase/workflows/access-equipment-loans/EquipmentLoans.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentLoans.cs",
+      "guide_url": "/docs/access/",
+      "api_url": "/api/access/",
+      "generator_switch": [
+        "--showcase-workflows"
+      ],
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-equipment-loans",
+      "downloads": [
+        {
+          "label": "Access database",
+          "url": "/downloads/showcase/workflows/access-equipment-loans/example.accdb"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/access-equipment-loans/preview.pdf"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/access-equipment-loans/preview.png",
+          "label": "Result",
+          "width": 1123,
+          "height": 792
+        }
+      ],
+      "walkthrough_url": "/showcase/access-equipment-loans/",
+      "walkthrough": {
+        "use_case": "Hand over a small database that people can open in Access, together with a printable list of what is on loan.",
+        "steps": [
+          {
+            "title": "Create the related tables",
+            "body": "Add people and loans with typed columns and primary keys. The relationship stops a loan from pointing to a person who does not exist."
+          },
+          {
+            "title": "Save a query with a parameter",
+            "body": "The query lists loans for one category, sorted by due date. Access asks for the category when someone opens it."
+          },
+          {
+            "title": "Design and export the report",
+            "body": "Group the loans by category, show the longest loan in each group, and count all items at the end. The same report opens in Access and exports to PDF."
+          }
+        ],
+        "adapt": "Load the rows from your own source and add columns to the report layout. Use a landscape page when the report gets wider.",
+        "related": [
+          "access-csv-import",
+          "reporting-monthly-sales"
+        ]
+      },
+      "search_text": "Equipment loans database and report Create an Access database in C# with related tables, a parameter query and a grouped report, then export the report to PDF without Access installed. Access walkthrough code sample People, loans, and the report layout .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "access-csv-import",
+      "format": "Access",
+      "format_id": "access",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp powershell access accdb database csv import excel",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/access-csv-import/preview.png",
+      "image_width": 720,
+      "image_height": 180,
+      "image_alt": "Five imported products with prices, stock and dates, listed in Excel",
+      "title": "CSV import into an Access table",
+      "description": "Import a CSV file into an Access table in C# or PowerShell with typed columns and a primary key, then read the saved table back and list it in Excel.",
+      "input": "A CSV file with products",
+      "output": "ACCDB + XLSX",
+      "proof": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook.",
+      "limit": "Choose the column types in the code. Values that do not fit their type stop the import.",
+      "artifact_url": "/downloads/showcase/workflows/access-csv-import/example.accdb",
+      "artifact_label": "Download Access database",
+      "evidence_url": "/downloads/showcase/workflows/access-csv-import/preview.png",
+      "evidence_label": "Preview cSV import into an Access table",
+      "source_url": "/downloads/showcase/workflows/access-csv-import/ProductImport.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProductImport.cs",
+      "guide_url": "/docs/access/",
+      "api_url": "/api/access/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
+      "downloads": [
+        {
+          "label": "Access database",
+          "url": "/downloads/showcase/workflows/access-csv-import/example.accdb"
+        },
+        {
+          "label": "CSV",
+          "url": "/downloads/showcase/workflows/access-csv-import/products.csv"
+        },
+        {
+          "label": "Excel",
+          "url": "/downloads/showcase/workflows/access-csv-import/products.xlsx"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/access-csv-import/preview.png",
+          "label": "Result",
+          "width": 720,
+          "height": 180
+        }
+      ],
+      "walkthrough_url": "/showcase/access-csv-import/",
+      "walkthrough": {
+        "use_case": "Replace a manual import wizard with a script that always creates the same table with the right data types.",
+        "steps": [
+          {
+            "title": "Define the table",
+            "body": "Choose a data type for each column, so prices are stored as currency and dates as dates. The product number is the primary key."
+          },
+          {
+            "title": "Import the rows",
+            "body": "Read each CSV row and convert its text to the column type before adding it to the table."
+          },
+          {
+            "title": "Check the result",
+            "body": "Open the saved database again and write the table to Excel, where the types are still in place."
+          }
+        ],
+        "adapt": "Change the column list to match your file. Add an index for columns people search by.",
+        "related": [
+          "access-equipment-loans",
+          "excel-vendor-comparison"
+        ]
+      },
+      "search_text": "CSV import into an Access table Import a CSV file into an Access table in C# or PowerShell with typed columns and a primary key, then read the saved table back and list it in Excel. Access walkthrough code sample A CSV file with products .NET C# PowerShell PSWriteOffice",
+      "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/access-csv-import.ps1",
+        "file_name": "products.xlsx",
+        "artifact_url": "/downloads/showcase/workflows/access-csv-import/powershell.xlsx",
+        "artifact_label": "Download Excel",
+        "image": "/downloads/showcase/workflows/access-csv-import/powershell.webp",
+        "image_width": 666,
+        "image_height": 180,
+        "image_alt": "Products read back from the Access table, listed in Excel by the PowerShell version of the example",
+        "guide_url": "/docs/access/",
+        "source_sha256": "783ba4497bcf0057c64fc5826f914e9f98468d69cf049f893b2d967a78affee0"
+      },
+      "languages": [
+        "csharp",
+        "powershell"
+      ]
+    },
+    {
+      "id": "reporting-monthly-sales",
+      "format": "Reporting",
+      "format_id": "reporting",
+      "operations": [
+        "convert",
+        "render"
+      ],
+      "operation_tags": "convert render",
+      "tags": "dotnet csharp powershell reporting rdl rdlc ssrs report builder pdf excel",
+      "badge_tags": [
+        "Convert",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/reporting-monthly-sales/preview.png",
+      "image_width": 1123,
+      "image_height": 1057,
+      "image_alt": "Monthly sales report grouped by region, with subtotals and a grand total",
+      "title": "Monthly sales from an RDL report",
+      "description": "Fill an existing RDL report with rows and a parameter in C# or PowerShell, and save it as PDF and Excel with groups, subtotals and page numbers.",
+      "input": "An RDL report definition and sales rows",
+      "output": "PDF + XLSX",
+      "proof": "The example loads the report definition, supplies the rows and the month, and writes both files. The runner checks that the PDF is one page and validates the workbook.",
+      "limit": "The report runs on the rows you pass. It does not connect to the data source named in the RDL file.",
+      "artifact_url": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf",
+      "artifact_label": "Download PDF",
+      "evidence_url": "/downloads/showcase/workflows/reporting-monthly-sales/preview.png",
+      "evidence_label": "Preview monthly sales from an RDL report",
+      "source_url": "/downloads/showcase/workflows/reporting-monthly-sales/MonthlySalesReport.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MonthlySalesReport.cs",
+      "guide_url": "/docs/reporting/",
+      "api_url": "/api/reporting/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example reporting-monthly-sales",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+        },
+        {
+          "label": "Excel",
+          "url": "/downloads/showcase/workflows/reporting-monthly-sales/report.xlsx"
+        },
+        {
+          "label": "Report definition",
+          "url": "/downloads/showcase/workflows/reporting-monthly-sales/monthly-sales.rdl"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/reporting-monthly-sales/preview.png",
+          "label": "Result",
+          "width": 1123,
+          "height": 1057
+        }
+      ],
+      "walkthrough_url": "/showcase/reporting-monthly-sales/",
+      "walkthrough": {
+        "use_case": "Keep a report that was designed for Reporting Services or Report Builder and produce it from an application or a scheduled script.",
+        "steps": [
+          {
+            "title": "Load the report definition",
+            "body": "The RDL file already contains the layout, the region groups, the subtotals and the page footer. The code leaves it as it is."
+          },
+          {
+            "title": "Supply rows and parameters",
+            "body": "Pass the sales rows and the month. Column names match the fields the report uses."
+          },
+          {
+            "title": "Save it as PDF and Excel",
+            "body": "Both files come from the same report and the same rows, so the totals always agree."
+          }
+        ],
+        "adapt": "Point the code at your own RDL or RDLC file and list its parameters first to see what it expects.",
+        "related": [
+          "access-equipment-loans",
+          "excel-vendor-comparison"
+        ]
+      },
+      "search_text": "Monthly sales from an RDL report Fill an existing RDL report with rows and a parameter in C# or PowerShell, and save it as PDF and Excel with groups, subtotals and page numbers. Reporting walkthrough code sample An RDL report definition and sales rows .NET C# PowerShell PSWriteOffice",
+      "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/reporting-monthly-sales.ps1",
+        "file_name": "monthly-sales.pdf",
+        "artifact_url": "/downloads/showcase/workflows/reporting-monthly-sales/powershell.pdf",
+        "artifact_label": "Download PDF",
+        "image": "/downloads/showcase/workflows/reporting-monthly-sales/powershell.webp",
+        "image_width": 816,
+        "image_height": 768,
+        "image_alt": "Monthly sales report, written by the PowerShell version of the example",
+        "guide_url": "/docs/reporting/",
+        "source_sha256": "cf1e5a0978a5b04c58a57ecf92b582e24c33fe8b596eecd4a1f2f2aaa787d97a"
       },
       "languages": [
         "csharp",
@@ -13753,6 +14049,154 @@
       "source": "WorkflowsPowerShell/project-team-workload/powershell.webp",
       "destination": "workflows/project-team-workload/powershell.webp",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-team-workload",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "access-equipment-loans-example.accdb",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-equipment-loans/example.accdb",
+      "destination": "workflows/access-equipment-loans/example.accdb",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-equipment-loans",
+      "evidence": "The example writes the database and the report PDF. The runner reopens the database, checks its tables, query, relationship and report, and checks that the PDF is one page."
+    },
+    {
+      "id": "access-equipment-loans-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-equipment-loans/preview.pdf",
+      "destination": "workflows/access-equipment-loans/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-equipment-loans",
+      "evidence": "The example writes the database and the report PDF. The runner reopens the database, checks its tables, query, relationship and report, and checks that the PDF is one page."
+    },
+    {
+      "id": "access-equipment-loans-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-equipment-loans/preview.png",
+      "destination": "workflows/access-equipment-loans/preview.png",
+      "generator": "Poppler pdftocairo page render of the generated PDF",
+      "evidence": "The example writes the database and the report PDF. The runner reopens the database, checks its tables, query, relationship and report, and checks that the PDF is one page.",
+      "previewSource": "Workflows/access-equipment-loans/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "access-equipment-loans-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentLoans.cs",
+      "destination": "workflows/access-equipment-loans/EquipmentLoans.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "access-csv-import-example.accdb",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-csv-import/example.accdb",
+      "destination": "workflows/access-csv-import/example.accdb",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
+      "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
+    },
+    {
+      "id": "access-csv-import-products.csv",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-csv-import/products.csv",
+      "destination": "workflows/access-csv-import/products.csv",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
+      "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
+    },
+    {
+      "id": "access-csv-import-products.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-csv-import/products.xlsx",
+      "destination": "workflows/access-csv-import/products.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
+      "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
+    },
+    {
+      "id": "access-csv-import-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/access-csv-import/preview.png",
+      "destination": "workflows/access-csv-import/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
+      "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
+    },
+    {
+      "id": "access-csv-import-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProductImport.cs",
+      "destination": "workflows/access-csv-import/ProductImport.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "access-csv-import-powershell.xlsx",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/access-csv-import/powershell.xlsx",
+      "destination": "workflows/access-csv-import/powershell.xlsx",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId access-csv-import",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "access-csv-import-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/access-csv-import/powershell.webp",
+      "destination": "workflows/access-csv-import/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId access-csv-import",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "reporting-monthly-sales-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/reporting-monthly-sales/preview.pdf",
+      "destination": "workflows/reporting-monthly-sales/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example reporting-monthly-sales",
+      "evidence": "The example loads the report definition, supplies the rows and the month, and writes both files. The runner checks that the PDF is one page and validates the workbook."
+    },
+    {
+      "id": "reporting-monthly-sales-report.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/reporting-monthly-sales/report.xlsx",
+      "destination": "workflows/reporting-monthly-sales/report.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example reporting-monthly-sales",
+      "evidence": "The example loads the report definition, supplies the rows and the month, and writes both files. The runner checks that the PDF is one page and validates the workbook."
+    },
+    {
+      "id": "reporting-monthly-sales-monthly-sales.rdl",
+      "sourceRoot": "repository",
+      "source": "PowerShell/PSWriteOffice/Examples/Walkthroughs/monthly-sales.rdl",
+      "destination": "workflows/reporting-monthly-sales/monthly-sales.rdl",
+      "generator": "Copy the report definition from the repository",
+      "evidence": "The report definition both versions of the example load."
+    },
+    {
+      "id": "reporting-monthly-sales-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/reporting-monthly-sales/preview.png",
+      "destination": "workflows/reporting-monthly-sales/preview.png",
+      "generator": "Poppler pdftocairo page render of the generated PDF",
+      "evidence": "The example loads the report definition, supplies the rows and the month, and writes both files. The runner checks that the PDF is one page and validates the workbook.",
+      "previewSource": "Workflows/reporting-monthly-sales/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "reporting-monthly-sales-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MonthlySalesReport.cs",
+      "destination": "workflows/reporting-monthly-sales/MonthlySalesReport.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "reporting-monthly-sales-powershell.pdf",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/reporting-monthly-sales/powershell.pdf",
+      "destination": "workflows/reporting-monthly-sales/powershell.pdf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId reporting-monthly-sales",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "reporting-monthly-sales-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/reporting-monthly-sales/powershell.webp",
+      "destination": "workflows/reporting-monthly-sales/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId reporting-monthly-sales",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
     }
   ],

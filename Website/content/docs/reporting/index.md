@@ -54,6 +54,8 @@ Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sa
 
 The extension of `-OutputPath` selects the format: `pdf`, `xlsx`, `docx`, `html`, `rtf`, `csv`, `json` or `xml`. Use `-DataPath` to read the rows from a JSON file, and `-Parameter @{ Region = 'North' }` for report parameters.
 
+<figure class="imo-docs-result"><a href="/downloads/showcase/workflows/reporting-monthly-sales/preview.png" data-pf-media><img src="/downloads/showcase/workflows/reporting-monthly-sales/preview.png" alt="A sales report grouped by region, with units and revenue, subtotals and a grand total" width="1123" height="1057" loading="lazy" decoding="async" /></a><figcaption>An RDL report filled with rows and a month. The <a href="/showcase/reporting-monthly-sales/">monthly sales example</a> has the report file and the code in C# and PowerShell.</figcaption></figure>
+
 `Get-OfficeReportInfo` tells you which outputs a report supports without running it:
 
 ```powershell
