@@ -11,12 +11,12 @@ Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable chec
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Convert-OfficeEmailStore [-Path] <string> [-OutputDirectory] <string> [-LossPolicy <EmailConversionLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeEmailStore [-Path] <string> [-OutputDirectory] <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Convert-OfficeEmailStore [-OutputDirectory] <string> -LiteralPath <string> [-LossPolicy <EmailConversionLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeEmailStore [-OutputDirectory] <string> -LiteralPath <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -74,13 +74,13 @@ Accept wildcard characters: False
 ```
 
 ### -LossPolicy
-Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.
+Fail blocks known loss and is the default. Report publishes the messages and lists each loss in the result.
 
 ```yaml
-Type: EmailConversionLossPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Path, LiteralPath
 Aliases: None
-Possible values: Block, Warn, Allow
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -92,8 +92,8 @@ Accept wildcard characters: False
 ### -MaxItems
 Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.
 
 ```yaml
 Type: Int32

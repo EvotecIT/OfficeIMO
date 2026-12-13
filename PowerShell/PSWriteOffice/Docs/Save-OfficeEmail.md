@@ -21,7 +21,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailWriterOptions -ConversionLossPolicy Block
+PS> $options = New-OfficeEmailWriterOptions -AllowLoss
 $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru
 ```
 
