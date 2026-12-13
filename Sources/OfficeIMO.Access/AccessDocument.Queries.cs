@@ -80,7 +80,7 @@ namespace OfficeIMO.Access {
             definition.Validate(this);
             var tables = QuerySources(definition);
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
-            bool rebuild = AccessNativeWriter.RequiresUpdateRebuild(query, definition);
+            bool rebuild = AccessNativeWriter.RequiresActionRebuild(query, definition);
             EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, query, rebuild),
                 (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer, rebuild));
         }
@@ -146,7 +146,7 @@ namespace OfficeIMO.Access {
             }
             if (rebuild) {
                 if (result.NativeRecords.Any(r => r.Extra != null))
-                    throw new InvalidDataException("The saved UPDATE retained metadata from the previous table.");
+                    throw new InvalidDataException("The saved action retained obsolete predicate metadata.");
             } else if (definition is AccessAction) {
                 foreach (var record in query.NativeRecords.Where(r => r.Attribute == 3 || (r.Attribute == 8 && r.Extra != null))) {
                     var retained = result.NativeRecords.Single(r => r.Attribute == record.Attribute);
@@ -154,7 +154,7 @@ namespace OfficeIMO.Access {
                     // definition. Only an edited predicate can have new expression bytes.
                     if (record.Attribute == 8 && retained.Expression != record.Expression) {
                         if (retained.Extra != record.Extra)
-                            throw new InvalidDataException("The saved UPDATE lost its native predicate argument.");
+                            throw new InvalidDataException("The saved action lost its native predicate argument.");
                     } else if (!record.NativeBytes.GetBytes().SequenceEqual(retained.NativeBytes.GetBytes()))
                         throw new InvalidDataException("The saved action query lost native metadata.");
                 }

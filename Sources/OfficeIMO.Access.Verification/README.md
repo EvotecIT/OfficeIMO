@@ -5,6 +5,7 @@ This project is an executable public API consumer and an opt-in Windows producer
 ```powershell
 $scratchRoot = $env:EVOTEC_SCRATCH_ROOT
 if (-not $scratchRoot) { throw 'Configure and verify a development scratch volume first.' }
+./Sources/OfficeIMO.Access.Verification/Test-QueryParameters.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-query-parameters') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
 ./Sources/OfficeIMO.Access.Verification/Test-JoinKeys.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-join-keys') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
 ./Sources/OfficeIMO.Access.Verification/New-AccessCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-table-corpus')
 ./Sources/OfficeIMO.Access.Verification/New-AccessApplicationCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-application-corpus')

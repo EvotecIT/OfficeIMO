@@ -42,8 +42,11 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Use a unique parameter identifier distinct from field names.", nameof(parameterName));
             var type = field.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : field.DataType;
             int code = type switch {
-                AccessDataType.Int32 => 4, AccessDataType.ShortText => 10,
-                AccessDataType.DateTime => 8, AccessDataType.Currency => 5,
+                AccessDataType.Boolean => 1, AccessDataType.Byte => 2,
+                AccessDataType.Int16 => 3, AccessDataType.Int32 => 4,
+                AccessDataType.Currency => 5, AccessDataType.Single => 6,
+                AccessDataType.Double => 7, AccessDataType.DateTime => 8,
+                AccessDataType.ShortText => 10, AccessDataType.Guid => 15,
                 _ => throw new NotSupportedException("Unsupported query parameter type.")
             };
             return new AccessQueryParameter(parameterName, code, type);

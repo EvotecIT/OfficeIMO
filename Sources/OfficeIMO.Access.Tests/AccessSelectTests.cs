@@ -503,6 +503,45 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ScalarParameterTypesFollowTheBoundFieldsAcrossEdits(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Samples").Columns;
+            var id = fields.Add("RecordId", AccessDataType.Guid);
+            var active = fields.Add("Active", AccessDataType.Boolean);
+            var level = fields.Add("LevelCode", AccessDataType.Byte);
+            var count = fields.Add("Units", AccessDataType.Int16);
+            var reading = fields.Add("Reading", AccessDataType.Single);
+            var distance = fields.Add("Distance", AccessDataType.Double);
+            var notes = fields.Add("Notes", AccessDataType.LongText);
+            var find = new AccessSelect(id).WhereEqual(active, "Enabled").WhereEqual(level, "RankCode")
+                .WhereEqual(count, "Quantity").WhereEqual(reading, "Sample").WhereEqual(distance, "LengthValue");
+            Assert.Throws<NotSupportedException>(() => find.WhereEqual(notes, "MemoKey"));
+            model.Queries.Add("Candidates", find);
+            model.Queries.Add("Adjust", AccessAction.UpdateWhereEqual(id, "PickId", reading, "NewValue"));
+            using var input = new MemoryStream();
+            model.Save(input);
+            input.Position = 0;
+            using var app = AccessDocument.Load(input);
+            var select = app.Queries["Candidates"];
+            Assert.Equal(new[] { 1, 2, 3, 6, 7 }, select.Parameters.Select(p => p.NativeType));
+            Assert.StartsWith("PARAMETERS [Enabled] Bit, [RankCode] Byte, [Quantity] Short, [Sample] IEEESingle, [LengthValue] IEEEDouble;", select.Sql);
+            var update = app.Queries["Adjust"];
+            Assert.Equal(new[] { AccessDataType.Guid, AccessDataType.Single }, update.Parameters.Select(p => p.DataType));
+            var columns = app.Tables["Samples"].Columns;
+            update.Replace(AccessAction.UpdateWhereEqual(columns["Active"], "IsEnabled", columns["RecordId"], "NewId"));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var saved = copy.Queries["Adjust"];
+            Assert.Equal(new[] { AccessDataType.Boolean, AccessDataType.Guid }, saved.Parameters.Select(p => p.DataType));
+            Assert.Contains("SET [RecordId] = [NewId]", saved.Sql);
+            Assert.Contains("[Samples].[Active] = [IsEnabled]", saved.Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void SavingActionAndRemoteDefinitionsDoesNotApplyThem(AccessFileFormat format) {
             using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = document.Tables.Add("Items");

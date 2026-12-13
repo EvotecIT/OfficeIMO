@@ -178,6 +178,8 @@ namespace OfficeIMO.Access {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
             var records = query.NativeRecords;
             bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
+            int? deleteExtra = model is AccessAction { Target: null, Key.DataType: AccessDataType.ShortText }
+                ? records.FirstOrDefault(r => r.Attribute == 8)?.Extra : null;
             bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
             var expected = QueryRows(0, model, desktopDelete, records).OrderBy(r => (byte)r[1]!).ToArray();
             if (desktopMatch != null) {
@@ -204,6 +206,17 @@ namespace OfficeIMO.Access {
                 var expression = model is AccessUnion && record.Attribute == 5 && record.Expression != null
                     ? UnionFragment(record.Expression) : record.Expression;
                 if (!MatchesQueryRow(record, row, expression)) throw Unsupported();
+                if (deleteExtra is > 0) {
+                    // DAO writes the same producer value on DELETE * and its predicate.
+                    int? extra = record.Attribute switch {
+                        1 or 5 => 0,
+                        2 => 255,
+                        3 or 8 => deleteExtra,
+                        _ => null
+                    };
+                    if (record.Extra != extra) throw Unsupported();
+                    continue;
+                }
                 if (desktopUpdate) {
                     // Access 16 stores a producer-specific value on the predicate. It is never synthesized.
                     if (record.Attribute == 8) {
@@ -254,7 +267,10 @@ namespace OfficeIMO.Access {
             ReplaceQueryRows(database, id, definition, 0);
         }
 
-        internal static bool RequiresUpdateRebuild(AccessQueryDefinition previous, AccessQuery definition) {
+        internal static bool RequiresActionRebuild(AccessQueryDefinition previous, AccessQuery definition) {
+            if (definition is AccessAction { Target: null } delete)
+                return delete.Key.DataType != AccessDataType.ShortText &&
+                    previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
             if (definition is not AccessAction { Target: not null } update ||
                 !previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null) ||
                 previous.NativeRecords.Any(r => r.Attribute == 5 && r.Name1 == update.Match.Table.Name))
@@ -274,10 +290,16 @@ namespace OfficeIMO.Access {
                 !table.Columns.Select(c => (int)c.Type).SequenceEqual(new[] { 4, 2, 9, 10, 10, 12, 3, 4 }))
                 throw new NotSupportedException("Unqualified MSysQueries layout.");
             bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
+            int? deleteExtra = !rebuild && previous?.NativeFlags == 0x20
+                ? previous.NativeRecords.Single(r => r.Attribute == 8).Extra : null;
             bool desktopUpdate = !rebuild && previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
             int? predicateExtra = null;
             bool changeTable = false, changeFilter = false, changeAssignment = false, changeValueParameter = false;
             int? valueWidth = null;
+            if (deleteExtra != null && definition is AccessAction delete) {
+                changeTable = previous!.NativeRecords.Single(r => r.Attribute == 5).Name1 != delete.Match.Table.Name;
+                changeFilter = previous.NativeRecords.Single(r => r.Attribute == 8).Expression != delete.Condition;
+            }
             if (desktopUpdate && definition is AccessAction update) {
                 var predicate = previous!.NativeRecords.Single(r => r.Attribute == 8);
                 changeTable = previous.NativeRecords.Single(r => r.Attribute == 5).Name1 != update.Match.Table.Name;
@@ -296,7 +318,12 @@ namespace OfficeIMO.Access {
             // The first parameter belongs to WHERE and the second to SET. Keep
             // untouched pairs in place, including the producer's original bytes.
             bool Replace(byte attribute, byte[] order) {
-                if (!desktopUpdate) return !desktopDelete || attribute != 3;
+                if (deleteExtra != null) return attribute switch {
+                    2 or 8 => changeFilter,
+                    5 => changeTable,
+                    _ => false
+                };
+                if (!desktopUpdate) return rebuild || !desktopDelete || attribute != 3;
                 return attribute switch {
                     2 => order[3] == 1 ? changeFilter : changeValueParameter,
                     5 => changeTable,
@@ -317,7 +344,16 @@ namespace OfficeIMO.Access {
             }
             if (count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
             var additions = definition == null ? Array.Empty<object?[]>() :
-                QueryRows(id, definition, source: previous?.NativeRecords).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
+                QueryRows(id, definition, desktopDelete: rebuild && desktopDelete, source: previous?.NativeRecords).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
+            if (deleteExtra != null) {
+                foreach (var row in additions)
+                    row[7] = (byte)row[1]! switch {
+                        5 => 0,
+                        2 => 255,
+                        8 => deleteExtra,
+                        _ => null
+                    };
+            }
             if (desktopUpdate) {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;
