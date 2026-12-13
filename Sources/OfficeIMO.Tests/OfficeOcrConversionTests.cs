@@ -1,4 +1,5 @@
 using OfficeIMO.Excel;
+using OfficeIMO.Html.Pdf;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
@@ -44,6 +45,25 @@ public sealed class OfficeOcrConversionTests {
         Assert.Same(bounds, table.VisualBounds);
         Assert.Equal(rows.Length, table.Rows.Count);
         for (int row = 0; row < rows.Length; row++) Assert.Equal(rows[row], table.Rows[row]);
+    }
+
+    [Fact]
+    public async Task HtmlTextAndSavesStopAtTheSameOutputLimit() {
+        PdfOcrMergeResult recognized = await RecognizeTableAsync();
+        using PdfDocument document = PdfDocument.Create(builder => builder.Content(content => content.Paragraph(paragraph => paragraph.AddText("Limit \u017c"))));
+        (Func<PdfHtmlExportOptions?, string> Text, Action<Stream, PdfHtmlExportOptions?> Save)[] sources = {
+            (options => recognized.ToHtml(options), (stream, options) => recognized.SaveAsHtml(stream, options)),
+            (options => document.ToHtml(options), (stream, options) => document.SaveAsHtml(stream, options))
+        };
+
+        foreach (var (text, save) in sources) {
+            int size = Encoding.UTF8.GetByteCount(text(null));
+            using var destination = new MemoryStream();
+            save(destination, new PdfHtmlExportOptions { MaxOutputBytes = size });
+            Assert.Equal(size, destination.Length);
+            Assert.Throws<OfficeConversionException>(() => text(new PdfHtmlExportOptions { MaxOutputBytes = size - 1 }));
+            Assert.Throws<OfficeConversionException>(() => save(new MemoryStream(), new PdfHtmlExportOptions { MaxOutputBytes = size - 1 }));
+        }
     }
 
     [Fact]
