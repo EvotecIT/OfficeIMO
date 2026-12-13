@@ -31,5 +31,5 @@ Schema 1.0 / one record per request / UTF-8 JSON Lines
 - Reject negative age\_days and report the source record.
 - Use opened\_at for time-based analysis; age\_days is a snapshot.
 
-> [!NOTE] Example contract
-> These fields describe a fictional service export. Replace the catalog with your application's actual schema.
+> [!NOTE] Schema changes
+> New fields are added at the end of a record. A renamed or removed field raises the schema version.

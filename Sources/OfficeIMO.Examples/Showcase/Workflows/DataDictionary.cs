@@ -27,7 +27,7 @@ internal static class DataDictionary {
                 .Item("Preserve unknown fields when forwarding records.")
                 .Item("Reject negative age_days and report the source record.")
                 .Item("Use opened_at for time-based analysis; age_days is a snapshot."))
-            .Callout("note", "Example contract", "These fields describe a fictional service export. Replace the catalog with your application's actual schema.");
+            .Callout("note", "Schema changes", "New fields are added at the end of a record. A renamed or removed field raises the schema version.");
         File.WriteAllText(Path.Combine(folder, "example.md"), document.ToMarkdown());
     }
 

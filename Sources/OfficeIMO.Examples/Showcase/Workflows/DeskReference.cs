@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             document.Properties.Author = "OfficeIMO";
             int navy = document.AddColor(23, 54, 93), pale = document.AddColor(234, 241, 251);
             Heading("Service desk handover", 24);
-            document.AddParagraph("QUICK REFERENCE / SYNTHETIC SERVICE WORKFLOW");
+            document.AddParagraph("Quick reference for the service desk");
             Heading("Before you hand over");
             document.AddParagraph("Confirm the request identifier, the current owner and the next action. A handover is complete when the receiving team acknowledges it.");
             Heading("Include these four fields");

@@ -300,7 +300,12 @@ foreach ($card in @($showcase.cards | Where-Object { $_.walkthrough_url -and $_.
     $source = [IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
     $fence = '```'
     $language = if ($card.source_language -eq 'powershell') { 'powershell' } else { 'csharp' }
-    $mentions = Get-PageMentions "$fence$language`n$source`n$fence`n" $null $language
+    $body = "$fence$language`n$source`n$fence`n"
+    if ($card.powershell) {
+        $script = [IO.File]::ReadAllText((Join-Path $repoRoot $card.powershell.source_path)).Replace("`r`n", "`n")
+        $body += "`n${fence}powershell`n$script`n$fence`n"
+    }
+    $mentions = Get-PageMentions $body $null $language
     if ($mentions.Count -eq 0) { continue }
     $pages.Add([pscustomobject]@{ Route = $card.walkthrough_url; Title = $card.title; Summary = Get-Summary $card.description; Kind = 'sample'; Mentions = $mentions })
 }

@@ -1,48 +1,50 @@
-using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
 
-/// <summary>Separates delivery detail from a summary with cross-sheet formulas.</summary>
+/// <summary>Keeps delivery detail in a table with a chart and summarises it on a second sheet.</summary>
 internal static class ProjectWorkbook {
     internal static void Create(string folder) {
-        using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
-        ExcelSheet summary = document.AddSheet("Summary");
+        var workstreams = new[] {
+            new { Workstream = "Discovery", Planned = 12, Used = 12 },
+            new { Workstream = "Build",     Planned = 30, Used = 18 },
+            new { Workstream = "Pilot",     Planned = 10, Used = 3 },
+            new { Workstream = "Handover",  Planned = 8,  Used = 0 }
+        };
+
+        using ExcelDocument document = ExcelDocument.Create(
+            Path.Combine(folder, "example.xlsx"), new ExcelCreateOptions { Theme = OfficeTheme.Modern });
         ExcelSheet delivery = document.AddSheet("Delivery");
-        summary.Range("A1:D1").Merge();
-        summary.Cell(1, 1).Value("Project workbook / weekly delivery");
-        summary.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20));
-        summary.Cell(1, 1).Bold(true);
-        summary.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
-        string[] labels = { "Discovery", "Build", "Pilot", "Handover" };
-        string[] headers = { "Workstream", "Planned days", "Used days", "Remaining" };
-        for (int column = 0; column < headers.Length; column++) {
-            delivery.Cell(1, column + 1).Value(headers[column]);
-            summary.Cell(4, column + 1).Value(headers[column]);
-            summary.Cell(4, column + 1).FillColor(OfficeColor.Parse("17365D"));
-            summary.Cell(4, column + 1).Color(OfficeColor.Parse("FFFFFF"));
-            summary.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
-            delivery.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
-        }
-        for (int index = 0; index < labels.Length; index++) {
-            int row = index + 2;
-            delivery.Cell(row, 1).Value(labels[index]);
-            delivery.Cell(row, 2).Value(new[] { 12, 30, 10, 8 }[index]);
-            delivery.Cell(row, 3).Value(new[] { 12, 18, 3, 0 }[index]);
-            delivery.Cell(row, 4).Formula($"B{row}-C{row}");
-            summary.Cell(index + 5, 1).Value(labels[index]);
-            for (int column = 2; column <= 4; column++) {
-                string letter = ((char)('A' + column - 1)).ToString();
-                summary.Cell(index + 5, column).Formula($"'Delivery'!{letter}{row}");
-            }
-            summary.Cell(index + 5, 4).FillColor(OfficeColor.Parse("E7F6ED"));
-        }
-        delivery.AddTable("A1:D5", true, "DeliveryPlan", ExcelTableStyle.TableStyleMedium2);
-        delivery.View.Freeze(topRows: 1);
-        summary.Range("A11:D11").Merge();
-        summary.Cell(11, 1).Value("Edit the Delivery sheet; Summary references the same values.");
+        delivery.View.ShowGridlines = false;
+        delivery.Cell("A1").Value("Customer portal, weekly delivery").FontSize(OfficeLength.Points(20)).Bold();
+        delivery.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        delivery.Cell("A2").Value("Days planned and used by workstream. The Summary sheet reads this table.");
+
+        ExcelTable table = delivery.AddTable(workstreams, [
+            ("Workstream", row => row.Workstream),
+            ("Planned", row => row.Planned),
+            ("Used", row => row.Used),
+            ("Remaining", row => 0)
+        ], new ExcelTableOptions { Name = "Delivery", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = false }, row: 4);
+        table.CalculatedColumn("Remaining", "[@Planned]-[@Used]");
+        delivery.ColumnWidth(1, ExcelColumnWidth.Characters(22));
+        for (int column = 2; column <= 4; column++) delivery.ColumnWidth(column, ExcelColumnWidth.Characters(15));
+        delivery.Range("B4:D8").HorizontalAlignment(ExcelHorizontalAlignment.Right);
+        delivery.AddChart(OfficeChartType.BarClustered, "A4:C8", new ExcelChartOptions {
+            Row = 11, Column = 1, Width = OfficeLength.Pixels(540), Height = OfficeLength.Pixels(260), Title = "Planned and used days"
+        });
+
+        ExcelSheet summary = document.AddSheet("Summary");
+        summary.Cell("A1").Value("Planned days");
+        summary.Cell("B1").Formula("SUM(Delivery[Planned])");
+        summary.Cell("A2").Value("Used days");
+        summary.Cell("B2").Formula("SUM(Delivery[Used])");
+        summary.Cell("A3").Value("Progress").Bold();
+        summary.Cell("B3").Formula("B2/B1").NumberFormat("0%").Bold();
+        summary.ColumnWidth(1, ExcelColumnWidth.Characters(18));
         document.Calculate();
-        summary.Range("A1:D13").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
+
+        delivery.Range("A1:D24").ToImage(new ExcelImageExportOptions { Gridlines = null })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }

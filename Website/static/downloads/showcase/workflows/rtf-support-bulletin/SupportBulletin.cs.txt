@@ -10,7 +10,7 @@ internal static class SupportBulletin {
         document.Properties.Author = "OfficeIMO";
         int navy = document.AddColor(23, 54, 93), fill = document.AddColor(232, 238, 248);
         Heading("Delayed request notifications", 22);
-        document.AddParagraph("SUPPORT BULLETIN / SB-014 / ILLUSTRATIVE SERVICE SCENARIO");
+        document.AddParagraph("Support bulletin SB-014, 14 September 2026");
         Heading("Recognize the symptom");
         document.AddParagraph("A request appears in the portal, but its email acknowledgement arrives later than expected. Check the request record before asking the user to submit it again.");
         Heading("Check in this order");

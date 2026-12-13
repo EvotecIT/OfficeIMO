@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             document.AddParagraph("Dear service owner,");
             document.AddParagraph("Thank you for sharing the feedback from your team. We have arranged a review to agree which improvements to take forward and who will own each action.");
             document.AddHeading("The appointment", 2);
-            document.AddParagraph("Thursday, 22 October 2026, 10:00-11:00 Copenhagen time (CEST). This is an illustrative appointment, not a live booking.");
+            document.AddParagraph("Thursday, 22 October 2026, 10:00-11:00 Copenhagen time (CEST). The meeting link is in your calendar invitation.");
             document.AddHeading("What to prepare", 2);
             document.AddParagraph("Please bring two recent request examples, the questions your team could not resolve and any accessibility arrangements we should make for the session.");
             document.AddHeading("What happens next", 2);

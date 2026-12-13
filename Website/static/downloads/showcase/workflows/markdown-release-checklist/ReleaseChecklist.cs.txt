@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
         internal static void Create(string folder) {
             var document = MarkdownDocument.Create()
                 .H1("Release readiness checklist")
-                .Paragraph("Northwind request portal / release candidate 1.4 / illustrative process")
+                .Paragraph("Northwind request portal, version 1.4")
                 .H2("Verify the candidate")
                 .BulletList(list => list.ItemTask("Record the exact source and artifact identities")
                     .ItemTask("Run the supported-path smoke checks")

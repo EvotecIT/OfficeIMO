@@ -74,6 +74,7 @@ function Assert-ContainsPattern {
 }
 
 $showcase = Get-Content -LiteralPath (Join-Path $sourceRootPath 'data/showcase.json') -Raw | ConvertFrom-Json -Depth 40
+$showcaseSources = Get-Content -LiteralPath (Join-Path $sourceRootPath 'data/showcase_sources.json') -Raw | ConvertFrom-Json
 $galleryHtml = Get-RequiredText -Path (Join-Path $siteRootPath 'showcase/index.html')
 $powerShellProductHtml = Get-RequiredText -Path (Join-Path $siteRootPath 'powershell/index.html')
 Assert-ContainsAttribute -Text $galleryHtml -Name 'id' -Value 'showcase-language' -Contract 'showcase language selection'
@@ -87,16 +88,23 @@ foreach ($card in @($showcase.cards | Where-Object walkthrough_url)) {
     Assert-ContainsPattern -Text $galleryCard -Pattern 'data-showcase-search="[^"]*\bwalkthrough\b' -Contract "$($card.id) walkthrough discovery"
     $languageLabel = ($showcase.source_languages | Where-Object id -CEQ $card.source_language).label
     $walkthroughHtml = Get-RequiredText -Path (Join-Path $siteRootPath "showcase/$($card.id)/index.html")
-    Assert-ContainsLiteral -Text $walkthroughHtml -Expected "$languageLabel walkthrough" -Contract "$($card.id) source language"
+    $walkthroughLabel = if ($card.powershell) { "$languageLabel and PowerShell" } else { $languageLabel }
+    Assert-ContainsLiteral -Text $walkthroughHtml -Expected "$walkthroughLabel walkthrough" -Contract "$($card.id) source language"
     Assert-ContainsLiteral -Text $walkthroughHtml -Expected "Copy $languageLabel source" -Contract "$($card.id) code copy label"
     Assert-ContainsAttribute -Text $walkthroughHtml -Name 'class' -Value "language-$($card.source_language)" -Contract "$($card.id) syntax highlighting"
+    if ($card.powershell) {
+        $scriptText = $showcaseSources."$($card.id)--powershell"
+        $shown = @([regex]::Matches($walkthroughHtml, '(?s)<code\b[^>]*>(?<code>.*?)</code>') | Where-Object { [Net.WebUtility]::HtmlDecode($_.Groups['code'].Value) -ceq $scriptText })
+        if ($shown.Count -ne 1) { throw "Walkthrough '$($card.id)' must display its complete PowerShell code." }
+        Assert-ContainsLiteral -Text $walkthroughHtml -Expected $card.powershell.image -Contract "$($card.id) PowerShell result"
+    }
     if ($card.source_language -eq 'powershell') {
         Assert-ContainsLiteral -Text $walkthroughHtml -Expected 'Import-Module PSWriteOffice' -Contract "$($card.id) ordinary module usage"
         $sourceHref = [regex]::Escape($card.source_url)
         if (($galleryHtml + $walkthroughHtml + $powerShellProductHtml) -cmatch ('<a\b[^>]*\shref=["'']?' + $sourceHref + '["'']?(?=\s|>)')) {
             throw "PowerShell example '$($card.id)' must present its code in the walkthrough without a script-download link."
         }
-        $source = (Get-Content -LiteralPath (Join-Path $sourceRootPath 'data/showcase_sources.json') -Raw | ConvertFrom-Json).($card.id)
+        $source = $showcaseSources.($card.id)
         $codeBlocks = [regex]::Matches($walkthroughHtml, '(?s)<code\b[^>]*>(?<code>.*?)</code>')
         $matchingCode = @($codeBlocks | Where-Object { [Net.WebUtility]::HtmlDecode($_.Groups['code'].Value) -ceq $source })
         if ($matchingCode.Count -ne 1) { throw "Walkthrough '$($card.id)' must display its complete report code without changing whitespace or content." }

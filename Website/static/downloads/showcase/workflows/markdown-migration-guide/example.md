@@ -1,6 +1,6 @@
 # Configuration migration guide
 
-Move an illustrative report job from separate output settings to a named delivery block.
+Move a report job from separate output settings to a named delivery block.
 
 Before you start, back up the configuration and use a temporary output folder for the first run.
 

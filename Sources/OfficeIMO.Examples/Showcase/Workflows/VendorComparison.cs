@@ -1,49 +1,45 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 
-namespace OfficeIMO.Examples.Showcase.Workflows {
-    /// <summary>Creates an editable vendor evaluation scorecard with visible calculations and a native range preview.</summary>
-    internal static class VendorComparison {
-        internal static void Create(string folder) {
-            using var document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
-            var sheet = document.AddSheet("Evaluation");
-            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(29));
-            for (int column = 2; column <= 5; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(22));
-            sheet.Range("A1:E1").Merge(); sheet.Cell(1, 1).Value("Vendor evaluation scorecard");
-            sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(22)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
-            sheet.Range("A2:E2").Merge(); sheet.Cell(2, 1).Value("Weighted scoring / higher scores are better / synthetic offers");
-            string[] headers = { "Vendor", "Quality (50%)", "Delivery (30%)", "Support (20%)", "Weighted score" };
-            for (int column = 1; column <= 5; column++) sheet.Cell(4, column).Value(headers[column - 1]);
-            string[] vendors = { "Cedar Services", "Harbour Systems", "Juniper Partners" };
-            int[,] scores = { { 4, 3, 5 }, { 3, 5, 4 }, { 5, 4, 3 } };
-            for (int index = 0; index < vendors.Length; index++) {
-                int row = index + 5; sheet.Cell(row, 1).Value(vendors[index]);
-                for (int column = 2; column <= 4; column++) sheet.Cell(row, column).Value(scores[index, column - 2]);
-                sheet.Cell(row, 5).Formula($"B{row}*0.5+C{row}*0.3+D{row}*0.2"); sheet.Cell(row, 5).NumberFormat("0.00");
-            }
-            sheet.AddTable("A4:E7", true, "VendorScores", ExcelTableStyle.TableStyleMedium2);
-            sheet.Range("B5:D7").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 5);
-            sheet.Range("A10:E10").Merge(); sheet.Cell(10, 1).Value("Scoring guide: 1 = limited evidence; 3 = meets need; 5 = strong evidence.");
-            sheet.Range("A12:E12").Merge(); sheet.Cell(12, 1).Value("Weights sum to 100%. Keep evidence and conflicts of interest in the review record.");
-            sheet.Range("A13:E13").Merge(); sheet.Cell(13, 1).Value("Scores support review; they do not approve a purchase.");
-            sheet.View.ShowGridlines = false;
-            for (int row = 1; row <= 16; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 1 ? 34 : row == 3 ? 12 : 25)));
-                for (int column = 1; column <= 5; column++) {
-                    if (row > 1) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(11));
-                }
-            }
-            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            for (int column = 1; column <= 5; column++) {
-                sheet.Cell(4, column).Color(OfficeColor.Parse("FFFFFF"));
-                sheet.Cell(4, column).Bold(true);
-                sheet.Cell(4, column).FillColor(OfficeColor.Parse("17365D"));
-            }
-            document.Calculate();
-            document.InspectFormulas().EnsureAllSupported().EnsureAllHaveCachedResults().EnsureNoDependencyIssues();
-            sheet.Range("A1:E14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null })
-                .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
-            document.Save();
-        }
+namespace OfficeIMO.Examples.Showcase.Workflows;
+
+/// <summary>Scores three vendors with weighted criteria and highlights the leader.</summary>
+internal static class VendorComparison {
+    internal static void Create(string folder) {
+        var vendors = new[] {
+            new { Vendor = "Cedar Services",   Quality50 = 4, Delivery30 = 3, Support20 = 5 },
+            new { Vendor = "Harbour Systems",  Quality50 = 3, Delivery30 = 5, Support20 = 4 },
+            new { Vendor = "Juniper Partners", Quality50 = 5, Delivery30 = 4, Support20 = 3 }
+        };
+
+        using ExcelDocument document = ExcelDocument.Create(
+            Path.Combine(folder, "example.xlsx"), new ExcelCreateOptions { Theme = OfficeTheme.Modern });
+        ExcelSheet sheet = document.AddSheet("Evaluation");
+        sheet.View.ShowGridlines = false;
+        sheet.Cell("A1").Value("Vendor evaluation scorecard").FontSize(OfficeLength.Points(20)).Bold();
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.Cell("A2").Value("Scores run from 1 (limited evidence) to 5 (strong evidence).");
+
+        ExcelTable table = sheet.AddTable(vendors, [
+            ("Vendor", row => row.Vendor),
+            ("Quality (50%)", row => row.Quality50),
+            ("Delivery (30%)", row => row.Delivery30),
+            ("Support (20%)", row => row.Support20),
+            ("Weighted score", row => 0)
+        ], new ExcelTableOptions { Name = "VendorScores", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = true }, row: 4);
+        table.CalculatedColumn("Weighted score", "[@[Quality (50%)]]*0.5+[@[Delivery (30%)]]*0.3+[@[Support (20%)]]*0.2");
+        sheet.Range("E5:E7").NumberFormat("0.00");
+        int[] widths = [22, 16, 16, 16, 18];
+        for (int column = 0; column < widths.Length; column++) sheet.ColumnWidth(column + 1, ExcelColumnWidth.Characters(widths[column]));
+        sheet.Range("B4:E7").HorizontalAlignment(ExcelHorizontalAlignment.Right);
+
+        sheet.Range("B5:D7").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 5);
+        sheet.Range("E5:E7").ConditionalFormat().TopBottom(1, fillColor: OfficeColor.Parse("DCFCE7"));
+        sheet.Cell("A9").Value("Keep the evidence behind each score with the review record.");
+        document.Calculate();
+
+        sheet.Range("A1:E10").ToImage(new ExcelImageExportOptions { Gridlines = null })
+            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+        document.Save();
     }
 }

@@ -22,6 +22,10 @@ foreach ($card in $catalog.cards) {
     if ($card.source_language -cne $expectedLanguage -or $card.source_language -cnotin @($catalog.source_languages.id)) {
         throw "Source language must match the generating file on '$($card.id)'."
     }
+    $expectedLanguages = @($expectedLanguage) + @(if ($card.powershell) { 'powershell' })
+    if (($card.languages -join ' ') -cne ($expectedLanguages -join ' ')) {
+        throw "The languages on '$($card.id)' must list the code it shows: $($expectedLanguages -join ', ')."
+    }
     if ($expectedLanguage -eq 'powershell') {
         $scriptFileName = [IO.Path]::GetFileName($card.source_path)
         if ([IO.Path]::GetFileName($card.source_url) -cne "$scriptFileName.txt" -or
@@ -47,6 +51,17 @@ foreach ($card in $cards) {
         if ($related -cnotin @($catalog.cards.id)) { throw "Unknown related example '$related' on '$($card.id)'." }
     }
     $sources[$card.id] = $sourceText
+    if ($card.powershell) {
+        # The second language tab. Its document and picture come from Build-ShowcasePowerShell.ps1.
+        $scriptPath = Resolve-ShowcasePath $repoRoot $card.powershell.source_path
+        if ([IO.Path]::GetFileNameWithoutExtension($scriptPath) -cne $card.id) { throw "The PowerShell version of '$($card.id)' must be named after the card." }
+        foreach ($url in $card.powershell.artifact_url, $card.powershell.image) {
+            if (-not (Test-Path -LiteralPath (Resolve-ShowcasePath (Join-Path $websiteRoot 'static') $url.TrimStart('/')) -PathType Leaf)) {
+                throw "Generate the PowerShell result with Build-ShowcasePowerShell.ps1 -ExampleId $($card.id)."
+            }
+        }
+        $sources["$($card.id)--powershell"] = [IO.File]::ReadAllText($scriptPath).Replace("`r`n", "`n").TrimEnd() + "`n"
+    }
     $extension = [IO.Path]::GetExtension($card.artifact_url).ToLowerInvariant()
     $preferred = switch ($extension) {
         '.xml' { if ($card.format_id -eq 'project') { 'inspect-project' } else { '' } }
@@ -71,6 +86,7 @@ foreach ($card in $cards) {
     $title = $card.title | ConvertTo-Json -Compress
     $description = $card.description | ConvertTo-Json -Compress
     $languageLabel = ($catalog.source_languages | Where-Object id -CEQ $card.source_language).label
+    if ($card.powershell) { $languageLabel = 'C# and PowerShell' }
     $seoTitle = if ($card.title.Contains($languageLabel, [StringComparison]::OrdinalIgnoreCase)) {
         "$($card.title) | OfficeIMO" | ConvertTo-Json -Compress
     } else { "$($card.title) in $languageLabel | OfficeIMO" | ConvertTo-Json -Compress }

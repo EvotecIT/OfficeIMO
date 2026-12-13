@@ -7,7 +7,7 @@ internal static class MarkdownDecisionRecord {
     internal static void Create(string folder) {
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("ADR-007: Keep report inputs with the output")
-            .Paragraph("Status: Accepted | Owner: Reporting team | Date: 14 September 2026")
+            .Paragraph("Accepted on 14 September 2026 by the reporting team.")
             .H2("Context")
             .Paragraph("A generated PDF is easy to share, but reviewers also need to understand which data and configuration produced it.")
             .H2("Decision")

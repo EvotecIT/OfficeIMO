@@ -1,52 +1,57 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 
-namespace OfficeIMO.Examples.Showcase.Workflows {
-    /// <summary>Creates an editable cash-flow forecast with visible calculations and a native range preview.</summary>
-    internal static class CashFlowForecast {
-        internal static void Create(string folder) {
-            using var document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
-            var sheet = document.AddSheet("Cash flow");
-            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(29));
-            for (int column = 2; column <= 6; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(22));
-            sheet.Range("A1:F1").Merge(); sheet.Cell(1, 1).Value("Cash-flow forecast");
-            sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(22)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
-            sheet.Range("A2:F2").Merge(); sheet.Cell(2, 1).Value("Six-month illustrative forecast / amounts in EUR");
-            string[] headers = { "Month", "Opening", "Receipts", "Payments", "Net flow", "Closing" };
-            for (int column = 1; column <= 6; column++) sheet.Cell(4, column).Value(headers[column - 1]);
-            double[] receipts = { 24000, 26000, 22000, 29000, 27000, 31000 };
-            double[] payments = { 21000, 28000, 25000, 24000, 26000, 27000 };
-            for (int index = 0; index < 6; index++) {
-                int row = index + 5;
-                sheet.Cell(row, 1).Value(new[] { "January", "February", "March", "April", "May", "June" }[index]);
-                if (index == 0) sheet.Cell(row, 2).Value(18000); else sheet.Cell(row, 2).Formula($"F{row - 1}");
-                sheet.Cell(row, 3).Value(receipts[index]); sheet.Cell(row, 4).Value(payments[index]);
-                sheet.Cell(row, 5).Formula($"C{row}-D{row}");
-                sheet.Cell(row, 6).Formula($"B{row}+E{row}");
-                for (int column = 2; column <= 6; column++) sheet.Cell(row, column).NumberFormat("#,##0");
-            }
-            sheet.AddTable("A4:F10", true, "CashForecast", ExcelTableStyle.TableStyleMedium2);
-            sheet.Range("C5:D10").Validation().WholeNumber(ExcelDataValidationOperator.Between, 0, 1000000);
-            sheet.Range("A12:F12").Merge(); sheet.Cell(12, 1).Value("Edit receipts and payments; closing cash rolls into the following month.");
-            sheet.Range("A13:F13").Merge(); sheet.Cell(13, 1).Value("Planning example only. Tax, financing and bank reconciliation are excluded.");
-            sheet.View.ShowGridlines = false;
-            for (int row = 1; row <= 16; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 1 ? 34 : row == 3 ? 12 : 25)));
-                for (int column = 1; column <= 6; column++) {
-                    if (row > 1) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(11));
-                }
-            }
-            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            for (int column = 1; column <= 6; column++) {
-                sheet.Cell(4, column).Color(OfficeColor.Parse("FFFFFF"));
-                sheet.Cell(4, column).Bold(true);
-                sheet.Cell(4, column).FillColor(OfficeColor.Parse("17365D"));
-            }
-            document.Calculate();
-            document.InspectFormulas().EnsureAllSupported().EnsureAllHaveCachedResults().EnsureNoDependencyIssues();
-            sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null })
-                .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
-            document.Save();
-        }
+namespace OfficeIMO.Examples.Showcase.Workflows;
+
+/// <summary>Rolls closing cash into the next month and charts the balance.</summary>
+internal static class CashFlowForecast {
+    internal static void Create(string folder) {
+        var months = new[] {
+            new { Month = "January",  Opening = 18000, Receipts = 24000, Payments = 21000 },
+            new { Month = "February", Opening = 0,     Receipts = 26000, Payments = 28000 },
+            new { Month = "March",    Opening = 0,     Receipts = 22000, Payments = 25000 },
+            new { Month = "April",    Opening = 0,     Receipts = 29000, Payments = 24000 },
+            new { Month = "May",      Opening = 0,     Receipts = 27000, Payments = 26000 },
+            new { Month = "June",     Opening = 0,     Receipts = 31000, Payments = 27000 }
+        };
+
+        using ExcelDocument document = ExcelDocument.Create(
+            Path.Combine(folder, "example.xlsx"), new ExcelCreateOptions { Theme = OfficeTheme.Modern });
+        ExcelSheet sheet = document.AddSheet("Cash flow");
+        sheet.View.ShowGridlines = false;
+        sheet.Cell("A1").Value("Cash-flow forecast").FontSize(OfficeLength.Points(20)).Bold();
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.Cell("A2").Value("January to June 2027, amounts in EUR. Closing cash rolls into the next month.");
+
+        ExcelTable table = sheet.AddTable(months, [
+            ("Month", row => row.Month),
+            ("Opening", row => row.Opening),
+            ("Receipts", row => row.Receipts),
+            ("Payments", row => row.Payments),
+            ("Net flow", row => 0),
+            ("Closing", row => 0)
+        ], new ExcelTableOptions { Name = "CashFlow", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = false }, row: 4);
+        table.CalculatedColumn("Net flow", "[@Receipts]-[@Payments]");
+        table.CalculatedColumn("Closing", "[@Opening]+[@[Net flow]]");
+        sheet.Range("B5:B10").NumberFormat("#,##0");
+        sheet.Range("C5:C10").NumberFormat("#,##0");
+        sheet.Range("D5:D10").NumberFormat("#,##0");
+        sheet.Range("E5:E10").NumberFormat("#,##0");
+        sheet.Range("F5:F10").NumberFormat("#,##0");
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+        for (int column = 2; column <= 6; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
+        sheet.Range("B4:F10").HorizontalAlignment(ExcelHorizontalAlignment.Right);
+
+        // Each month opens with the closing balance above it.
+        for (int row = 6; row <= 10; row++) sheet.Cell(row, 2).Formula($"F{row - 1}");
+        sheet.Range("C5:D10").Validation().WholeNumber(ExcelDataValidationOperator.Between, 0, 1000000);
+        sheet.AddChart(OfficeChartType.Line,
+            new OfficeChartData(["January", "February", "March", "April", "May", "June"], [new OfficeSeries("Closing", [21000, 19000, 16000, 21000, 22000, 26000])]),
+            new ExcelChartOptions { Row = 13, Column = 1, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(260), Title = "Closing cash (EUR)" });
+        document.Calculate();
+
+        sheet.Range("A1:F27").ToImage(new ExcelImageExportOptions { Gridlines = null })
+            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+        document.Save();
     }
 }

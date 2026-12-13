@@ -1261,344 +1261,344 @@
     {
       "id": "word-project-charter-example.docx",
       "path": "/downloads/showcase/workflows/word-project-charter/example.docx",
-      "bytes": 22302,
-      "sha256": "9facba11f5bc59f842fbff61286138e0b08e4805393500bd6b326a798eb3a584",
+      "bytes": 19459,
+      "sha256": "12a06fd5b3942cb87bdbc3d9eb08b5a0d8a062616c6097a81e8e5843ff156950",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-project-charter",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-project-charter-preview.pdf",
       "path": "/downloads/showcase/workflows/word-project-charter/preview.pdf",
-      "bytes": 21482,
-      "sha256": "a9956c909d553f8a9b500ca07ff1c40cf3639e67b01969e0b9c8368feb7a2d6e",
+      "bytes": 21695,
+      "sha256": "ac60b2ccb1f8f78656dc160beb61057f08f6aef7addb21aabd8c12a5af8149af",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-project-charter",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-project-charter-preview.png",
       "path": "/downloads/showcase/workflows/word-project-charter/preview.png",
-      "bytes": 76209,
-      "sha256": "09ad9cd004b1837b83f02e9fe1338b6a08162886a4337a0111d7ccc80cca3d34",
+      "bytes": 98098,
+      "sha256": "5f1fb8677b96b974052a174f59031a15647057e85119f53f79dc5566d9284683",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-project-charter-source",
       "path": "/downloads/showcase/workflows/word-project-charter/ProjectCharter.cs.txt",
-      "bytes": 4071,
-      "sha256": "405b35864e4f497e678f8c05f0003d87d0623d977123f02ba584451774450176",
+      "bytes": 3146,
+      "sha256": "9b160eb9639d8462457f17430d5283be6c4b1f407984da4aa81450958de7a909",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-meeting-minutes-example.docx",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/example.docx",
-      "bytes": 21421,
-      "sha256": "7b9776cef38c402207ab6bfff5ad3c8c7d1bef1b1e6bebc53157e718b958e65a",
+      "bytes": 19237,
+      "sha256": "3cf4ba5b3f94394586eefd6840ae0dc123b8c62322cee9bac428a395e398a38c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-meeting-minutes",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-meeting-minutes-preview.pdf",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/preview.pdf",
-      "bytes": 21225,
-      "sha256": "800b363b9ff37b2ad04f00136d3da228e13e8c8ae99748a3a184f4ee7e0d93df",
+      "bytes": 21031,
+      "sha256": "f90611155539c08d9ec86cfbb376b33e93aa7c4bbc3121c2e1b69bd44db54d02",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-meeting-minutes",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-meeting-minutes-preview.png",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/preview.png",
-      "bytes": 70044,
-      "sha256": "a3845ddb70505003526473e1b27ee41e4c15f284c083d2da9f1f58c8e74138aa",
+      "bytes": 78286,
+      "sha256": "86b84b153556c128ce0c7bcd99d953f05f04b1616039bdd64eb4118d250fd688",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-meeting-minutes-source",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/MeetingMinutes.cs.txt",
-      "bytes": 3969,
-      "sha256": "57282f43f92d778a41e3107a329ed8b2faf942fef0fea027ecba082fc56e71f9",
+      "bytes": 2761,
+      "sha256": "880ef356fd2a5e12b83ba3131838738cfec9f8206062c8b0b0958c56bb9e04a2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-onboarding-checklist-example.docx",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/example.docx",
-      "bytes": 20344,
-      "sha256": "e9d0ba14c5a7eca2e4a91e2a3d1a1d6a6ae93b9ae980f0d9d8568386aef08970",
+      "bytes": 17804,
+      "sha256": "77411b19c8c8da57b03fb4d40957d68ee72565904c29641a7c19b95ff399e9d4",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-onboarding-checklist",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-onboarding-checklist-preview.pdf",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/preview.pdf",
-      "bytes": 20397,
-      "sha256": "b5a63ba5efa4eb06bd4d1a4b255da94f3a4c1a3b64b84c7c7c8f741a1eb3cc1d",
+      "bytes": 21054,
+      "sha256": "e70d1f034f9ea12aa38f29ac8d169650667160359ee103cad74ebc9e5c3b9102",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-onboarding-checklist",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-onboarding-checklist-preview.png",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/preview.png",
-      "bytes": 79028,
-      "sha256": "7f5da0e3e2cd0919eaecee0aa45d958028ebac1c864dd535dcf7b971659d769a",
+      "bytes": 86814,
+      "sha256": "59e56413560c30ac6af852946310363d53167c35171008ef90e65ee28d3d6496",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-onboarding-checklist-source",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/OnboardingChecklist.cs.txt",
-      "bytes": 4141,
-      "sha256": "9262add42701452963356ed3ede07a2dcb95afbe83a1de56ef3466ff8fd31ca4",
+      "bytes": 2896,
+      "sha256": "04a0389e1b4b3ef643cb17451f30f0081c59840278b6012dd899b1a27bb40116",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-policy-brief-example.docx",
       "path": "/downloads/showcase/workflows/word-policy-brief/example.docx",
-      "bytes": 22465,
-      "sha256": "00244ab639053f73bd19a74c4d9df8e9f19bfcafd69e5b409e36269dad77ced4",
+      "bytes": 19387,
+      "sha256": "7749f37608bae5eeedbe502862afa537a1d6095e74aba33f2ac4ce31f268ae1e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-policy-brief",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-policy-brief-preview.pdf",
       "path": "/downloads/showcase/workflows/word-policy-brief/preview.pdf",
-      "bytes": 23482,
-      "sha256": "eebc7ab41f37b24ffebdf8dd303d748feb46f4f97a46984bfbc70f7a337eeb32",
+      "bytes": 22191,
+      "sha256": "3b4b99789640fc304f76393bce2728eb85a499b0da1a5471d06d31cbce54f3fd",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-policy-brief",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-policy-brief-preview.png",
       "path": "/downloads/showcase/workflows/word-policy-brief/preview.png",
-      "bytes": 120638,
-      "sha256": "47856bb9e0bbfd52644fac2a318672f35d1043e849ab97768f64d0b28279eaf6",
+      "bytes": 98971,
+      "sha256": "3affa55ba650da590f6c109614c537448ff7324968c82de33189703b46a70e19",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-policy-brief-source",
       "path": "/downloads/showcase/workflows/word-policy-brief/PolicyBrief.cs.txt",
-      "bytes": 4546,
-      "sha256": "bb1fbc9b380805609bca441ebd5023ef1dfab7b8e3268f837301b936ed20a866",
+      "bytes": 3083,
+      "sha256": "deab6982e012b452e9dbefcfb0c652d2d1d8c24ca111f262fd6b32201c85056e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-decision-record-example.docx",
       "path": "/downloads/showcase/workflows/word-decision-record/example.docx",
-      "bytes": 20382,
-      "sha256": "31953d8b85b8811011c35b820f4e039fcefba2b36c15dc8995a85102c945870c",
+      "bytes": 19482,
+      "sha256": "78c344dc57dc38692fd49e0363d2a180b62fb8c3b9b14abd5167799e6748f4c3",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-decision-record",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-decision-record-preview.pdf",
       "path": "/downloads/showcase/workflows/word-decision-record/preview.pdf",
-      "bytes": 21767,
-      "sha256": "77c493d5dac656c2b6d4cb1b036b1aaf8b0b1ce5e697215c2450359f4a78e13a",
+      "bytes": 22196,
+      "sha256": "0f0b2b50adf7f5940c0e8321ee953788fe11d8806e0b2f6c9f2ed21e6073fdfd",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-decision-record",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-decision-record-preview.png",
       "path": "/downloads/showcase/workflows/word-decision-record/preview.png",
-      "bytes": 80915,
-      "sha256": "21956f0fd771f235c335ede85be8a60880f411a866105fdd5c806e4bc649b3eb",
+      "bytes": 103447,
+      "sha256": "480baad7064e2a3a82c511d55f3c2467adbfafb93485743c761803fe90c9b1ea",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF."
     },
     {
       "id": "word-decision-record-source",
       "path": "/downloads/showcase/workflows/word-decision-record/WordDecisionRecord.cs.txt",
-      "bytes": 4079,
-      "sha256": "45dc688ad577b75852cbd1c89ed391ef9945a273765ebce99503cba0250ca019",
+      "bytes": 3192,
+      "sha256": "58ccad7ecf0252014eabe82160b3d34ebb9da887fbe58da7656e3f63dfb7edf5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-budget-scenarios-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/example.xlsx",
-      "bytes": 4328,
-      "sha256": "e75966f17160cf65ddaef3b5f2cef0ed2927b47f1566676753c59fab06acb1dc",
+      "bytes": 11020,
+      "sha256": "38976b479ec3978528252898c83d7fb514388abf451266ca4b9be21d100bee58",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-budget-scenarios",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-budget-scenarios-preview.png",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/preview.png",
-      "bytes": 16105,
-      "sha256": "d8dadaf228abdf2876f3d4f9759af43ae86f33cd61cb2b9d241478665b480bc4",
+      "bytes": 34753,
+      "sha256": "c49e9f1f5ff80175235eabdfb8efd3913301b2477f25bd7935fb0f98f4a78a97",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-budget-scenarios",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-budget-scenarios-source",
       "path": "/downloads/showcase/workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
-      "bytes": 2719,
-      "sha256": "1f9da42e80911dacb8c1a0db9d1b192fa5717bcc9be80cd7e9835b92b1e9fbdf",
+      "bytes": 2892,
+      "sha256": "b2cb5a6e4d44aced1742ee2150d57e2be4d849ca8d0b13a8a5d3799631e2c36b",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-named-range-pricing-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-named-range-pricing/example.xlsx",
-      "bytes": 4328,
-      "sha256": "48e0eea3791797b871e8b157ea4a839b596ecdc194ff36577c487a45423f6ed6",
+      "bytes": 6810,
+      "sha256": "1fb6f0e6a98efbf5de5c2e2150dbd4341111cfaf71d641fc8978f05ffa8365a5",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-named-range-pricing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-named-range-pricing-preview.png",
       "path": "/downloads/showcase/workflows/excel-named-range-pricing/preview.png",
-      "bytes": 14539,
-      "sha256": "17c0b74d713fcafaf87992aa1a90efeb5fda4b10fc641f1eae2025d28cb289f5",
+      "bytes": 28436,
+      "sha256": "357ddca1e904422851586840788264a84f4c08211c638c86daa89b8dd6debc3b",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-named-range-pricing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-named-range-pricing-source",
       "path": "/downloads/showcase/workflows/excel-named-range-pricing/NamedRangePricing.cs.txt",
-      "bytes": 2486,
-      "sha256": "653ed181b76ff0ea34054d8c456748632556aa6298fcf8b385dfb7f31c48a206",
+      "bytes": 2739,
+      "sha256": "aaa92e02043cb42f50fc17982429d0cd392cc8d1adbca208a283578959f78d46",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-project-workbook-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-project-workbook/example.xlsx",
-      "bytes": 5814,
-      "sha256": "dd8fc4437ac52023282933f1b84f30bbd4f7a75353d94bf0e71ddadc0d88aea0",
+      "bytes": 10972,
+      "sha256": "79cefb3ade53123bf0c27e0fb3e2441eef24ec0fbb0a3f09cb49f48ed4eb0eed",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-project-workbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-project-workbook-preview.png",
       "path": "/downloads/showcase/workflows/excel-project-workbook/preview.png",
-      "bytes": 10962,
-      "sha256": "3bfbbddfaadc150af95b5b41dda6fc4e8e2222395747198a1099981b2bc3b73b",
+      "bytes": 28016,
+      "sha256": "fc1090c90e99d4948562bb534d573664abd5ca8f5e1de7ac466878fd318eb849",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-project-workbook",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-project-workbook-source",
       "path": "/downloads/showcase/workflows/excel-project-workbook/ProjectWorkbook.cs.txt",
-      "bytes": 2783,
-      "sha256": "5e35481173942dc6892e5bf36da9edc02fea2c556af1a14cc0aea4c3abd46f81",
+      "bytes": 2821,
+      "sha256": "3beb5d55615f9cd9a18c69b90ba24bd8e34d7b23a0b4b1c1703e6463758676a7",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-expense-register-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-expense-register/example.xlsx",
-      "bytes": 5422,
-      "sha256": "f692f4db779f036035d53f27cbfdb3f90a46a5c8ac123d659c13c0640376a4bc",
+      "bytes": 7901,
+      "sha256": "6cfe268d951acbb8afe69b0afc0370e41a87a0518eaa0ca438d4f9fcc9c7e41c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-expense-register",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-expense-register-preview.png",
       "path": "/downloads/showcase/workflows/excel-expense-register/preview.png",
-      "bytes": 15046,
-      "sha256": "b33ca0912aa43e228517a023c7cc239bc4592f3050f592a230d32e9af2f6cb61",
+      "bytes": 38984,
+      "sha256": "30f4ed1117a8744093d6bbbe018e6ae775fc1a126f7937836393f1c6b2cdf154",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-expense-register",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-expense-register-source",
       "path": "/downloads/showcase/workflows/excel-expense-register/ExpenseRegister.cs.txt",
-      "bytes": 2759,
-      "sha256": "921147ec7af7bfc28a80e800f2d96a4d636fd3f7e62d1f17f3590d8e4b0652a9",
+      "bytes": 3061,
+      "sha256": "50c2451b30dd36ec9cf36f6f5a4f54df2ffb201733a3cfe3a7e077cf5c02c466",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-object-export-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-object-export/example.xlsx",
-      "bytes": 5405,
-      "sha256": "fb773d2ecb990a3bc24272757269c01d83216401eeb191073d3e1d2e5f275c57",
+      "bytes": 7734,
+      "sha256": "685aca5a1bd043233f45a79480b5ddeb9c06b99827a2dfbc194e416c39fa18c5",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-object-export",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-object-export-preview.png",
       "path": "/downloads/showcase/workflows/excel-object-export/preview.png",
-      "bytes": 42958,
-      "sha256": "454d441fc4971ebc9b2597e0cd9c394f87d43536d511b8dcfeeedda629f17bda",
+      "bytes": 47505,
+      "sha256": "81d07768d4d1019e2a3f83647bd8167518626ce29fbe300ea062b14f400ee9f8",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-object-export",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range."
     },
     {
       "id": "excel-object-export-source",
       "path": "/downloads/showcase/workflows/excel-object-export/ObjectExport.cs.txt",
-      "bytes": 4727,
-      "sha256": "781873c4e5e3c281b515193dfa5e57e3c598483756c54adab63f9427a9461999",
+      "bytes": 2416,
+      "sha256": "1d3629ae0c459e555a0455d69c1ec262f73429b8aa156f364f25d257987b3e82",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-branded-invoice-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf",
-      "bytes": 140318,
-      "sha256": "f07a221ac950ac3e4d14a04fd14ca2d4a60fad09bb088778dca67d807e1e8ce1",
+      "bytes": 114774,
+      "sha256": "292dd0d5a59f7a16d3cab3a1a5c68dd2517fa0477649c087060d609515d625b9",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice",
       "evidence": "The example generates the PDF and XML from one captured invoice. The runner reopens the PDF, checks its visible text, and renders both page previews with Poppler."
     },
     {
       "id": "pdf-branded-invoice-example.xml",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.xml",
-      "bytes": 10568,
-      "sha256": "943553f43ae221b7ee1ebb5194ee4c767c36dbd8d60157364f0c99f354d81127",
+      "bytes": 10565,
+      "sha256": "e1fed79bcc8701489b0aa79632e293b8f101c6ef1f14dd37015c3403c863950d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice",
       "evidence": "Exact CII invoice bytes embedded in the generated PDF."
     },
     {
       "id": "pdf-branded-invoice-preview.png",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png",
-      "bytes": 142556,
-      "sha256": "e56d04077c745d4943dcabb280b07dbea1df42b795953a79e3e548cdd2cd2900",
+      "bytes": 128424,
+      "sha256": "eda802ed0cc707612dd2fa0b656b24fd05884297fdeb089fb17ed739e0d590e0",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-branded-invoice-page-2.png",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/page-2.png",
-      "bytes": 54209,
-      "sha256": "a75e6e1b6104df29c86b93f572fb7bc086b9f53a68129f30fc564ed4fb8511bd",
+      "bytes": 48865,
+      "sha256": "55e279559fef844c4d54de036a6b8b2ceb30a61c6a59e494ad2719ec5cf94480",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
       "evidence": "Independent page 2 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5153,
-      "sha256": "63f343bd69e82ea2b0e7d01fe1df63cd07559e777972cb9562636f746767a5d5",
+      "bytes": 5150,
+      "sha256": "92da12a00925d7134ded19d07d47a0bc40984594106cb51eec8c40226956e3bb",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-dispatch-note-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf",
-      "bytes": 21046,
-      "sha256": "8cd40d41154cb90e31e599ee3f8e3a0d7611de3ad70a6b1c30dbc4bb3f40d328",
+      "bytes": 21546,
+      "sha256": "629c4f3d66d192ad35222b3603403655351157da2a9ad6fd8950dd002654cf0c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-dispatch-note",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-dispatch-note-preview.png",
       "path": "/downloads/showcase/workflows/pdf-dispatch-note/preview.png",
-      "bytes": 65028,
-      "sha256": "2d983498b3742ad62a30f500721c533cc3f8b6ab7fee861e8f7dcaaa0e4a11a0",
+      "bytes": 67623,
+      "sha256": "0dd3c4971b419a807bf329cae5f7b6a3b1345ebf5ade3efae4a243b3ff3d97e3",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-dispatch-note-source",
       "path": "/downloads/showcase/workflows/pdf-dispatch-note/DispatchNote.cs.txt",
-      "bytes": 2265,
-      "sha256": "c9e3c45273a3493127e60bbd5bc25536a399effacbcd8c2ec02b6d29c45b0b10",
+      "bytes": 2266,
+      "sha256": "47329acc2067db2e58567b402656cd3a92a0b122d137d3854eed52f37b41f1bc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1637,520 +1637,520 @@
     {
       "id": "pdf-service-catalog-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf",
-      "bytes": 19519,
-      "sha256": "1451cd2bbd3fef63121b1cdb6e636b61283fc30dc317eea4ddda5e3072672a1b",
+      "bytes": 20046,
+      "sha256": "92c19ddee156a3e548322efc961b67edde14f3a25ea26562bf3bc37da4d7ffe7",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-service-catalog",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-service-catalog-preview.png",
       "path": "/downloads/showcase/workflows/pdf-service-catalog/preview.png",
-      "bytes": 80233,
-      "sha256": "faffb8be611a5d10e56fd96a7fd8b0db084cf5b3149e23044c30db6b300d778f",
+      "bytes": 80467,
+      "sha256": "21f88fb0fc7afec6688d3e04a719c40e596ad72053254aa5e3aca85329d9c38b",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-service-catalog-source",
       "path": "/downloads/showcase/workflows/pdf-service-catalog/ServiceCatalog.cs.txt",
-      "bytes": 3322,
-      "sha256": "2d9ce55c929c0a5cbd63a84071e8e39ae222a3707f02a013861b3ed1505d1fba",
+      "bytes": 3317,
+      "sha256": "c69909a6800d28d4e7eef856b7bec26cfa81bff52470e28b2fecde6b16638b8e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-weekly-brief-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf",
-      "bytes": 28581,
-      "sha256": "b782a9a7c29c499eddb10c31bd70efd15218976a59108ccf4afafbbe18114a7a",
+      "bytes": 28844,
+      "sha256": "b81ea1e556112e859792b6d0b53c4739d8819517bfdfd49630fa8aeb6f58d2e5",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-weekly-brief",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-weekly-brief-preview.png",
       "path": "/downloads/showcase/workflows/pdf-weekly-brief/preview.png",
-      "bytes": 70471,
-      "sha256": "81e2d0281b32b2f85488023bec56b5613815cce2c88b1355e427f0fb96424470",
+      "bytes": 73476,
+      "sha256": "8e3702e98041d92f5513f17d9f14e8a7e46c7478792cdf8e273fda83604910d6",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler."
     },
     {
       "id": "pdf-weekly-brief-source",
       "path": "/downloads/showcase/workflows/pdf-weekly-brief/WeeklyBrief.cs.txt",
-      "bytes": 2571,
-      "sha256": "cc731d0468006b0490ce267beb2dfe049b62a6d4bf640cddd30a81c47edebbbf",
+      "bytes": 2580,
+      "sha256": "143d372e670a1c24092ec74d8b9b66f32fd72f9d688fe7e2414365bccbc3c7ff",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-project-roadmap-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/example.pptx",
-      "bytes": 26590,
-      "sha256": "f451788147a3d8a6e8d6fe814e9f1650935ca26711c0a22a6e273f61f598bb06",
+      "bytes": 34168,
+      "sha256": "86c11743cb7541bcf0f58d92d7be7994d0bfc0a62553c4ad3e44678a93efd74c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-project-roadmap",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-project-roadmap-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/preview.pdf",
-      "bytes": 2854,
-      "sha256": "5f061e9d55e355aa77effaf5b1ba76b48c6edc9dc3f5e116c55bc1593e7e7e8f",
+      "bytes": 21637,
+      "sha256": "e91c6c33b32d5d1f2103f9a7d9f0416f911f28f2b9e5a9072a7fab33a00672e6",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-project-roadmap",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-project-roadmap-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/preview.png",
-      "bytes": 25285,
-      "sha256": "769d658a0fa58aa4df5be08328e3cba8fbf318b2ac8c3350425adbc9937ad535",
+      "bytes": 66943,
+      "sha256": "59ad13d9216e1eb817da532b10c9a96494e2c4d30bc6b23dba50a2f03c26aa69",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-project-roadmap",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-project-roadmap-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/slide-2.png",
-      "bytes": 20515,
-      "sha256": "0f0ee3d0bf9ebe9da6b38ee18e8abefdf5d89a69cc5889c05a704ef85bcfadec",
+      "bytes": 58816,
+      "sha256": "759bb673b7e91c224b927a467554565d8d1f4e2cc8cbf0fbbf01130c62a6296d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-project-roadmap",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-project-roadmap-source",
       "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/ProjectRoadmap.cs.txt",
-      "bytes": 3510,
-      "sha256": "b38c47aa7e3b6046200266daeca1929e50dba45621ef283886ebef3a1c4243ab",
+      "bytes": 2350,
+      "sha256": "d9c1257c35cf75eb91d2990ebd5f0ad2b0a396e8beee71e48ffbffb97098d0c6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-training-quiz-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/example.pptx",
-      "bytes": 27384,
-      "sha256": "36cf6a786bccb418dc4b8577916770fb5481ed25f79dda7e8190ff99fdc35d16",
+      "bytes": 37559,
+      "sha256": "b719b4ba2974dc5e0f666757386a853009558e69fbfad2def12df1fb42b11bfd",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-training-quiz-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/preview.pdf",
-      "bytes": 2803,
-      "sha256": "cd51c9da2a20441ff0afcdf5fde8dd23f1f4c87f6f456ca2b98a3064bb7e0bdf",
+      "bytes": 29715,
+      "sha256": "6bb0660a0c5adf4cd8694310c3e173cfe6252a8130c4de50c807ef056dd434c1",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-training-quiz-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/preview.png",
-      "bytes": 19073,
-      "sha256": "78d43d87a7b573d1c875b220ccb508475d1f6179593202129f475ea0bcdfdb2a",
+      "bytes": 66740,
+      "sha256": "da33b264c8821f8ff42810f9746449b8ecfe73dfde805b572899e82448eacfc3",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-training-quiz-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/slide-2.png",
-      "bytes": 21195,
-      "sha256": "ba6be38650d64438aa0722b19ea9251a7011d8a7871e22498cf19368e05b6f17",
+      "bytes": 59566,
+      "sha256": "72d2833bdfb25afab667e9fe5d458bd9fea445993ba4049bc3c865c9967bea32",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-training-quiz-slide-3.png",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/slide-3.png",
-      "bytes": 18460,
-      "sha256": "e100f6a9f4f8778279eac2deeaad04da3f7d8f10fdcaba75f66ccc2a7555c980",
+      "bytes": 49083,
+      "sha256": "1887aac7bfea870bf921ef5ae98d7838a0063ed8a60a0d03aee98468dc8fd779",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-training-quiz",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-training-quiz-source",
       "path": "/downloads/showcase/workflows/powerpoint-training-quiz/TrainingQuiz.cs.txt",
-      "bytes": 3417,
-      "sha256": "bac99a26e5965460ced41978a3c8750f2b5da4fd5d7f149bbc86a5ea74f093fe",
+      "bytes": 2660,
+      "sha256": "ed13089f3e7d80786d0de568359492a3087b6f8b848ab06215bc9f9bcf66e7f7",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-service-overview-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/example.pptx",
-      "bytes": 27250,
-      "sha256": "6a657538b8e05e6f3d732ed370699102eefe0a853316641f21c4f36d7812e159",
+      "bytes": 36381,
+      "sha256": "f337825166637cdd36f6d1a4351ef2b8ec15063e4090049871e4ab47ea007b3a",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-service-overview-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/preview.pdf",
-      "bytes": 2646,
-      "sha256": "dd703c2f3eb5422cdfcca014e5d587dccb3b7bd95c0bf463e75e59aeccacdca2",
+      "bytes": 29854,
+      "sha256": "3aff6bd9fc351c21d585436b7dea95713e3e1f21a9514ce4e9fac77a3ee37dd5",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-service-overview-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/preview.png",
-      "bytes": 13121,
-      "sha256": "73e8f96173b146e7603f91ad8e882b0427b7acce55cbc396d8b2274769ec33ba",
+      "bytes": 38305,
+      "sha256": "87d166c0907630aaffc93e37f9bfc7d2a2a1f7f629bee266edc32235562d332b",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-service-overview-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/slide-2.png",
-      "bytes": 21034,
-      "sha256": "c9a216ac1f807c9e453d41c8f75571c6f8c9943aa6c9eb923e5d7c0d86cb98df",
+      "bytes": 70321,
+      "sha256": "e54d8fd80c97aee2a6a510cf024155799dadc9cb672cb5613b333b090b7dfc9e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-service-overview-slide-3.png",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/slide-3.png",
-      "bytes": 18441,
-      "sha256": "5ae259e3333690b360a0e7f59956a55c5c9c8a541280e6852b411ae8921df55e",
+      "bytes": 68469,
+      "sha256": "9286e36b7967194769056ff53c4ea7b1982ce0951ad009ba5bcf33a06fce789a",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-service-overview",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-service-overview-source",
       "path": "/downloads/showcase/workflows/powerpoint-service-overview/ServiceOverview.cs.txt",
-      "bytes": 3160,
-      "sha256": "b90d483bdd029344a5e03534801caa2ce4a39da8112144c6dda5a45b344f7165",
+      "bytes": 2513,
+      "sha256": "5a8f43d56f76acd4586345ff8fd72f153c7aa3328f56734583b0f34ba818edc4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-incident-runbook-example.md",
       "path": "/downloads/showcase/workflows/markdown-incident-runbook/example.md",
-      "bytes": 1011,
-      "sha256": "a31c00c1513a2c7d38ad1ba14f96f8d8502a87396106a3cc68e98b590fd97b02",
+      "bytes": 1008,
+      "sha256": "67f63f69919a1ffa68d003300ccc89adeb10553332b5bd175d6e6ab210fc799c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-incident-runbook",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-incident-runbook-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-incident-runbook/preview.pdf",
-      "bytes": 26465,
-      "sha256": "868c27333c588935ed50e2d9a56cb0d76d67fa7e736c6501948cfcabe8bb4e5f",
+      "bytes": 26531,
+      "sha256": "ad4909621ba313668219ad671adeddc6687076aea416683244c38c32e1945c9d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-incident-runbook",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-incident-runbook-preview.png",
       "path": "/downloads/showcase/workflows/markdown-incident-runbook/preview.png",
-      "bytes": 100241,
-      "sha256": "451f929a72564ad9e72a594e278173a4699dc98be23e9472e1257c5ea68bb32e",
+      "bytes": 100397,
+      "sha256": "d70793e30d7a4a8efe201c4e26203f81cb534c776e832911220c9a644d4a6919",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-incident-runbook-source",
       "path": "/downloads/showcase/workflows/markdown-incident-runbook/IncidentRunbook.cs.txt",
-      "bytes": 1810,
-      "sha256": "aa45db815eb77a6a8bbd541862c49906649f6700e80bb5c9ee804a0656ee4209",
+      "bytes": 1808,
+      "sha256": "c1d9bf55c55690e6060e97b9ff229904b5be191e172852aa5dbb1dc62a627aa7",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-decision-record-example.md",
       "path": "/downloads/showcase/workflows/markdown-decision-record/example.md",
-      "bytes": 1033,
-      "sha256": "9159d079b0e5a0fa82e27b6f6153538bb4ad77b080a0e6ce3f1df577fe1a2134",
+      "bytes": 1017,
+      "sha256": "04ac3eca81d584397884079a66fb7dae80b6b2789c028de8c5193dd339ba7000",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-decision-record",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-decision-record-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-decision-record/preview.pdf",
-      "bytes": 26171,
-      "sha256": "e54c6f4ec5da4a7faa09beb9a20b96a2955389a77c8a2c2717b7f76db5dc3c45",
+      "bytes": 25629,
+      "sha256": "0d4fd322f7af323c791ece2a1d577e3a41c26420125b0b9c295d1202bd58dafc",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-decision-record",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-decision-record-preview.png",
       "path": "/downloads/showcase/workflows/markdown-decision-record/preview.png",
-      "bytes": 102528,
-      "sha256": "342e8d35462ae29774d917f529d294a780029a871f5da3cee9d557d9dd4f2db5",
+      "bytes": 98334,
+      "sha256": "73cd4ed47408067e253b667862c2177558ea3b3dd4ceada53d47a814b2c914ca",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-decision-record-source",
       "path": "/downloads/showcase/workflows/markdown-decision-record/MarkdownDecisionRecord.cs.txt",
-      "bytes": 1864,
-      "sha256": "e98ff97413c183e0e432f57bbc4b46737392fe06b08529cfc52a852b831c6a76",
+      "bytes": 1850,
+      "sha256": "916544fb12dfc8ecbbe3ea72cec1c5e8e49b397ed253789a526245305a6f7326",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-api-handover-example.md",
       "path": "/downloads/showcase/workflows/markdown-api-handover/example.md",
-      "bytes": 1926,
-      "sha256": "b5de829033888eb9d6c0161dd70072df39da8790674af6d713c73c6520dc12f1",
+      "bytes": 1906,
+      "sha256": "aa92809a830dc22f0baf9f9290d08102c860864b89db2e2c4fc7d1df58c7e13d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-api-handover",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-api-handover-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-api-handover/preview.pdf",
-      "bytes": 31577,
-      "sha256": "cdb5d29bb80c7eeab2a17b7d047d8514f25627bf46284cd43774988097e40e9f",
+      "bytes": 31975,
+      "sha256": "a35505ec99637073715b1c1d5fe5a7137e0e397067412ba3684407a159433a77",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-api-handover",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-api-handover-preview.png",
       "path": "/downloads/showcase/workflows/markdown-api-handover/preview.png",
-      "bytes": 100017,
-      "sha256": "f488e3ca597c3fd6a0a9aa53b3e91ad8cfc3edd84f1a5cdb66107361496ea15c",
+      "bytes": 84168,
+      "sha256": "91751f4d910c41ef22d4f69969161e105a9d7851f1fe77037e18b42d0dc4b22d",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The Markdown builder creates the source file. The runner exports a PDF, which is rendered for the preview."
     },
     {
       "id": "markdown-api-handover-source",
       "path": "/downloads/showcase/workflows/markdown-api-handover/ApiHandover.cs.txt",
-      "bytes": 2954,
-      "sha256": "e93a40e596bfc387e34238d7bf2e889b8acb8b2bd99e9b889ca6cfaacc7ddc3a",
+      "bytes": 2934,
+      "sha256": "17f2e2e2d3bdde0d3e45c356d60c9c9bcdf7c261b526d54018b8676cad22795a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-api-handover-page-2.png",
       "path": "/downloads/showcase/workflows/markdown-api-handover/page-2.png",
-      "bytes": 82383,
-      "sha256": "de6b6084e5d328a47376d82c66de65008db2f1a49e651651a549e3916744b2ef",
+      "bytes": 97077,
+      "sha256": "86dfa4d6ebc26173d37dfe6572c778ae67acd201de677407fb3453aa6e6d79d8",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
       "evidence": "Second page of the generated API handover guide."
     },
     {
       "id": "word-research-brief-example.docx",
       "path": "/downloads/showcase/workflows/word-research-brief/example.docx",
-      "bytes": 22298,
-      "sha256": "8099d977b500fd31bd0570e933bd168323c6ce62e54e633e75a037bce660c4a3",
+      "bytes": 18995,
+      "sha256": "24470994c3bee31ee01a9ff3cb8803788cc7b94ef75ab1017c4795f6b487bc31",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-research-brief",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-research-brief-preview.png",
       "path": "/downloads/showcase/workflows/word-research-brief/preview.png",
-      "bytes": 96094,
-      "sha256": "f770e6d94183d7d9217846ed7da0d4c366fa4e0f3f2cbc84f96290f208f9b345",
+      "bytes": 100061,
+      "sha256": "f2a48eee1295546ecf600581f8e72ca6acb336710156f2bc1d4d1562b62bf81d",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-research-brief-preview.pdf",
       "path": "/downloads/showcase/workflows/word-research-brief/preview.pdf",
-      "bytes": 22308,
-      "sha256": "865f46ee097edef98240cc1416f27d0c048734907ede28e2a1e6e968fb9e7087",
+      "bytes": 21382,
+      "sha256": "d006004cdfc82ff7d760daf4f795d1992c69fb0709842f4eea2d0afb9bac066e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-research-brief",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-research-brief-source",
       "path": "/downloads/showcase/workflows/word-research-brief/ResearchBrief.cs.txt",
-      "bytes": 2622,
-      "sha256": "92fa5c7d2562f3879582f0f31226d5d6b53d0ce6ebf5a8658871ada44fc9f928",
+      "bytes": 2686,
+      "sha256": "a8b52160d3d66668a775fc92a9824053324e71b5980a93b9a73dfba4d79d07c6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-service-intake-example.docx",
       "path": "/downloads/showcase/workflows/word-service-intake/example.docx",
-      "bytes": 20087,
-      "sha256": "f11300f838a7a163ccd1d6d0ee59a153e908004890afe7d1e5ad16f6f8377c1f",
+      "bytes": 15379,
+      "sha256": "b008e129947b03023bf993f74d024661246926b46ee6c5f854556e4cb015a02b",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-service-intake",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-service-intake-preview.png",
       "path": "/downloads/showcase/workflows/word-service-intake/preview.png",
-      "bytes": 55939,
-      "sha256": "7c6f94b33ca77bcc93f6ccadc2dac62bc6b105e9abeefaf4ddc4c3422833d3a9",
+      "bytes": 57446,
+      "sha256": "5675ce8e169d92457bcbbb663de60af978f5b41ef308d3a8c1b1e0ab86108de4",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-service-intake-preview.pdf",
       "path": "/downloads/showcase/workflows/word-service-intake/preview.pdf",
-      "bytes": 20158,
-      "sha256": "6d0c6d8e57c6b8dac1a74b70563d84b9279bbdc5001ff4270d48710a493b6623",
+      "bytes": 19965,
+      "sha256": "c7b0d64b166c6613f152b7c1c11251b17ed51334472f370dc6960be80ced047c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-service-intake",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-service-intake-template.docx",
       "path": "/downloads/showcase/workflows/word-service-intake/template.docx",
-      "bytes": 19997,
-      "sha256": "120bb28732cf9d49b9671feb15d30afaea3f30455d2f620a3a2e9121add0ed65",
+      "bytes": 15296,
+      "sha256": "46307abf45fc17aa114a815cb33e014f34c02f9ff682b19f402d6d07e6ce40a9",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-service-intake",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-service-intake-source",
       "path": "/downloads/showcase/workflows/word-service-intake/ServiceIntake.cs.txt",
-      "bytes": 2659,
-      "sha256": "134e402634d899ce99357bdbd5c0e1c4e17688e814e0f4e3a5f72e75e58993e9",
+      "bytes": 2350,
+      "sha256": "f17b88e0218a9e683e44a33591411504596e7f932356f0e52eb93e2d1730deb8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-mixed-orientation-report-example.docx",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/example.docx",
-      "bytes": 21750,
-      "sha256": "9a6a37f0d5de798ea401ab1aa7fe7a3d5fd6bc58067e462ca2ed36794d330ee1",
+      "bytes": 19651,
+      "sha256": "45b5261a0310ab4886d35858f8928295f356e5324a28e40781adae01ad2b81e4",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-mixed-orientation-report",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-mixed-orientation-report-preview.png",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/preview.png",
-      "bytes": 66013,
-      "sha256": "aa6f605acf1bf55095922aa191b4a471c9cba1f2ad5d42bb333316636057c49e",
+      "bytes": 68903,
+      "sha256": "da9b3589dbe3e8ecc59264dddf677dfc82d0cb603db0387cbea3568174ab83a7",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-mixed-orientation-report-page-2.png",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/page-2.png",
-      "bytes": 62116,
-      "sha256": "78fc5486d63b8434b3abe5e7692d32a7e7ab7113c63f5cf85f5f82478d2f742d",
+      "bytes": 61972,
+      "sha256": "f35d80ae7f22a39ab5e52372ca81ab3cce7cbb3e0a760abbc1e28e252ececfa7",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-mixed-orientation-report-preview.pdf",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/preview.pdf",
-      "bytes": 23466,
-      "sha256": "04639602c7132fab7a7e87afcd238d4c564a1096a011c1046677aa6c68d67b98",
+      "bytes": 22685,
+      "sha256": "b49a0a8c6dfe8faebb380d48908e62555d545d020382271fe55475a058c47333",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-mixed-orientation-report",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
     },
     {
       "id": "word-mixed-orientation-report-source",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/MixedOrientationReport.cs.txt",
-      "bytes": 3580,
-      "sha256": "ca67dda3eb7f28fcc471fe297324f928d9e541d35145f9b143b96efc5edcb184",
+      "bytes": 3468,
+      "sha256": "b7ae1a8748c3d8a9a8f14c4cf3bfea7b9d0794fb868fb7aced9c9d7a2d08c7b2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-inventory-reorder-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-inventory-reorder/example.xlsx",
-      "bytes": 5638,
-      "sha256": "3a763009d14cc4733a3b6a8d035340affb9b5cb27d4f66df85483db81c36ee4c",
+      "bytes": 8232,
+      "sha256": "10ad5eff1c9f5e66ac496a5b8acda216d1afd510589050f5e2c6d61dc512d628",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-inventory-reorder",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-inventory-reorder-preview.png",
       "path": "/downloads/showcase/workflows/excel-inventory-reorder/preview.png",
-      "bytes": 18030,
-      "sha256": "14dfc8d0a797248f71d85e34fdaaf7448f4941b5ac14d703d9fede2e04df0d08",
+      "bytes": 29355,
+      "sha256": "210be3fe5804a0279ee02cdf94b6f41f52be0a6c8d3b65d680dfabd757ffbe89",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-inventory-reorder",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-inventory-reorder-source",
       "path": "/downloads/showcase/workflows/excel-inventory-reorder/InventoryReorder.cs.txt",
-      "bytes": 2976,
-      "sha256": "e1b995aede1a4e3710e6ded8f2077a3f068bc669437b004f9796711aee6c9a3f",
+      "bytes": 2954,
+      "sha256": "31beca9f8b29f187b60e377bbc46053c25cfa80a6d2a9e7f88391029dd4f91a1",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-training-matrix-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-training-matrix/example.xlsx",
-      "bytes": 5383,
-      "sha256": "22b5e5e648a9d7457a7eec6d4d99477860c4d027b385a6369cea7f210dfd71f6",
+      "bytes": 8150,
+      "sha256": "c5269ef38228a54fe715b19176ebef9a3c6205506ed79818b4ddb52c2f7f5bae",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-training-matrix",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-training-matrix-preview.png",
       "path": "/downloads/showcase/workflows/excel-training-matrix/preview.png",
-      "bytes": 16831,
-      "sha256": "5a65a7c2053362070ad4e5013d48228401b1526792b75868eb74a3593a13d2cb",
+      "bytes": 30810,
+      "sha256": "cdfb9fc783e496059921ece167a7837708a3ce451c6f9ec9b5492da0ded2c244",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-training-matrix",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-training-matrix-source",
       "path": "/downloads/showcase/workflows/excel-training-matrix/TrainingMatrix.cs.txt",
-      "bytes": 2581,
-      "sha256": "83fa9a413a9b41e41fbebaf300a550f7ae599732625a4455003cbdf605ed99f5",
+      "bytes": 3120,
+      "sha256": "f63ea5a155f40d629c68f183371b1e8957190307db9929faae1ad61385fe28ec",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-operational-trends-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-operational-trends/example.xlsx",
-      "bytes": 9620,
-      "sha256": "30b65dcff28fd8833e70656c441d71188f3fa4a5645e97b0bf276090f7640a64",
+      "bytes": 10374,
+      "sha256": "b2b4cba416fb679129906fdbe33f51c777d09c7b43240c561b83c7d7f2536e96",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-operational-trends",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-operational-trends-preview.png",
       "path": "/downloads/showcase/workflows/excel-operational-trends/preview.png",
-      "bytes": 25221,
-      "sha256": "2ec6896573f3ba4a1b682f8eb16d5553f294799804be9872b4254d9e587a0fe8",
+      "bytes": 38145,
+      "sha256": "64ac25edab38a02790b22311f2c7d5d0b9abe3de161540bf5b13526690e80462",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-operational-trends",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
     },
     {
       "id": "excel-operational-trends-source",
       "path": "/downloads/showcase/workflows/excel-operational-trends/OperationalTrends.cs.txt",
-      "bytes": 2099,
-      "sha256": "d5c94bfd79f05355bd7cbb42e21a762f037dd039c0dc1e05e6306cd32079dd1a",
+      "bytes": 2458,
+      "sha256": "4ebae99be8bf448bf09c4d2644a4c62029e4869725726a12278bdc13c79315a8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-equipment-inspection-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf",
-      "bytes": 23185,
-      "sha256": "1c6d0fe08c3920481d7a15ced638cbe09235e70af0d6db70bedabc602a452117",
+      "bytes": 23613,
+      "sha256": "401e55d42657b893900d2a97ebb15dec8dedaae7044030928430f1617b06d28e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-equipment-inspection",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler. Interactive structures are inspected separately from the static preview."
     },
     {
       "id": "pdf-equipment-inspection-preview.png",
       "path": "/downloads/showcase/workflows/pdf-equipment-inspection/preview.png",
-      "bytes": 52521,
-      "sha256": "2bf93fcbe769b9f3741a232ed21fb7d9004423a46de21da6e248bdff3a9ac978",
+      "bytes": 55090,
+      "sha256": "7347252ac8a3411bbc39cdd0ef303ac1b39a1ed4307ba0ae964acdc88997bcb4",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler. Interactive structures are inspected separately from the static preview."
     },
     {
       "id": "pdf-equipment-inspection-source",
       "path": "/downloads/showcase/workflows/pdf-equipment-inspection/EquipmentInspection.cs.txt",
-      "bytes": 4070,
-      "sha256": "9416368c06942cc4501d5c0ab60de1fedf49e07eaefc74a97bc80a56bf07d4c1",
+      "bytes": 4057,
+      "sha256": "2e6537888dd81c1732066d95cbf6ca90921284685378654fe10805865a1d65e7",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-linked-resource-guide-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf",
-      "bytes": 20388,
-      "sha256": "dceb8191ec06ecf035ce19d6b87557bf685ddfbc74edf49f7608bdb67bdb4229",
+      "bytes": 20628,
+      "sha256": "0a309f96df9118c7835ac29e580fe8c83ea7695a18ee7df31db29aec5d33180c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-linked-resource-guide",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler. Interactive structures are inspected separately from the static preview."
     },
     {
       "id": "pdf-linked-resource-guide-preview.png",
       "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/preview.png",
-      "bytes": 91128,
-      "sha256": "5f456646358ab5b52d4f1c951f6cf444de65f14dbfe880b72a1e2af99b9f35be",
+      "bytes": 90526,
+      "sha256": "37f8ed822e1f6832049367d475a76b517d6340b35156ad05b536f77396aa0f66",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler. Interactive structures are inspected separately from the static preview."
     },
     {
       "id": "pdf-linked-resource-guide-source",
       "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/LinkedResourceGuide.cs.txt",
-      "bytes": 2336,
-      "sha256": "46dfdad38c846d1dbda561a74476b8ea4688ca342d3804da12945b094669ddbc",
+      "bytes": 2299,
+      "sha256": "07b9a07886703e6511f967d9f036014bca05ea8d8a99e2ef33f2cc05ea75c6a5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2189,40 +2189,40 @@
     {
       "id": "powerpoint-results-briefing-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/example.pptx",
-      "bytes": 33073,
-      "sha256": "11a8dfffc2bf412ffc206200811d4294facc25c90e97d9bcf900d537a304a5db",
+      "bytes": 39428,
+      "sha256": "8fa18226a081e6c3ccf44602508fc9c99242c50bb6f005adb4435f9a62d1f80c",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-results-briefing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-results-briefing-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/preview.png",
-      "bytes": 14735,
-      "sha256": "906593e22750fbe6422718bde5ca5e670555bb8b327587f0b4b45cbf1e41daa1",
+      "bytes": 36462,
+      "sha256": "0c28e4389f102d7a986ece6b345522d858dfba2ab52368389a8b46adab6e7092",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-results-briefing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-results-briefing-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/slide-2.png",
-      "bytes": 23320,
-      "sha256": "5935603200b75a1c7dc277d213596547b92944ae054ce1c2959329cb1e6bd5ae",
+      "bytes": 62098,
+      "sha256": "f9ad042ad1d4f0896fb24111f625c24f7b3ea0bd7760266ca51ff099857bf2c8",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-results-briefing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-results-briefing-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/preview.pdf",
-      "bytes": 65090,
-      "sha256": "b256f6ccd87182d57ea58aef77bae422fa59a125a3d28050d0632d06e1669520",
+      "bytes": 21552,
+      "sha256": "94dfbd9c2948326bb56238020c7582044a463e16d09fa21124d8a31cf98e3b8d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-results-briefing",
       "evidence": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy."
     },
     {
       "id": "powerpoint-results-briefing-source",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
-      "bytes": 3476,
-      "sha256": "1410f9ac11c5339b043293f54c2314d56216dcd5df44346c409db29272031e70",
+      "bytes": 2298,
+      "sha256": "34d71f63c9d168b248fb6c7c0d480396f8dacf11ed453c2e4aef17dcd0935a78",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2277,128 +2277,128 @@
     {
       "id": "markdown-migration-guide-example.md",
       "path": "/downloads/showcase/workflows/markdown-migration-guide/example.md",
-      "bytes": 979,
-      "sha256": "e1eb5b9daaf23a9313bc3ae5d8a78f9e9eb4b055401f4c452ac8cbde6d19e2b3",
+      "bytes": 965,
+      "sha256": "a1dd90c7e66688fbf50c3bfa06054178596c021d1949dedf9fc8d3d9f4cb62c0",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-migration-guide",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-migration-guide-preview.png",
       "path": "/downloads/showcase/workflows/markdown-migration-guide/preview.png",
-      "bytes": 96155,
-      "sha256": "03a5a241806a39a095112a464830200e0653999aadf68b52506b2afc8c68b352",
+      "bytes": 94375,
+      "sha256": "fcd776df2a74cf93ba1914dbd00bb132965ede7b26d89c1232526124b3148d35",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-migration-guide-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-migration-guide/preview.pdf",
-      "bytes": 25319,
-      "sha256": "90eb653d9bdfc592519ae4de3c8b1c135fb691a7578e3b976b8a298b66bfb73c",
+      "bytes": 25598,
+      "sha256": "b6b370efe78bc326fbfa74f9e0328ba83bef438c9e1c74ce2f35ca3e571a3357",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-migration-guide",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-migration-guide-source",
       "path": "/downloads/showcase/workflows/markdown-migration-guide/MigrationGuide.cs.txt",
-      "bytes": 1804,
-      "sha256": "63245ed590180f15eed4a2843342b9b98ff1c2e048acaa8d8d9ec8a299121b16",
+      "bytes": 1790,
+      "sha256": "c0fa40581190e2c579975d6cba38fac8128011d257087f3435204f291b27306a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-data-dictionary-example.md",
       "path": "/downloads/showcase/workflows/markdown-data-dictionary/example.md",
-      "bytes": 1122,
-      "sha256": "ec131cc98d4ddadcb3a368c03ec33650c83feaccef78e0d483ae6fc1bd163c9c",
+      "bytes": 1110,
+      "sha256": "74849cd1ab236b4cab3a59e155259469c7e7dd69212d9c51d7e3ac41f5968ed2",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-data-dictionary",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-data-dictionary-preview.png",
       "path": "/downloads/showcase/workflows/markdown-data-dictionary/preview.png",
-      "bytes": 104186,
-      "sha256": "33f0b2d5a0eb02c4ed15457db0451bab517f626d29e960d65cdfb27b42c33e37",
+      "bytes": 102148,
+      "sha256": "e95baea42ba83acbd05c1e20f27d999825166413dddf7550f00c32c0e8f82c74",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-data-dictionary-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-data-dictionary/preview.pdf",
-      "bytes": 28471,
-      "sha256": "da633cf28913586e2b47dd7795ea484ef574bb5c4165ec3a9409b778a09739de",
+      "bytes": 28695,
+      "sha256": "4515355477379f57dcb61c77a3317c9b3dea8dca79d1bd6d71da711d89993c31",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-data-dictionary",
       "evidence": "The linked C# example generates this file. The Markdown source is reloaded and exported to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "markdown-data-dictionary-source",
       "path": "/downloads/showcase/workflows/markdown-data-dictionary/DataDictionary.cs.txt",
-      "bytes": 2226,
-      "sha256": "c13630d9882a48750a38bd40b043acb399b97be2a8d8b1024313dd1579a203fb",
+      "bytes": 2214,
+      "sha256": "36c4e90c3c94d9a77818db9b45f0baf88b562e3f8155b13b8fe743e8e446ffe9",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "html-course-certificate-example.html",
       "path": "/downloads/showcase/workflows/html-course-certificate/example.html",
-      "bytes": 1298,
-      "sha256": "dbedd19d8fdd6825808ec82c623a814d27f6166d311ed951a629ecb6000c861f",
+      "bytes": 1278,
+      "sha256": "d7760be915c25c968a8313592c057d378a99f28d653be510e1ee10c8b6c228da",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-course-certificate",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-course-certificate-preview.png",
       "path": "/downloads/showcase/workflows/html-course-certificate/preview.png",
-      "bytes": 54108,
-      "sha256": "eacb33ff36c9aae477e2b10b930d67c784d55ce9c98f5ae1a5e0ab0a9883ad10",
+      "bytes": 53443,
+      "sha256": "c1478e46e54a022453883600a8f90f49647fc2fa851235c470febafbd2776327",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-course-certificate-preview.pdf",
       "path": "/downloads/showcase/workflows/html-course-certificate/preview.pdf",
-      "bytes": 46322,
-      "sha256": "9aaa4f03768b432681b1e3a939dd807dbb35335d690caa4b1cacd0c437354b53",
+      "bytes": 41826,
+      "sha256": "fa9fcba2862e8527616159fb10065c9b6eecb8e755223ec0368d8d1c42b6f1b1",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-course-certificate",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-course-certificate-source",
       "path": "/downloads/showcase/workflows/html-course-certificate/CourseCertificate.cs.txt",
-      "bytes": 2308,
-      "sha256": "62171f8d120f7f705cc1dc05e7c73136dc2f634e5b1a80a01222ff4b73b4b11f",
+      "bytes": 2288,
+      "sha256": "87f68a1fdd097b7b0a6e9f649d9f478a108326938ca8aa08af410fbe89a934a8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "html-service-level-report-example.html",
       "path": "/downloads/showcase/workflows/html-service-level-report/example.html",
-      "bytes": 2226,
-      "sha256": "889ba37cbcf13b486a9f122e11e2d68d030f55e617cbddb4a0e0b8d93977cc3e",
+      "bytes": 2109,
+      "sha256": "b407d484c96fd278a8604f13edefb69e3542b5503ff104fdbedd1668d58aecb5",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-service-level-report",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-service-level-report-preview.png",
       "path": "/downloads/showcase/workflows/html-service-level-report/preview.png",
-      "bytes": 101168,
-      "sha256": "7489c321fcb244151a029d53caba63c49558e474472d781205daddba9ce806c2",
+      "bytes": 98032,
+      "sha256": "121b76970842400dc655b76297f9766b03439422f80a06fe79521f5c09354fa4",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-service-level-report-preview.pdf",
       "path": "/downloads/showcase/workflows/html-service-level-report/preview.pdf",
-      "bytes": 62213,
-      "sha256": "326cb28aa71df00ec60734c3769cf7ef76e5209f0321ddcc698b701a1bd01e12",
+      "bytes": 53049,
+      "sha256": "4ca7071a782c019e018a197c004004a66fecc734f30550fde06de260e80f2207",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example html-service-level-report",
       "evidence": "The linked C# example generates this file. The HTML document is exported through OfficeIMO.Html to PDF with a required successful save. Each PDF page is rendered for review."
     },
     {
       "id": "html-service-level-report-source",
       "path": "/downloads/showcase/workflows/html-service-level-report/ServiceLevelReport.cs.txt",
-      "bytes": 3789,
-      "sha256": "39e36692dc060f46af7745d2dea4bbbd2a2868ff7470944d0ab048dade6661cd",
+      "bytes": 3672,
+      "sha256": "2f99c651bbe17ae90b6d9e10e670213c6004de60719e863f812f2ce68d6df2ef",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2477,96 +2477,96 @@
     {
       "id": "rtf-support-bulletin-example.rtf",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/example.rtf",
-      "bytes": 2063,
-      "sha256": "441d36fe0a408060d9b6f5bcabd65f04addc94570f79dbb3b250fb3c4e84b856",
+      "bytes": 2032,
+      "sha256": "43cbb44696fd150047d7ab48825f0f5c3f8e7ca351c5916132d81cd453f4d207",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-support-bulletin",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-preview.png",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/preview.png",
-      "bytes": 93381,
-      "sha256": "00de3504fe92f35b7008f720f0fa45446b3b1d701fca88a42d6709099ffcd313",
+      "bytes": 84951,
+      "sha256": "94e141ef9d10b58e77fe016fa9acf3a5a4d8866c8680384a8556ad426357d7f2",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-preview.pdf",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/preview.pdf",
-      "bytes": 2185,
-      "sha256": "0746583fc6a98df8838ce6d55a0fdb2806fd562f5ae3d262d3bab35617f1d7d3",
+      "bytes": 35016,
+      "sha256": "afcdb509514d78d44108437d263c62941bde63796159a55d866b9d647b2bd36e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-support-bulletin",
       "evidence": "The linked C# example generates this file. The runner reloads the saved RTF and exports it to PDF. Each PDF page is rendered for review."
     },
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 2689,
-      "sha256": "b1884234991acda4151fe00e5a03ade950350bb1745219c9e3b9a9613bf42571",
+      "bytes": 2674,
+      "sha256": "f23e2ad8751b71f42aa2d7c3056f8ae20029c0ae4dd4c9f25903ac5ccd7e8741",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "visio-approval-swimlane-example.vsdx",
       "path": "/downloads/showcase/workflows/visio-approval-swimlane/example.vsdx",
-      "bytes": 77948,
-      "sha256": "8bfc0359f2d34c6dd8e32eaf50b963f19f8d3a2833eea2ec1372259f5b501d7f",
+      "bytes": 11571,
+      "sha256": "643ebb47beb147d2803f683df9102cd46df97a4cea7010288568c22dec31d158",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-approval-swimlane",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-approval-swimlane-preview.png",
       "path": "/downloads/showcase/workflows/visio-approval-swimlane/preview.png",
-      "bytes": 42495,
-      "sha256": "350f7f93123eb5a72e5b5bce215baf8349041d1f64ec86b96b8969faaa12c357",
+      "bytes": 38414,
+      "sha256": "d54d7cb610e07c560ff1722c08c9bcc9b58bb3ae9adc1d185e2c01a740a12942",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-approval-swimlane",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-approval-swimlane-preview.svg",
       "path": "/downloads/showcase/workflows/visio-approval-swimlane/preview.svg",
-      "bytes": 11652,
-      "sha256": "4a429366daf8553ff56c2305c2a204cf41344b0a995a7e12cf5d446b65414c31",
+      "bytes": 10946,
+      "sha256": "55a912930a2530dc9aadbacbdbefb0e7b18e45258cbc4321edeb0e4befef58a2",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-approval-swimlane",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-approval-swimlane-source",
       "path": "/downloads/showcase/workflows/visio-approval-swimlane/ApprovalSwimlane.cs.txt",
-      "bytes": 1467,
-      "sha256": "c7dd69d92ee24092db1870bdf99388173219f9dd513e2ccac8733abe975b9eb0",
+      "bytes": 1517,
+      "sha256": "0702ccc844566e97e9561316450b9f5275e4c3448770e002907cd93da456594c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "visio-team-organisation-example.vsdx",
       "path": "/downloads/showcase/workflows/visio-team-organisation/example.vsdx",
-      "bytes": 41061,
-      "sha256": "2599481f8da98c39ae11feebb4b28e9c67ad4e8dbb35669528e9aca5546aeb4f",
+      "bytes": 9651,
+      "sha256": "139570cef6fcd5c3773843f8a0e1631d124153dd34a29a9aa11f600e3d6b13e9",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-team-organisation",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-team-organisation-preview.png",
       "path": "/downloads/showcase/workflows/visio-team-organisation/preview.png",
-      "bytes": 43233,
-      "sha256": "f4b146b4ecc9e8c67233175f96b6a1e39eddf570826045a27c98c657499648fb",
+      "bytes": 39971,
+      "sha256": "2f9866de9f4cfd11e0fe486dd73a3c534032d0bd9e29165fd12f6a9a47ebf74e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-team-organisation",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-team-organisation-preview.svg",
       "path": "/downloads/showcase/workflows/visio-team-organisation/preview.svg",
-      "bytes": 8431,
-      "sha256": "b75bf28e3c56a8b6176ee232f2aaee6bce52ca7cc0db3771be5e5c61366f577e",
+      "bytes": 8368,
+      "sha256": "07701e3d90c69e8f3b52a9db85d2285d3d03d9c43f3d45f91e658d790904fcfb",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-team-organisation",
       "evidence": "The linked C# example generates this file. The runner reloads the VSDX, checks the authoring model and renders the saved diagram to PNG and SVG."
     },
     {
       "id": "visio-team-organisation-source",
       "path": "/downloads/showcase/workflows/visio-team-organisation/TeamOrganisation.cs.txt",
-      "bytes": 1602,
-      "sha256": "2b853f98f23acc20a633e9fcc153d3510e2dbaa6e34db6b38e612e084419e076",
+      "bytes": 1652,
+      "sha256": "9e39adafb4ec616ed21add63d0163dd699fe25572b154b676c2cfe41dd21b3cc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2741,248 +2741,248 @@
     {
       "id": "word-business-case-example.docx",
       "path": "/downloads/showcase/workflows/word-business-case/example.docx",
-      "bytes": 22531,
-      "sha256": "5f3efc146d7d7a5ddc15d74aecd95ab6f27737492c769ef8fbc045c266ec5fe6",
+      "bytes": 23646,
+      "sha256": "29f328faaa48a23b374950a212dc67fa2e452f4f77fb1cdcdbda8ffd2c0a47f6",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-business-case",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-business-case-preview.png",
       "path": "/downloads/showcase/workflows/word-business-case/preview.png",
-      "bytes": 96827,
-      "sha256": "9fd1eb5915388da319bc0801b5f908882aa2a8112cbe11b6952017997fd64acf",
+      "bytes": 105940,
+      "sha256": "cf2c68b493126915b6c700055c2b69f6505b522b7d4190581056ddce31689784",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-business-case-preview.pdf",
       "path": "/downloads/showcase/workflows/word-business-case/preview.pdf",
-      "bytes": 23201,
-      "sha256": "29c330a8740a9767c61382fd8e6936447a973c51622549845094586e2a3df953",
+      "bytes": 23841,
+      "sha256": "d38b44d9bde145cae077649798e9250208a1b080f384bfa9dc54fb86142ccf53",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-business-case",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-business-case-source",
       "path": "/downloads/showcase/workflows/word-business-case/BusinessCase.cs.txt",
-      "bytes": 4413,
-      "sha256": "1b06916bc887e1e42d4b6582c3ed088307f3114e48bb8ec0a65d5d669f68b477",
+      "bytes": 3454,
+      "sha256": "1e7f9ff9fcca7e55ed43c9a7856f9b587d729933e6477d3c718d5f9c1364dd5c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-renewal-proposal-example.docx",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/example.docx",
-      "bytes": 22486,
-      "sha256": "3a245c63225e0f243cfc0794a54374b35d8224802a23190313bb450d3b5e2968",
+      "bytes": 19463,
+      "sha256": "9dfc60ef4c6ef4457c771679ced6a002ad8048f6b94b8832176b66ba38d3347a",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-renewal-proposal",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-renewal-proposal-preview.png",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/preview.png",
-      "bytes": 93096,
-      "sha256": "de9700e1a6bc3fb20674c8ee7f58e1753905513806bc9111ff337e4b556ed854",
+      "bytes": 99329,
+      "sha256": "db0d5b82104c7b98f6ca032fb97e564ec1e6dc43c03bfcd22d628bab9745a4a3",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-renewal-proposal-preview.pdf",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/preview.pdf",
-      "bytes": 22681,
-      "sha256": "13e092a216ca08282e7998263e3089267dac4e9abc330cd988fd58cabc037765",
+      "bytes": 22283,
+      "sha256": "39112787b039857a442e3129627cba19f90178cb75751df01524d5b9c8e0db2f",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-renewal-proposal",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-renewal-proposal-source",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/RenewalProposal.cs.txt",
-      "bytes": 4359,
-      "sha256": "f84e929e46dfc64b5a1a7cfd121cf0be2a7cfa4c7a3c10a701d141a568fec880",
+      "bytes": 3044,
+      "sha256": "7de807b1dcb085f0242b1c6e921f13e1a36e0eec89113e6f7f43309879d03738",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-post-incident-review-example.docx",
       "path": "/downloads/showcase/workflows/word-post-incident-review/example.docx",
-      "bytes": 22569,
-      "sha256": "d6cdea4286ea2c2bf0851c50f3061db7c294a1a3e69c753598419508fe881f92",
+      "bytes": 19456,
+      "sha256": "45689c30143f992e74d6d022d14f6d4bafb427e26da4b8f7a649f31860a18e2a",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-post-incident-review",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-post-incident-review-preview.png",
       "path": "/downloads/showcase/workflows/word-post-incident-review/preview.png",
-      "bytes": 102728,
-      "sha256": "e13a4b3eef35beda96b62eb6bcb172286a472d710c54cc131298760612f300b1",
+      "bytes": 105111,
+      "sha256": "7c6fee1cf066d6f4e263aafd2ffd07a80a25fb3eaebf9068be1ee15007fe1510",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-post-incident-review-preview.pdf",
       "path": "/downloads/showcase/workflows/word-post-incident-review/preview.pdf",
-      "bytes": 23029,
-      "sha256": "de9f88fa32cf312d4e306b4f170eadbc647cdc9b3ca7ef03d90bb98daefba312",
+      "bytes": 23087,
+      "sha256": "0802916e70baf17e18a41415cd38a2a535fd64cb8524ed1c09a5c935af4681b3",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-post-incident-review",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-post-incident-review-source",
       "path": "/downloads/showcase/workflows/word-post-incident-review/PostIncidentReview.cs.txt",
-      "bytes": 4508,
-      "sha256": "59dff0f792f48799a7ac720fd662c6ffa77b6886cfab846af207ef90df2cee67",
+      "bytes": 3123,
+      "sha256": "e1541d402242bb76798cf1a9e5629ca60227692cb6bdb7b8f940d6c9e6f362c1",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "word-statement-of-work-example.docx",
       "path": "/downloads/showcase/workflows/word-statement-of-work/example.docx",
-      "bytes": 22492,
-      "sha256": "5294d5d8dcff6137ab834e862332799bcd7176ab59a3bdc4bf07ea947dbe95c4",
+      "bytes": 19417,
+      "sha256": "15bc5593c6879bfe81e846bf23b0ca9b57554dd2bc338d2dc1fafabe88314aca",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-statement-of-work",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-statement-of-work-preview.png",
       "path": "/downloads/showcase/workflows/word-statement-of-work/preview.png",
-      "bytes": 98570,
-      "sha256": "96802b092185c7c1ec96bbc56d3357856be0b5cb0236e12c68643c420b2a0b44",
+      "bytes": 101318,
+      "sha256": "48317e63fa9583d3957a1e13a8f0aa528b5a90e62a1a2af7649fdc1247c0fc0a",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-statement-of-work-preview.pdf",
       "path": "/downloads/showcase/workflows/word-statement-of-work/preview.pdf",
-      "bytes": 22352,
-      "sha256": "bf566ce98c26bfbd9b068fe1b242c139a8ffc54c2a1e16a50f79fffb6810ba7f",
+      "bytes": 21658,
+      "sha256": "487a8ae23f2d55de15fab1554ce1267846965388b0e630a8fb8331b70cae51ff",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example word-statement-of-work",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "word-statement-of-work-source",
       "path": "/downloads/showcase/workflows/word-statement-of-work/StatementOfWork.cs.txt",
-      "bytes": 4408,
-      "sha256": "45b35a89cffae3e74e8eb4d901c0d57fde67731e250b7d8e9cc528f849bfd549",
+      "bytes": 3086,
+      "sha256": "42b26662d3136ff99996991c5ebd7ffb9f81e2ce84a66474214e6ccddd850554",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-cash-flow-forecast-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/example.xlsx",
-      "bytes": 8472,
-      "sha256": "a32c4aebe49b02d33b86d181df28f5f7fc0045b70f67876312a42ae7ba332a06",
+      "bytes": 11440,
+      "sha256": "c1ed75814221ee9a1de1957f09cf6766a8551bb56a5e426200057cd86aa6f661",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-cash-flow-forecast",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-cash-flow-forecast-preview.png",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/preview.png",
-      "bytes": 38310,
-      "sha256": "57a8b0014deee69592993670f15267853664cdd7d1cbdaaf8aa22da411d039e5",
+      "bytes": 39191,
+      "sha256": "a12f5b54095116497e58a310196c711ce3039ca168f0231a9c1e12f7df60467d",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-cash-flow-forecast",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-cash-flow-forecast-source",
       "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
-      "bytes": 3764,
-      "sha256": "8f61567a984fcd8778f09d32cb867e85ea86a81134c000dd367a467a867f6321",
+      "bytes": 3399,
+      "sha256": "b9302b82c1bd654c7455aa87dd496e62009c5924825693e4103c92571681ff7c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-asset-depreciation-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-asset-depreciation/example.xlsx",
-      "bytes": 8504,
-      "sha256": "40fadec04960dd49edbe51f482f466fc6326793baadd3898bd3700b0e23dfdbe",
+      "bytes": 8025,
+      "sha256": "54d84041fe8e0f19f88bc0585b7cc1e6a63eb13330eaed5d192e26074e270dce",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-asset-depreciation",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-asset-depreciation-preview.png",
       "path": "/downloads/showcase/workflows/excel-asset-depreciation/preview.png",
-      "bytes": 43624,
-      "sha256": "00a7fb50ceb21be3849eaba48388c9257395ba4db7b0639368a974c7645511e3",
+      "bytes": 33211,
+      "sha256": "aae1d079f0171ec46b699429af3097e80f9ff7fd5d20c94a79beec04cfa7b13e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-asset-depreciation",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-asset-depreciation-source",
       "path": "/downloads/showcase/workflows/excel-asset-depreciation/AssetDepreciation.cs.txt",
-      "bytes": 4069,
-      "sha256": "7e1292ded1bad4e8b126ea1bb4a327d6fe5a4e00e70bf3efdf95b3bc75daafff",
+      "bytes": 2896,
+      "sha256": "dc33ba3630cd78c0528f26c254dea6956d4df734da9afe10309efe6c0e37c269",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-vendor-comparison-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-vendor-comparison/example.xlsx",
-      "bytes": 8310,
-      "sha256": "58985456688e3e42eb4408e56cd4508388c4d84f273d5b4598da899d7402ccec",
+      "bytes": 7956,
+      "sha256": "bc1652e52a6046ab3642db416acc7eeaf6713b0839c338cb4793c95ce0ae2d32",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-vendor-comparison",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-vendor-comparison-preview.png",
       "path": "/downloads/showcase/workflows/excel-vendor-comparison/preview.png",
-      "bytes": 40899,
-      "sha256": "6014bca99488882601595a28a43d89dadf442bd4420832e63e924d55cd7f53fd",
+      "bytes": 26120,
+      "sha256": "85173effd479e76689301a8316ccf95206110ad01125717f2f769585824dd9f9",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-vendor-comparison",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-vendor-comparison-source",
       "path": "/downloads/showcase/workflows/excel-vendor-comparison/VendorComparison.cs.txt",
-      "bytes": 3678,
-      "sha256": "34a92de17a860c7e962ad5d028b4d97db07918537f907a2a3f90f262cbe7e157",
+      "bytes": 2572,
+      "sha256": "f6ab7ed411b38550933728d0e32c723369949e460f07af16446d95a1cf03691d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "excel-workforce-rota-example.xlsx",
       "path": "/downloads/showcase/workflows/excel-workforce-rota/example.xlsx",
-      "bytes": 8518,
-      "sha256": "0672edc8b10948ac9e87c9c2d429bf52e187990c8a0dff9b0583aba7fefd921e",
+      "bytes": 8088,
+      "sha256": "9badc47ecf881c8147d151ad972d668ec7b925c7b8e4b86146dd55d771b9bf11",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-workforce-rota",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-workforce-rota-preview.png",
       "path": "/downloads/showcase/workflows/excel-workforce-rota/preview.png",
-      "bytes": 32487,
-      "sha256": "2f2fa9a988004769feb8ca2e01a583f6c4711f7aef876e442e3007f87e71f0bb",
+      "bytes": 19561,
+      "sha256": "a08af01b08cb47c88572c424151eac96386476892517839f2d43fff217dd5de1",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example excel-workforce-rota",
       "evidence": "The C# source generates the downloadable file. The runner validates the workbook and supported formulas, cached results and dependencies. The PNG is a native range export."
     },
     {
       "id": "excel-workforce-rota-source",
       "path": "/downloads/showcase/workflows/excel-workforce-rota/WorkforceRota.cs.txt",
-      "bytes": 4526,
-      "sha256": "13ede65d1e1505df3ddd1f73f9978e7d2202e8e6781b69fa19bc60aba97cd2f9",
+      "bytes": 2849,
+      "sha256": "f0d583568064a4536fe7f30d79991f3f6a9fe7784dfffc116e17cd305d58d51c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-travel-itinerary-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf",
-      "bytes": 20523,
-      "sha256": "5aca3359b6865b109cc4246b838c3f9ea79803297806df5d0f9920ab4feb11a9",
+      "bytes": 20772,
+      "sha256": "bd628175aac9d1621ff15ca9d743d795f05c6ed76b2e194b45e5b48c8ec78fde",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-travel-itinerary",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-travel-itinerary-preview.png",
       "path": "/downloads/showcase/workflows/pdf-travel-itinerary/preview.png",
-      "bytes": 101909,
-      "sha256": "f9f0edfc43fbff9e9495938f579dbdab5ba887f3cbda788000be665aa6f63d42",
+      "bytes": 101514,
+      "sha256": "f58a1ae12392af2a28c2c2ca68c161230fb5f37a104c9cfd34b1959991a46c2b",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-travel-itinerary-source",
       "path": "/downloads/showcase/workflows/pdf-travel-itinerary/TravelItinerary.cs.txt",
-      "bytes": 2231,
-      "sha256": "5262e216e35345dd64661bf4ebfe96e37b11a52f8408b2e8bda09891fcf0cf72",
+      "bytes": 2210,
+      "sha256": "a56738b0694ac99b59d34d24077756d25ddf1ee50007baa922e7250c09f0922a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3021,168 +3021,168 @@
     {
       "id": "pdf-maintenance-job-card-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf",
-      "bytes": 24279,
-      "sha256": "56e4d45fc979700e3e380e699bebcf220c22bbac00b05ae14c8655b7c4827706",
+      "bytes": 24327,
+      "sha256": "3dbde9955f63a6ae5c4404cdbf58d711860c716e9cd67e2919d235b3f5e53bbc",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-maintenance-job-card",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-maintenance-job-card-preview.png",
       "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/preview.png",
-      "bytes": 60731,
-      "sha256": "e8005811bc3588079115723f014e078930c05064d51ce707b3bda0b187fd9e1b",
+      "bytes": 61717,
+      "sha256": "bd5c7d562286ccbdf5f38e2c4ebf65e8fe6193c7f6d70f9db8da2adfb68c8e82",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-maintenance-job-card-source",
       "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/MaintenanceJobCard.cs.txt",
-      "bytes": 2911,
-      "sha256": "e166edbf8c57c799e358f99e6011752e1497a8142b13df615165e782efa37e2c",
+      "bytes": 2901,
+      "sha256": "409d63163f4cb10a5d7dbec31a868fd34d6ab9ad120ed3fe957b69a097a25d8f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-risk-assessment-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf",
-      "bytes": 21027,
-      "sha256": "60520e16c945ea3294b7f62fae0ee4703726f48cfd4a2e4f5497191c02c79893",
+      "bytes": 21641,
+      "sha256": "7659c193802804498716e5b94d0e1fc5b10ff591ef8d1cb29479a7dbdee971cf",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-risk-assessment",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-risk-assessment-preview.png",
       "path": "/downloads/showcase/workflows/pdf-risk-assessment/preview.png",
-      "bytes": 96459,
-      "sha256": "9d3a96cd46370d95f4aff7ef2eb16e62f47947a359172239f8cc50de3e0a3f55",
+      "bytes": 98850,
+      "sha256": "f3d63acfa46c8d8e52c48e4216e51ea8973da2fa715e1b273e7c38b1272d9d7a",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner checks PDF text and pages; Poppler renders the page previews."
     },
     {
       "id": "pdf-risk-assessment-source",
       "path": "/downloads/showcase/workflows/pdf-risk-assessment/RiskAssessment.cs.txt",
-      "bytes": 3060,
-      "sha256": "fc37f97b747d6537fabd4fdd638a494f8f7520dd7282168115aa7086f55668b8",
+      "bytes": 3039,
+      "sha256": "895bdddbcc7447fc8223bdf5071334493da3f0ac8275d3dffb4f0e343ee38111",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-board-decision-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/example.pptx",
-      "bytes": 28290,
-      "sha256": "75abfb2b640de1c744ddabde200244e0d8bb4f018d8ec9b8c93b76d50f6a9e7d",
+      "bytes": 33893,
+      "sha256": "34bad781b6db910003aac45975f49ae98fc909d145bf17ecb15a970fa2b119bf",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-board-decision",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-board-decision-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/preview.png",
-      "bytes": 56849,
-      "sha256": "d06c574c1fd7339adc89db1863a6b2ad4e7984d540d465634e9a80f69b53af5c",
+      "bytes": 72098,
+      "sha256": "6ec6bc4dc594b9abf3f2ae2955a4ca7d69331f032a3f32c2f7cee69f478340b4",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-board-decision",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-board-decision-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/preview.pdf",
-      "bytes": 2179,
-      "sha256": "3ffcc5d0040c8add0761a3515b3059c38545a5e794a2d09e799fa1af08a9f7fe",
+      "bytes": 28208,
+      "sha256": "1859b1fb07b31396703943528bf32a5bfdb056e0b1bd6dc9d33400ba753ce0da",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-board-decision",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-board-decision-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/slide-2.png",
-      "bytes": 46549,
-      "sha256": "b2ed6fe25399e92522cf7faa977936136ccbb58218fd8eb51b2dc0fe45565483",
+      "bytes": 50765,
+      "sha256": "27d7bdaedb3f3eeb2dd94fcc366b33f34c2191365ec1f6988e3faeb6a5e34760",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-board-decision",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-board-decision-source",
       "path": "/downloads/showcase/workflows/powerpoint-board-decision/BoardDecision.cs.txt",
-      "bytes": 3033,
-      "sha256": "9ef7ec28e1ae44621b7c9d80a4b5bbd14f7cdfc3120fe050725c496b0f4a42d8",
+      "bytes": 2274,
+      "sha256": "b6a2f42cadb0a9b4bdb6f64218995cb884a7a77689649f8d71955dec5e7d84a3",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-sales-pipeline-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/example.pptx",
-      "bytes": 33010,
-      "sha256": "3a8a1d37580db8c8b067f6c9c9615a4575bfb65accfb28f6dbba8e669ea00ee7",
+      "bytes": 39465,
+      "sha256": "c6aa27e1cac231c4984024f4fed6ac3ea686ff535cbe87564fb41521450dd4ac",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-sales-pipeline",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-sales-pipeline-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/preview.png",
-      "bytes": 35216,
-      "sha256": "d57d734845225147fc076583318197cc7047a0a7db7cf2b6301ddd8d88373748",
+      "bytes": 45502,
+      "sha256": "a3eb750e4bc3e763f8ec01b2d4d8858adb34ea3ff640f0f67382ecf9c243aaba",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-sales-pipeline",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-sales-pipeline-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/preview.pdf",
-      "bytes": 86307,
-      "sha256": "237a57d163c12c7156fb4e1721528338345ea29395d8db9637906e6bfe8343fb",
+      "bytes": 23733,
+      "sha256": "161838eaeb7a8e0dba38200f962cd7348867b94fb46f096ab1269646c41849a9",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-sales-pipeline",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-sales-pipeline-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/slide-2.png",
-      "bytes": 41891,
-      "sha256": "4d0bd6838aa0c88820f7f79ff8f112eeadee426f1b61711b5fdf6f1a5e729efa",
+      "bytes": 60539,
+      "sha256": "2affd18a15f3e155720cb13ef2c1e00f24cd48643f880cb0da0f52cc6ac16d51",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-sales-pipeline",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-sales-pipeline-source",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/SalesPipelineBrief.cs.txt",
-      "bytes": 2861,
-      "sha256": "e7ace2605ae037997fceecb5dff338d3051273d2d6fb1c956492a79d09cc3ee6",
+      "bytes": 2227,
+      "sha256": "08940c2d86df8606e6c5fb6ae306530ba65cf52ee2e9023e196ae52ba09753a1",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "powerpoint-retrospective-example.pptx",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/example.pptx",
-      "bytes": 28213,
-      "sha256": "d64ad8e07da5619192e024b8853c07dd474114e9cd826971e0f60d5427867040",
+      "bytes": 33973,
+      "sha256": "32d5aa3eb0c4c10a6cbf6b32086ed6eaa003d3d30b467e7a87a4d4fa9435aeff",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-retrospective",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-retrospective-preview.png",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/preview.png",
-      "bytes": 49681,
-      "sha256": "e3ba7189a8ef81a24ce2702f93fc8a92f35b5288628613e1e04d03f04045b1f6",
+      "bytes": 56421,
+      "sha256": "9da5f17c0be8f42851d48684299fc00071f8240ace5235c93531574b39c4ee05",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-retrospective",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-retrospective-preview.pdf",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/preview.pdf",
-      "bytes": 2112,
-      "sha256": "d387f49f919620c4e516db8f1ac568f815730249c25f4a05e5ca9a16c704c089",
+      "bytes": 27869,
+      "sha256": "ec8069a81ed5e76d7956ec1fd7b297a309faa3763f91c10f7192575125bee962",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-retrospective",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-retrospective-slide-2.png",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/slide-2.png",
-      "bytes": 51679,
-      "sha256": "cafe83eba047d413735a8592262800d550f99a9576e6fb35b7248b5d19238213",
+      "bytes": 68170,
+      "sha256": "ea81993017b980271fce8b97e2b63f6680f4a927f218095a98e6c24f1062b71e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example powerpoint-retrospective",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "powerpoint-retrospective-source",
       "path": "/downloads/showcase/workflows/powerpoint-retrospective/Retrospective.cs.txt",
-      "bytes": 2949,
-      "sha256": "9ea1efecad6c187ecf6cd862f99b9392b72fa7e8e2c5fefb9874539b1ad72670",
+      "bytes": 2309,
+      "sha256": "5ab25bff219e035026f9fc6579abc88d7642692e1566b69f1d1c4ef6ed10496f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3221,128 +3221,128 @@
     {
       "id": "visio-onboarding-journey-example.vsdx",
       "path": "/downloads/showcase/workflows/visio-onboarding-journey/example.vsdx",
-      "bytes": 70728,
-      "sha256": "13c2713a9160379d234335e26f5a3b3150da7ec4889122557d274c6ced6ab6f4",
+      "bytes": 10574,
+      "sha256": "5a60e87ee0e3a6d29b1381b3bb6865910f029c98eaca988c370797ba8d7d83d1",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-onboarding-journey",
       "evidence": "The C# source generates the downloadable file. The runner validates the diagram and exports native PNG and SVG previews."
     },
     {
       "id": "visio-onboarding-journey-preview.png",
       "path": "/downloads/showcase/workflows/visio-onboarding-journey/preview.png",
-      "bytes": 39800,
-      "sha256": "abf25c603c594fae1c1d6042404cb8b81d1622f8b8423ff8b831699b36eee7ff",
+      "bytes": 34955,
+      "sha256": "960590303b8f459799ee8db106f217db6762acc6b77005ebc6b7db745c86e1db",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-onboarding-journey",
       "evidence": "The C# source generates the downloadable file. The runner validates the diagram and exports native PNG and SVG previews."
     },
     {
       "id": "visio-onboarding-journey-preview.svg",
       "path": "/downloads/showcase/workflows/visio-onboarding-journey/preview.svg",
-      "bytes": 9498,
-      "sha256": "465e3d05ba18b1420b2086be4012172fb3250089ef6a0b8298e6fcf3a5bdd74a",
+      "bytes": 8931,
+      "sha256": "e7e45ed1b806edc58f29e14a2086fa25812a135c2f6a0f75a8c0efc43107681b",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example visio-onboarding-journey",
       "evidence": "The C# source generates the downloadable file. The runner validates the diagram and exports native PNG and SVG previews."
     },
     {
       "id": "visio-onboarding-journey-source",
       "path": "/downloads/showcase/workflows/visio-onboarding-journey/OnboardingJourney.cs.txt",
-      "bytes": 1508,
-      "sha256": "63bd9a395b9874317e2d81702a1495dd0e8f63e9a36dc72b88352939b0e6a6d7",
+      "bytes": 1562,
+      "sha256": "e9b0943e9ee1e74ac74e1436a0b16c2f7a7e3cd0412a79c4dd3900a21e489431",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "markdown-release-checklist-example.md",
       "path": "/downloads/showcase/workflows/markdown-release-checklist/example.md",
-      "bytes": 918,
-      "sha256": "0cb343f61b94502fbb332180e628f0b1cfb56c5b9e65d958c1defe84f2799b07",
+      "bytes": 884,
+      "sha256": "94c59557ed2ee3ab2ba341488db4deddbcac8fa782f5f57ce59e4bb59a7576af",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-release-checklist",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "markdown-release-checklist-preview.png",
       "path": "/downloads/showcase/workflows/markdown-release-checklist/preview.png",
-      "bytes": 92854,
-      "sha256": "5f63145ad1fc7ee06089afa3f9ddaf763b0fffd78bbfca9bb25cc705b5773fa4",
+      "bytes": 89591,
+      "sha256": "53087bd368641a254ed81f42d8dcd59a641d0bf68696190b7a549be6164e5cf4",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "markdown-release-checklist-preview.pdf",
       "path": "/downloads/showcase/workflows/markdown-release-checklist/preview.pdf",
-      "bytes": 21084,
-      "sha256": "024137efc87f6a3b1b15d76a08a612b7f8e0f9eedc33febbc4ba1e60ecd55369",
+      "bytes": 21302,
+      "sha256": "2abe24574b4d5f41c6b5c0abf57dd1a039f403db28a4403faa43e751b3a3f5e7",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example markdown-release-checklist",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "markdown-release-checklist-source",
       "path": "/downloads/showcase/workflows/markdown-release-checklist/ReleaseChecklist.cs.txt",
-      "bytes": 1939,
-      "sha256": "d01200e8b9b782c4b796b58a5ae144907ec6edf532ddda2d34aab4e21414b6f5",
+      "bytes": 1905,
+      "sha256": "0f611c752b649d3d1ae32f2c8e825b895e47870a71434059585a09bf7a37e665",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "opendocument-client-letter-example.odt",
       "path": "/downloads/showcase/workflows/opendocument-client-letter/example.odt",
-      "bytes": 2977,
-      "sha256": "c662ee86621180e9bd11a43fbff8d12904954f04c573c04b6ffd6708b18489f9",
+      "bytes": 2976,
+      "sha256": "b362203ad8378b4e4c445fddf34e292a4def1fd6d0fec7b26abcec0810dd0e99",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example opendocument-client-letter",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "opendocument-client-letter-preview.png",
       "path": "/downloads/showcase/workflows/opendocument-client-letter/preview.png",
-      "bytes": 91284,
-      "sha256": "336a9df7a78a093b0d35c366b9ee926e184a2c0ccb3e3bb9a1dc673b4d1ddd46",
+      "bytes": 83049,
+      "sha256": "81dcd3b6951dbd0e41412c9fac2b74ed3d6dd70d4e2dfb9c968f693c767990ce",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "opendocument-client-letter-preview.pdf",
       "path": "/downloads/showcase/workflows/opendocument-client-letter/preview.pdf",
-      "bytes": 2851,
-      "sha256": "2ed66622577a31102010944cfa1a676c7a006867f9bbe047219ee215f1d172c5",
+      "bytes": 30914,
+      "sha256": "790671b6d909e5862bdd0e6a8434056addc685e6b6ecd1e4413b352e018aa373",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example opendocument-client-letter",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "opendocument-client-letter-source",
       "path": "/downloads/showcase/workflows/opendocument-client-letter/ClientLetter.cs.txt",
-      "bytes": 2339,
-      "sha256": "4365e1dbe8e2d0d8b156078b8e8e2a0c7beeab90d6c5a588d084e2e0e0af79eb",
+      "bytes": 2331,
+      "sha256": "82c0822454949a9eef11e17b6cfbccdc26b88cc0c5b7ec72cd474da2c87f65ff",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "rtf-desk-reference-example.rtf",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/example.rtf",
-      "bytes": 2047,
-      "sha256": "af2aa9bbb2e1d503d3dd807795a2bbe140aa1fd2e5a54caff48a78da00c8a3f1",
+      "bytes": 2021,
+      "sha256": "a4828c82cc0910cc2fbd19f1ac26ee976ab2cdd352c0ba2a4549b4fe3d6c7670",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-desk-reference",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "rtf-desk-reference-preview.png",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/preview.png",
-      "bytes": 92063,
-      "sha256": "b11f37dee380262eda6c9f5dcf1f67d66bc47c844f91067ad38450a4d0a76363",
+      "bytes": 82058,
+      "sha256": "5bbc683ce83c31b4e3ed4d07f4de0b9084915a7aef2bfac8498669f333e9ccca",
       "generator": "Poppler pdftocairo page render of the generated PDF",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "rtf-desk-reference-preview.pdf",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/preview.pdf",
-      "bytes": 2137,
-      "sha256": "5761652a4a543c8816049b31f9dc8dfd9d7d2d3149954ea85fbbecd796ba5a30",
+      "bytes": 34848,
+      "sha256": "c6cd9b0fe645dff62db7bc635dacda45806776597583316b63d069da796d4efd",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example rtf-desk-reference",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 2693,
-      "sha256": "dbf7fddf5860841025b59a8e1d1b09646293eefedc5eaecfc6abbbd2f8a850bf",
+      "bytes": 2685,
+      "sha256": "8dba31c5dcd290fd9a9c14d29fb86931c82cf11d85d086dd105951d2afbaa399",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3441,6 +3441,902 @@
       "sha256": "da0b5b88df370224e9d561f7c540f52ca3f5a22e9bfb06aca832b5afc0c811fd",
       "generator": "Copy the synthetic CSV input from the repository",
       "evidence": "Exact input snapshot used to generate the downloadable files."
+    },
+    {
+      "id": "excel-asset-depreciation-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-asset-depreciation/powershell.xlsx",
+      "bytes": 6392,
+      "sha256": "e6f1ff7d9e6e0aac0c787f45893340c286e8f2d9f9de7005a601958ea0fc6a33",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-asset-depreciation",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-asset-depreciation-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-asset-depreciation/powershell.webp",
+      "bytes": 18800,
+      "sha256": "028bcd4b613bf855a1b85a7c232cd06335a98f00239e0c4609684efa2b7f559f",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-asset-depreciation",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-budget-scenarios-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-budget-scenarios/powershell.xlsx",
+      "bytes": 10079,
+      "sha256": "cba469ee3db194f2d402148af04b1fedae4d5e410c8368ea0a8a34f5e5bc3eaf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-budget-scenarios",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-budget-scenarios-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-budget-scenarios/powershell.webp",
+      "bytes": 21604,
+      "sha256": "2b43ab6dc536a1ae809d1e2cd9b59f95bd20b9d059a83320a2d6167682d9b7e0",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-budget-scenarios",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-cash-flow-forecast-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/powershell.xlsx",
+      "bytes": 10293,
+      "sha256": "229ebde4f508831edbebf8dd34c67b958e7ce6c71af2ecf87874fa9859f62190",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-cash-flow-forecast",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-cash-flow-forecast-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-cash-flow-forecast/powershell.webp",
+      "bytes": 22302,
+      "sha256": "c342b1cf6aad3c58d0f4b01fd963a02d9f0dfb339f828b9dc4f3b1ede5ab9b36",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-cash-flow-forecast",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-expense-register-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-expense-register/powershell.xlsx",
+      "bytes": 6238,
+      "sha256": "304ff68e232bacebadb9b4cbd2a6cc178eba3d2cf64f965c79994b8ba37eae40",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-expense-register",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-expense-register-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-expense-register/powershell.webp",
+      "bytes": 19478,
+      "sha256": "e722edd52e3420ac626d7c249a8e64292c9a9a294b78832d3b8670769b208a36",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-expense-register",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-inventory-reorder-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-inventory-reorder/powershell.xlsx",
+      "bytes": 6522,
+      "sha256": "2030ca4227dc6b7bd94d7fea29c0e9d0e51c3cc78be69573108d2b9c1fd04ded",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-inventory-reorder",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-inventory-reorder-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-inventory-reorder/powershell.webp",
+      "bytes": 17280,
+      "sha256": "69be9b20fd89da56f029f3e0f1e7b80a948a52b2ac038e1125f80e2739bc61de",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-inventory-reorder",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-named-range-pricing-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-named-range-pricing/powershell.xlsx",
+      "bytes": 5297,
+      "sha256": "689ba5f5b897e344ba64144a1d8ccb000e9a85a14adc0508f40c0393c1b0ad4b",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-named-range-pricing",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-named-range-pricing-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-named-range-pricing/powershell.webp",
+      "bytes": 16594,
+      "sha256": "0c0ba1dfea6ce82215aed3635f522f1aace791494a0226026051d0a04caf263d",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-named-range-pricing",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-object-export-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-object-export/powershell.xlsx",
+      "bytes": 7699,
+      "sha256": "0fad81201cddde895b4664c3f2e30d2e12cb1d437257b9871f5c2837e6643d94",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-object-export",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-object-export-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-object-export/powershell.webp",
+      "bytes": 14696,
+      "sha256": "64ee8e576fc2fcb8f560c4ef640be0fe93eb23f68ecf8231a6303fdc6f567d09",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-object-export",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-operational-trends-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-operational-trends/powershell.xlsx",
+      "bytes": 10053,
+      "sha256": "213441e58ec72c9ce66fc498e274e19d9b8aa1f3bf645b96e8170213e18ae0bb",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-operational-trends",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-operational-trends-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-operational-trends/powershell.webp",
+      "bytes": 26038,
+      "sha256": "aac8449f64c5ea8325ba2e748997c3485feab3f6b76927ba68e0a8ad4e802a7a",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-operational-trends",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-project-workbook-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-project-workbook/powershell.xlsx",
+      "bytes": 10530,
+      "sha256": "dc1d6d69dfcbdbafef7baf9a3859111fe14db891415e98a5f97a77a3806155c9",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-project-workbook",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-project-workbook-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-project-workbook/powershell.webp",
+      "bytes": 17688,
+      "sha256": "9ec892b3602bac701fcdf0389234525797cec452d655373ef5c0a0c39005d59b",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-project-workbook",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-training-matrix-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-training-matrix/powershell.xlsx",
+      "bytes": 6434,
+      "sha256": "cde0ea44134210b00b438ee96d6148c0f50170a0846b41f990574dbfe9374a95",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-training-matrix",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-training-matrix-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-training-matrix/powershell.webp",
+      "bytes": 16352,
+      "sha256": "f906c1bffb6a057a2ce4443e5cefb59747eae6eca5c5a19de771a874a957a556",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-training-matrix",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-vendor-comparison-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-vendor-comparison/powershell.xlsx",
+      "bytes": 6324,
+      "sha256": "53eacdc7095d84dbbc68afb5984aaef2e568ec2aeadd33c7e635ecc9d6fdad01",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-vendor-comparison",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-vendor-comparison-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-vendor-comparison/powershell.webp",
+      "bytes": 15948,
+      "sha256": "7696c59afc6ea2e4072ad55ccee676ba6929bc917eaf61b09cd124f49ac51634",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-vendor-comparison",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "excel-workforce-rota-powershell.xlsx",
+      "path": "/downloads/showcase/workflows/excel-workforce-rota/powershell.xlsx",
+      "bytes": 6408,
+      "sha256": "ee8df31aa93ef46dc47c70d49dd9d33c41051c6c6abb5822426e20f3ad815986",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-workforce-rota",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "excel-workforce-rota-powershell.webp",
+      "path": "/downloads/showcase/workflows/excel-workforce-rota/powershell.webp",
+      "bytes": 11588,
+      "sha256": "f2a734491637c2748738ecd03dde05af70505d3cf3034604dd953b4a77c4e733",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId excel-workforce-rota",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "html-course-certificate-powershell.html",
+      "path": "/downloads/showcase/workflows/html-course-certificate/powershell.html",
+      "bytes": 1279,
+      "sha256": "f3d431a20eba3bc74227eee99a36c2c2cd22b1d452b5126fe49ce985dcc1925a",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId html-course-certificate",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "html-course-certificate-powershell.webp",
+      "path": "/downloads/showcase/workflows/html-course-certificate/powershell.webp",
+      "bytes": 22666,
+      "sha256": "83de3891c48d6ab47b37dd0b1b7dba0b5f7f4d29645002a9ca549a439b5f6d32",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId html-course-certificate",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "html-service-level-report-powershell.html",
+      "path": "/downloads/showcase/workflows/html-service-level-report/powershell.html",
+      "bytes": 2112,
+      "sha256": "64041d75d06d3abfc8b42e585214562b77a4e4ef625fb57a61235e6acc4cbc86",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId html-service-level-report",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "html-service-level-report-powershell.webp",
+      "path": "/downloads/showcase/workflows/html-service-level-report/powershell.webp",
+      "bytes": 46346,
+      "sha256": "0771e554f8f10fd53e4cca66a1c466dec12a6febc499f25bcd7409bccae76912",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId html-service-level-report",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-api-handover-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-api-handover/powershell.md",
+      "bytes": 1911,
+      "sha256": "a8dedfefded6cdee0571f79c1aaa41b9eebe4d35d7f16103abf66de9ff9257f2",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-api-handover",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-api-handover-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-api-handover/powershell.webp",
+      "bytes": 39300,
+      "sha256": "8984815f15cac803d6d47dfd08cc9b06b72547190da8bfd98685e6f2136000c5",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-api-handover",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-data-dictionary-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-data-dictionary/powershell.md",
+      "bytes": 1114,
+      "sha256": "dce8afaf2815a279c7985a0173172aea0fc3d7b449bb44bb70a0cf1dd78078ab",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-data-dictionary",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-data-dictionary-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-data-dictionary/powershell.webp",
+      "bytes": 42396,
+      "sha256": "9b3afdcf50588c495e2e360907eb5c928bf876667509d9356cae62761281b6fc",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-data-dictionary",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-decision-record-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-decision-record/powershell.md",
+      "bytes": 1019,
+      "sha256": "5f0299a0436b39ed9e6bb20251d96877f084e7f7469ff84c7a6cef9549da0d93",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-decision-record",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-decision-record-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-decision-record/powershell.webp",
+      "bytes": 40046,
+      "sha256": "d5e00e98af637feda93d5f276630ef2e69161b729a84e01eda9c86bf4f020e62",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-decision-record",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-incident-runbook-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-incident-runbook/powershell.md",
+      "bytes": 1011,
+      "sha256": "f3b1e916aa67af2d0f7e5eca2315771df79964eab0ba5e1a8e41f5971448b4c6",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-incident-runbook",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-incident-runbook-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-incident-runbook/powershell.webp",
+      "bytes": 40860,
+      "sha256": "cb4902386e581c1380712ee4760482591cf32be1ac64f31c04899ee3ff23f5a0",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-incident-runbook",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-migration-guide-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-migration-guide/powershell.md",
+      "bytes": 968,
+      "sha256": "e4ae8e4ef556cc0e68955daa4249e8c47bafd20f6a7dab395eccf25b41e744e2",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-migration-guide",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-migration-guide-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-migration-guide/powershell.webp",
+      "bytes": 35492,
+      "sha256": "2ce40c8f0be205fbeced162425daffe1ae6c98bcdca3db5877259a74806dbed2",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-migration-guide",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "markdown-release-checklist-powershell.md",
+      "path": "/downloads/showcase/workflows/markdown-release-checklist/powershell.md",
+      "bytes": 889,
+      "sha256": "519e850e144c6ca4690d09c36662bfbcee3e0c35b0a15063416e48a78adae4ea",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-release-checklist",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "markdown-release-checklist-powershell.webp",
+      "path": "/downloads/showcase/workflows/markdown-release-checklist/powershell.webp",
+      "bytes": 33304,
+      "sha256": "3a89f0f5938fc35a43d36edcfebf3ecc7797ce025292f426419403fbe3deb7e5",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId markdown-release-checklist",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "opendocument-client-letter-powershell.odt",
+      "path": "/downloads/showcase/workflows/opendocument-client-letter/powershell.odt",
+      "bytes": 2941,
+      "sha256": "bda95d501967214beda86ed47af2b9c9aec3f29f9268270a87b1f5481a57cb00",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-client-letter",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "opendocument-client-letter-powershell.webp",
+      "path": "/downloads/showcase/workflows/opendocument-client-letter/powershell.webp",
+      "bytes": 36566,
+      "sha256": "8e559bc7534c86c25586771e769e1cc00a629e435b0518d4d7ed5ccc204c0dc1",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-client-letter",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "opendocument-service-proposal-powershell.odt",
+      "path": "/downloads/showcase/workflows/opendocument-service-proposal/powershell.odt",
+      "bytes": 2953,
+      "sha256": "9f09d5949473bfaccbe76e10c3a965d5927b7fbc85f7602d941c0ec20d046e0f",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-service-proposal",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "opendocument-service-proposal-powershell.webp",
+      "path": "/downloads/showcase/workflows/opendocument-service-proposal/powershell.webp",
+      "bytes": 40732,
+      "sha256": "560348b22f37cbc37b18fadd7a478c0c297522b3d5bd7e7468e9f5a426792c36",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-service-proposal",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "opendocument-workshop-agenda-powershell.odt",
+      "path": "/downloads/showcase/workflows/opendocument-workshop-agenda/powershell.odt",
+      "bytes": 2961,
+      "sha256": "c3cc79c63dd30c5717111e17da12b4a36fa0604d7b865ebbc39c624dd8196f47",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-workshop-agenda",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "opendocument-workshop-agenda-powershell.webp",
+      "path": "/downloads/showcase/workflows/opendocument-workshop-agenda/powershell.webp",
+      "bytes": 38424,
+      "sha256": "e42111dd857b12db6f5cfe8e8a51839726de1b38b927b3283e9c3290435c2889",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId opendocument-workshop-agenda",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-dispatch-note-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-dispatch-note/powershell.pdf",
+      "bytes": 21651,
+      "sha256": "84505f7081f4e974ee720b7ad1a0d21c5aaee86d6c640cace8b00021d39de550",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-dispatch-note",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-dispatch-note-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-dispatch-note/powershell.webp",
+      "bytes": 25390,
+      "sha256": "b969e4a5a4a884f434ae8dae8d1a48319ce0868033948fc11f0af2b44f15660f",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-dispatch-note",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-equipment-inspection-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-equipment-inspection/powershell.pdf",
+      "bytes": 22926,
+      "sha256": "dea5d6dc3a304cb9b64e7598b735c14f9fb267381954f748fc257eecfa1e0d84",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-equipment-inspection",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-equipment-inspection-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-equipment-inspection/powershell.webp",
+      "bytes": 19312,
+      "sha256": "f8d1a330070192a8334a3c764793d08616be8d3aea26bd7cdfcb8248f7865074",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-equipment-inspection",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-event-badges-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-event-badges/powershell.pdf",
+      "bytes": 17119,
+      "sha256": "f7c5456eb4f4eb3a0d7e02974720d2eb7f65553e8b7ad6f2574e6e3595374fc1",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-event-badges",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-event-badges-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-event-badges/powershell.webp",
+      "bytes": 5816,
+      "sha256": "c0caa2a0fd059386f8ba6787ddd4e9415c3520d26b023523cd162ce28b246ff0",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-event-badges",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-linked-resource-guide-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/powershell.pdf",
+      "bytes": 20783,
+      "sha256": "9fa153dce646b08b8ae0be7dd6e894084a23e16ef470d07c025e7506587f8374",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-linked-resource-guide",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-linked-resource-guide-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/powershell.webp",
+      "bytes": 38962,
+      "sha256": "c95ff601b3ae2dad4325f4ab611a3779217961c10d3605a37e63525b202899ba",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-linked-resource-guide",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-maintenance-job-card-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/powershell.pdf",
+      "bytes": 23790,
+      "sha256": "6979d2695d668f6a9ad743eb31717cf573eda5ec0bc8f15d0426e9c943c4de14",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-maintenance-job-card",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-maintenance-job-card-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/powershell.webp",
+      "bytes": 22974,
+      "sha256": "d0e2ed5d469ac13471a3bf9c1e6403abbe6596e76c20407ac3933e0963bc7f55",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-maintenance-job-card",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-navigable-handbook-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-navigable-handbook/powershell.pdf",
+      "bytes": 23568,
+      "sha256": "1c067c788dc1f0f5feb1fa28bd4fdce3fc6c326b3b495da21bc1bb8f7ef44854",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-navigable-handbook",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-navigable-handbook-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-navigable-handbook/powershell.webp",
+      "bytes": 32058,
+      "sha256": "ad867712cf7b5694a1c059e6ca34873ae696697058dc0cca16ad998604820c98",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-navigable-handbook",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-risk-assessment-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-risk-assessment/powershell.pdf",
+      "bytes": 21774,
+      "sha256": "035dbb6f0176014f3818cad2da4e0563e35068e8c90f2ce14a4f0e340fc75f8b",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-risk-assessment",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-risk-assessment-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-risk-assessment/powershell.webp",
+      "bytes": 43252,
+      "sha256": "1efb95c785e54bcc437f6819968209e472b66cd6f9bf2a75099de008232dcb49",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-risk-assessment",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-service-catalog-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-service-catalog/powershell.pdf",
+      "bytes": 20023,
+      "sha256": "a99cb859fa34ad91fecfd55d9ae3880d54cdc336466491eb35ed9e77320bb334",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-service-catalog",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-service-catalog-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-service-catalog/powershell.webp",
+      "bytes": 35240,
+      "sha256": "84b981a5178e2acd4afd07b77d7df8a77534e1be0ec70e72210f9dee23c9e3b1",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-service-catalog",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-travel-itinerary-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-travel-itinerary/powershell.pdf",
+      "bytes": 20872,
+      "sha256": "6b983b6a33ac4926c81822c4226c8746a3dd9173c13cf2061090423a2fcd377b",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-travel-itinerary",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-travel-itinerary-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-travel-itinerary/powershell.webp",
+      "bytes": 39658,
+      "sha256": "95527c42dd0f559659135a99f84932b69a57362c256f369389bc9c0fa9c89027",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-travel-itinerary",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-weekly-brief-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-weekly-brief/powershell.pdf",
+      "bytes": 20386,
+      "sha256": "04356ced0fb267f596a7be1868f6ee27250b215ec7f32d44da46efa1480a7845",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-weekly-brief",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-weekly-brief-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-weekly-brief/powershell.webp",
+      "bytes": 31846,
+      "sha256": "d2eef0bc3f7e147c0d1af4599557608d97f7636af68d400021f3e35872e525b1",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-weekly-brief",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "pdf-workshop-pack-powershell.pdf",
+      "path": "/downloads/showcase/workflows/pdf-workshop-pack/powershell.pdf",
+      "bytes": 22461,
+      "sha256": "ba58174b5c21ec0f9e99b570c6e4e573e2ffaf9689dbddacdbe355697107a3a3",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-workshop-pack",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "pdf-workshop-pack-powershell.webp",
+      "path": "/downloads/showcase/workflows/pdf-workshop-pack/powershell.webp",
+      "bytes": 22892,
+      "sha256": "0559fe4308a20d35547a659f7c54bd8f517e60a61ada4cdec4ce825c6a480dc9",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId pdf-workshop-pack",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-board-decision-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-board-decision/powershell.pptx",
+      "bytes": 33919,
+      "sha256": "ca4adea00e18ce727b0a874e0c2abf786d5af0ad0b749c57832568e4178fe799",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-board-decision",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-board-decision-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-board-decision/powershell.webp",
+      "bytes": 26108,
+      "sha256": "74fc78e0df885d9ea954ebde1dd9c30e4f581e5a7e6d36f011e9f92b77be8198",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-board-decision",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-project-roadmap-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/powershell.pptx",
+      "bytes": 34132,
+      "sha256": "0a33bc721a7830174e2eb8f8f57533ad180878a8ec26d87c852594b8c9b411d2",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-project-roadmap",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-project-roadmap-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-project-roadmap/powershell.webp",
+      "bytes": 24944,
+      "sha256": "c30deb168a46bcefe419f909cf9e259bf7348ecdf7dd7c54332114895adb7f04",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-project-roadmap",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-results-briefing-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-results-briefing/powershell.pptx",
+      "bytes": 39264,
+      "sha256": "fcc9f9fec09f41a6cf3af23865c0b58902bbcac8ecdf725936d57bef858ff1bb",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-results-briefing",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-results-briefing-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-results-briefing/powershell.webp",
+      "bytes": 12326,
+      "sha256": "60ef57e2ee4bece3757bd49932641cfd852aad110ec48773fd4a48c089038a89",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-results-briefing",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-retrospective-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-retrospective/powershell.pptx",
+      "bytes": 34002,
+      "sha256": "5242952be9fc819a7cb08a2c8036f9e722f66b63c2557a9255889eb1ea800505",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-retrospective",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-retrospective-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-retrospective/powershell.webp",
+      "bytes": 20458,
+      "sha256": "32eff0f92994a26f4cbd6dbd955e83d73aeb79f0decd487fa31d758a6ae4d887",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-retrospective",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-sales-pipeline-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/powershell.pptx",
+      "bytes": 39304,
+      "sha256": "a73cc4f23d18e66b8fcf7aac0e0ca0cce03e42199229ee5b3f68bfdff60e0beb",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-sales-pipeline",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-sales-pipeline-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/powershell.webp",
+      "bytes": 15678,
+      "sha256": "2e116086818df24910d4ead47c732079d8729e4fcb6ef3edef18a482fc145942",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-sales-pipeline",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-service-overview-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-service-overview/powershell.pptx",
+      "bytes": 36403,
+      "sha256": "0db9d4633e7ef02df78c7edb5cc2ce13b79d9564cf7e053f64d5bc9c413eb63b",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-service-overview",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-service-overview-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-service-overview/powershell.webp",
+      "bytes": 13578,
+      "sha256": "a1125e0031cd628908d2a927725f2e88f615d54bd29c3f0cac40edeb610b7e97",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-service-overview",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "powerpoint-training-quiz-powershell.pptx",
+      "path": "/downloads/showcase/workflows/powerpoint-training-quiz/powershell.pptx",
+      "bytes": 37611,
+      "sha256": "13cde004b74a2662b34d5c3475130977ad109d443164c2a99b16a0e64aef3cb2",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-training-quiz",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "powerpoint-training-quiz-powershell.webp",
+      "path": "/downloads/showcase/workflows/powerpoint-training-quiz/powershell.webp",
+      "bytes": 25142,
+      "sha256": "7425e2ee625d2d885f3965ae5ba15eacb84549b6b55549114183e9be4daa0fd8",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId powerpoint-training-quiz",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "rtf-desk-reference-powershell.rtf",
+      "path": "/downloads/showcase/workflows/rtf-desk-reference/powershell.rtf",
+      "bytes": 8633,
+      "sha256": "24dbc88ea7561b2fc284dddc0d341fb326a19faee0ec5a429295a34033c19394",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId rtf-desk-reference",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "rtf-desk-reference-powershell.webp",
+      "path": "/downloads/showcase/workflows/rtf-desk-reference/powershell.webp",
+      "bytes": 29888,
+      "sha256": "70fe04bfbe8c9380408f8b7a9b626bf39fb7a2358596480cec30290d3197695c",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId rtf-desk-reference",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "rtf-support-bulletin-powershell.rtf",
+      "path": "/downloads/showcase/workflows/rtf-support-bulletin/powershell.rtf",
+      "bytes": 8493,
+      "sha256": "d1d669b42d751f09d2ae4aa49156322312d087df1e7b1444731ea6bece74d3c6",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId rtf-support-bulletin",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "rtf-support-bulletin-powershell.webp",
+      "path": "/downloads/showcase/workflows/rtf-support-bulletin/powershell.webp",
+      "bytes": 32808,
+      "sha256": "4f5853e37128b75886cb0a13d63c59e0d8dd35066b38326b377d78fb64175e48",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId rtf-support-bulletin",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "visio-team-organisation-powershell.vsdx",
+      "path": "/downloads/showcase/workflows/visio-team-organisation/powershell.vsdx",
+      "bytes": 7988,
+      "sha256": "090e77cd055a94e5d4aba890c0e95abad2c02a007d70facd45f0508aa0509eba",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-team-organisation",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "visio-team-organisation-powershell.webp",
+      "path": "/downloads/showcase/workflows/visio-team-organisation/powershell.webp",
+      "bytes": 16448,
+      "sha256": "a193ef8563d7e03127bb084becb982c5d16c744e6741d982b29c3e86129788fb",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-team-organisation",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "visio-triage-flow-powershell.vsdx",
+      "path": "/downloads/showcase/workflows/visio-triage-flow/powershell.vsdx",
+      "bytes": 7373,
+      "sha256": "184e8c54491b95d1c27742ab8648da7a1094c5d98ea3cae9482e0a5852103c50",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-triage-flow",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "visio-triage-flow-powershell.webp",
+      "path": "/downloads/showcase/workflows/visio-triage-flow/powershell.webp",
+      "bytes": 16822,
+      "sha256": "4bce7b6faca75d1c1e8b84bab0e5228b870f16b89cbec5706148280027183c17",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId visio-triage-flow",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-business-case-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-business-case/powershell.docx",
+      "bytes": 23617,
+      "sha256": "397c11c1ae74721f02b4201e39f2a6322ac827c7c69e38bea8b04649d75b7367",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-business-case",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-business-case-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-business-case/powershell.webp",
+      "bytes": 43714,
+      "sha256": "db826d7b1ce21dbaf2d358d320edc7a889e1c5f85818ed1d482b13abfeb14f6d",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-business-case",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-decision-record-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-decision-record/powershell.docx",
+      "bytes": 19526,
+      "sha256": "dad08f094758bb8d826c71d0322eebc6297040b474f0cb4c99e01103effc7fe6",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-decision-record",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-decision-record-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-decision-record/powershell.webp",
+      "bytes": 44626,
+      "sha256": "831a084a6497c103dd531ab085df8b0991d9cadcaa5d512d380f5cb9d36962c1",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-decision-record",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-meeting-minutes-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-meeting-minutes/powershell.docx",
+      "bytes": 19277,
+      "sha256": "52397c9e938611c8edc18f3e85f49f5b73ac17c8699a3379e93b2a582b5d0056",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-meeting-minutes",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-meeting-minutes-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-meeting-minutes/powershell.webp",
+      "bytes": 31756,
+      "sha256": "78ccdf8b01f289ccd74af4d64a75782fd514e721b96d1d04c9099763667f43de",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-meeting-minutes",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-mixed-orientation-report-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-mixed-orientation-report/powershell.docx",
+      "bytes": 19667,
+      "sha256": "7c75f43f63b6c21cfaaba8fbb703bf85724601e471f3b8462db921de01c513ee",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-mixed-orientation-report",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-mixed-orientation-report-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-mixed-orientation-report/powershell.webp",
+      "bytes": 28608,
+      "sha256": "20471a85543cb4434e81b68118ba3058a1643fba27f8085ab207a5ebb941ea61",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-mixed-orientation-report",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-onboarding-checklist-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.docx",
+      "bytes": 17851,
+      "sha256": "a69aede5d8218b614a8e20412ef8835a4b0a9b08ae8be86d1026642d62a3a765",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-onboarding-checklist",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-onboarding-checklist-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.webp",
+      "bytes": 30116,
+      "sha256": "6b96b9cf45bafad7b21c1cf0ed0a33ddca6c1dbbae082706c864b96cd0aef165",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-onboarding-checklist",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-policy-brief-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-policy-brief/powershell.docx",
+      "bytes": 19426,
+      "sha256": "69c63b5fe0c01358e09efe78171d48de3ef62ede351b9d65b8db8bbde9ca8b31",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-policy-brief",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-policy-brief-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-policy-brief/powershell.webp",
+      "bytes": 41356,
+      "sha256": "43dd25276ab5dab4b041239db912587fefd089c206a3f45498e85e86d64c5834",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-policy-brief",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-post-incident-review-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-post-incident-review/powershell.docx",
+      "bytes": 19478,
+      "sha256": "cc4ca53be0387bb2d646ea2b752a493fa78ae1604da1408a0657bc223b25d15f",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-post-incident-review",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-post-incident-review-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-post-incident-review/powershell.webp",
+      "bytes": 44682,
+      "sha256": "86a99279aafa60c95208acaef20702813c231213e606ef3db669e828c235b5c4",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-post-incident-review",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-project-charter-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-project-charter/powershell.docx",
+      "bytes": 19499,
+      "sha256": "12bf74a04355fe2611dd311cf26b8f4b3125724de1ed0c95bd32d2762c97d2cb",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-project-charter",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-project-charter-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-project-charter/powershell.webp",
+      "bytes": 39950,
+      "sha256": "93cae6f23a50834c5c90a56c16219293a5ab713cbd16b5b1ed34fe17809d29ff",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-project-charter",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-renewal-proposal-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-renewal-proposal/powershell.docx",
+      "bytes": 19485,
+      "sha256": "fc5014b12d440732448d9b4e2d04d65d02460660a3a412452e5223fb0b8dd504",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-renewal-proposal",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-renewal-proposal-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-renewal-proposal/powershell.webp",
+      "bytes": 41932,
+      "sha256": "23f52610bb0bcaa76969179937cec321f50ded70c206ec5b57378d1cda0dc258",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-renewal-proposal",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-research-brief-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-research-brief/powershell.docx",
+      "bytes": 19002,
+      "sha256": "d5a1437574e8106af3f68ded3f089b250e18586340db4761e84762925b7b7807",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-research-brief",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-research-brief-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-research-brief/powershell.webp",
+      "bytes": 41918,
+      "sha256": "409ac924a8506e307173095b9870db2e01756bda5aef10eb32e545c123c94f99",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-research-brief",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "word-statement-of-work-powershell.docx",
+      "path": "/downloads/showcase/workflows/word-statement-of-work/powershell.docx",
+      "bytes": 19444,
+      "sha256": "3fb4333502e041da1bc2a983b1ab74c4d0c92a144aed858d1944d645cdf1d557",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-statement-of-work",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "word-statement-of-work-powershell.webp",
+      "path": "/downloads/showcase/workflows/word-statement-of-work/powershell.webp",
+      "bytes": 43604,
+      "sha256": "60ec07038cd6bac2d8efb952a9ffb93e838791dcbac0dd7402d02844914b4915",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-statement-of-work",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
     }
   ],
   "generations": [
