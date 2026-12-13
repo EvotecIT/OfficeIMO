@@ -50,12 +50,16 @@ internal static class OfficeDestinationFormat {
     private static string Allowed(IEnumerable<OfficeFormatDescriptor> writable) =>
         "Use one of: " + string.Join(", ", writable.Select(static format => format.Extension)) + ".";
 
+    private const string RegisterWorkflows = "OfficeWorkflow.RegisterConversions()";
+
     /// <summary>The last method the route's representative call names, such as SaveAsPdf.</summary>
     private static string MethodOf(OfficeConversionCapability conversion) {
         string call = conversion.Api.Substring(0, conversion.Api.LastIndexOf('('));
         int nested = call.IndexOf("(new ", StringComparison.Ordinal);
         if (nested >= 0) call = call.Substring(0, nested);
         string method = call.Substring(call.LastIndexOf('.') + 1);
-        return method == "Convert" ? "OfficeConverter.Convert" : method;
+        if (method != "Convert") return method;
+        return conversion.Api.StartsWith(RegisterWorkflows, StringComparison.Ordinal)
+            ? RegisterWorkflows + " and then OfficeConverter.Convert" : "OfficeConverter.Convert";
     }
 }

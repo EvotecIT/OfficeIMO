@@ -545,15 +545,15 @@ OfficeIMO format packages keep their typed diagnostics while sharing a small res
 ```csharp
 using OfficeIMO;
 
-IOfficeResult operation = result;
+IOfficeResult operation = operationResult;
 if (!operation.Succeeded) {
     // Inspect the concrete result for its typed failure details.
 }
 
-IOfficeResult<MyDocument> documentResult = result;
+IOfficeResult<MyDocument> documentResult = operationResult;
 MyDocument document = documentResult.RequireValue();
 
-OfficeConversionResult<MyDocument> conversion = result;
+OfficeConversionResult<MyDocument> conversion = conversionResult;
 conversion.ThrowIfLoss();
 MyDocument losslessDocument = conversion.Value;
 ```
@@ -1303,7 +1303,7 @@ or stretch assemblies:
 ```csharp
 var mathOptions = new OfficeMathRenderOptions {
     Font = new OfficeFontInfo("Document Math", 24D),
-    Scale = 144D / 96D
+    Scale = 144D / 72D
 };
 mathOptions.Fonts.Add("Document Math", File.ReadAllBytes("document-math.otf"));
 OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);
@@ -1312,7 +1312,7 @@ OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);
 `PreferFontMathMetrics` is enabled by default. Available MATH constants, italic corrections,
 accent positions, math kerning, variants and assemblies guide layout; missing data uses
 the existing geometric fallback. Set the option to `false` to use the caller's script and
-rule settings. Font size is in points and `Dpi` controls drawing density. Optical-size
+rule settings. Font size is in points and `Scale` is the number of drawing units per point. Optical-size
 selection and font tracking use the authored point size for both measurement and paint.
 Fonts are caller supplied; OfficeIMO.Core does not ship a math font or require a native
 rendering engine.

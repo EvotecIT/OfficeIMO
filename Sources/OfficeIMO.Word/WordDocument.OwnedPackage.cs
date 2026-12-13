@@ -189,9 +189,9 @@ namespace OfficeIMO.Word {
                 bytes = model.SourceBytes;
             } else {
                 // Removing macros can make the rewritten package much smaller, so only that result is limited. A type change
-                // alone moves the size by a few bytes, which the slack covers; the rewrite applies the exact limit.
-                long limit = removeMacros ? long.MaxValue
-                    : changeType && maxOutputBytes < long.MaxValue - 1024 ? maxOutputBytes + 1024 : maxOutputBytes;
+                // alone saves at most the space reserved in each part's ZIP header, which the slack covers; the rewrite applies the exact limit.
+                long slack = changeType ? 1024L + 32L * model.Package.PartNames.Count() : 0;
+                long limit = removeMacros || maxOutputBytes > long.MaxValue - slack ? long.MaxValue : maxOutputBytes + slack;
                 using var buffer = new MemoryStream((int)Math.Min(model.SaveCapacity, limit));
                 using (var limited = new OfficeLimitedWriteStream(buffer, limit, leaveOpen: true, seekable: true)) model.Save(limited);
                 bytes = buffer.ToArray();

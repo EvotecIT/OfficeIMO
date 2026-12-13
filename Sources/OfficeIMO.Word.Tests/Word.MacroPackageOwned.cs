@@ -73,6 +73,29 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     }
 
     [Fact]
+    public void ATemplateWithManyImagesSavesWhenTheLimitIsItsExactSize() {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-type-limit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "images.dotx");
+            byte[] image = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png"));
+            using WordDocument document = WordDocument.Create();
+            for (int i = 0; i < 100; i++) {
+                using var stream = new MemoryStream(image);
+                document.AddParagraph().AddImage(stream, i + ".png", OfficeLength.Points(20), OfficeLength.Points(20));
+            }
+            document.SaveCopy(path);
+            long written = new FileInfo(path).Length;
+
+            document.SaveCopy(path, new WordSaveOptions { MaxOutputBytes = written });
+
+            Assert.Equal(written, new FileInfo(path).Length);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void MacroDowngradeDoesNotTreatDistinctUnicodePartNamesAsShared() {
         const string macroType = "application/vnd.ms-office.vbaProject";
         const string projectName = "vbaPr%C3%96ject.bin";
