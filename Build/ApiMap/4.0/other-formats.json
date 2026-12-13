@@ -490,21 +490,25 @@
     },
     {
       "id": "bibliography-write-options-base",
-      "title": "`BibliographyWriteOptions`",
+      "title": "`BibliographySaveOptions`",
       "action": "change",
       "old": [
         "BibliographyWriteOptions.LineEnding",
         "BibliographyWriteOptions.FailOnLoss"
       ],
       "new": [
-        "BibliographyWriteOptions.NewLine",
+        "BibliographySaveOptions.NewLine",
         "OfficeOutputOptions.LossPolicy",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes",
-        "BibliographyWriteOptions.Clone"
+        "BibliographySaveOptions.Clone"
       ],
-      "replacement": "`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "replacement": "`BibliographyWriteOptions` → `BibliographySaveOptions`, which derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because saving a bibliography in another format usually leaves something out; the report lists it. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
       "renames": [
+        {
+          "old": "BibliographyWriteOptions",
+          "new": "BibliographySaveOptions"
+        },
         {
           "old": "LineEnding",
           "new": "NewLine"

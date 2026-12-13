@@ -96,7 +96,7 @@ static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient clie
         OdfDocument document = OdfDocument.Load(input, loadOptions);
         Require(document.Validate().IsValid, id + " failed OfficeIMO validation");
         using var savedStream = new MemoryStream();
-        OdfSaveResult saved = document.Save(savedStream);
+        OdfSaveReport saved = document.Save(savedStream);
         var savedBytesResult = saved;
         savedBytesResult.ThrowIfLoss();
         byte[] savedBytes = savedBytesResult.Value;

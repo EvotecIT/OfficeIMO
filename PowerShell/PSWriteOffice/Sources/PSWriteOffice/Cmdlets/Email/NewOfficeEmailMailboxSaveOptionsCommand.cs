@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$messageOptions = New-OfficeEmailSaveOptions -IncludeBccHeader
 /// $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
-/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru</code>
+/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxSaveOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxSaveOptions))]

@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Email;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Email;
 
@@ -8,11 +9,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Save an mboxrd mailbox and return its diagnostics.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
-/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru</code>
+/// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -ReportVariable report
+/// $report.NativeDiagnostics</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmailMailbox", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(EmailWriteResult))]
-public sealed class SaveOfficeEmailMailboxCommand : OfficeMutationCmdlet {
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
     /// <summary>Document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public EmailMailbox Document { get; set; } = null!;
@@ -25,11 +27,18 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeMutationCmdlet {
     [Parameter]
     public EmailMailboxSaveOptions? Options { get; set; }
 
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
+    [Parameter]
+    public SwitchParameter AllowLoss { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var output = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        if (!ShouldProcess(output, "Save mbox mailbox")) return;
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-        WritePassThru(Document.Save(output, Options));
+        string output = ResolveOutputPath(Path);
+        EmailMailboxSaveOptions options = Options?.Clone() ?? new EmailMailboxSaveOptions();
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        SaveDocument(output, "Save mbox mailbox", () => Document.Save(output, options));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

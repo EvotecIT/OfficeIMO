@@ -213,12 +213,12 @@ using OdtDocument document = OdtDocument.Load("input.odt");
 document.Paragraphs[0].Text = "Updated title";
 document.AddParagraph("Reviewed and approved.");
 
-OdfSaveResult result = document.Save("output.odt", new OdfSaveOptions {
+OdfSaveReport result = document.Save("output.odt", new OdfSaveOptions {
     CompatibilityProfile = OdfCompatibilityProfile.PreserveSource
 });
 
-foreach (string entry in result.Report.RewrittenEntries) Console.WriteLine("rewritten " + entry);
-foreach (string entry in result.Report.LossyEntries) Console.WriteLine("lossy " + entry);
+foreach (string entry in result.RewrittenEntries) Console.WriteLine("rewritten " + entry);
+foreach (string entry in result.LossyEntries) Console.WriteLine("lossy " + entry);
 ```
 
 New documents use ODF 1.4. Set `CompatibilityProfile = OdfCompatibilityProfile.Odf13` when a consumer needs ODF 1.3. Changing a signed package fails by default, because saving would invalidate its signatures.

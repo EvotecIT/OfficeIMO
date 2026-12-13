@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <code>Save-OfficeMarkdown -Document $document -Path ./Publish/Report.md -LineEnding CRLF -PassThru</code></example>
 [Cmdlet(VerbsData.Save, "OfficeMarkdown", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeMarkdownCommand : OfficeCmdlet, IMarkdownWriteOptionSource {
+public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWriteOptionSource {
     /// <summary>Markdown document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public MarkdownDocument Document { get; set; } = null!;
@@ -37,9 +37,6 @@ public sealed class SaveOfficeMarkdownCommand : OfficeCmdlet, IMarkdownWriteOpti
     /// <summary>Accept explicit native-save omissions, overriding WriteOptions when supplied.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
-    /// <summary>Return the saved file.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
     string? IMarkdownWriteOptionSource.LineEnding => LineEnding?.ToString();
 
     /// <inheritdoc />
@@ -52,11 +49,6 @@ public sealed class SaveOfficeMarkdownCommand : OfficeCmdlet, IMarkdownWriteOpti
         MarkdownSaveOptions options = MarkdownOptionUtilities.BuildWriteOptions(this) ?? new MarkdownSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         destination = ResolveOutputPath(destination!);
-        if (!ShouldProcess(destination, "Save Markdown document")) return;
-        try {
-            Document.Save(destination, options);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) { ItemError(error, "native-save-failed", destination); }
+        SaveDocument(destination, "Save Markdown document", () => Document.Save(destination, options));
     }
 }

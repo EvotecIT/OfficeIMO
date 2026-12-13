@@ -194,6 +194,30 @@
         "OfficeOutputOptions.LossPolicy"
       ],
       "replacement": "`VisioPdfExportOptions.Mode` defaults to `DiagramPages`; the nested drawing and projection options are never null. Set `LossPolicy` on the outer options: setting `FailOnLoss` on the nested options throws."
+    },
+    {
+      "id": "visio-save-options",
+      "title": "Visio save options and package types",
+      "action": "change",
+      "old": [
+        "VisioDocument.Save"
+      ],
+      "new": [
+        "VisioSaveOptions",
+        "VisioSaveOptions.PackageType"
+      ],
+      "replacement": "`VisioDocument` saves take `VisioSaveOptions`. The package type argument is `VisioSaveOptions.PackageType`; leave it null and the destination's extension picks the type, so saving a drawing as `.vstx` writes a template.\n\nCore, application and custom document properties survive a load and save. Package parts OfficeIMO doesn't model are still left out, and that is now reported and refused by default; set `LossPolicy = OfficeLossPolicy.Report` to save without them.",
+      "renames": [
+        {
+          "old": "Save(path, packageType)",
+          "new": "Save(path, new VisioSaveOptions { PackageType = packageType })"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(\"shapes.vssx\", VisioPackageType.Stencil);",
+        "after": "document.Save(\"shapes.vssx\");"
+      }
     }
   ]
 }

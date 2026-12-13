@@ -366,9 +366,12 @@
       "old": [
         "New-OfficeEmailWriterOptions -UsePreservedRawSource",
         "Convert-OfficeEmailStore -LossPolicy Block",
-        "officeimo mailbox --loss-policy block"
+        "officeimo mailbox --loss-policy block",
+        "New-OfficeEmailMailboxWriterOptions"
       ],
       "new": [
+        "New-OfficeEmailSaveOptions",
+        "New-OfficeEmailMailboxSaveOptions",
         "-PreserveRawSource",
         "-FileConflict",
         "-LossPolicy Fail",
@@ -376,7 +379,7 @@
         "--loss-policy fail",
         "--loss-policy report"
       ],
-      "replacement": "- `New-OfficeEmailWriterOptions -UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
+      "replacement": "- `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
       "example": {
         "language": "powershell",
         "before": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn",
@@ -598,6 +601,36 @@
         "language": "powershell",
         "before": "New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Runbook'",
         "after": "New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Runbook'"
+      }
+    },
+    {
+      "id": "save-commands-output",
+      "title": "`Save-Office…` commands share one output rule",
+      "action": "change",
+      "old": [
+        "Save-OfficeAccess -AsReport",
+        "Save-OfficeOpenDocument -FailOnLoss"
+      ],
+      "new": [
+        "-PassThru",
+        "-ReportVariable",
+        "-AllowLoss"
+      ],
+      "replacement": "Every `Save-Office…` command writes nothing by default, returns the saved file as a `FileInfo` with `-PassThru`, and stores the save report in the variable named by `-ReportVariable`.\n\n- `-PassThru` returned the document for Access, AsciiDoc, LaTeX, Project and Visio, and a report for Email, EmailMailbox, Epub and OpenDocument. Use the document variable you already have, or `-ReportVariable`.\n- `-ReportVariable report` sets `$report` in the calling scope. It holds one report for one document and an array, in pipeline order, for several. A save refused because it would lose content stores its report too. `-WhatIf` leaves the variable alone.\n- `Save-OfficeAccess -AsReport` is gone. `-Assess` still checks without saving.\n- A save that would lose content is refused, and the error names what would be lost. `-AllowLoss` saves anyway and writes a warning. It is new on the AsciiDoc, LaTeX, Email, EmailMailbox, OpenDocument, Visio and YAML commands, and `Save-OfficeOpenDocument -FailOnLoss` is gone because refusing is the default.",
+      "renames": [
+        {
+          "old": "Save-OfficeAccess -AsReport",
+          "new": "Save-OfficeAccess -ReportVariable report"
+        },
+        {
+          "old": "$report = $book | Save-OfficeEpub -PassThru",
+          "new": "$book | Save-OfficeEpub -ReportVariable report"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$report = $message | Save-OfficeEmail -Path ./message.eml -PassThru",
+        "after": "$message | Save-OfficeEmail -Path ./message.eml -ReportVariable report"
       }
     }
   ]

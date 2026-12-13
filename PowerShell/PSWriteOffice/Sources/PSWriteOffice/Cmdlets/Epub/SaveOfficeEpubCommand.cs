@@ -1,18 +1,18 @@
 using System.Management.Automation;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Epub;
-using PSWriteOffice.Services;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Epub;
 
 /// <summary>Saves a native EPUB publication, rejecting loss unless explicitly allowed.</summary>
-/// <para>Save replaces its destination after validation. PassThru returns the native write report.</para>
+/// <para>Save replaces its destination after validation. ReportVariable keeps the native write report.</para>
 /// <para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</para>
 /// <example><summary>Save a live publication to its associated path and inspect the report.</summary>
-/// <code>$report = $book | Save-OfficeEpub -PassThru</code></example>
+/// <code>$book | Save-OfficeEpub -ReportVariable report
+/// $report.Diagnostics</code></example>
 [Cmdlet(VerbsData.Save, "OfficeEpub", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(EpubWriteReport))]
-public sealed class SaveOfficeEpubCommand : PSCmdlet {
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {
     /// <summary>Live editable publication.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public EpubPublication Document { get; set; } = null!;
@@ -41,25 +41,24 @@ public sealed class SaveOfficeEpubCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter GrayscaleImages { get; set; }
 
-    /// <summary>Return the native write report.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        string destination = Path ?? Document.FilePath ?? throw new PSArgumentException("Supply Path when the publication has no associated save path.", nameof(Path));
-        string path = OfficeFileCommandUtilities.ResolvePath(this, destination);
-        EpubSaveOptions.ValidateReaderOutputPath(path, ReaderProfile);
-        if (!ShouldProcess(path, "Save EPUB publication")) return;
-        EpubWriteResult result = Document.Write(new EpubSaveOptions {
+        string? destination = Path ?? Document.FilePath;
+        if (string.IsNullOrWhiteSpace(destination)) {
+            InvalidArgument(new PSArgumentException("Supply Path when the publication has no associated destination."), Document);
+            return;
+        }
+        destination = ResolveOutputPath(destination!);
+        EpubSaveOptions.ValidateReaderOutputPath(destination, ReaderProfile);
+        SaveDocument(destination, "Save EPUB publication", () => Document.Save(destination, new EpubSaveOptions {
             RemoveInvalidatedSignatures = RemoveInvalidatedSignatures.IsPresent,
             MaxOutputBytes = MaxOutputBytes,
             ReaderProfile = ReaderProfile,
             GrayscaleImages = GrayscaleImages.IsPresent,
             LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
-        });
-        OfficeFileOutput.Write(path, result.Bytes, true);
-        Document.FilePath = path;
-        if (PassThru) WriteObject(result.Report);
+        }));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

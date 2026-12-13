@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "Every `Save-Office…` command follows one rule: no output by default, the saved file with `-PassThru`, and the save report in the variable named by `-ReportVariable`. A save that would lose content is refused until you add `-AllowLoss`, which names the loss in a warning.",
+  "breaking": [
+    "pswriteoffice/save-commands-output"
+  ]
+}

@@ -84,7 +84,7 @@ foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
 }
 
 EmailDocument fromEml = EmailDocument.Load("message.eml");
-fromEml.Save("message.bin", EmailFileFormat.OutlookMsg);
+fromEml.Save("message.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 ```
 
 The asynchronous methods use asynchronous file I/O and observe cancellation:
@@ -104,9 +104,9 @@ await message.SaveAsync("message.msg", cancellationToken: cancellation.Token);
 ```powershell
 $options = New-OfficeEmailSaveOptions -AllowLoss
 $converted = Open-OfficeEmail -Path .\message.msg |
-    Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
+    Save-OfficeEmail -Path .\message.eml -Options $options -ReportVariable report
 $converted.Diagnostics
-Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg -PassThru
+Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg
 ```
 
 Review the [conversion diagnostics](#check-what-a-conversion-would-lose) before accepting the loss of Outlook metadata or other fields.
@@ -164,7 +164,7 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
 
 ```powershell
 $options = New-OfficeEmailSaveOptions -AllowLoss
-Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Options $options -PassThru
+Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Options $options -ReportVariable report
 ```
 
 ## Stream large attachments

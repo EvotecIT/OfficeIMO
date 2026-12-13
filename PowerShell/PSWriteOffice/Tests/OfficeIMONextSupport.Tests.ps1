@@ -109,7 +109,7 @@ Describe 'Expanded OfficeIMO support' {
             if ($case.Kind -eq 'Graphics') {
                 $null = $document.AddPage('Overview')
             }
-            $save = $document | Save-OfficeOpenDocument -Path $path -FailOnLoss -PassThru
+            $document | Save-OfficeOpenDocument -Path $path -ReportVariable save
             $save.HasLoss | Should -BeFalse
             Test-Path -LiteralPath $path | Should -BeTrue
             (Open-OfficeOpenDocument -Path $path).GetType().FullName | Should -Be $case.Type
@@ -220,7 +220,7 @@ Describe 'Expanded OfficeIMO support' {
         $saveOptions = [Activator]::CreateInstance($odfSaveOptionsType)
         $saveOptions.SignatureHandling = 'RemoveInvalidated'
         $rejectedPath = Join-Path $TestDrive 'must-not-exist.odt'
-        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -Options $saveOptions -FailOnLoss -ErrorAction Stop } |
+        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -Options $saveOptions -ErrorAction Stop } |
             Should -Throw
         Test-Path -LiteralPath $rejectedPath | Should -BeFalse
 
@@ -284,10 +284,10 @@ Describe 'Expanded OfficeIMO support' {
         foreach ($extension in 'eml', 'emlx', 'msg', 'dat') {
             $path = Join-Path $TestDrive "message.$extension"
             $format = if ($extension -eq 'dat') { 'Tnef' } else { $null }
-            $result = if ($format) {
-                $message | Save-OfficeEmail -Path $path -Format $format -PassThru
+            if ($format) {
+                $message | Save-OfficeEmail -Path $path -Format $format -ReportVariable result
             } else {
-                $message | Save-OfficeEmail -Path $path -PassThru
+                $message | Save-OfficeEmail -Path $path -ReportVariable result
             }
             $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
             Test-Path -LiteralPath $path | Should -BeTrue
@@ -307,14 +307,14 @@ Describe 'Expanded OfficeIMO support' {
         $blocked.OutlookItemKind = 'Journal'
         $blockedPath = Join-Path $TestDrive 'blocked.emlx'
         { $blocked | Save-OfficeEmail -Path $blockedPath -ErrorAction Stop } |
-            Should -Throw '*not produced without semantic loss*'
+            Should -Throw '*would lose content*'
         Test-Path -LiteralPath $blockedPath | Should -BeFalse
 
         $mailbox = [Activator]::CreateInstance($emailMailboxType)
         $mailbox.Messages.Add([Activator]::CreateInstance($emailMailboxEntryType, @($message)))
         $mailboxPath = Join-Path $TestDrive 'mailbox.mbox'
         @($mailbox | Save-OfficeEmailMailbox -Path $mailboxPath) | Should -HaveCount 0
-        $mailboxResult = $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -PassThru
+        $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -ReportVariable mailboxResult
         $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
         (Open-OfficeEmailMailbox -Path $mailboxPath).Messages.Count | Should -Be 1
     }

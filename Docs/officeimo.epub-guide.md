@@ -1282,7 +1282,7 @@ you can also set `epubGrayscale: true`.
 ```powershell
 Convert-OfficeDocument -LiteralPath ./source.epub -OutputPath ./reader.kepub.epub -EpubReaderProfile Kobo
 $book = Open-OfficeEpub -LiteralPath ./source.epub
-$report = $book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -PassThru
+$book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -ReportVariable report
 $report.ReaderPreflight.Checks
 ```
 

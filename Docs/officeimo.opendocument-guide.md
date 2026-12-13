@@ -974,12 +974,12 @@ Typed objects remain backed by the source XML. A targeted edit rewrites its owni
 ```csharp
 OdtDocument document = OdtDocument.Load("input.odt");
 document.Paragraphs[0].Text = "Updated text";
-OdfSaveResult result = document.Save("output.odt", new OdfSaveOptions {
+OdfSaveReport result = document.Save("output.odt", new OdfSaveOptions {
     CompatibilityProfile = OdfCompatibilityProfile.PreserveSource
 });
 
-IReadOnlyList<string> rewritten = result.Report.RewrittenEntries;
-IReadOnlyList<string> lossy = result.Report.LossyEntries;
+IReadOnlyList<string> rewritten = result.RewrittenEntries;
+IReadOnlyList<string> lossy = result.LossyEntries;
 ```
 
 `Serialize`, `ToBytes`, `SaveCopy`, and `SaveCopyAsync` produce independent outputs without accepting pending edits or changing the source version, signatures, path, or encryption state. Stream saves also remain independent when a source path is attached. Use `Save` or `SaveAsync` with a path to accept changes and associate the document with that destination.

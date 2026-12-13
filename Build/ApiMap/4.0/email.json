@@ -126,7 +126,7 @@
     },
     {
       "id": "email-writer-options-base",
-      "title": "Email writer options use the shared output options",
+      "title": "Email save options use the shared output options",
       "action": "change",
       "old": [
         "EmailConversionLossPolicy",
@@ -140,13 +140,30 @@
       "new": [
         "OfficeLossPolicy",
         "OfficeFileConflictPolicy",
-        "EmailWriterOptions.PreserveRawSource",
+        "EmailSaveOptions.PreserveRawSource",
         "OfficeOutputOptions.LossPolicy",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes"
       ],
-      "replacement": "- `EmailWriterOptions`, `EmailMailboxWriterOptions`, `EmailStoreEmlxWriterOptions`, `ContentLineWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.\n- `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.\n- `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.\n- `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).\n- `OutlookRecurrenceIcsExportOptions.TimeZoneId` is gone; the iCalendar time zone comes from the recurrence or from `TimeZone`.",
+      "replacement": "- `EmailWriterOptions` → `EmailSaveOptions`, `EmailMailboxWriterOptions` → `EmailMailboxSaveOptions` and `ContentLineWriterOptions` (iCalendar and vCard) → `ContentLineSaveOptions`. They, `EmailStoreEmlxWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. The output format is `EmailSaveOptions.Format` instead of a separate argument: `Save(\"message.bin\", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.\n- `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.\n- `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.\n- `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).\n- `OutlookRecurrenceIcsExportOptions.TimeZoneId` is gone; the iCalendar time zone comes from the recurrence or from `TimeZone`.",
       "renames": [
+        {
+          "old": "EmailWriterOptions",
+          "new": "EmailSaveOptions"
+        },
+        {
+          "old": "EmailMailboxWriterOptions",
+          "new": "EmailMailboxSaveOptions"
+        },
+        {
+          "old": "ContentLineWriterOptions",
+          "new": "ContentLineSaveOptions"
+        },
+        {
+          "old": "EmailDocument.Save(path, format, options)",
+          "new": "EmailDocument.Save(path, options)",
+          "note": "Set `options.Format`."
+        },
         {
           "old": "EmailConversionLossPolicy.Block",
           "new": "OfficeLossPolicy.Fail"
@@ -169,11 +186,11 @@
         },
         {
           "old": "EmailWriterOptions.ConversionLossPolicy",
-          "new": "EmailWriterOptions.LossPolicy"
+          "new": "EmailSaveOptions.LossPolicy"
         },
         {
           "old": "EmailWriterOptions.UsePreservedRawSource",
-          "new": "EmailWriterOptions.PreserveRawSource"
+          "new": "EmailSaveOptions.PreserveRawSource"
         },
         {
           "old": "EmailDocument.SaveWithConflictPolicy(...)",
@@ -184,7 +201,7 @@
       "example": {
         "language": "csharp",
         "before": "document.SaveWithConflictPolicy(\"mail.eml\", EmailFileConflictPolicy.FailIfExists,\n    new EmailWriterOptions(EmailConversionLossPolicy.Warn));",
-        "after": "document.Save(\"mail.eml\", new EmailWriterOptions {\n    FileConflict = OfficeFileConflictPolicy.Fail,\n    LossPolicy = OfficeLossPolicy.Report\n});"
+        "after": "document.Save(\"mail.eml\", new EmailSaveOptions {\n    FileConflict = OfficeFileConflictPolicy.Fail,\n    LossPolicy = OfficeLossPolicy.Report\n});"
       }
     },
     {

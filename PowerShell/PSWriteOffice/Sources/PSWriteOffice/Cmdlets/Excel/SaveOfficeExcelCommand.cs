@@ -39,7 +39,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeExcel", SupportsShouldProcess = true, DefaultParameterSetName = "Default")]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeExcelCommand : OfficeCmdlet {
+public sealed class SaveOfficeExcelCommand : OfficeSaveCmdlet {
     /// <summary>Live workbook to save.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [ValidateNotNull]
@@ -68,10 +68,6 @@ public sealed class SaveOfficeExcelCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter Show { get; set; }
 
-    /// <summary>Return the saved FileInfo.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         ExcelDocumentService.EnsureExplicitPersistence(Document);
@@ -81,16 +77,12 @@ public sealed class SaveOfficeExcelCommand : OfficeCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        if (!ShouldProcess(destination, "Save Excel workbook")) return;
-        try {
-            var options = ExcelDocumentService.NativeSaveOptions(SaveOptions,
+        SaveDocument(destination, "Save Excel workbook", () => Document.Save(destination, ExcelDocumentService.NativeSaveOptions(SaveOptions,
                 MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? AllowLoss.IsPresent : (bool?)null,
-                Password, MyInvocation.BoundParameters.ContainsKey(nameof(Password)));
-            Document.Save(destination, options);
-            ExcelDocumentService.UpdateSaveAssociation(Document, destination);
-            if (Show) OfficeShow.Open(destination);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) { ItemError(error, "native-save-failed", destination); }
+                Password, MyInvocation.BoundParameters.ContainsKey(nameof(Password)))),
+            () => { 
+                ExcelDocumentService.UpdateSaveAssociation(Document, destination);
+                if (Show) OfficeShow.Open(destination);
+            });
     }
 }

@@ -226,7 +226,7 @@
     },
     {
       "id": "asciidoc-latex-writer-options-base",
-      "title": "AsciiDoc and LaTeX writer options",
+      "title": "AsciiDoc and LaTeX save options",
       "action": "change",
       "old": [
         "AsciiDocWriterOptions.LineEnding",
@@ -239,15 +239,23 @@
         "LatexDocument.ToBytes"
       ],
       "new": [
-        "AsciiDocWriterOptions.NewLine",
-        "AsciiDocWriterOptions.Encoding",
-        "LatexWriterOptions.NewLine",
-        "LatexWriterOptions.Encoding",
+        "AsciiDocSaveOptions.NewLine",
+        "AsciiDocSaveOptions.Encoding",
+        "LatexSaveOptions.NewLine",
+        "LatexSaveOptions.Encoding",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes"
       ],
-      "replacement": "`AsciiDocWriterOptions` and `LatexWriterOptions` derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "replacement": "`AsciiDocWriterOptions` → `AsciiDocSaveOptions` and `LatexWriterOptions` → `LatexSaveOptions`. Both derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
       "renames": [
+        {
+          "old": "AsciiDocWriterOptions",
+          "new": "AsciiDocSaveOptions"
+        },
+        {
+          "old": "LatexWriterOptions",
+          "new": "LatexSaveOptions"
+        },
         {
           "old": "LineEnding",
           "new": "NewLine"
@@ -256,7 +264,7 @@
       "example": {
         "language": "csharp",
         "before": "document.Save(path, new AsciiDocWriterOptions { LineEnding = \"\\r\\n\" }, Encoding.Unicode);",
-        "after": "document.Save(path, new AsciiDocWriterOptions { NewLine = \"\\r\\n\", Encoding = Encoding.Unicode });"
+        "after": "document.Save(path, new AsciiDocSaveOptions { NewLine = \"\\r\\n\", Encoding = Encoding.Unicode });"
       }
     },
     {

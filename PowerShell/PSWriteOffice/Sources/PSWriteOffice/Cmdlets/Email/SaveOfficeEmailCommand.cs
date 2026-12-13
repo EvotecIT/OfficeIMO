@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Email;
 
@@ -9,11 +10,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Save a message and report accepted loss.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -AllowLoss
-/// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</code>
+/// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report
+/// $report.NativeDiagnostics</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmail", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(EmailWriteResult))]
-public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
     /// <summary>Email document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public EmailDocument Document { get; set; } = null!;
@@ -30,37 +32,36 @@ public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
     [Parameter]
     public EmailSaveOptions? Options { get; set; }
 
-    private EmailStoreEmlxWriterOptions CreateEmlxOptions() {
-        if (Options == null) return new EmailStoreEmlxWriterOptions();
-        return new EmailStoreEmlxWriterOptions {
-            LossPolicy = Options.LossPolicy,
-            FileConflict = Options.FileConflict,
-            MaxOutputBytes = Options.MaxOutputBytes,
-            Progress = Options.Progress,
-            MessageOptions = Options
-        };
-    }
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
+    [Parameter]
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var output = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        if (!ShouldProcess(output, "Save email artifact")) return;
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-        if (Format == EmailFileFormat.Emlx ||
-            (!Format.HasValue && string.Equals(System.IO.Path.GetExtension(output), ".emlx", System.StringComparison.OrdinalIgnoreCase))) {
-            var writer = new EmailStoreEmlxWriter(CreateEmlxOptions());
-            var result = writer.Write(Document, output);
-            if (result.HasErrors) {
-                result.ThrowIfLoss();
-            }
-
-            WritePassThru(result);
-            return;
-        }
-
-        var saveResult = Format.HasValue
-            ? Document.Save(output, Format.Value, Options)
-            : Document.Save(output, Options);
-        WritePassThru(saveResult);
+        string output = ResolveOutputPath(Path);
+        SaveDocument(output, "Save email artifact", () => Save(output));
     }
+
+    private EmailWriteResult Save(string output) {
+        EmailSaveOptions options = Options?.Clone() ?? new EmailSaveOptions();
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        if (Format.HasValue) options.Format = Format;
+        if (options.Format != EmailFileFormat.Emlx &&
+            (options.Format.HasValue || !string.Equals(System.IO.Path.GetExtension(output), ".emlx", StringComparison.OrdinalIgnoreCase))) {
+            return Document.Save(output, options);
+        }
+        options.Format = null;
+        EmailWriteResult result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+            LossPolicy = options.LossPolicy,
+            FileConflict = options.FileConflict,
+            MaxOutputBytes = options.MaxOutputBytes,
+            Progress = options.Progress,
+            MessageOptions = options
+        }).Write(Document, output);
+        if (result.HasErrors) result.ThrowIfLoss();
+        return result;
+    }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

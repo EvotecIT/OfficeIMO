@@ -39,7 +39,8 @@ public sealed class NativeFamilyCmdletTests {
                     ($db | Save-OfficeAccess -Path $outputFile -Assess).Status.ToString()
                     $db | Save-OfficeAccess -Path $outputFile -WhatIf
                     [System.IO.File]::Exists($outputFile)
-                    ($db | Save-OfficeAccess -Path $outputFile -AsReport).HasLoss
+                    $db | Save-OfficeAccess -Path $outputFile -ReportVariable saved
+                    $saved.HasLoss
                 } finally { $db | Close-OfficeAccess }
                 Open-OfficeAccess -LiteralPath $outputFile {
                     Add-OfficeAccessRow -Table (Get-OfficeAccessTable Cities) -Key 3 -InputObject @{Name = 'From block'}
@@ -146,7 +147,7 @@ public sealed class NativeFamilyCmdletTests {
                 $book | Set-OfficeEpubMetadata -Title 'Operations handbook'
                 $book | Save-OfficeEpub -WhatIf
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf wrote an EPUB' }
-                $evidence = $book | Save-OfficeEpub -PassThru
+                $book | Save-OfficeEpub -ReportVariable evidence
                 Get-Item -LiteralPath $outputPath | Open-OfficeEpub | Get-OfficeEpubChapter
                 """);
             var chapters = shell.Invoke();

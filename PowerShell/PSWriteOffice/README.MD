@@ -254,7 +254,7 @@ $db = Open-OfficeAccess -LiteralPath .\inventory.accdb
 try {
     $items = $db | Get-OfficeAccessTable -Name Items
     $items | Set-OfficeAccessRow -Key 1 -InputObject @{ Name = 'Desk' }
-    $db | Save-OfficeAccess -Path .\revised.accdb -AsReport
+    $db | Save-OfficeAccess -Path .\revised.accdb -ReportVariable report
 } finally {
     $db | Close-OfficeAccess
 }

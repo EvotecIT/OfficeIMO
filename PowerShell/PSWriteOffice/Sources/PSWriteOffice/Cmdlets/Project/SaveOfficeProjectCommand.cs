@@ -1,7 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Project;
-using PSWriteOffice.Services;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Project;
 
@@ -11,8 +11,8 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$project | Save-OfficeProject -Path ./delivery.mpp</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeProject", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(ProjectDocument))]
-public sealed class SaveOfficeProjectCommand : PSCmdlet {
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
     /// <summary>Project to inspect or change.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public ProjectDocument Document { get; set; } = null!;
@@ -33,27 +33,30 @@ public sealed class SaveOfficeProjectCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter Force { get; set; }
 
-    /// <summary>Variable receiving the preservation and conversion assessment.</summary>
-    [Parameter]
-    public string? ReportVariable { get; set; }
-
-    /// <summary>Return the created or changed object.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var path = Path == null ? null : OfficeFileCommandUtilities.ResolvePath(this, Path);
-        if (!ShouldProcess(path ?? "Associated Project destination", "Save project")) return;
+        string? destination = Path ?? Document.FilePath;
+        if (string.IsNullOrWhiteSpace(destination)) {
+            InvalidArgument(new PSArgumentException("Supply Path when the project has no associated destination."), Document);
+            return;
+        }
+        destination = ResolveOutputPath(destination!);
         var options = new ProjectSaveOptions {
             Format = Format,
             LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
-        var report = path == null ? Document.AssessSave(options) : Document.AssessSave(path, options);
-        if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, report);
-        report.ThrowIfErrors();
-        if (path == null) Document.Save(options); else Document.Save(path, options);
-        if (PassThru.IsPresent) WriteObject(Document);
+        SaveDocument(destination, "Save project", () => {
+            try {
+                return Document.Save(destination, options);
+            } catch (InvalidDataException) {
+                // An inconsistent project is refused without a report, so the assessment shows what has to be corrected.
+                StoreReport(Document.AssessSave(destination, options));
+                throw;
+            }
+        });
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

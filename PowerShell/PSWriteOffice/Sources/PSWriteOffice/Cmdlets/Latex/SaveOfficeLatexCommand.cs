@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Latex;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Latex;
 
@@ -11,8 +12,8 @@ namespace PSWriteOffice.Cmdlets.Latex;
 /// $document | Save-OfficeLatex -Path .\Article-normalized.tex -Mode Canonical</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeLatex", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(LatexDocument))]
-public sealed class SaveOfficeLatexCommand : PSCmdlet
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeLatexCommand : OfficeSaveCmdlet
 {
     /// <summary>LaTeX document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
@@ -30,24 +31,23 @@ public sealed class SaveOfficeLatexCommand : PSCmdlet
     [Parameter]
     public OfficeLineEnding? LineEnding { get; set; }
 
-    /// <summary>Return the saved document.</summary>
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
-    public SwitchParameter PassThru { get; set; }
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord()
-    {
-        var path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        if (!ShouldProcess(path, "Save LaTeX document")) return;
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-        Document.Save(path, BuildOptions());
-        if (PassThru.IsPresent) WriteObject(Document);
+    protected override void ProcessRecord() {
+        SaveDocument(ResolveOutputPath(Path), "Save LaTeX document", () => Document.Save(ResolveOutputPath(Path), BuildOptions()));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 
     private LatexSaveOptions BuildOptions() {
         var options = new LatexSaveOptions {
             Mode = LatexWriterMode.Preserve,
-            NewLine = null
+            NewLine = null,
+            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
         };
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
