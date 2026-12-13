@@ -10,13 +10,13 @@
     "Website/data/format_map.json"
   ],
   "summary": {
-    "packageCount": 179,
+    "packageCount": 181,
     "commandCount": 555,
     "cliCount": 23,
     "toolCount": 26,
     "skillCount": 2,
-    "studioFeatures": 57,
-    "routeCount": 364
+    "studioFeatures": 58,
+    "routeCount": 371
   },
   "surfaces": [
     {
@@ -356,7 +356,7 @@
       "cells": {
         "dotnet": {
           "guide": "/compatibility/",
-          "extra": "364 conversion routes",
+          "extra": "371 conversion routes",
           "items": [
             {
               "label": "OfficeIMO.Workflows",
@@ -396,7 +396,7 @@
         },
         "agents": {
           "guide": "/cli/",
-          "extra": "96 routes in the CLI",
+          "extra": "103 routes in the CLI",
           "items": [
             {
               "label": "officeimo convert",
@@ -1279,8 +1279,8 @@
           "extra": "",
           "items": [
             {
-              "label": "OfficeIMO.Workflows",
-              "url": "/docs/capabilities/packages/"
+              "label": "OfficeIMO.Printing",
+              "url": "/docs/tasks/print-documents/"
             }
           ]
         },
@@ -1289,8 +1289,8 @@
           "extra": "",
           "items": [
             {
-              "label": "Send-OfficePrinter",
-              "url": "/api/powershell/send-officeprinter/"
+              "label": "Send-OfficePrintJob",
+              "url": "/api/powershell/send-officeprintjob/"
             },
             {
               "label": "Get-OfficePrinter",

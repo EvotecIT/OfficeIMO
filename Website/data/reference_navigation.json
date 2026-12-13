@@ -1331,13 +1331,13 @@
         "OfficeIMO.Pdf.Word",
         "OfficeIMO.Pdf.Excel",
         "OfficeIMO.Pdf.PowerPoint",
-        "OfficeIMO.Workflows"
+        "OfficeIMO.Printing"
       ],
       "entryTypes": [
         "OfficeIMO.Pdf.PdfDocument",
         "OfficeIMO.Pdf.PdfDocumentBuilder",
-        "OfficeIMO.Workflows.PrintJob",
-        "OfficeIMO.Workflows.PrintService"
+        "OfficeIMO.Printing.PrintJob",
+        "OfficeIMO.Printing.PrintService"
       ]
     },
     {
