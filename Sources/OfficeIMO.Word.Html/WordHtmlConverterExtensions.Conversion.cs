@@ -32,7 +32,8 @@ public static partial class WordHtmlConverterExtensions {
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(effective, cancellationToken);
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("Word", "Html", result.Report.NativeDiagnostics, timer.Elapsed);
         string value = OfficeConversionOutput.CompleteText(result.RequireValue(), source, effective, null, out report);
-        OfficeConversionFailures.Run(report, () => assets.RejectConflicts(effective.FileConflict));
+        OfficeConversionFailures.Run(report, () => assets.Check(effective,
+            () => Encoding.UTF8.GetByteCount(value) + OfficeHtmlStylesheetFile.ByteCount(effective.DocumentOutput)));
         return value;
     }
 

@@ -23,6 +23,34 @@ public sealed class PdfConversionOutputContracts {
         Assert.Equal(0, destination.Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HtmlAndItsStylesheetShareTheOutputLimit(bool async) {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-pdf-html-" + Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            PdfDocument created = PdfDocument.Create();
+            created.Content.Paragraph(p => p.AddText("HTML output"));
+            PdfDocument pdf = PdfDocument.Load(new MemoryStream(created.ToBytes()));
+            string path = Path.Combine(directory, "page.html");
+            PdfHtmlExportOptions Options(long limit) => new() {
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile }, MaxOutputBytes = limit
+            };
+            pdf.SaveAsHtml(path, Options(OfficeOutputOptions.DefaultMaxOutputBytes));
+            string[] written = Directory.GetFiles(directory);
+            Assert.Equal(2, written.Length);
+            long total = written.Sum(file => new FileInfo(file).Length);
+            foreach (string file in written) File.Delete(file);
+
+            if (async) await Assert.ThrowsAnyAsync<Exception>(() => pdf.SaveAsHtmlAsync(path, Options(total - 1)));
+            else Assert.ThrowsAny<Exception>(() => pdf.SaveAsHtml(path, Options(total - 1)));
+
+            Assert.Empty(Directory.GetFiles(directory));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void MhtmlSynchronousConversionObservesCancellationDuringHtmlPolicyEvaluation() {
         using var cancellation = new CancellationTokenSource();

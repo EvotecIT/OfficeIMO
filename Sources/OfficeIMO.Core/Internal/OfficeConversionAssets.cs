@@ -27,13 +27,25 @@ internal sealed class OfficeConversionAssets : IDisposable {
         scope._assets.Add(new Asset(Path.GetFullPath(path), staged));
     }
 
-    /// <summary>Refuses the conversion before anything is written when the policy protects a sidecar that already exists.</summary>
-    internal void RejectConflicts(OfficeFileConflictPolicy policy) {
+    /// <summary>
+    /// Refuses the conversion before anything is written when the policy protects a sidecar that already exists, or when the
+    /// sidecars and the <paramref name="mainBytes"/> of the main output together exceed the output limit.
+    /// </summary>
+    internal void Check(OfficeOutputOptions options, Func<long> mainBytes) {
         if (_parent != null || _assets.Count == 0) return;
+        CheckTotal(options, mainBytes());
+        OfficeFileConflictPolicy policy = options.FileConflict;
         if (policy == OfficeFileConflictPolicy.Rename)
             throw new ArgumentException("FileConflict = Rename gives a new name to the converted file only, and this conversion also writes separate image files. Embed the images, or use Replace or Fail.",
                 nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict), asset.TargetPath);
+    }
+
+    /// <summary>Throws when the main output and the sidecars together exceed the output limit.</summary>
+    internal void CheckTotal(OfficeOutputOptions options, long mainBytes) {
+        long total = mainBytes;
+        foreach (Asset asset in _assets) total += new FileInfo(asset.StagedPath).Length;
+        OfficeBoundedDocumentSave.EnsureWithinLimit(total, options);
     }
 
     internal void Complete(OfficeFileConflictPolicy policy = OfficeFileConflictPolicy.Replace) {

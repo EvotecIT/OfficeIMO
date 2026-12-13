@@ -49,7 +49,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         string fileName = SanitizeBase64ImageFileName(requestedFileName, GetImageExtension(mimeType), index);
         string path = Path.Combine(directory, fileName);
         Directory.CreateDirectory(directory);
-        return WriteBase64ImageFile(path, bytes, context.CancellationToken);
+        string written = WriteBase64ImageFile(path, bytes, context.CancellationToken);
+        context.Options.ImageFiles?.Add(written, bytes.LongLength);
+        return written;
     }
 
     private static string WriteBase64ImageFile(string path, byte[] bytes, System.Threading.CancellationToken cancellationToken) {

@@ -182,7 +182,7 @@ public static partial class WordMarkdownConverterExtensions {
             report = CreateReport(result.Report, "Word", "Markdown", timer.Elapsed);
             if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             OfficeConversionFailures.Run(report, () => {
-                assets.RejectConflicts(effective.FileConflict);
+                assets.Check(effective, () => 0);
                 assets.Complete(effective.FileConflict);
             });
             return result.RequireValue();
@@ -191,8 +191,9 @@ public static partial class WordMarkdownConverterExtensions {
 
     private static byte[] EncodeMarkdown(WordDocument document, WordMarkdownExportOptions effective, OfficeConversionAssets assets, out OfficeConversionReport report, CancellationToken cancellationToken) {
         using MarkdownDocument value = ConvertToMarkdown(document, effective, out report, cancellationToken);
-        OfficeConversionFailures.Run(report, () => assets.RejectConflicts(effective.FileConflict));
-        return OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        OfficeConversionFailures.Run(report, () => assets.Check(effective, () => bytes.LongLength));
+        return bytes;
     }
 
     private static WordDocument ConvertToWord(MarkdownDocument document, MarkdownWordExportOptions effective, out OfficeConversionReport report, CancellationToken cancellationToken) {

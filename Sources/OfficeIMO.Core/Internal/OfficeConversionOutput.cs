@@ -145,17 +145,18 @@ internal static class OfficeConversionOutput {
     /// <summary>Saves HTML to a path, with the stylesheet file the conversion prepared for it.</summary>
     internal static OfficeConversionReport SaveHtml(OfficeConversionReport report, string path, byte[] bytes, OfficeHtmlDocumentOptions document,
         OfficeOutputOptions options, CancellationToken cancellationToken) {
-        OfficeConversionReport saved = Save(report, path, bytes, options, cancellationToken);
-        OfficeConversionFailures.Run(saved, () => OfficeHtmlStylesheetFile.Write(document, options, cancellationToken));
-        return saved;
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeConversionFailures.Run(report, () => OfficeHtmlStylesheetFile.Write(document, path, bytes, options, cancellationToken));
+        return Save(report, path, bytes, options, cancellationToken);
     }
 
     /// <inheritdoc cref="SaveHtml"/>
     internal static async Task<OfficeConversionReport> SaveHtmlAsync(OfficeConversionReport report, string path, byte[] bytes,
         OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
-        OfficeConversionReport saved = await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
-        await OfficeConversionFailures.RunAsync(saved, () => OfficeHtmlStylesheetFile.WriteAsync(document, options, cancellationToken)).ConfigureAwait(false);
-        return saved;
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeHtmlStylesheetFile.WriteAsync(document, path, bytes, options, cancellationToken)).ConfigureAwait(false);
+        return await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
