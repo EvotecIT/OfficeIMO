@@ -95,7 +95,7 @@ public sealed class ArchiveDeflateEncoderTests {
                 default:
                     TestArchives.Write(ArchiveFormat.Zip, output, entries, new ZipArchiveWriterOptions {
                         CompressionLevel = level,
-                        UseDataDescriptors = container == "zip-descriptor"
+                        DataDescriptors = container == "zip-descriptor"
                     });
                     break;
             }

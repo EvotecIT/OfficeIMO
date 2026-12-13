@@ -12,7 +12,7 @@ public sealed class OstConversionContentAvailabilityTests {
             byte[] original = File.ReadAllBytes(source);
             string destination = Path.Combine(root, "accepted.pst");
             EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination,
-                conversionOptions: new EmailStorePstConversionOptions(includeSearchFolders: false));
+                conversionOptions: new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
             Assert.Equal(1, report.ConvertedItems);
@@ -23,8 +23,7 @@ public sealed class OstConversionContentAvailabilityTests {
 
             string strictDestination = Path.Combine(root, "strict.pst");
             Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(source,
-                strictDestination, conversionOptions: new EmailStorePstConversionOptions(failOnLoss: true,
-                    includeSearchFolders: false)));
+                strictDestination, conversionOptions: new EmailStorePstConversionOptions { IncludeSearchFolders = false }));
             Assert.False(File.Exists(strictDestination));
             Assert.Equal(original, File.ReadAllBytes(source));
         } finally {
@@ -41,7 +40,7 @@ public sealed class OstConversionContentAvailabilityTests {
             string source = WriteOst(root, headerOnly: null, markedForDownload);
             EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source,
                 Path.Combine(root, "strict.pst"),
-                conversionOptions: new EmailStorePstConversionOptions(failOnLoss: true, includeSearchFolders: false));
+                conversionOptions: new EmailStorePstConversionOptions { IncludeSearchFolders = false });
 
             Assert.Equal(EmailStoreMigrationDisposition.Completed, report.Disposition);
             Assert.True(report.Verification?.IsSuccessful);
@@ -66,7 +65,7 @@ public sealed class OstConversionContentAvailabilityTests {
             string source = WriteOst(root, headerOnly: true);
             string strictDestination = Path.Combine(root, "strict");
             EmailStoreMailboxConversionReport strict = EmailStoreConverter.ConvertMailbox(source,
-                strictDestination, format, options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Block));
+                strictDestination, format, options: new EmailStoreMailboxConversionOptions());
 
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(strict.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);
@@ -75,7 +74,9 @@ public sealed class OstConversionContentAvailabilityTests {
 
             string permissiveDestination = Path.Combine(root, "accepted");
             EmailStoreMailboxConversionReport permissive = EmailStoreConverter.ConvertMailbox(source,
-                permissiveDestination, format, options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
+                permissiveDestination, format, options: new EmailStoreMailboxConversionOptions {
+                    LossPolicy = OfficeLossPolicy.Report
+                });
 
             Assert.True(permissive.Committed);
             Assert.Equal(OfficeConversionLossKind.Omission,

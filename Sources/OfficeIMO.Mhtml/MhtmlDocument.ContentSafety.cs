@@ -66,7 +66,10 @@ public sealed partial class MhtmlDocument {
             attachment.PreserveMimeHeadersOnWrite = true;
         }
         long outputLimit = Math.Min(options.Inspection.MaxInputBytes, options.Inspection.MaxExpandedPackageBytes);
-        byte[] output = document.ToBytes(new EmailWriterOptions(options.SignatureMutationPolicy, maxOutputBytes: outputLimit));
+        byte[] output = document.ToBytes(new EmailWriterOptions {
+            SignatureMutationPolicy = options.SignatureMutationPolicy,
+            MaxOutputBytes = outputLimit
+        });
         OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, mimeOptions, cancellationToken);
         return new OfficeContentCleanupResult(output, cleaned.Before, after, cleaned.Changes);
     }

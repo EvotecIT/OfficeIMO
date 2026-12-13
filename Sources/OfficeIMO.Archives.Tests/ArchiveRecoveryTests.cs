@@ -12,7 +12,7 @@ public sealed class ArchiveRecoveryTests {
 
     private static byte[] Archive(bool descriptors) {
         using var output = new MemoryStream();
-        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { UseDataDescriptors = descriptors }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { DataDescriptors = descriptors }, leaveOpen: true)) {
             writer.AddDirectory("docs", Time);
             writer.AddFile("docs/first.txt", Text("first"), Time);
             writer.AddFile("docs/second.txt", Text("second"), Time);

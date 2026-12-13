@@ -1,74 +1,87 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Email;
+
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Controls creation of a new managed Unicode PST file.</summary>
-public sealed class EmailStorePstWriterOptions {
-    /// <summary>Creates PST writer options.</summary>
-    public EmailStorePstWriterOptions(
-        string? displayName = null,
-        bool overwriteExisting = false,
-        bool failOnLoss = false,
-        int maxFolderCount = 100_000,
-        int maxItemCount = int.MaxValue,
-        int maxNestedMessageDepth = 32,
-        string? checkpointPath = null,
-        int checkpointIntervalItems = 1_000,
-        int maxIndexRecordsInMemory = 65_536,
-        bool retainCheckpointOnDispose = true,
-        int maxDiagnostics = 10_000,
-        IProgress<EmailStorePstWriteProgress>? progress = null) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxFolderCount);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItemCount);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxNestedMessageDepth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(checkpointIntervalItems);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxIndexRecordsInMemory);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDiagnostics);
-        DisplayName = string.IsNullOrWhiteSpace(displayName) ? "OfficeIMO Personal Folders" : displayName!;
-        OverwriteExisting = overwriteExisting;
-        FailOnLoss = failOnLoss;
-        MaxFolderCount = maxFolderCount;
-        MaxItemCount = maxItemCount;
-        MaxNestedMessageDepth = maxNestedMessageDepth;
-        CheckpointPath = string.IsNullOrWhiteSpace(checkpointPath) ? null : Path.GetFullPath(checkpointPath);
-        CheckpointIntervalItems = checkpointIntervalItems;
-        MaxIndexRecordsInMemory = maxIndexRecordsInMemory;
-        RetainCheckpointOnDispose = retainCheckpointOnDispose;
-        MaxDiagnostics = maxDiagnostics;
-        Progress = progress;
+/// <summary>Settings for creating a Unicode PST file.</summary>
+/// <remarks>
+/// Under <see cref="OfficeLossPolicy.Fail"/> a fidelity warning prevents completion and leaves an existing destination untouched.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the PST file and has no limit by default. Progress counts items and bytes
+/// and never carries message content.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailStorePstWriterOptions : OfficeOutputOptions {
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailStorePstWriterOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>Display name stored in the message-store object.</summary>
-    public string DisplayName { get; }
+    /// <summary>Display name stored in the message-store object. Null writes "OfficeIMO Personal Folders".</summary>
+    public string? DisplayName { get; set; }
 
-    /// <summary>Whether an existing destination may be atomically replaced.</summary>
-    public bool OverwriteExisting { get; }
+    /// <summary>Maximum folders accepted by one writer. Defaults to 100,000.</summary>
+    public int MaxFolders { get; set; } = 100_000;
 
-    /// <summary>Whether a fidelity warning prevents completion.</summary>
-    public bool FailOnLoss { get; }
+    /// <summary>Maximum top-level items accepted by one writer. There is no limit by default.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
 
-    /// <summary>Maximum folders accepted by one writer.</summary>
-    public int MaxFolderCount { get; }
-
-    /// <summary>Maximum top-level items accepted by one writer.</summary>
-    public int MaxItemCount { get; }
-
-    /// <summary>Maximum embedded-message nesting depth written.</summary>
-    public int MaxNestedMessageDepth { get; }
+    /// <summary>Maximum embedded-message nesting depth written. Defaults to 32.</summary>
+    public int MaxNestedMessageDepth { get; set; } = 32;
 
     /// <summary>Optional durable state file used to resume an <see cref="EmailStorePstWriter"/>.</summary>
-    public string? CheckpointPath { get; }
+    public string? CheckpointPath { get; set; }
 
-    /// <summary>Number of newly accepted items between automatic durable checkpoints.</summary>
-    public int CheckpointIntervalItems { get; }
+    /// <summary>Newly accepted items between automatic durable checkpoints. Defaults to 1,000.</summary>
+    public int CheckpointIntervalItems { get; set; } = 1_000;
 
-    /// <summary>Maximum fixed index records sorted in managed memory at one time.</summary>
-    public int MaxIndexRecordsInMemory { get; }
+    /// <summary>Maximum fixed index records sorted in managed memory at one time. Defaults to 65,536.</summary>
+    public int MaxIndexRecordsInMemory { get; set; } = 65_536;
 
-    /// <summary>Whether an incomplete writer preserves or creates its checkpoint when disposed.</summary>
-    public bool RetainCheckpointOnDispose { get; }
+    /// <summary>Whether an incomplete writer preserves or creates its checkpoint when disposed. Defaults to true.</summary>
+    public bool RetainCheckpointOnDispose { get; set; } = true;
 
-    /// <summary>Maximum detailed diagnostics retained in managed memory and checkpoints.</summary>
-    public int MaxDiagnostics { get; }
+    /// <summary>Maximum detailed diagnostics retained in managed memory and checkpoints. Defaults to 10,000.</summary>
+    public int MaxDiagnostics { get; set; } = 10_000;
 
-    /// <summary>Optional progress sink. Reports contain counts and paths, never message content.</summary>
-    public IProgress<EmailStorePstWriteProgress>? Progress { get; }
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailStorePstWriterOptions Clone() => (EmailStorePstWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailStorePstWriterOptions {
+            DisplayName = DisplayName,
+            MaxFolders = MaxFolders,
+            MaxItems = MaxItems,
+            MaxNestedMessageDepth = MaxNestedMessageDepth,
+            CheckpointPath = CheckpointPath,
+            CheckpointIntervalItems = CheckpointIntervalItems,
+            MaxIndexRecordsInMemory = MaxIndexRecordsInMemory,
+            RetainCheckpointOnDispose = RetainCheckpointOnDispose,
+            MaxDiagnostics = MaxDiagnostics
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PST");
+        OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFolders, nameof(MaxFolders));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointIntervalItems, nameof(CheckpointIntervalItems));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIndexRecordsInMemory, nameof(MaxIndexRecordsInMemory));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnostics, nameof(MaxDiagnostics));
+    }
+
+    /// <summary>The validated copy one export works with.</summary>
+    internal static EmailStorePstWriterOptions Snapshot(EmailStorePstWriterOptions? options) {
+        EmailStorePstWriterOptions copy = options?.Clone() ?? new EmailStorePstWriterOptions();
+        copy.Validate();
+        if (string.IsNullOrWhiteSpace(copy.DisplayName)) copy.DisplayName = "OfficeIMO Personal Folders";
+        copy.CheckpointPath = string.IsNullOrWhiteSpace(copy.CheckpointPath) ? null : Path.GetFullPath(copy.CheckpointPath!);
+        return copy;
+    }
 }

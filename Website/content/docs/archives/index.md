@@ -96,7 +96,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Z
 }
 ```
 
-`ArchiveWriter.Create` writes ZIP, TAR (plain or compressed through the format, such as `ArchiveFormat.TarZstandard`), 7z, CAB, ar, cpio and ISO 9660, to a path or a stream. A path writer stages beside the target and publishes only when finished, and it refuses an existing target. `ArchiveFormat.FromFileName("site.tar.gz")` picks the format from a file name.
+`ArchiveWriter.Create` writes ZIP, TAR (plain or compressed through the format, such as `ArchiveFormat.TarZstandard`), 7z, CAB, ar, cpio and ISO 9660, to a path or a stream. A path writer stages beside the target and publishes only when finished. It replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`; volumes never replace files. `MaxOutputBytes` stops an archive that grows past the size you set. `ArchiveFormat.FromFileName("site.tar.gz")` picks the format from a file name.
 
 Each entry can carry a Unix mode, and `ArchiveWriteEntry.SymbolicLink` and `HardLink` add links: TAR stores both, while ZIP, 7z, cpio and ISO 9660 store symbolic links. `ArchiveWriteEntry.FromDirectory` can record a folder's permissions and store its symbolic links without following them. Set `Password` on `SevenZipArchiveWriterOptions` to encrypt 7z data with AES-256, and `EncryptHeader` to hide the file names too. Set `VolumeSize` on a path writer to split the output: a ZIP becomes a split ZIP (`name.z01`, `name.z02`, ..., `name.zip`) that ZIP tools open as one archive, and other formats become numbered slices (`name.001`, `name.002`, ...).
 

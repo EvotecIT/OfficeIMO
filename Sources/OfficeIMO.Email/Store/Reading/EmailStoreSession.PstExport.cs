@@ -11,14 +11,14 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         ThrowIfDisposed();
-        var effective = options ?? new EmailStorePstConversionOptions();
+        var effective = EmailStorePstConversionOptions.Snapshot(options);
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "PST export");
         ValidateVerificationManifestPath(destination, effective);
         ValidateMigrationCheckpointPath(destination, effective);
         bool resumeRequested = effective.CheckpointPath != null && File.Exists(effective.CheckpointPath);
-        if (!resumeRequested && File.Exists(destination) && !effective.OverwriteExisting) {
-            throw new IOException("The destination PST already exists and overwriteExisting is false.");
+        if (!resumeRequested && File.Exists(destination) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
+            throw new IOException("The destination PST already exists and FileConflict is Fail.");
         }
 
         var sourceIdentity = new EmailStoreSourceIdentity(Format, SourceLength,
@@ -59,16 +59,17 @@ public sealed partial class EmailStoreSession {
                     ? OfficeFileCommit.CreateStagingPath(destination)
                     : null;
                 string writerDestination = stagingPath ?? destination;
-                var writerOptions = new EmailStorePstWriterOptions(
-                    effective.DisplayName ?? DisplayName,
-                    stagingPath == null && effective.OverwriteExisting,
-                    effective.FailOnLoss,
-                    maxFolderCount: Math.Max(1, Folders.Count + 8),
-                    maxItemCount: effective.MaxItems,
-                    maxNestedMessageDepth: effective.MaxNestedMessageDepth,
-                    checkpointPath: effective.CheckpointPath,
-                    checkpointIntervalItems: int.MaxValue,
-                    retainCheckpointOnDispose: true);
+                var writerOptions = new EmailStorePstWriterOptions {
+                    DisplayName = effective.DisplayName ?? DisplayName,
+                    FileConflict = stagingPath == null ? effective.FileConflict : OfficeFileConflictPolicy.Fail,
+                    LossPolicy = effective.LossPolicy,
+                    MaxOutputBytes = effective.MaxOutputBytes,
+                    MaxFolders = Math.Max(1, Folders.Count + 8),
+                    MaxItems = effective.MaxItems,
+                    MaxNestedMessageDepth = effective.MaxNestedMessageDepth,
+                    CheckpointPath = effective.CheckpointPath,
+                    CheckpointIntervalItems = int.MaxValue
+                };
                 writer = EmailStorePstWriter.Create(writerDestination, writerOptions);
                 Dictionary<string, string> createdFolders = CreatePstFolderMap(writer, effective, diagnostics);
                 state = new PstConversionCheckpointState {
@@ -120,11 +121,9 @@ public sealed partial class EmailStoreSession {
                 if (sourceOrdinal <= state.InspectedItems) continue;
                 EmailStoreFolderInfo? sourceFolder = Folders.FirstOrDefault(item => item.Id == reference.FolderId);
                 if (sourceFolder?.IsSearchFolder == true && !effective.IncludeSearchFolders) {
-                    state.SkippedItems++;
+                    // A search folder only lists messages its other folders hold, so leaving it out loses nothing.
                     state.InspectedItems++;
-                    effective.Progress?.Report(new EmailStorePstMigrationProgress(
-                        state.InspectedItems, state.ConvertedItems, state.SkippedItems,
-                        effective.CheckpointPath));
+                    ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                     CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
                     continue;
                 }
@@ -135,19 +134,17 @@ public sealed partial class EmailStoreSession {
                         "EMAIL_STORE_PST_CONVERT_FOLDER_UNMAPPED",
                         "An item was skipped because its source folder could not be mapped.",
                         EmailStoreDiagnosticSeverity.Error, reference.Id));
-                    if (!effective.ContinueOnItemError) {
+                    if (!effective.ContinueOnError) {
                         throw new InvalidDataException("A source item folder could not be mapped.");
                     }
-                    effective.Progress?.Report(new EmailStorePstMigrationProgress(
-                        state.InspectedItems, state.ConvertedItems, state.SkippedItems,
-                        effective.CheckpointPath));
+                    ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                     CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
                     continue;
                 }
                 EmailStoreItem? item = null;
                 try {
                     item = ReadItem(reference, readOptions, cancellationToken);
-                } catch (Exception exception) when (effective.ContinueOnItemError &&
+                } catch (Exception exception) when (effective.ContinueOnError &&
                     (exception is InvalidDataException || exception is NotSupportedException ||
                      exception is IOException || exception is EmailStoreLimitExceededException)) {
                     state.SkippedItems++;
@@ -176,22 +173,23 @@ public sealed partial class EmailStoreSession {
                 }
                 state.InspectedItems++;
                 destinationMutationUncertain = false;
-                effective.Progress?.Report(new EmailStorePstMigrationProgress(
-                    state.InspectedItems, state.ConvertedItems, state.SkippedItems,
-                    effective.CheckpointPath));
+                ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                 CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             IncludeMigrationSourceDiagnostics(diagnostics);
             if (!effective.VerifyAfterWrite) EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
-            if (effective.FailOnLoss && diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
+            if (effective.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) {
                 throw new InvalidOperationException(
-                    "Store conversion produced fidelity diagnostics and FailOnLoss is enabled.");
+                    EmailStoreFidelityProjection.BlockedMessage("Store conversion", diagnostics));
             }
             cancellationToken.ThrowIfCancellationRequested();
             using FileStream? directPublication = stagingPath == null
                 ? AcquirePstPublicationLock(destination, cancellationToken) : null;
+            // A cancellation from this report still leaves a checkpoint that can be resumed.
+            ReportConversionProgress(effective, state, OfficeProgressStage.Saving, destination);
+            cancellationToken.ThrowIfCancellationRequested();
             completionStarted = true;
             EmailStorePstWriteReport writeReport = writer.Complete(cancellationToken);
             writerCompleted = true;
@@ -204,19 +202,19 @@ public sealed partial class EmailStoreSession {
                 IncludeMigrationSourceDiagnostics(diagnostics);
                 EnsureMigrationSourceUnchanged(sourceIdentity, cancellationToken);
             }
-            if (effective.FailOnLoss && (verification?.IsSuccessful == false ||
+            if (effective.LossPolicy == OfficeLossPolicy.Fail && (verification?.IsSuccessful == false ||
                 writeReport.HasLoss || diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
                 throw new InvalidOperationException(
-                    "PST conversion verification reported fidelity loss; the destination was not changed.");
+                    EmailStoreFidelityProjection.BlockedMessage("PST conversion verification", diagnostics));
             }
             if (stagingPath != null) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (manifestStagingPath == null) {
-                    PublishStagedPst(stagingPath, destination, effective.OverwriteExisting, cancellationToken);
+                    PublishStagedPst(stagingPath, destination, effective.FileConflict == OfficeFileConflictPolicy.Replace, cancellationToken);
                 } else {
                     string manifestDestination = Path.GetFullPath(effective.VerificationManifestPath!);
                     PublishPstWithManifest(stagingPath, destination, manifestStagingPath, manifestDestination,
-                        effective.OverwriteExisting, diagnostics, cancellationToken);
+                        effective.FileConflict == OfficeFileConflictPolicy.Replace, diagnostics, cancellationToken);
                     manifestStagingPath = null;
                     verification = verification!.WithManifestPath(manifestDestination);
                 }
@@ -224,6 +222,7 @@ public sealed partial class EmailStoreSession {
                 writeReport = writeReport.WithDestination(destination);
             }
             mappings?.DeleteOnDispose();
+            ReportConversionProgress(effective, state, OfficeProgressStage.Completed, destination, writeReport.BytesWritten);
             return new EmailStorePstConversionReport(Format, writeReport,
                 Folders.Count, state.ConvertedItems, state.SkippedItems, verification,
                 diagnostics.ToArray(), sourceIdentity, wasResumed, state.InspectedItems, truncated);
@@ -348,6 +347,10 @@ public sealed partial class EmailStoreSession {
             Guid.TryParseExact(name.Substring(prefix.Length), "N", out _);
     }
 
+    private static void ReportConversionProgress(EmailStorePstConversionOptions options, PstConversionCheckpointState state,
+        OfficeProgressStage stage, string destination, long? bytes = null) =>
+        options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: destination, completedBytes: bytes));
+
     private void ValidateMigrationCheckpointPath(string destination,
         EmailStorePstConversionOptions options) {
         if (options.CheckpointPath == null) return;
@@ -369,9 +372,9 @@ public sealed partial class EmailStoreSession {
             throw new InvalidOperationException(
                 "The verification manifest and destination PST must use different paths.");
         }
-        if (File.Exists(manifest) && !options.OverwriteExisting) {
+        if (File.Exists(manifest) && options.FileConflict == OfficeFileConflictPolicy.Fail) {
             throw new IOException(
-                "The verification manifest already exists and overwriteExisting is false.");
+                "The verification manifest already exists and FileConflict is Fail.");
         }
     }
 

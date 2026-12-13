@@ -64,16 +64,17 @@ public sealed class EmailDocumentUsageTests {
             File.WriteAllBytes(asynchronousPath, existingContent);
             var document = new EmailDocument { Subject = "Conflict policy" };
 
+            var keepExisting = new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail };
             Assert.Throws<IOException>(() =>
-                document.SaveWithConflictPolicy(synchronousPath, EmailFileConflictPolicy.FailIfExists));
+                document.Save(synchronousPath, keepExisting));
             await Assert.ThrowsAsync<IOException>(() =>
-                document.SaveWithConflictPolicyAsync(asynchronousPath, EmailFileConflictPolicy.FailIfExists));
+                document.SaveAsync(asynchronousPath, keepExisting));
 
             Assert.Equal(existingContent, File.ReadAllBytes(synchronousPath));
             Assert.Equal(existingContent, File.ReadAllBytes(asynchronousPath));
 
-            document.SaveWithConflictPolicy(synchronousPath, EmailFileConflictPolicy.Replace);
-            await document.SaveWithConflictPolicyAsync(asynchronousPath, EmailFileConflictPolicy.Replace);
+            document.Save(synchronousPath);
+            await document.SaveAsync(asynchronousPath);
 
             Assert.False(existingContent.SequenceEqual(File.ReadAllBytes(synchronousPath)));
             Assert.False(existingContent.SequenceEqual(File.ReadAllBytes(asynchronousPath)));
@@ -92,7 +93,7 @@ public sealed class EmailDocumentUsageTests {
             var document = new EmailDocument { Subject = "Invalid conflict policy" };
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                document.SaveWithConflictPolicy(outputPath, (EmailFileConflictPolicy)42));
+                document.Save(outputPath, new EmailWriterOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
 
             Assert.False(File.Exists(outputPath));
         } finally {

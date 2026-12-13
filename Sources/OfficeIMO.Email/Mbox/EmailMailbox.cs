@@ -56,7 +56,7 @@ public sealed class EmailMailbox {
 
     /// <summary>Serializes this mailbox to mbox bytes.</summary>
     public byte[] ToBytes(EmailMailboxWriterOptions? options = null) =>
-        new EmailMailboxWriter(options ?? EmailMailboxWriterOptions.Default).ToBytes(this);
+        new EmailMailboxWriter(options ?? new EmailMailboxWriterOptions()).ToBytes(this);
 
     /// <summary>Serializes the mailbox to a new writable memory stream positioned at the beginning.</summary>
     public MemoryStream ToStream(EmailMailboxWriterOptions? options = null) =>
@@ -64,19 +64,19 @@ public sealed class EmailMailbox {
 
     /// <summary>Saves this mailbox to a file.</summary>
     public EmailWriteResult Save(string path, EmailMailboxWriterOptions? options = null) =>
-        new EmailMailboxWriter(options ?? EmailMailboxWriterOptions.Default).Write(this, path);
+        new EmailMailboxWriter(options ?? new EmailMailboxWriterOptions()).Write(this, path);
 
     /// <summary>Saves this mailbox to a caller-owned stream without closing it.</summary>
     public EmailWriteResult Save(Stream stream, EmailMailboxWriterOptions? options = null) =>
-        new EmailMailboxWriter(options ?? EmailMailboxWriterOptions.Default).Write(this, stream);
+        new EmailMailboxWriter(options ?? new EmailMailboxWriterOptions()).Write(this, stream);
 
     /// <summary>Asynchronously saves this mailbox to a file.</summary>
     public Task<EmailWriteResult> SaveAsync(string path, EmailMailboxWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        new EmailMailboxWriter(options ?? EmailMailboxWriterOptions.Default).WriteAsync(this, path, cancellationToken);
+        new EmailMailboxWriter(options ?? new EmailMailboxWriterOptions()).WriteAsync(this, path, cancellationToken);
 
     /// <summary>Asynchronously saves this mailbox to a caller-owned stream without closing it.</summary>
     public Task<EmailWriteResult> SaveAsync(Stream stream, EmailMailboxWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        new EmailMailboxWriter(options ?? EmailMailboxWriterOptions.Default).WriteAsync(this, stream, cancellationToken);
+        new EmailMailboxWriter(options ?? new EmailMailboxWriterOptions()).WriteAsync(this, stream, cancellationToken);
 
     private static EmailMailbox RequireMailbox(EmailMailboxReadResult result) {
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(static diagnostic =>

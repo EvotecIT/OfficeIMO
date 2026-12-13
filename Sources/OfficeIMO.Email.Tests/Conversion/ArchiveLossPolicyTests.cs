@@ -5,10 +5,9 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class ArchiveLossPolicyTests {
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block)]
-    [InlineData(EmailConversionLossPolicy.Warn)]
-    [InlineData(EmailConversionLossPolicy.Allow)]
-    public async Task RegeneratedEmbeddedMessagesHonorPolicyInEveryArtifact(EmailConversionLossPolicy policy) {
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public async Task RegeneratedEmbeddedMessagesHonorPolicyInEveryArtifact(OfficeLossPolicy policy) {
         foreach (EmailFileFormat format in new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx,
                      EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
             foreach (string kind in new[] { "Emlx", "Olm", "Partial", "Mapi", "TnefMessage", "TnefAttachment" }) {
@@ -33,14 +32,14 @@ public sealed class ArchiveLossPolicyTests {
                 var root = new EmailDocument { Subject = "Root" };
                 root.Attachments.Add(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
                 if (format == EmailFileFormat.Emlx) root.Properties["Emlx:Metadata:remote-id"] = "root";
-                var options = new EmailWriterOptions(conversionLossPolicy: policy);
-                bool blocked = policy == EmailConversionLossPolicy.Block;
+                var options = new EmailWriterOptions { LossPolicy = policy };
+                bool blocked = policy == OfficeLossPolicy.Fail;
                 foreach (bool asynchronous in new[] { false, true }) {
                     using var output = new MemoryStream();
                     output.WriteByte(123);
                     EmailWriteResult result;
                     if (format == EmailFileFormat.Emlx) {
-                        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(options));
+                        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
                         result = asynchronous ? await writer.WriteAsync(root, output) : writer.Write(root, output);
                     } else {
                         var writer = new EmailDocumentWriter(options);
@@ -76,10 +75,9 @@ public sealed class ArchiveLossPolicyTests {
     }
 
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block)]
-    [InlineData(EmailConversionLossPolicy.Warn)]
-    [InlineData(EmailConversionLossPolicy.Allow)]
-    public async Task SourceMetadataAndPartialContentHonorPolicyBeforeWriting(EmailConversionLossPolicy policy) {
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public async Task SourceMetadataAndPartialContentHonorPolicyBeforeWriting(OfficeLossPolicy policy) {
         foreach (string kind in new[] { "Emlx", "Olm", "Mapi", "Partial" }) {
             var document = new EmailDocument { Subject = "Retained archive properties" };
             document.Body.Text = "Body";
@@ -87,8 +85,8 @@ public sealed class ArchiveLossPolicyTests {
             else if (kind == "Olm") document.Properties["Olm:RawXml"] = "<source/>";
             else if (kind == "Mapi") document.MessageMetadata.IconIndex = 1;
             else document.Properties["Emlx:IsPartial"] = true;
-            var writer = new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: policy));
-            bool blocked = policy == EmailConversionLossPolicy.Block;
+            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = policy });
+            bool blocked = policy == OfficeLossPolicy.Fail;
             Assert.Equal(!blocked, writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
             foreach (bool asynchronous in new[] { false, true }) {
                 using var output = new MemoryStream();
@@ -96,7 +94,7 @@ public sealed class ArchiveLossPolicyTests {
                 EmailWriteResult result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
                 Assert.Contains(result.Diagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
-                    policy == EmailConversionLossPolicy.Warn ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));
+                    policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);
             }

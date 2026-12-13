@@ -12,6 +12,26 @@ internal static class MboxStatusFlags {
     internal const string AnsweredProperty = "Emlx:Flag:Answered";
     internal const string FlaggedProperty = "Emlx:Flag:Flagged";
     internal const string DeletedProperty = "Emlx:Flag:Deleted";
+    internal const string ForwardedProperty = "Emlx:Flag:Forwarded";
+
+    // MS-OXOMSG 2.2.1.14 defines Outlook's reply and forward history values.
+    internal static readonly MapiPropertyKey<int> LastVerbExecuted =
+        new MapiPropertyKey<int>("PidTagLastVerbExecuted", 0x1081, MapiPropertyType.Integer32);
+    internal const int RepliedVerb = 102;
+    internal const int RepliedToAllVerb = 103;
+    internal const int ForwardedVerb = 104;
+
+    /// <summary>True for a message marked answered by its mailbox or by Outlook's reply history.</summary>
+    internal static bool IsAnswered(EmailDocument document) => IsSet(document, AnsweredProperty) ||
+        document.Mapi.GetNullableValue(LastVerbExecuted) is RepliedVerb or RepliedToAllVerb;
+
+    /// <summary>True for a message marked forwarded by its mailbox or by Outlook's forward history.</summary>
+    internal static bool IsForwarded(EmailDocument document) => IsSet(document, ForwardedProperty) ||
+        document.Mapi.GetNullableValue(LastVerbExecuted) == ForwardedVerb;
+
+    /// <summary>True for a message flagged by its mailbox or by an Outlook follow-up flag.</summary>
+    internal static bool IsFlagged(EmailDocument document) => IsSet(document, FlaggedProperty) ||
+        document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged;
 
     internal static void ApplyFromHeaders(EmailDocument document) {
         // Some writers append a second X-Status instead of replacing the first; the flags of every copy apply.
@@ -28,9 +48,8 @@ internal static class MboxStatusFlags {
     }
 
     internal static void WriteToHeaders(EmailDocument document) {
-        bool answered = IsSet(document, AnsweredProperty);
-        bool flagged = IsSet(document, FlaggedProperty) ||
-            document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged;
+        bool answered = IsAnswered(document);
+        bool flagged = IsFlagged(document);
         bool deleted = IsSet(document, DeletedProperty);
         bool known = answered || flagged || deleted ||
             document.Properties.ContainsKey(AnsweredProperty) ||
@@ -58,6 +77,6 @@ internal static class MboxStatusFlags {
         if (value.Length > 0) document.Headers.Add(new EmailHeader(HeaderName, value.ToString()));
     }
 
-    private static bool IsSet(EmailDocument document, string name) =>
+    internal static bool IsSet(EmailDocument document, string name) =>
         document.Properties.TryGetValue(name, out object? value) && value is bool enabled && enabled;
 }

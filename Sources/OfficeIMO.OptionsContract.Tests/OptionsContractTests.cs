@@ -19,7 +19,8 @@ public sealed class OptionsContractTests {
 
     // Rule 9: the only options types meant to be derived from.
     private static readonly HashSet<string> DerivableBases = new(StringComparer.Ordinal) {
-        "OfficeIMO.Drawing.OfficeImageExportOptions"
+        "OfficeIMO.Drawing.OfficeImageExportOptions",
+        "OfficeIMO.Archives.ArchiveWriterOptions"
     };
 
     // Decision 19: settings for one rendering step inside an export, not output options of their own.
@@ -34,7 +35,9 @@ public sealed class OptionsContractTests {
     // no meaningful default instance. Null on a new options object is the documented default for these.
     private static readonly HashSet<string> OptionalValues = new(StringComparer.Ordinal) {
         "OfficeIMO.Pdf.PdfStandardEncryptionOptions",
-        "OfficeIMO.OpenDocument.OdfEncryptionOptions"
+        "OfficeIMO.OpenDocument.OdfEncryptionOptions",
+        // Null verifies with a key generated for the run; a default instance would fix the digest key.
+        "OfficeIMO.Email.EmailSemanticComparisonOptions"
     };
 
     [Fact]

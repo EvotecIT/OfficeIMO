@@ -161,27 +161,28 @@ public sealed partial class EmailStoreSession {
         string stagingPath = OfficeFileCommit.CreateStagingPath(part.DestinationPath);
         var diagnostics = new List<EmailStoreDiagnostic>();
         int skipped = 0;
-        var conversionOptions = new EmailStorePstConversionOptions(
-            overwriteExisting: false,
-            failOnLoss: options.FailOnLoss,
-            continueOnItemError: options.ContinueOnItemError,
-            includeAssociatedItems: true,
-            includeOrphanedItems: true,
-            includeSearchFolders: options.IncludeSearchFolders,
-            maxItems: Math.Max(1, part.Items.Count),
-            maxNestedMessageDepth: options.MaxNestedMessageDepth,
-            displayName: string.Concat(DisplayName ?? "OfficeIMO", " - Part ",
+        var conversionOptions = new EmailStorePstConversionOptions {
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            ContinueOnError = options.ContinueOnItemError,
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            IncludeSearchFolders = options.IncludeSearchFolders,
+            MaxItems = Math.Max(1, part.Items.Count),
+            MaxNestedMessageDepth = options.MaxNestedMessageDepth,
+            DisplayName = string.Concat(DisplayName ?? "OfficeIMO", " - Part ",
                 part.Number.ToString(CultureInfo.InvariantCulture)),
-            verifyAfterWrite: true,
-            verificationOptions: options.VerificationOptions,
-            maxVerificationIssues: options.MaxVerificationIssues);
-        var writerOptions = new EmailStorePstWriterOptions(
-            conversionOptions.DisplayName,
-            overwriteExisting: false,
-            failOnLoss: options.FailOnLoss,
-            maxFolderCount: Math.Max(1, Folders.Count + 8),
-            maxItemCount: Math.Max(1, part.Items.Count),
-            maxNestedMessageDepth: options.MaxNestedMessageDepth);
+            VerificationOptions = options.VerificationOptions,
+            MaxVerificationIssues = options.MaxVerificationIssues
+        };
+        var writerOptions = new EmailStorePstWriterOptions {
+            DisplayName = conversionOptions.DisplayName,
+            FileConflict = conversionOptions.FileConflict,
+            LossPolicy = conversionOptions.LossPolicy,
+            MaxFolders = Math.Max(1, Folders.Count + 8),
+            MaxItems = conversionOptions.MaxItems,
+            MaxNestedMessageDepth = options.MaxNestedMessageDepth
+        };
         try {
             EmailStorePstWriteReport writeReport;
             EmailStorePstVerificationReport verification;

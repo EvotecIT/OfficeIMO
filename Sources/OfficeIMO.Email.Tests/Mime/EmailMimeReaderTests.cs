@@ -437,9 +437,13 @@ public sealed class EmailMimeReaderTests {
         EmailDocument source = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument stored = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)).ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
+            new EmailDocumentWriter(new EmailWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            }).ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
         string regenerated = Encoding.UTF8.GetString(
-            new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)).ToBytes(stored, EmailFileFormat.Eml));
+            new EmailDocumentWriter(new EmailWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            }).ToBytes(stored, EmailFileFormat.Eml));
 
         Assert.Empty(stored.Recipients);
         Assert.Contains(stored.Headers, header => header.Name == "To" &&

@@ -27,10 +27,20 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>When true, members are written straight to the destination and followed by data descriptors
     /// (general purpose bit 3) instead of being staged first. Use it for nonseekable destinations where temporary
     /// storage is unwanted. Members of unknown length are then limited to 4 GiB.</summary>
-    public bool UseDataDescriptors { get; set; }
+    public bool DataDescriptors { get; set; }
     /// <summary>When set, encrypts files with WinZip AES-256 (AE-2) and a fresh salt per file. Directory records remain clear.
     /// The password is encoded as UTF-8. Encryption supports Stored and Deflate members.</summary>
     public string? Password { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public new ZipArchiveWriterOptions Clone() => (ZipArchiveWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new ZipArchiveWriterOptions {
+        Compression = Compression,
+        DataDescriptors = DataDescriptors,
+        Password = Password
+    });
 }
 
 /// <summary>Writes ZIP archives (PKWARE APPNOTE 6.3.10) with stored, Deflate or unencrypted bzip2, Zstandard or XZ members, UTF-8 names and ZIP64 when sizes
@@ -271,16 +281,16 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         byte[] name = Encoding.UTF8.GetBytes(normalized);
         if (name.Length > 0xFFFF) throw new ArgumentException("The member name exceeds 65,535 UTF-8 bytes.", nameof(path));
         if (knownLength == 0) method = ZipCompressionMethod.Stored;
-        var record = new CentralRecord(name, Flags(name, _options.UseDataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position) {
+        var record = new CentralRecord(name, Flags(name, _options.DataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position) {
             ExternalAttributes = attributes ?? FileAttributes(ArchiveWriteEntry.DefaultFileMode)
         };
         if (_aesPassword != null) {
             record.Aes = true;
             record.Flags |= 1;
         }
-        Stream target = _options.UseDataDescriptors ? _sink : new ArchiveSpillStream();
+        Stream target = _options.DataDescriptors ? _sink : new ArchiveSpillStream();
         try {
-            if (_options.UseDataDescriptors) {
+            if (_options.DataDescriptors) {
                 record.Zip64 = NeedsZip64Descriptor(method, knownLength);
                 // XZ uses Store for an empty member, so wait for the first write or completion.
                 if (method != ZipCompressionMethod.Xz) WriteLocalHeader(record);

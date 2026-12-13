@@ -37,17 +37,17 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <param name="leaveOpen">Leaves the destination open when the writer is disposed.</param>
     /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
     public static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
-        if (options?.VolumeSize != null)
+        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
+        if (settings.VolumeSize != null)
             throw new ArgumentException("Volumes are written to files; use Create with a destination path.", nameof(options));
-        return Create(destination, format, options, leaveOpen, volumeSize: 0);
+        return Create(destination, format, settings, leaveOpen, volumeSize: 0);
     }
 
-    private static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions? options, bool leaveOpen,
+    private static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions options, bool leaveOpen,
         long volumeSize) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-        options ??= new ArchiveWriterOptions();
-        var output = new ArchiveOutputStream(destination, leaveOpen);
+        var output = new ArchiveOutputStream(destination, leaveOpen, options.MaxOutputBytes);
         ArchiveWriter writer = format.Container switch {
             ArchiveContainer.Zip when format.Compression == ArchiveCompression.Stored =>
                 new ZipArchiveWriter(output, Specific<ZipArchiveWriterOptions>(options, format), leaveOpen: false, volumeSize),
@@ -75,15 +75,19 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     /// <summary>Starts writing an archive to a new file. The archive is written to a private temporary file beside it and
     /// moved into place when it is finished, so the path never holds a partial archive. A writer disposed without
-    /// finishing, or after a failed entry, leaves no file. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
-    /// finished archive is published as volumes instead.</summary>
+    /// finishing, or after a failed entry, leaves no file and keeps an existing one. An existing file is replaced unless
+    /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
+    /// finished archive is published as volumes instead, which never replace existing files.</summary>
     /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>
-    /// <exception cref="IOException">The destination already exists.</exception>
+    /// <exception cref="IOException">The destination already exists and may not be replaced.</exception>
     public static ArchiveWriter Create(string destinationPath, ArchiveFormat format, ArchiveWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
         string target = Path.GetFullPath(destinationPath);
-        if (File.Exists(target) || Directory.Exists(target)) throw new IOException("Archive creation requires a new destination path: " + target);
-        long volumeSize = options?.VolumeSize ?? 0;
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict), target);
+        long volumeSize = settings.VolumeSize ?? 0;
+        if (Directory.Exists(target)) throw new IOException("The archive destination is a directory: " + target);
+        if (volumeSize > 0 && File.Exists(target)) throw new IOException("Archive volumes require a new destination path: " + target);
         bool zipVolumes = volumeSize > 0 && format.Container == ArchiveContainer.Zip;
         if (volumeSize > 0) ArchiveVolumeFiles.CheckAbsent(target, zipVolumes);
         string directory = Path.GetDirectoryName(target) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationPath));
@@ -92,7 +96,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         var file = new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true);
         ArchiveWriter writer;
         try {
-            writer = Create(file, format, options, leaveOpen: true, volumeSize);
+            writer = Create(file, format, settings, leaveOpen: true, volumeSize);
         } catch {
             file.Dispose();
             File.Delete(staged);
@@ -101,7 +105,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         writer._publish = () => {
             file.Dispose();
             if (volumeSize == 0) {
-                OfficeFileCommit.PublishGuardedFileIfAbsent(staged, target);
+                OfficeFileCommit.CommitTemporaryFile(staged, target, conflict);
                 writer.PublishedPaths = new[] { target };
                 return;
             }
@@ -142,7 +146,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         }
         _entries++;
         _bytes += entry.KnownLength ?? counter?.Count ?? 0;
-        _settings.Progress?.Report(new ArchiveProgress(entry.Path, _entries, null, _bytes, null));
+        _settings.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, _entries, name: entry.Path, completedBytes: _bytes));
     }
 
     /// <summary>Adds one entry, reading its content and writing the archive asynchronously.</summary>
@@ -189,8 +193,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw;
         }
         _finished = true;
-        _publish?.Invoke();
-        _publish = null; _abandon = null;
+        Publish();
     }
 
     /// <summary>Completes the archive, writing its remaining bytes asynchronously.</summary>
@@ -214,8 +217,14 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw;
         }
         _finished = true;
+        Publish();
+    }
+
+    private void Publish() {
         _publish?.Invoke();
         _publish = null; _abandon = null;
+        _settings.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, _entries, _entries,
+            destinationPath: PublishedPaths.Count > 0 ? PublishedPaths[PublishedPaths.Count - 1] : null, completedBytes: _bytes));
     }
 
     /// <summary>Finishes the archive unless an entry failed, then releases the destination unless it was left open.</summary>
@@ -261,6 +270,9 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         if (!_finished && !Faulted && !CoreFaulted) Finish();
     }
 
+    /// <summary>Stops disposal from finishing an archive whose operation failed or was cancelled.</summary>
+    internal void Abandon() => Faulted = true;
+
     private void ThrowIfClosed() {
         if (_disposed) throw new ObjectDisposedException(GetType().Name);
         if (_finished) throw new InvalidOperationException("The archive is already finished.");
@@ -273,13 +285,14 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         T specific;
         if (options is T own) {
-            specific = own;
+            specific = (T)own.Clone();
         } else if (options.GetType() == typeof(ArchiveWriterOptions)) {
             specific = options.CopySharedTo(new T());
         } else {
             throw new ArgumentException(options.GetType().Name + " does not apply to " + format + " archives.", nameof(options));
         }
         adjust?.Invoke(specific);
+        specific.Validate();
         return specific;
     }
 
@@ -330,11 +343,13 @@ internal sealed class ArchiveOutputStream : Stream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private ArchiveSpillStream? _pending;
+    private readonly long _maxOutputBytes;
     private bool _buffering;
     private long _position;
 
-    internal ArchiveOutputStream(Stream destination, bool leaveOpen) {
+    internal ArchiveOutputStream(Stream destination, bool leaveOpen, long maxOutputBytes = long.MaxValue) {
         _destination = destination; _leaveOpen = leaveOpen;
+        _maxOutputBytes = maxOutputBytes;
     }
 
     internal void BeginBuffering() => _buffering = true;
@@ -363,6 +378,10 @@ internal sealed class ArchiveOutputStream : Stream {
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException();
     public override void Write(byte[] buffer, int offset, int count) {
+        if (_position > _maxOutputBytes - count) {
+            throw new IOException("The output is larger than MaxOutputBytes (" +
+                _maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+        }
         if (_buffering) (_pending ??= new ArchiveSpillStream()).Write(buffer, offset, count);
         else _destination.Write(buffer, offset, count);
         _position += count;

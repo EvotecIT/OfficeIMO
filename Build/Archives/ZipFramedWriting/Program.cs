@@ -20,7 +20,7 @@ foreach (bool descriptors in new[] { false, true }) {
     using (var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + ".zip"))))
     using (ArchiveWriter zip = ArchiveWriter.Create(output, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
         Compression = method,
-        UseDataDescriptors = descriptors
+        DataDescriptors = descriptors
     }, leaveOpen: true)) {
         zip.Add(ArchiveWriteEntry.Directory("docs"));
         zip.Add(ArchiveWriteEntry.File("docs/café.txt", content));
@@ -35,7 +35,7 @@ foreach (bool descriptors in new[] { false, true }) {
         using var output = new NonSeekableOutput(File.Create(Path.Combine(root, route + "-zip64.zip")));
         using ArchiveWriter zip = ArchiveWriter.Create(output, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
             Compression = method,
-            UseDataDescriptors = descriptors
+            DataDescriptors = descriptors
         }, leaveOpen: true);
         using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         zip.Add(ArchiveWriteEntry.File("zeros.bin", () => new ZeroSource(1L << 32)), limit.Token);

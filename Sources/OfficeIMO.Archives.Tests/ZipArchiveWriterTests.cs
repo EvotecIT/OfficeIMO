@@ -102,7 +102,7 @@ public sealed class ZipArchiveWriterTests {
     [Fact]
     public void DataDescriptorModeStreamsToNonseekableDestinations() {
         var output = new NonSeekableWriteStream();
-        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { UseDataDescriptors = true }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { DataDescriptors = true }, leaveOpen: true)) {
             using (Stream entry = writer.CreateEntry("docs/readme.txt")) entry.Write(Text, 0, Text.Length);
             writer.AddFile("stored.bin", new byte[] { 1, 2, 3 }, compression: ArchiveCompression.Stored);
         }
@@ -166,7 +166,6 @@ public sealed class ZipArchiveWriterTests {
         TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source));
 
         Assert.Equal(File.ReadAllBytes(first), File.ReadAllBytes(second));
-        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Zip, second, ArchiveWriteEntry.FromDirectory(source)));
         using var runtime = new ZipArchive(File.OpenRead(first), ZipArchiveMode.Read);
         Assert.Equal(new[] { "a/", "a/empty/", "a/one.txt", "b/", "b/two.txt" }, runtime.Entries.Select(entry => entry.FullName));
 

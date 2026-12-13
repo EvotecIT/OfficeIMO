@@ -10,13 +10,13 @@ internal static class MailboxCommand {
 OfficeIMO.Tool - Verified Outlook mailbox migration
 
 Usage:
-  officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>]
+  officeimo mailbox plan <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>]
     [--resume] [--checkpoint-interval <count>]
-  officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>]
+  officeimo mailbox migrate <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>]
     [--resume] [--checkpoint-interval <count>]
   officeimo mailbox verify <destination>
 
-  --loss-policy <policy>         Block known loss by default, or record accepted loss as warnings or information.
+  --loss-policy <policy>         Fail on known loss (the default), or report it as warnings and publish the result.
   --max-items <count>             Bound the number of source items inspected. The default is 1,000,000.
   --resume                        Use the saved checkpoint for the same source, destination and options.
   --checkpoint-interval <count>  Record progress after this many inspected items. The default is 128.

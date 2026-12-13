@@ -11,12 +11,12 @@ Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable chec
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Convert-OfficeEmailStore [-Path] <string> [-OutputDirectory] <string> [-LossPolicy <EmailConversionLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeEmailStore [-Path] <string> [-OutputDirectory] <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Convert-OfficeEmailStore [-OutputDirectory] <string> -LiteralPath <string> [-LossPolicy <EmailConversionLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Convert-OfficeEmailStore [-OutputDirectory] <string> -LiteralPath <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,7 +32,7 @@ $report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrat
 
 ### EXAMPLE 2
 ```powershell
-$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Report'; MaxItems = 5000 }
 Convert-OfficeEmailStore @migration
 # After interruption, if the checkpoint exists:
 Convert-OfficeEmailStore @migration -Resume
@@ -74,13 +74,13 @@ Accept wildcard characters: False
 ```
 
 ### -LossPolicy
-Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.
+Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.
 
 ```yaml
-Type: EmailConversionLossPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Path, LiteralPath
 Aliases: None
-Possible values: Block, Warn, Allow
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -92,8 +92,8 @@ Accept wildcard characters: False
 ### -MaxItems
 Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.
 
 ```yaml
 Type: Int32

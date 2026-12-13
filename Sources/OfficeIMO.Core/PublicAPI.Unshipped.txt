@@ -270,7 +270,8 @@ OfficeIMO.OfficeProgress
 OfficeIMO.OfficeProgress.CompletedCount.get -> int
 OfficeIMO.OfficeProgress.DestinationPath.get -> string?
 OfficeIMO.OfficeProgress.Name.get -> string?
-OfficeIMO.OfficeProgress.OfficeProgress(OfficeIMO.OfficeProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null) -> void
+OfficeIMO.OfficeProgress.OfficeProgress(OfficeIMO.OfficeProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null, long? completedBytes = null) -> void
+OfficeIMO.OfficeProgress.CompletedBytes.get -> long?
 OfficeIMO.OfficeProgress.Stage.get -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgress.TotalCount.get -> int?
 OfficeIMO.OfficeProgressStage

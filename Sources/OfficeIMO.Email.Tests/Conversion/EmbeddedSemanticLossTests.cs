@@ -4,14 +4,14 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmbeddedSemanticLossTests {
     public static IEnumerable<object[]> LossCases() {
-        foreach (EmailConversionLossPolicy policy in new[] { EmailConversionLossPolicy.Block, EmailConversionLossPolicy.Warn, EmailConversionLossPolicy.Allow })
+        foreach (OfficeLossPolicy policy in new[] { OfficeLossPolicy.Fail, OfficeLossPolicy.Report, OfficeLossPolicy.Report })
             foreach (string kind in new[] { "Appointment", "Task", "Contact", "Journal", "Protected", "Incomplete" })
                 yield return new object[] { policy, kind };
     }
 
     [Theory]
     [MemberData(nameof(LossCases))]
-    public async Task EmbeddedSemanticAndProtectionLossHonorPolicyBeforeWriting(EmailConversionLossPolicy policy, string kind) {
+    public async Task EmbeddedSemanticAndProtectionLossHonorPolicyBeforeWriting(OfficeLossPolicy policy, string kind) {
         EmailDocument child = Child(kind);
         var parent = new EmailDocument { Subject = "Parent" };
         parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
@@ -22,15 +22,15 @@ public sealed class EmbeddedSemanticLossTests {
             : new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx };
         foreach (EmailFileFormat format in formats) {
             if (kind == "Incomplete" && (format == EmailFileFormat.Eml || format == EmailFileFormat.Emlx)) continue;
-            var options = new EmailWriterOptions(conversionLossPolicy: policy);
-            bool blocked = policy == EmailConversionLossPolicy.Block;
+            var options = new EmailWriterOptions { LossPolicy = policy };
+            bool blocked = policy == OfficeLossPolicy.Fail;
             string code = Code(kind);
             foreach (bool asynchronous in new[] { false, true }) {
                 using var output = new MemoryStream();
                 output.WriteByte(123);
                 EmailWriteResult result;
                 if (format == EmailFileFormat.Emlx) {
-                    var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(options));
+                    var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
                     result = asynchronous ? await writer.WriteAsync(root, output) : writer.Write(root, output);
                 } else {
                     var writer = new EmailDocumentWriter(options);
@@ -50,7 +50,7 @@ public sealed class EmbeddedSemanticLossTests {
         byte[] source = IncompleteCalendar();
         EmailDocument document = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source).Document;
         Assert.True(document.MimeSemanticProjectionIsIncomplete);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(usePreservedRawSource: true));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
         Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasPotentialDataLoss);
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);

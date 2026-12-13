@@ -24,7 +24,9 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private int _userFolderCount;
     private int _itemCount;
     private int _lastCheckpointItemCount;
+    private const string InformationOmittedCode = "EMAIL_STORE_PST_WRITE_INFORMATION_OMITTED";
     private bool _diagnosticsTruncated;
+    private bool _informationOmitted;
     private byte[]? _applicationState;
     private bool _completed;
     private bool _finalizing;
@@ -44,8 +46,8 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         string? directory = Path.GetDirectoryName(_destinationPath);
         if (string.IsNullOrEmpty(directory)) directory = Directory.GetCurrentDirectory();
         Directory.CreateDirectory(directory);
-        if (File.Exists(_destinationPath) && !options.OverwriteExisting) {
-            throw new IOException("The destination PST already exists. Enable overwrite to replace it.");
+        if (File.Exists(_destinationPath) && options.FileConflict == OfficeFileConflictPolicy.Fail) {
+            throw new IOException("The destination PST already exists. Use FileConflict = Replace to replace it.");
         }
         _temporaryPath = CreateWorkingTemporaryPath(_destinationPath, _providerUid);
         _nodes = new PstWriterNodeJournal(string.Concat(_temporaryPath, ".nodes"));
@@ -61,7 +63,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             EmailStoreSpecialFolderKind.DeletedItems);
         AddSystemFolder(SpamSearchFolderNid, RootFolderNid, "SPAM Search Folder 2", "IPF.Note", true,
             EmailStoreSpecialFolderKind.Unknown);
-        ReportProgress(EmailStorePstWriteStage.Initializing);
+        ReportProgress(OfficeProgressStage.Rendering);
     }
 
     private PstStoreWriterCore(WriterCheckpointState state,
@@ -80,12 +82,13 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _applicationState = state.ApplicationState;
         foreach (FolderState folder in state.Folders) _folders.Add(folder.Nid, folder);
         _diagnostics.AddRange(state.Diagnostics);
+        _informationOmitted = _diagnostics.Any(diagnostic => diagnostic.Code == InformationOmittedCode);
         _nodes = new PstWriterNodeJournal(string.Concat(_temporaryPath, ".nodes"),
             resume: true, state.NodeCount);
         _items = new PstWriterItemJournal(_temporaryPath, resume: true,
             state.ItemJournalCount, state.ItemPayloadLength);
         _file = new PstWriterFile(_temporaryPath, state.File);
-        ReportProgress(EmailStorePstWriteStage.Initializing);
+        ReportProgress(OfficeProgressStage.Rendering);
     }
 
     internal string RootFolderId => FormatId(IpmSubtreeNid);
@@ -106,7 +109,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         EmailStoreSpecialFolderKind specialFolderKind) {
         ThrowIfUnavailable();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        if (_userFolderCount >= _options.MaxFolderCount) {
+        if (_userFolderCount >= _options.MaxFolders) {
             throw new InvalidOperationException("The configured PST folder limit has been reached.");
         }
         if (specialFolderKind != EmailStoreSpecialFolderKind.Unknown) {
@@ -124,7 +127,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _folders.Add(nid, new FolderState(nid, parentNid, name, containerClass, false,
             specialFolderKind));
         _userFolderCount++;
-        ReportProgress(EmailStorePstWriteStage.WritingFolders);
+        ReportProgress(OfficeProgressStage.Rendering);
         return FormatId(nid);
     }
 
@@ -163,7 +166,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         Func<uint, WrittenMessage> writeMessage, CancellationToken cancellationToken) {
         ThrowIfUnavailable();
         cancellationToken.ThrowIfCancellationRequested();
-        if (_itemCount >= _options.MaxItemCount) {
+        if (_itemCount >= _options.MaxItems) {
             throw new InvalidOperationException("The configured PST item limit has been reached.");
         }
         uint folderNid = ParseFolderId(folderId);
@@ -171,6 +174,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         WrittenMessage message = writeMessage(itemNid);
         _nodes.Add(new PstWriterNode(itemNid, folderNid, message.Context.DataBid,
             message.Context.SubnodeBid));
+        EnsureOutputLimit();
         IReadOnlyList<MapiProperty> tableProperties = SelectTableProperties(
             message.TableProperties, isAssociated ? AssociatedColumns : ContentsColumns);
         _items.Add(folderNid, itemNid, isAssociated, tableProperties);
@@ -181,7 +185,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             if (IsUnread(tableProperties)) folder.UnreadItemCount++;
         }
         _itemCount++;
-        ReportProgress(EmailStorePstWriteStage.WritingItems);
+        ReportProgress(OfficeProgressStage.Rendering);
         if (_options.CheckpointPath != null &&
             _itemCount - _lastCheckpointItemCount >= _options.CheckpointIntervalItems) {
             Checkpoint();
@@ -193,7 +197,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         ThrowIfUnavailable();
         cancellationToken.ThrowIfCancellationRequested();
         _finalizing = true;
-        ReportProgress(EmailStorePstWriteStage.Finalizing);
+        ReportProgress(OfficeProgressStage.Saving);
         using (PstWriterItemJournal.PstWriterItemSortedReader items =
             _items.OpenSorted(_options.MaxIndexRecordsInMemory)) {
             WriteStoreStructure(cancellationToken, items);
@@ -201,14 +205,15 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
                 throw new InvalidDataException("The PST item spool contained an unmapped folder row.");
             }
         }
-        if (_options.FailOnLoss && (_diagnosticsTruncated || _diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
+        if (_options.LossPolicy == OfficeLossPolicy.Fail && (_diagnosticsTruncated || _diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
             throw new InvalidOperationException(
-                "PST creation produced fidelity diagnostics and FailOnLoss is enabled.");
+                EmailStoreFidelityProjection.BlockedMessage("PST creation", _diagnostics));
         }
         PstWriterTreeRoot nbt = _file.WriteNodeTree(
             _nodes.ReadSorted(_options.MaxIndexRecordsInMemory), _nodes.Count);
         PstWriterTreeRoot bbt = _file.WriteBlockTree();
         _file.FinalizeFile(nbt, bbt, _nodes.MaximumIndexes);
+        EnsureOutputLimit();
         _file.Dispose();
         _nodes.Dispose();
         _items.Dispose();
@@ -216,7 +221,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _completed = true;
         DeleteCheckpointFile();
         long bytes = new FileInfo(_destinationPath).Length;
-        ReportProgress(EmailStorePstWriteStage.Completed);
+        ReportProgress(OfficeProgressStage.Completed);
         return new EmailStorePstWriteReport(_destinationPath, _userFolderCount,
             _itemCount, bytes, _diagnostics.ToArray(), _diagnosticsTruncated);
     }
@@ -287,9 +292,14 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         return nid;
     }
 
+    private void EnsureOutputLimit() {
+        if (_file.Length > _options.MaxOutputBytes)
+            throw new EmailLimitExceededException(nameof(EmailStorePstWriterOptions.MaxOutputBytes), _file.Length, _options.MaxOutputBytes);
+    }
+
     private void CommitTemporaryFile() {
         if (File.Exists(_destinationPath)) {
-            if (!_options.OverwriteExisting) throw new IOException("The destination PST already exists.");
+            if (_options.FileConflict == OfficeFileConflictPolicy.Fail) throw new IOException("The destination PST already exists.");
             File.Replace(_temporaryPath, _destinationPath, null);
         } else {
             File.Move(_temporaryPath, _destinationPath);
@@ -302,8 +312,26 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     }
 
     private void Report(EmailStoreDiagnostic diagnostic) {
-        if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(diagnostic);
-        else _diagnosticsTruncated = true;
+        if (_diagnostics.Count < _options.MaxDiagnostics) {
+            _diagnostics.Add(diagnostic);
+            return;
+        }
+        // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
+        if (!_informationOmitted) {
+            _informationOmitted = true;
+            ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+                "The report reached its diagnostic limit, so some informational entries were left out.",
+                EmailStoreDiagnosticSeverity.Information));
+        }
+        if (EmailStoreFidelityProjection.HasLoss(diagnostic) && !ReplaceInformation(diagnostic)) _diagnosticsTruncated = true;
+    }
+
+    private bool ReplaceInformation(EmailStoreDiagnostic replacement) {
+        int index = _diagnostics.FindLastIndex(existing =>
+            existing.Code != InformationOmittedCode && !EmailStoreFidelityProjection.HasLoss(existing));
+        if (index < 0) return false;
+        _diagnostics[index] = replacement;
+        return true;
     }
 
     private static uint AllocateNid(ref uint nextIndex, uint type) {

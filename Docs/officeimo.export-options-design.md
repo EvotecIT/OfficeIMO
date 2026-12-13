@@ -396,8 +396,10 @@ Each options type must be able to grow later without breaking callers.
    positional records, no required constructor parameters, no public fields, no
    `init`-only members. Adding a member is then never breaking.
 9. **Sealed, with no public `virtual` members.** The only unsealed options types
-   are the bases that exist to be derived from: `OfficeOutputOptions` and
-   `OfficeImageExportOptions`. Their extension points are `protected` and
+   are the bases that exist to be derived from: `OfficeOutputOptions`,
+   `OfficeImageExportOptions` and `ArchiveWriterOptions`, which
+   `ArchiveWriter.Create` accepts for every archive format while ZIP, 7z, cpio
+   and ISO 9660 add their own settings. Their extension points are `protected` and
    documented.
 10. **Enums instead of bools wherever a third state is plausible**, as the
     vocabulary table lists. Enum members have explicit values. Member 0 is the
@@ -591,8 +593,16 @@ Each item below comes with the exact code location in the review notes.
     overwrite. Setting `FileConflict = Fail` keeps the old behaviour.
 14. **Email store exports fail on loss and skip associated and orphaned items by
     default.** That changes PST conversion, which allows loss and includes those
-    items today. Strict and minimal is the safer default for data that leaves the
-    store.
+    items today. Search-folder copies are skipped too, because they repeat items
+    of other folders and always count as a loss. Strict and minimal is the safer
+    default for data that leaves the store. PST verification doesn't count a
+    value the writer has to create when the source has none, or the MIME
+    containers around a body and its images when the parts match, so ordinary
+    mbox, EMLX and Maildir messages convert by default. A source value that is
+    changed or dropped always counts, except values a mail client keeps only for
+    itself. Apple Mail's conversation ID, remote ID, last-viewed date, original
+    mailbox and "not junk" mark are reported as information; the junk mark and
+    an unknown key are losses.
 15. **HTML to PDF has two entry shapes, options and `HtmlRenderRequest`.** The
     request carries the versioned render profile, media, surface, pagination and
     page set, and wraps `HtmlRenderOptions`. The options overloads stay as the

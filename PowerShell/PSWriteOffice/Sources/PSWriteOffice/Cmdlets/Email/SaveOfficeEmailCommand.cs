@@ -6,9 +6,9 @@ namespace PSWriteOffice.Cmdlets.Email;
 
 /// <summary>Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.</summary>
 /// <example>
-///   <summary>Save a message with an explicit loss policy.</summary>
+///   <summary>Save a message and report accepted loss.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailWriterOptions -ConversionLossPolicy Block
+///   <code>$options = New-OfficeEmailWriterOptions -AllowLoss
 /// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmail", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -30,6 +30,17 @@ public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
     [Parameter]
     public EmailWriterOptions? Options { get; set; }
 
+    private EmailStoreEmlxWriterOptions CreateEmlxOptions() {
+        if (Options == null) return new EmailStoreEmlxWriterOptions();
+        return new EmailStoreEmlxWriterOptions {
+            LossPolicy = Options.LossPolicy,
+            FileConflict = Options.FileConflict,
+            MaxOutputBytes = Options.MaxOutputBytes,
+            Progress = Options.Progress,
+            MessageOptions = Options
+        };
+    }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var output = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
@@ -37,7 +48,7 @@ public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output) ?? SessionState.Path.CurrentFileSystemLocation.Path);
         if (Format == EmailFileFormat.Emlx ||
             (!Format.HasValue && string.Equals(System.IO.Path.GetExtension(output), ".emlx", System.StringComparison.OrdinalIgnoreCase))) {
-            var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(Options));
+            var writer = new EmailStoreEmlxWriter(CreateEmlxOptions());
             var result = writer.Write(Document, output);
             if (result.HasErrors) {
                 result.ThrowIfLoss();

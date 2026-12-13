@@ -102,11 +102,13 @@ public sealed class ExternalEmailStoreCorpusTests {
                     includeOrphanedItems: true);
                 EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                     sourcePath, destinationPath, readerOptions,
-                    new EmailStorePstConversionOptions(
-                        continueOnItemError: true,
-                        includeAssociatedItems: true,
-                        includeOrphanedItems: true,
-                        maxItems: maximumItems));
+                    new EmailStorePstConversionOptions {
+                        LossPolicy = OfficeLossPolicy.Report,
+                        ContinueOnError = true,
+                        IncludeAssociatedItems = true,
+                        IncludeOrphanedItems = true,
+                        MaxItems = maximumItems
+                    });
                 convertedItems = checked(convertedItems + report.ConvertedItems);
                 Assert.Equal(report.ConvertedItems, report.WriteReport.ItemCount);
                 Assert.NotNull(report.Verification);

@@ -148,7 +148,7 @@ public sealed class ZipXzTests {
     private static byte[] Write(bool descriptors, byte[] plain, int chunkSize) {
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var writer = new ZipArchiveWriter(output,
-            new ZipArchiveWriterOptions { Compression = ArchiveCompression.Xz, UseDataDescriptors = descriptors }, leaveOpen: true);
+            new ZipArchiveWriterOptions { Compression = ArchiveCompression.Xz, DataDescriptors = descriptors }, leaveOpen: true);
         using (Stream entry = writer.CreateEntry("żółć.txt")) {
             for (int position = 0; position < plain.Length; position += chunkSize)
                 entry.Write(plain, position, Math.Min(chunkSize, plain.Length - position));

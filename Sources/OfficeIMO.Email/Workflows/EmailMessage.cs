@@ -81,11 +81,9 @@ public sealed class EmailMessage {
         return operation(document);
     }
 
-    /// <summary>Exports a native email artifact with an atomic destination conflict policy.</summary>
-    public EmailWriteResult Save(string path, bool overwrite = false, CancellationToken cancellationToken = default,
-        EmailWriterOptions? options = null) =>
-        UseDocument(d => Task.Run(() => d.SaveWithConflictPolicyAsync(path,
-            overwrite ? EmailFileConflictPolicy.Replace : EmailFileConflictPolicy.FailIfExists, options, cancellationToken),
+    /// <summary>Exports a native email artifact. <see cref="OfficeOutputOptions.FileConflict"/> says whether an existing file is replaced.</summary>
+    public EmailWriteResult Save(string path, EmailWriterOptions? options = null, CancellationToken cancellationToken = default) =>
+        UseDocument(d => Task.Run(() => d.SaveAsync(path, options, cancellationToken),
             cancellationToken).GetAwaiter().GetResult(), cancellationToken);
 
     /// <summary>Extracts selected top-level attachments through the bounded shared extractor.</summary>

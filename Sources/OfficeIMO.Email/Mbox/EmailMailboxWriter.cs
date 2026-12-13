@@ -8,23 +8,25 @@ public sealed class EmailMailboxWriter {
     private readonly EmailMailboxWriterOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
-    public EmailMailboxWriter() : this(EmailMailboxWriterOptions.Default) { }
+    public EmailMailboxWriter() : this(new EmailMailboxWriterOptions()) { }
 
-    /// <summary>Creates a writer with an immutable policy.</summary>
+    /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
     public EmailMailboxWriter(EmailMailboxWriterOptions options) {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(options);
+        _options = EmailMailboxWriterOptions.Snapshot(options);
     }
 
-    /// <summary>Writer policy used by this instance.</summary>
-    public EmailMailboxWriterOptions Options => _options;
+    /// <summary>A copy of the settings this writer uses.</summary>
+    public EmailMailboxWriterOptions Options => _options.Clone();
 
     /// <summary>Writes a mailbox to a file.</summary>
     public EmailWriteResult Write(EmailMailbox mailbox, string filePath) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
         if (result.HasErrors && bytes.Length == 0) return result;
-        OfficeFileCommit.WriteAllBytes(filePath, bytes);
-        return result;
+        OfficeFileCommit.WriteAllBytes(filePath, bytes, conflict);
+        return Completed(result, mailbox.Messages.Count, Path.GetFullPath(filePath));
     }
 
     /// <summary>Writes a mailbox to a stream without closing it.</summary>
@@ -34,7 +36,7 @@ public sealed class EmailMailboxWriter {
         byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
         if (result.HasErrors && bytes.Length == 0) return result;
         OfficeStreamWriter.WriteAllBytes(stream, bytes);
-        return result;
+        return Completed(result, mailbox.Messages.Count);
     }
 
     /// <summary>Writes a mailbox to memory.</summary>
@@ -46,6 +48,7 @@ public sealed class EmailMailboxWriter {
             throw new InvalidDataException(string.Concat("The mailbox could not be serialized: ", error.Code,
                 ": ", error.Message));
         }
+        Completed(result, mailbox.Messages.Count);
         return bytes;
     }
 
@@ -72,11 +75,14 @@ public sealed class EmailMailboxWriter {
                     hasAcceptedLoss);
             }
             long next = checked(bytesWritten + bytes.LongLength);
+            if (next > _options.MaxOutputBytes)
+                throw new EmailLimitExceededException(nameof(EmailMailboxWriterOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
             stream.Write(bytes, 0, bytes.Length);
             bytesWritten = next;
             index++;
+            ReportMessage(index, null, bytesWritten);
         }
-        return CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss);
+        return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss), index);
     }
 
     internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
@@ -104,12 +110,13 @@ public sealed class EmailMailboxWriter {
     public async Task<EmailWriteResult> WriteAsync(EmailMailbox mailbox, string filePath,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, cancellationToken);
         if (result.HasErrors && bytes.Length == 0) return result;
-        await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken)
+        await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, conflict, cancellationToken)
             .ConfigureAwait(false);
-        return result;
+        return Completed(result, mailbox.Messages.Count, Path.GetFullPath(filePath));
     }
 
     /// <summary>Asynchronously writes a mailbox without closing the stream.</summary>
@@ -122,6 +129,15 @@ public sealed class EmailMailboxWriter {
         if (result.HasErrors && bytes.Length == 0) return result;
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        return Completed(result, mailbox.Messages.Count);
+    }
+
+    private void ReportMessage(int count, int? total, long bytes) =>
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, total, completedBytes: bytes));
+
+    private EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, count, count, destinationPath: path,
+            completedBytes: result.BytesWritten));
         return result;
     }
 
@@ -132,7 +148,7 @@ public sealed class EmailMailboxWriter {
         bool hasAcceptedLoss = false;
         var messageWriter = new EmailDocumentWriter(_options.MessageOptions);
         using (EmailBoundedMemoryStream output = new EmailBoundedMemoryStream(
-                   _options.MessageOptions.MaxOutputBytes)) {
+                   Math.Min(_options.MaxOutputBytes, int.MaxValue))) {
             for (int index = 0; index < mailbox.Messages.Count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 byte[] entry = SerializeEntry(mailbox.Messages[index], index, diagnostics, cancellationToken,
@@ -144,6 +160,7 @@ public sealed class EmailMailboxWriter {
                     return Array.Empty<byte>();
                 }
                 output.Write(entry, 0, entry.Length);
+                ReportMessage(index + 1, mailbox.Messages.Count, output.Length);
             }
             byte[] bytes = output.ToArray();
             cancellationToken.ThrowIfCancellationRequested();

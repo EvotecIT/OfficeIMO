@@ -90,7 +90,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
 
         var diagnostics = new List<EmailDiagnostic>();
         MsgPropertyBuilder messageProperties = MsgWriter.CreateMessageProperties(
-            document, diagnostics, prefix, EmailWriterOptions.Default,
+            document, diagnostics, prefix, new EmailWriterOptions(),
             document.Format == EmailFileFormat.OutlookTemplate);
         AddMapiProperties(prefix + "/mapi", messageProperties.Properties);
 
@@ -169,16 +169,21 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         return !excluded.Any(key => key.MatchesIdentity(property));
     }
 
-    private string Describe(MapiProperty property) {
+    /// <summary>Describes a property identified by number, or returns null for one identified by a text name.</summary>
+    internal static string? DescribeNumeric(MapiProperty property) {
         string type = ((ushort)property.PropertyType).ToString("X4", CultureInfo.InvariantCulture);
         if (property.Name == null) {
             return string.Concat("p-", property.PropertyId.ToString("X4", CultureInfo.InvariantCulture), "-", type);
         }
-        string identity = property.Name.Name == null
-            ? string.Concat("id-", property.Name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture))
-            : string.Concat("name-digest-", BitConverter.ToString(
-                EmailSemanticValueDigest.Compute(property.Name.Name, _key)).Replace("-", string.Empty));
-        return string.Concat("n-", property.Name.PropertySet.ToString("N"), "-", identity, "-", type);
+        return property.Name.Name != null ? null : string.Concat("n-", property.Name.PropertySet.ToString("N"), "-id-",
+            property.Name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture), "-", type);
+    }
+
+    private string Describe(MapiProperty property) {
+        if (DescribeNumeric(property) is string numeric) return numeric;
+        return string.Concat("n-", property.Name!.PropertySet.ToString("N"), "-name-digest-", BitConverter.ToString(
+            EmailSemanticValueDigest.Compute(property.Name.Name, _key)).Replace("-", string.Empty), "-",
+            ((ushort)property.PropertyType).ToString("X4", CultureInfo.InvariantCulture));
     }
 
     private void AddTnefAttributes(string prefix, IEnumerable<TnefAttribute> attributes) {

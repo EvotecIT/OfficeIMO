@@ -24,7 +24,7 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
             throw new ArgumentException("Specify a source PST and a destination directory.");
         }
 
-        EmailConversionLossPolicy lossPolicy = EmailConversionLossPolicy.Block;
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail;
         int maxItems = 1_000_000;
         int checkpointInterval = 128;
         bool resume = false;
@@ -35,10 +35,9 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
             switch (option) {
                 case "--loss-policy":
                     lossPolicy = ReadValue(args, ref index) switch {
-                        "block" => EmailConversionLossPolicy.Block,
-                        "warn" => EmailConversionLossPolicy.Warn,
-                        "allow" => EmailConversionLossPolicy.Allow,
-                        _ => throw new ArgumentException("Choose mailbox loss policy: block, warn or allow.")
+                        "fail" => OfficeLossPolicy.Fail,
+                        "report" => OfficeLossPolicy.Report,
+                        _ => throw new ArgumentException("Choose mailbox loss policy: fail or report.")
                     };
                     break;
                 case "--max-items":

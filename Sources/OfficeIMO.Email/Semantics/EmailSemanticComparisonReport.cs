@@ -2,13 +2,16 @@ namespace OfficeIMO.Email;
 
 /// <summary>Privacy-safe result of comparing two canonical email projections.</summary>
 public sealed class EmailSemanticComparisonReport {
+    private readonly bool _hasAcceptedDifferences;
+
     internal EmailSemanticComparisonReport(EmailSemanticFingerprint source,
         EmailSemanticFingerprint destination, IReadOnlyList<EmailSemanticDifference> differences,
-        bool differencesTruncated) {
+        bool differencesTruncated, bool hasAcceptedDifferences = false) {
         Source = source;
         Destination = destination;
         Differences = differences;
         DifferencesTruncated = differencesTruncated;
+        _hasAcceptedDifferences = hasAcceptedDifferences;
     }
 
     /// <summary>Source fingerprint.</summary>
@@ -25,5 +28,5 @@ public sealed class EmailSemanticComparisonReport {
 
     /// <summary>True when both semantic projections match exactly under the selected profile.</summary>
     public bool IsMatch => Differences.Count == 0 && !DifferencesTruncated &&
-        Source.HexDigest == Destination.HexDigest;
+        (_hasAcceptedDifferences || Source.HexDigest == Destination.HexDigest);
 }

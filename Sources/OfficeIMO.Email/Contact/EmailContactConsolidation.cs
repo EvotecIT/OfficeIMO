@@ -22,8 +22,11 @@ public static class EmailContactConsolidation {
             if (bytes == policy.MaxTotalBytes)
                 throw new EmailLimitExceededException(nameof(policy.MaxTotalBytes), bytes + 1, policy.MaxTotalBytes);
             var export = EmailPortableContentExport.ToVCard(source.Document,
-                new EmailPortableContentExportOptions(EmailConversionLossPolicy.Warn,
-                    Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes), Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes)), cancellationToken);
+                new EmailPortableContentExportOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    MaxSourceBytes = Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes),
+                    MaxOutputBytes = Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes)
+                }, cancellationToken);
             bytes += export.ToBytes().LongLength;
             if (export.Document.Cards.Count != 1) throw new ArgumentException("Each contact source must contain exactly one card.", nameof(sources));
             ContentLineComponent card = export.Document.Cards[0];
@@ -77,7 +80,7 @@ public static class EmailContactConsolidation {
         }
         ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == ContentLineValidationSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
-        document.ToBytes(new ContentLineWriterOptions(maxOutputBytes: review.MaxOutputBytes));
+        document.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return document;
     }

@@ -84,8 +84,7 @@ internal static class PstTableContextWriter {
                         MapiKnownProperties.PidTag.LtpRowId.PreferredType,
                         unchecked((int)row.RowId));
                     if (!values.ContainsKey(rowVersionPropertyTag)) {
-                        values[rowVersionPropertyTag] = new MapiProperty(rowVersionPropertyId,
-                            MapiKnownProperties.PidTag.LtpRowVer.PreferredType, 0);
+                        values[rowVersionPropertyTag] = CreateRowVersion();
                     }
 
                     if (rowsInBlock == rowsPerFullBlock) {
@@ -188,6 +187,10 @@ internal static class PstTableContextWriter {
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }
+
+    /// <summary>The row version given to a row whose source has none.</summary>
+    internal static MapiProperty CreateRowVersion() => new MapiProperty(
+        MapiKnownProperties.PidTag.LtpRowVer.PropertyId!.Value, MapiKnownProperties.PidTag.LtpRowVer.PreferredType, 0);
 
     private static Column[] CreateColumns(IEnumerable<MapiProperty> requiredColumns) {
         ushort rowIdPropertyId = MapiKnownProperties.PidTag.LtpRowId.PropertyId!.Value;

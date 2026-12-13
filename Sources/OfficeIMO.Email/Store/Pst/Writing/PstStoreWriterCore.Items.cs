@@ -12,12 +12,18 @@ internal sealed partial class PstStoreWriterCore {
         }
 
         var emailDiagnostics = new List<EmailDiagnostic>();
-        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document));
+        bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
+        PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
+        PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
             document, emailDiagnostics, string.Concat("message/", FormatId(messageNid)),
-            new EmailWriterOptions(EmailConversionLossPolicy.Allow,
-                maxNestedMessageDepth: _options.MaxNestedMessageDepth,
-                maxOutputBytes: uint.MaxValue));
+            new EmailWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report,
+                MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
+                MaxOutputBytes = uint.MaxValue
+            });
+        PstMailboxMetadata.AddMessageState(messageBuilder, document);
         // PidTagMessageSize is calculated from the serialized PC and all of its
         // recursively referenced subnode data after those objects are written.
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);
@@ -27,11 +33,11 @@ internal sealed partial class PstStoreWriterCore {
             document.MapiProperties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.SearchKey) ??
                 CreateObjectKey(messageNid));
         messageBuilder.Set(MapiKnownProperties.PidTag.DisplayTo,
-            JoinDisplayRecipients(document, EmailRecipientKind.To));
+            PstWriterProjection.JoinDisplayRecipients(document, EmailRecipientKind.To));
         messageBuilder.Set(MapiKnownProperties.PidTag.DisplayCc,
-            JoinDisplayRecipients(document, EmailRecipientKind.Cc));
+            PstWriterProjection.JoinDisplayRecipients(document, EmailRecipientKind.Cc));
         messageBuilder.Set(MapiKnownProperties.PidTag.DisplayBcc,
-            JoinDisplayRecipients(document, EmailRecipientKind.Bcc));
+            PstWriterProjection.JoinDisplayRecipients(document, EmailRecipientKind.Bcc));
         // PST-required defaults are added after the shared MSG projection, so restore
         // the public patch as the final preservation authority before serialization.
         document.MapiWritePatch.Apply(messageBuilder);
@@ -55,17 +61,7 @@ internal sealed partial class PstStoreWriterCore {
             recipientBuilder.Set(MapiKnownProperties.PidTag.RecordKey,
                 recipient.MapiProperties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.RecordKey) ??
                     CreateObjectKey(checked((uint)index + 1)));
-            // Existing Table Context rows are sparse. Supply defaults only for newly composed recipients.
-            if (recipient.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.LtpRowId) == null) {
-                recipientBuilder.Set(MapiKnownProperties.PidTag.Responsibility,
-                    recipient.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.Responsibility) ?? false);
-                if (recipient.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.DisplayNamePrintable) == null) {
-                    recipientBuilder.Set(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.String8,
-                        recipient.Address.DisplayName ?? recipient.Address.Address);
-                }
-                recipientBuilder.Set(MapiKnownProperties.PidTag.SendRichInfo,
-                    recipient.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.SendRichInfo) ?? false);
-            }
+            PstWriterProjection.AddRecipientDefaults(recipientBuilder, recipient);
             recipientRows.Add(new PstWriterTableRow(checked((uint)index + 1),
                 _namedProperties.Map(recipientBuilder.Properties, Report,
                     string.Concat("message/", FormatId(messageNid), "/recipient/",
@@ -328,15 +324,6 @@ internal sealed partial class PstStoreWriterCore {
         document.OutlookCodePage.GetValueOrDefault(65001) > 0
             ? document.OutlookCodePage.GetValueOrDefault(65001)
             : 65001;
-
-    private static string? JoinDisplayRecipients(EmailDocument document, EmailRecipientKind kind) {
-        string[] values = document.Recipients.Where(recipient => recipient.Kind == kind)
-            .Select(recipient => string.IsNullOrWhiteSpace(recipient.Address.DisplayName)
-                ? recipient.Address.Address
-                : recipient.Address.DisplayName!)
-            .Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!).ToArray();
-        return values.Length == 0 ? null : string.Join("; ", values);
-    }
 
     private static byte[]? CreateConversationId(IReadOnlyList<MapiProperty> properties) {
         byte[]? retained = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.ConversationId);

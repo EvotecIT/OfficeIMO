@@ -105,7 +105,7 @@ public sealed partial class DbxStoreReaderTests {
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
                 reports.Add(session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions(format)));
+                    new EmailStoreNativeDirectoryExportOptions { Format = format }));
             }
             foreach (EmailStoreExportReport report in reports) {
                 EmailStoreExportEntry entry = Assert.Single(report.Entries);
@@ -248,13 +248,21 @@ public sealed partial class DbxStoreReaderTests {
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
                 EmailStoreExportReport native = session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions(format));
+                    new EmailStoreNativeDirectoryExportOptions { Format = format });
                 AssertReceivedManifest(native, reference.Id, expected);
             }
             EmailStoreExportReport withoutManifest = session.ExportToDirectory(Path.Combine(root, "no-manifest"),
-                new EmailStoreExportOptions(writeManifest: false));
+                new EmailStoreExportOptions { Output = { WriteManifest = false } });
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
+            // The default policy leaves out a message whose received time would be lost.
+            Assert.Equal(hasMimeReceived, withoutManifest.Entries.Last().Succeeded);
+            // An older manifest that has to stay cannot hold the time either.
+            string kept = Path.Combine(root, "kept-manifest");
+            Directory.CreateDirectory(kept);
+            File.WriteAllText(Path.Combine(kept, "officeimo-email-store-export.tsv"), "older");
+            EmailStoreExportReport beside = session.ExportToDirectory(kept, new EmailStoreExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+            Assert.Equal(hasMimeReceived, beside.Entries.Last().Succeeded);
 
             // mbox carries the exact native time in its own header.
             EmailStoreMboxExportReport mbox = session.ExportToMbox(Path.Combine(root, "Inbox.mbox"));
@@ -291,9 +299,12 @@ public sealed partial class DbxStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-emlx-carriers-" + Guid.NewGuid().ToString("N"));
         try {
             EmailStoreExportReport export = session.ExportToNativeDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions(EmailStoreNativeDirectoryFormat.Emlx,
-                    writeManifest: writeManifest,
-                    emlxOptions: new EmailStoreEmlxWriterOptions(includeMetadata: includeMetadata)));
+                new EmailStoreNativeDirectoryExportOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    IncludeEmlxMetadata = includeMetadata,
+                    Output = { WriteManifest = writeManifest }
+                });
             EmailStoreExportEntry entry = export.Entries.Last();
             Assert.True(entry.Succeeded);
             EmailDocument reopened = new EmailStoreReader().Read(entry.DestinationPath!).Store.Folders.Single().Items.Single().Document;

@@ -3,11 +3,6 @@
 # OptionsTypesFollowTheContract fails when a listed type already follows the rules or no longer exists.
 OfficeIMO.Access.AccessSaveOptions
 OfficeIMO.Adf.AdfConversionOptions
-OfficeIMO.Archives.ArchiveWriterOptions
-OfficeIMO.Archives.CpioArchiveWriterOptions
-OfficeIMO.Archives.Iso9660ArchiveWriterOptions
-OfficeIMO.Archives.SevenZipArchiveWriterOptions
-OfficeIMO.Archives.ZipArchiveWriterOptions
 OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions
 OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions
 OfficeIMO.ChartForgeX.OfficeVisualConversionOptions
@@ -17,19 +12,6 @@ OfficeIMO.Chm.ChmMarkdownExportOptions
 OfficeIMO.Data.Conversions.DataConversionOptions
 OfficeIMO.DjVu.DjVuRenderOptions
 OfficeIMO.DocBook.DocBookConversionOptions
-OfficeIMO.Email.ContentLineWriterOptions
-OfficeIMO.Email.EmailMailboxWriterOptions
-OfficeIMO.Email.EmailPortableContentExportOptions
-OfficeIMO.Email.EmailWriterOptions
-OfficeIMO.Email.OutlookRecurrenceIcsExportOptions
-OfficeIMO.Email.Store.EmailStoreEmlxWriterOptions
-OfficeIMO.Email.Store.EmailStoreExportOptions
-OfficeIMO.Email.Store.EmailStoreMailboxConversionOptions
-OfficeIMO.Email.Store.EmailStoreMboxExportOptions
-OfficeIMO.Email.Store.EmailStoreNativeDirectoryExportOptions
-OfficeIMO.Email.Store.EmailStorePstConversionOptions
-OfficeIMO.Email.Store.EmailStorePstWriterOptions
-OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions
 OfficeIMO.Excel.Html.ExcelHtmlExportOptions
 OfficeIMO.Excel.Html.HtmlExcelExportOptions
 OfficeIMO.Excel.IWork.NumbersExcelExportOptions
