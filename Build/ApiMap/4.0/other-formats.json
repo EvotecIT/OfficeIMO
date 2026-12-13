@@ -19,9 +19,15 @@
   "entries": [
     {
       "id": "access-code-behind",
-      "title": "Access code-behind",
-      "action": "change",
-      "replacement": "`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names."
+      "title": "Access designers, code-behind and macros",
+      "action": "remove",
+      "old": [
+        "AccessApplicationObject.Definition",
+        "AccessApplicationObject.ActionMacro",
+        "AccessApplicationObject.SetEventBinding(...)",
+        "AccessApplicationObject.SetCodeBehind(...)"
+      ],
+      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`."
     },
     {
       "id": "access-row-edits",
@@ -159,7 +165,7 @@
       "new": [
         "ToWord"
       ],
-      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`.",
+      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.",
       "renames": [
         {
           "old": "ToWordResult(options)",
@@ -180,7 +186,7 @@
         },
         {
           "old": "FailOnLoss = true",
-          "new": "result.ThrowIfLoss()"
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
     },
@@ -618,6 +624,198 @@
         "OneNoteSaveOptions.Clone"
       ],
       "replacement": "`OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected."
+    },
+    {
+      "id": "opendocument-conversion-options-base",
+      "title": "OpenDocument conversion options use the shared output options",
+      "action": "change",
+      "old": [
+        "OdfConversionLossPolicy",
+        "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
+        "WordOpenDocumentConversionOptions.MaxConvertedImageBytes"
+      ],
+      "new": [
+        "OfficeLossPolicy",
+        "ExcelOpenDocumentConversionOptions.MaxCells",
+        "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+      ],
+      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
+      "renames": [
+        {
+          "old": "OdfConversionLossPolicy.ReportOnly",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "OdfConversionLossPolicy.ThrowOnAnyLoss",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
+          "new": "ExcelOpenDocumentConversionOptions.MaxCells"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows",
+          "new": "ExcelOpenDocumentConversionOptions.MaxRowLayoutRows"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumRows",
+          "new": "ExcelOpenDocumentConversionOptions.MaxRows"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumColumns",
+          "new": "ExcelOpenDocumentConversionOptions.MaxColumns"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedImageBytes",
+          "new": "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedTableCells",
+          "new": "WordOpenDocumentConversionOptions.MaxTableCells"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters",
+          "new": "WordOpenDocumentConversionOptions.MaxTableTextCharacters"
+        }
+      ]
+    },
+    {
+      "id": "onenote-markdown-options-base",
+      "title": "OneNote to Markdown options use the shared output options",
+      "action": "change",
+      "old": [
+        "OneNoteMarkdownExportOptions.FailOnLoss",
+        "OneNoteMarkdownExportOptions.EmbedImages"
+      ],
+      "new": [
+        "OneNoteMarkdownExportOptions.LossPolicy",
+        "OneNoteMarkdownExportOptions.ImageExportMode"
+      ],
+      "replacement": "`OneNoteMarkdownExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `ImageExportMode` replaces `EmbedImages` and still writes placeholders by default.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "EmbedImages = true",
+          "new": "ImageExportMode = OfficeImageExportMode.Embedded"
+        }
+      ]
+    },
+    {
+      "id": "jupyter-conversion-options-base",
+      "title": "Jupyter to Markdown and Word options use the shared output options",
+      "action": "change",
+      "old": [
+        "JupyterMarkdownExportOptions.FailOnLoss",
+        "JupyterWordExportOptions.FailOnLoss"
+      ],
+      "new": [
+        "JupyterMarkdownExportOptions.LossPolicy",
+        "JupyterWordExportOptions.LossPolicy"
+      ],
+      "replacement": "`JupyterMarkdownExportOptions` and `JupyterWordExportOptions` derive from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. Limits are checked when a conversion starts, not when the property is set.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ]
+    },
+    {
+      "id": "chm-conversion-options-base",
+      "title": "CHM conversion options use the shared output options",
+      "action": "change",
+      "old": [
+        "ChmEpubExportOptions.FailOnLoss",
+        "ChmEpubExportOptions.SaveOptions",
+        "ChmMarkdownExportOptions.FailOnLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "ChmEpubExportOptions.Output"
+      ],
+      "replacement": "`ChmConversionOptions`, `ChmEpubExportOptions` and `ChmMarkdownExportOptions` derive from `OfficeOutputOptions`.\n\n- `MaxOutputBytes` defaults to 1 GiB (was 128 MiB). Set it on the EPUB, Markdown or PDF options; those replace the output settings on their nested `ConversionOptions`.\n- `ChmEpubExportOptions.SaveOptions` is `Output`. `EpubOptions`, `Output` and `MarkdownOptions` are never null.\n- `ToHtmlDocumentResult` throws on loss when `LossPolicy` is `Fail`.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "ChmEpubExportOptions.SaveOptions",
+          "new": "ChmEpubExportOptions.Output"
+        },
+        {
+          "old": "ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }",
+          "new": "MaxOutputBytes = limit"
+        }
+      ]
+    },
+    {
+      "id": "djvu-render-options-names",
+      "title": "DjVu render options use the image option names",
+      "action": "change",
+      "old": [
+        "DjVuRenderOptions.ApplyRotation",
+        "DjVuRenderOptions.MaxBytes",
+        "DjVuRenderOptions.Background"
+      ],
+      "new": [
+        "DjVuRenderOptions.Rotation",
+        "DjVuRenderOptions.MaxWorkingBytes",
+        "DjVuRenderOptions.BackgroundColor"
+      ],
+      "replacement": "`DjVuRenderOptions` uses the same names as `DjVuImageExportOptions`.",
+      "renames": [
+        {
+          "old": "ApplyRotation = false",
+          "new": "Rotation = DjVuImageRotation.None"
+        },
+        {
+          "old": "DjVuRenderOptions.MaxBytes",
+          "new": "DjVuRenderOptions.MaxWorkingBytes"
+        },
+        {
+          "old": "DjVuRenderOptions.Background",
+          "new": "DjVuRenderOptions.BackgroundColor"
+        }
+      ]
+    },
+    {
+      "id": "iwork-conversion-options-base",
+      "title": "iWork conversions use one options type",
+      "action": "change",
+      "old": [
+        "PagesWordExportOptions",
+        "NumbersExcelExportOptions",
+        "KeynotePowerPointExportOptions",
+        "IWorkConversionOptions.AllowPartialEditableReconstruction"
+      ],
+      "new": [
+        "IWorkConversionOptions",
+        "IWorkConversionOptions.KeepPartialEditableContent",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`IWorkConversionOptions` derives from `OfficeOutputOptions` and replaces the three options types that wrapped it. `LossPolicy` applies to conversions and saves, `FileConflict` to saves with a path, and `MaxOutputBytes` (1 GiB by default) to every save. MCP calls and the `officeimo` command line keep their option names.",
+      "renames": [
+        {
+          "old": "new PagesWordExportOptions { ConversionOptions = options, FailOnLoss = true }",
+          "new": "options.LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "AllowPartialEditableReconstruction",
+          "new": "KeepPartialEditableContent"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "source.SaveAsWord(\"report.docx\", new PagesWordExportOptions {\n    ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }\n});",
+        "after": "source.SaveAsWord(\"report.docx\", new IWorkConversionOptions {\n    KeepPartialEditableContent = true,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
+      }
     }
   ]
 }

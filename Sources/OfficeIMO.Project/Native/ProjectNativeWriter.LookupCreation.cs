@@ -5,19 +5,19 @@ internal sealed partial class ProjectNativeWriter {
     private readonly SortedDictionary<uint, (uint Assignment, Guid Owner)> _lookupFields = new();
 
     private void CreateLookupTable() {
-        if (_document.OutlineCodes.Count is < 1 or > 30) return;
+        if (_document.LookupTables.Count is < 1 or > 30) return;
         var owners = new HashSet<Guid>();
-        foreach (var table in _document.OutlineCodes) {
-            if (!Guid.TryParse(table.Guid, out var guid) || !owners.Add(guid) ||
+        foreach (var table in _document.LookupTables) {
+            if (table.Guid is not Guid guid || !owners.Add(guid) ||
                 table.LeafOnly != false || table.AllLevelsRequired != false || table.OnlyTableValuesAllowed != true ||
-                table.Masks.Count != 1 || table.Masks[0] is not { Type: 3, Level: 1, Length: 0, Separator: "." }) return;
+                table.Masks.Count != 1 || table.Masks[0] is not { Type: ProjectLookupMaskType.Characters, Level: 1, Length: 0, Separator: "." }) return;
         }
         var entries = new List<(int Index, ProjectCustomFieldIdentity Field, Guid Owner)>();
         for (int i = 0; i < _document.CustomFields.Count; i++) {
             _token.ThrowIfCancellationRequested();
             var candidate = _document.CustomFields[i];
-            if (candidate.LookupTableGuid == null) continue;
-            if (!Guid.TryParse(candidate.LookupTableGuid, out var owner) || !owners.Remove(owner) ||
+            if (candidate.LookupTableGuid is not Guid owner) continue;
+            if (!owners.Remove(owner) ||
                 candidate.Formula != null || !uint.TryParse(candidate.FieldId, out uint id)) return;
             var field = ProjectCustomFieldIdentity.TaskFields.SingleOrDefault(f => f.Id == id && f.Kind == "Text");
             if (field == null || entries.Any(e => e.Field.Id == id)) return;
@@ -30,8 +30,7 @@ internal sealed partial class ProjectNativeWriter {
             _lookupFields.Add(entry.Field.Id, (0x0f404064u + (uint)(entry.Field.Number - 1), entry.Owner));
             string path = "/Definition[" + entry.Index + "]";
             Handle(path + "/LookupTableGuid");
-            if (Guid.TryParse(_document.CustomFields[entry.Index].Guid, out var guid) &&
-                guid == ProjectCustomFieldIdentity.BuiltInGuid(entry.Field.Id)) Handle(path + "/Guid");
+            if (_document.CustomFields[entry.Index].Guid == ProjectCustomFieldIdentity.BuiltInGuid(entry.Field.Id)) Handle(path + "/Guid");
         }
     }
 

@@ -4,29 +4,29 @@ namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
     private bool _wroteLookupTable;
-    private bool LookupIdentityChanged => ChangedTree("/Definition") || (ChangedTree("/OutlineCode") && !_wroteLookupTable);
+    private bool LookupIdentityChanged => ChangedTree("/Definition") || (ChangedTree("/LookupTable") && !_wroteLookupTable);
 
     private void WriteLookupTable() {
         if (_new) {
             if (_profile == ProjectNativeProfile.Mpp14) CreateLookupTable();
             return;
         }
-        if (_profile != ProjectNativeProfile.Mpp14 || !ChangedTree("/OutlineCode") ||
-            ChangedTree("/Definition") || Changed("/OutlineCode/Count") || _document.OutlineCodes.Count == 0 ||
-            _document.NativeSource!.LookupFields.Count != _document.OutlineCodes.Count) return;
+        if (_profile != ProjectNativeProfile.Mpp14 || !ChangedTree("/LookupTable") ||
+            ChangedTree("/Definition") || Changed("/LookupTable/Count") || _document.LookupTables.Count == 0 ||
+            _document.NativeSource!.LookupFields.Count != _document.LookupTables.Count) return;
         if (LookupCountChanged) {
             AppendLookupValues();
             return;
         }
         var edits = new Dictionary<string, (int Id, uint Field, string Text)>(StringComparer.Ordinal);
-        for (int index = 0; index < _document.OutlineCodes.Count; index++) {
-            var table = _document.OutlineCodes[index];
+        for (int index = 0; index < _document.LookupTables.Count; index++) {
+            var table = _document.LookupTables[index];
             string prefix = LookupPath(index) + "Value[";
             var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < table.Values.Count; i++) {
                 _token.ThrowIfCancellationRequested();
                 var row = table.Values[i];
-                if (row.ValueId is not int id || string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
+                if (row.Id is not int id || string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
                 string path = prefix + i.ToString(CultureInfo.InvariantCulture) + "]";
                 if (Changed(path + "/Value") && row.Value is { Length: > 0 and <= 255 } label)
                     edits.Add(path + "/Value", (id, 0x16400016, label));
@@ -36,7 +36,7 @@ internal sealed partial class ProjectNativeWriter {
         }
         // Keep the entire imported directory, identity and mask intact.
         if (edits.Count == 0 || edits.Values.Any(e => e.Text.Any(char.IsControl)) ||
-            _changes.Any(k => k.StartsWith("/OutlineCode", StringComparison.Ordinal) && !edits.ContainsKey(k))) return;
+            _changes.Any(k => k.StartsWith("/LookupTable", StringComparison.Ordinal) && !edits.ContainsKey(k))) return;
         using var editor = Editor("OutlCode", 0x19, 0x16400000);
         foreach (var edit in edits) {
             editor.Set(edit.Value.Id, edit.Value.Field, Text(edit.Value.Text));
@@ -47,18 +47,18 @@ internal sealed partial class ProjectNativeWriter {
         _wroteLookupTable = true;
     }
 
-    private static string LookupPath(int index) => "/OutlineCode[" + index.ToString(CultureInfo.InvariantCulture) + "]/";
-    private bool LookupCountChanged => _changes.Any(k => k.StartsWith("/OutlineCode[", StringComparison.Ordinal) &&
+    private static string LookupPath(int index) => "/LookupTable[" + index.ToString(CultureInfo.InvariantCulture) + "]/";
+    private bool LookupCountChanged => _changes.Any(k => k.StartsWith("/LookupTable[", StringComparison.Ordinal) &&
         k.EndsWith("/Value/Count", StringComparison.Ordinal));
 
     private void AppendLookupValues() {
         int originalRows = 0;
         var allowed = new HashSet<string>(StringComparer.Ordinal);
-        if (_new) allowed.Add("/OutlineCode/Count");
-        var rows = new SortedDictionary<int, (ProjectOutlineCodeLookupValue Row, Guid Owner, int Position)>();
+        if (_new) allowed.Add("/LookupTable/Count");
+        var rows = new SortedDictionary<int, (ProjectLookupValue Row, Guid Owner, int Position)>();
         var identities = new HashSet<Guid> { Guid.Empty, DefaultLookupOwner };
-        for (int index = 0; index < _document.OutlineCodes.Count; index++) {
-            var table = _document.OutlineCodes[index];
+        for (int index = 0; index < _document.LookupTables.Count; index++) {
+            var table = _document.LookupTables[index];
             string prefix = LookupPath(index);
             int first = 0;
             if (!_new) {
@@ -66,7 +66,7 @@ internal sealed partial class ProjectNativeWriter {
                 first = originalCount;
                 originalRows = checked(originalRows + first);
             }
-            if (table.Values.Count < first || table.Values.Count == 0 || !Guid.TryParse(table.Guid, out var owner) || !identities.Add(owner)) return;
+            if (table.Values.Count < first || table.Values.Count == 0 || table.Guid is not Guid owner || !identities.Add(owner)) return;
 
             if (_new) {
                 foreach (string field in new[] { "Guid", "LeafOnly", "AllLevelsRequired", "OnlyTableValuesAllowed",
@@ -79,21 +79,21 @@ internal sealed partial class ProjectNativeWriter {
             for (int i = 0; i < table.Values.Count; i++) {
                 _token.ThrowIfCancellationRequested();
                 var row = table.Values[i];
-                if (row.ValueId is not int id || id <= previousId || rows.ContainsKey(id) ||
-                    !Guid.TryParse(row.Guid, out var guid) || !identities.Add(guid) ||
+                if (row.Id is not int id || id <= previousId || rows.ContainsKey(id) ||
+                    row.Guid is not Guid guid || !identities.Add(guid) ||
                     string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
                 previousId = id;
                 if (i < first) continue;
-                if (row.Type != 21 || row.ParentValueId != 0 || row.Value.Length > 255 || row.Value.Any(char.IsControl) ||
+                if (row.Type != ProjectLookupValueType.Text || row.ParentId != 0 || row.Value.Length > 255 || row.Value.Any(char.IsControl) ||
                     row.Description is { Length: 0 or > 255 } || row.Description?.Any(char.IsControl) == true) return;
                 rows.Add(id, (row, owner, i + 1));
                 string path = prefix + "Value[" + i.ToString(CultureInfo.InvariantCulture) + "]/";
-                foreach (string field in new[] { "ValueId", "Guid", "ParentValueId", "Type", "Value", "Description" })
+                foreach (string field in new[] { "Id", "Guid", "ParentId", "Type", "Value", "Description" })
                     allowed.Add(path + field);
             }
         }
         if (rows.Count == 0 || rows.Keys.First() != originalRows + 1 || rows.Keys.Last() != originalRows + rows.Count) return;
-        if (_changes.Any(k => k.StartsWith("/OutlineCode", StringComparison.Ordinal) && !allowed.Contains(k))) return;
+        if (_changes.Any(k => k.StartsWith("/LookupTable", StringComparison.Ordinal) && !allowed.Contains(k))) return;
         using var editor = Editor("OutlCode", 0x19, 0x16400000);
         if (_new) {
             for (int i = 0; i < 3; i++) editor.AddReserved(i);
@@ -117,7 +117,7 @@ internal sealed partial class ProjectNativeWriter {
             editor.Integer(id, 0x16400001, id);
             editor.Integer(id, 0x1640000b, 1);
             editor.Integer(id, 0x1640000d, 0);
-            editor.Set(id, 0x16400013, Guid.Parse(row.Guid!).ToByteArray());
+            editor.Set(id, 0x16400013, row.Guid!.Value.ToByteArray());
             editor.Integer(id, 0x16400015, 21);
             editor.Set(id, 0x16400016, Text(row.Value!));
             editor.Set(id, 0x16400017, BitConverter.GetBytes((double)item.Value.Position));

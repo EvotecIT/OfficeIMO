@@ -2,21 +2,20 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 431,
-    "productionComponentCount": 194,
+    "projectCount": 432,
+    "productionComponentCount": 195,
     "testProjectCount": 81,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 106,
-    "apiReferenceCount": 182,
+    "apiReferenceCount": 183,
     "conceptualPageCount": 247,
-    "conceptualWordCount": 158133
+    "conceptualWordCount": 158833
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 38,
       "componentIndexes": [
-        117,
         118,
         119,
         120,
@@ -53,12 +52,13 @@
         151,
         152,
         153,
-        154
+        154,
+        155
       ]
     },
     {
       "name": "Formats and interoperability",
-      "componentCount": 44,
+      "componentCount": 45,
       "componentIndexes": [
         1,
         10,
@@ -92,18 +92,19 @@
         96,
         97,
         113,
-        115,
+        114,
         116,
-        171,
+        117,
         172,
         173,
-        175,
+        174,
         176,
-        188,
+        177,
         189,
         190,
         191,
-        192
+        192,
+        193
       ]
     },
     {
@@ -122,8 +123,8 @@
         84,
         85,
         86,
-        114,
-        167
+        115,
+        168
       ]
     },
     {
@@ -153,7 +154,6 @@
         109,
         110,
         111,
-        177,
         178,
         179,
         180,
@@ -161,14 +161,15 @@
         182,
         183,
         184,
-        185
+        185,
+        186
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        193
+        194
       ]
     },
     {
@@ -201,9 +202,9 @@
         102,
         103,
         104,
-        164,
         165,
-        166
+        166,
+        167
       ]
     },
     {
@@ -243,7 +244,6 @@
         67,
         87,
         112,
-        155,
         156,
         157,
         158,
@@ -252,12 +252,13 @@
         161,
         162,
         163,
-        168,
+        164,
         169,
         170,
-        174,
-        186,
-        187
+        171,
+        175,
+        187,
+        188
       ]
     }
   ],
@@ -284,10 +285,10 @@
       "name": "OfficeIMO.Access",
       "packageId": "OfficeIMO.Access",
       "category": "Formats and interoperability",
-      "description": "Read and edit native Access MDB and ACCDB files, inspect applications, edit VBA source and create or convert supported table databases with explicit loss assessment.",
+      "description": "Read, create and edit native Access MDB and ACCDB files. Define tables, saved queries, forms and reports. Inspect and edit supported macros and VBA source without executing them.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Access/OfficeIMO.Access.csproj",
-      "sourceFileCount": 90,
+      "sourceFileCount": 173,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/access/",
       "apiUrl": "/api/access/",
@@ -623,7 +624,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1575,
+      "sourceFileCount": 1577,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -1013,7 +1014,7 @@
       "description": "Opt-in Apple Numbers to OfficeIMO Excel conversion adapter with bounded source and loss reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.IWork/OfficeIMO.Excel.IWork.csproj",
-      "sourceFileCount": 13,
+      "sourceFileCount": 12,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/excel-iwork/",
@@ -2214,7 +2215,7 @@
       "description": "Opt-in Apple Keynote to OfficeIMO PowerPoint conversion adapter with bounded source and loss reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.PowerPoint.IWork/OfficeIMO.PowerPoint.IWork.csproj",
-      "sourceFileCount": 7,
+      "sourceFileCount": 6,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/power-point-iwork/",
@@ -2286,11 +2287,29 @@
       "description": "Managed Microsoft Project XML and modern MPP/MPT authoring and editing, explicit task scheduling, and assessed source-preserving save with typed and fluent APIs.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Project/OfficeIMO.Project.csproj",
-      "sourceFileCount": 232,
+      "sourceFileCount": 230,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/project/",
       "apiUrl": "/api/project/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Project",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Project.Pdf",
+      "packageId": "OfficeIMO.Project.Pdf",
+      "category": "Formats and interoperability",
+      "description": "Gantt, usage, network and timeline report export to PDF for Microsoft Project documents.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Project.Pdf/OfficeIMO.Project.Pdf.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/project/",
+      "apiUrl": "/api/project-pdf/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Project.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -3040,7 +3059,7 @@
       "description": "Shared data binding, execution and pagination for OfficeIMO reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj",
-      "sourceFileCount": 80,
+      "sourceFileCount": 81,
       "referencingTestProjectCount": 0,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/reporting/",
@@ -3202,7 +3221,7 @@
       "description": "Managed Rich Text Format (RTF) reader, writer, lossless syntax tree, bounded parser, and editable document model for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj",
-      "sourceFileCount": 262,
+      "sourceFileCount": 263,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/rtf/",
       "apiUrl": "/api/rtf/",
@@ -3374,7 +3393,7 @@
       "description": "Unified command-line interface for OfficeIMO document conversion, extraction, markup, provenance, output, intake, and capability discovery.",
       "kind": "tool",
       "projectPath": "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj",
-      "sourceFileCount": 110,
+      "sourceFileCount": 111,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/cli/",
       "apiUrl": null,
@@ -3426,7 +3445,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
-      "sourceFileCount": 814,
+      "sourceFileCount": 815,
       "referencingTestProjectCount": 16,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",
@@ -3498,7 +3517,7 @@
       "description": "Opt-in Apple Pages to OfficeIMO Word conversion adapter with bounded source and loss reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.IWork/OfficeIMO.Word.IWork.csproj",
-      "sourceFileCount": 13,
+      "sourceFileCount": 12,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/word-iwork/",
@@ -3588,7 +3607,7 @@
       "description": "Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj",
-      "sourceFileCount": 249,
+      "sourceFileCount": 257,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/workflows/",
@@ -3712,7 +3731,7 @@
       "description": "PSWriteOffice is a focused component in the OfficeIMO managed document platform.",
       "kind": "library",
       "projectPath": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj",
-      "sourceFileCount": 842,
+      "sourceFileCount": 846,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/pswriteoffice/",
       "apiUrl": null,

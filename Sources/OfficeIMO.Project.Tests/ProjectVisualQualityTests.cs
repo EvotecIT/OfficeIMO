@@ -12,7 +12,7 @@ public sealed class ProjectVisualQualityTests {
         foreach (var task in project.Tasks) task.Duration = ProjectDuration.WorkingHours(8);
         project.Dependencies.Add(start, left); project.Dependencies.Add(start, right);
         project.Dependencies.Add(left, finish); project.Dependencies.Add(right, finish);
-        var view = project.CreateView(project.CalculateSchedule(), new ProjectViewOptions { Kind = ProjectViewKind.Network, PageWidth = 1200, PageHeight = 900 });
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Network, PageWidth = OfficeLength.Points(1200), PageHeight = OfficeLength.Points(900) }, project.CalculateSchedule());
         var page = Assert.Single(view.Render());
         var labels = page.Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
         OfficeDrawingText Label(string name) => Assert.Single(labels, text => text.Text == name);
@@ -32,8 +32,8 @@ public sealed class ProjectVisualQualityTests {
         task.ActualDuration = ProjectDuration.WorkingHours(4); task.RemainingDuration = ProjectDuration.WorkingHours(4);
         task.ActualStart = project.Settings.StartDate;
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var withProgress = project.CreateView(schedule, new ProjectViewOptions { StatusDate = new DateTime(2026, 10, 5, 12, 0, 0) });
-        var withoutProgress = project.CreateView(schedule, new ProjectViewOptions { ShowProgress = false });
+        var withProgress = project.CreateView(new ProjectViewOptions { StatusDate = new DateTime(2026, 10, 5, 12, 0, 0) }, schedule);
+        var withoutProgress = project.CreateView(new ProjectViewOptions { ShowProgress = false }, schedule);
         Assert.Equal(50, withProgress.Rows.Single().PercentComplete);
         var drawing = Assert.Single(withProgress.Render()).Drawing;
         Assert.True(drawing.Shapes.Count > Assert.Single(withoutProgress.Render()).Drawing.Shapes.Count);

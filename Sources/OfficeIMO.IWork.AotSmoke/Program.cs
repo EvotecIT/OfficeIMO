@@ -50,7 +50,7 @@ foreach (var (name, hash) in fixtures) {
         Require(result.Report.PreservedRecords.Count > 0, "Keynote lost source evidence.");
     } else {
         using var result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers).ToExcel(new() {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = name != "simple.numbers"
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = name != "simple.numbers"
         });
         Require(result.Report.Diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"),
             "Numbers standard padding approximation was not reported.");

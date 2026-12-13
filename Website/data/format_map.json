@@ -4180,7 +4180,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ProjectReportWorkflow.CreateWord(project.CreateStoredView())",
+      "api": "ProjectDocument.Load(stream).CreateView().SaveAsWord(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4194,7 +4194,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ProjectReportWorkflow.ToHtml(project.CreateStoredView())",
+      "api": "ProjectDocument.Load(stream).CreateView().SaveAsHtml(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4208,7 +4208,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
+      "api": "project.CreateView(viewOptions, schedule).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4217,10 +4217,10 @@
       "id": "project-pdf",
       "source": "Project",
       "target": "PDF",
-      "package": "OfficeIMO.Workflows",
+      "package": "OfficeIMO.Project.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "ProjectReportWorkflow.ToPdf(project.CreateStoredView())",
+      "api": "ProjectDocument.Load(stream).CreateView().SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4234,7 +4234,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
+      "api": "project.CreateView(viewOptions, schedule).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4246,7 +4246,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ProjectReportWorkflow.CreatePowerPoint(project.CreateStoredView())",
+      "api": "ProjectDocument.Load(stream).CreateView().SaveAsPowerPoint(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4260,7 +4260,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
+      "api": "project.CreateView(viewOptions, schedule).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4272,7 +4272,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
+      "api": "project.CreateView(viewOptions, schedule).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4284,7 +4284,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
+      "api": "project.CreateView(viewOptions, schedule).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4296,7 +4296,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ProjectDataWorkflow.CreateExcel(project.ExportTables(allowLossyProjection: true))",
+      "api": "ProjectDocument.Load(stream).ExportTables().SaveAsExcel(output, options)",
       "surfaces": [
         "dotnet",
         "cli",

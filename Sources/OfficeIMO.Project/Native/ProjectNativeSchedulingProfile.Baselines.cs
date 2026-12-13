@@ -4,8 +4,8 @@ internal static partial class ProjectNativeSchedulingProfile {
     private static readonly DateTime BaselineEpoch = new DateTime(1983, 12, 31);
     private const long BaselineTick = TimeSpan.TicksPerSecond * 6;
 
-    internal static (uint Field, int Work, int Cost) BaselineFields(ProjectEntity owner, int number) {
-        (int Work, int Cost) types;
+    internal static (uint Field, ProjectTimephasedType Work, ProjectTimephasedType Cost) BaselineFields(ProjectEntity owner, int number) {
+        (ProjectTimephasedType Work, ProjectTimephasedType Cost) types;
         uint field;
         if (owner is ProjectTask) {
             types = ProjectBaselineTypes.Task(number);
@@ -66,13 +66,13 @@ internal static partial class ProjectNativeSchedulingProfile {
                 Add(types.Work, ProjectXmlValue.Work(work));
                 Add(types.Cost, ProjectXmlValue.Money(cost));
 
-                void Add(int kind, string? value) {
+                void Add(ProjectTimephasedType kind, string? value) {
                     var item = values.Add();
                     item.Type = kind;
                     item.Uid = owner.Uid;
                     item.Start = start;
                     item.Finish = finish;
-                    item.Unit = 1;
+                    item.Unit = ProjectTimephasedUnit.Hour;
                     item.Value = value;
                 }
             }

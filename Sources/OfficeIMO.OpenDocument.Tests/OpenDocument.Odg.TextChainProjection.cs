@@ -29,8 +29,7 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
             var result = read.Pages[0].ToDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Terminal:text:text-chain-flow" &&
                 m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(
-                OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             if (placement != "other-page") {
                 Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Source:text:text-chain-flow" &&
                     m.Status == OdfConversionMappingStatus.Unsupported);

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4506,
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "`Set-OfficeProjectBaseline`, `Test-OfficeProjectScenario`, `Compare-OfficeProject` and `Invoke-OfficeProjectLeveling` store baselines, try edits on a copy, compare two plans and level resources. `Invoke-OfficeProjectSchedule -TaskDuration` gives scheduled tasks a new length, and `Export-OfficeProjectReport` also works in Windows PowerShell 5.1."
+}

@@ -91,3 +91,31 @@ document.Save(path, new MarkdownSaveOptions { AllowLoss = true, OutputLineEnding
 // After
 document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" });
 ```
+
+## ADF conversion options use the shared output options
+
+`AdfConversionOptions` derives from `OfficeOutputOptions` instead of `AdfProcessingOptions`.
+
+- Input, graph and text limits are in `Limits`. `MaxOutputBytes` on the conversion options limits the converted Markdown or HTML text.
+- `Parse`, `ToJson`, `Validate` and every `AdfConverter` method take the cancellation token as a parameter instead of an options property.
+- `LossPolicy = OfficeLossPolicy.Fail` rejects a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `new AdfConversionOptions { MaxNodes = 64 }` | `new AdfConversionOptions { Limits = { MaxNodes = 64 } }` | The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`. |
+| `EmitUnsupportedPlaceholders = true` | `UnsupportedContent = OfficeUnsupportedContentMode.Keep` |  |
+| `AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)` | `AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)` |  |
+| `MaximumSchemaEvaluations` | `MaxSchemaEvaluations` |  |
+
+```csharp
+// Before
+AdfConverter.ToMarkdown(document, new AdfConversionOptions {
+    MaxNodes = 5000,
+    CancellationToken = token
+});
+
+// After
+AdfConverter.ToMarkdown(document, new AdfConversionOptions {
+    Limits = { MaxNodes = 5000 }
+}, token);
+```

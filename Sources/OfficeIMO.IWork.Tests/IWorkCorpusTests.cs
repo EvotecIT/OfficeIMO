@@ -34,7 +34,7 @@ public sealed class IWorkCorpusTests {
             Assert.Equal("1.", paragraph.ListLabel);
         }
         using var result = source.ToWord(new IWorkConversionOptions {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;
@@ -101,7 +101,7 @@ public sealed class IWorkCorpusTests {
         IWorkDocumentKind kind) {
         string path = Fixture(relativePath);
         var options = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-            AllowPartialEditableReconstruction = true, NormalizeWorksheetNames = true };
+            KeepPartialEditableContent = true, NormalizeWorksheetNames = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWord(options);
@@ -131,7 +131,7 @@ public sealed class IWorkCorpusTests {
     public void Reads_current_pages_text_and_preserves_unrecognized_records() {
         IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
         IWorkPagesProjection pages = source.ReadPages();
-        using var converted = source.ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var converted = source.ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkConversionReport report = converted.Report;
 
         Assert.Equal("hello pages", pages.Paragraphs[0]);
@@ -197,7 +197,7 @@ public sealed class IWorkCorpusTests {
         Assert.Contains(first.MergedRanges, merge => merge.FirstRow == 7 && merge.FirstColumn == 4
             && merge.LastRow == 8 && merge.LastColumn == 5);
 
-        using var result = IWorkSourceDocument.Load(Fixture(RelativePath), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(Fixture(RelativePath), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.Equal(5, result.Value.Sheets[0].GetMergedRanges().Count);
         Assert.Contains(result.Value.Sheets[0].GetMergedRanges(), merge => merge.A1Range == "A2:B2");
@@ -214,7 +214,7 @@ public sealed class IWorkCorpusTests {
 
     [Fact]
     public void Numbers_owner_projects_source_formulas_with_cached_values() {
-        using var result = IWorkSourceDocument.Load(Fixture("numbers-parser/test-10-formulas.numbers"), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(Fixture("numbers-parser/test-10-formulas.numbers"), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
 
         Assert.False(result.IsVisualFallback);
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
@@ -305,7 +305,7 @@ public sealed class IWorkCorpusTests {
         Assert.Empty(pages.Body.Paragraphs[1].Runs);
 
         using var result = IWorkSourceDocument.Load(Fixture("iwork-converter/a.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.True(result.Report.IsPartialEditableReconstruction);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -340,7 +340,7 @@ public sealed class IWorkCorpusTests {
     [Fact]
     public void Pages_native_default_headers_remain_selected_when_alternate_templates_are_stored() {
         using var result = IWorkSourceDocument.Load(Fixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
         Assert.Equal(2, result.Projection.Sections.Count);
         Assert.All(result.Projection.Sections, source => {
@@ -490,7 +490,7 @@ public sealed class IWorkCorpusTests {
 
     [Fact]
     public void Keynote_owner_projects_table_and_image_as_editable_powerpoint_shapes() {
-        using var tableResult = IWorkSourceDocument.Load(Fixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var tableResult = IWorkSourceDocument.Load(Fixture("keynotekit/tabledeck-v15.2.1.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         PowerPointTable table = Assert.Single(Assert.Single(tableResult.Value.Slides).Tables);
         IWorkTable sourceTable = Assert.Single(Assert.Single(
             tableResult.Projection.Slides).Tables);
@@ -515,8 +515,8 @@ public sealed class IWorkCorpusTests {
 
     [Fact]
     public void Owner_adapters_save_and_reopen_semantic_or_visual_outputs() {
-        using var pages = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
-        using var numbers = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var pages = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var numbers = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         using var keynote = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.key"), IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.False(pages.IsVisualFallback);
@@ -594,7 +594,7 @@ public sealed class IWorkCorpusTests {
     public void Can_disable_unsupported_record_reporting_without_discarding_the_source_records() {
         IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"),
             new IWorkLoadOptions { PreserveSourceRecords = false });
-        using var converted = source.ToWord(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var converted = source.ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkConversionReport report = converted.Report;
 
         Assert.NotEmpty(source.Records);

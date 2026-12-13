@@ -2802,6 +2802,30 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void CanvasDrawingPreservesDeviceHairlinesAlongsideFixedWidthStrokes() {
+        var input = BuildSingleStreamPdf("""
+            0 0 0 RG
+            0 w
+            20 20 m 120 20 l S
+            20 40 100 30 re S
+            2 w
+            20 80 100 30 re S
+            """);
+        var drawing = PdfPageImageRenderer.RenderPage(input);
+        Assert.Collection(drawing.Shapes,
+            line => Assert.True(line.Shape.StrokeHairline),
+            frame => Assert.True(frame.Shape.StrokeHairline),
+            thick => Assert.False(thick.Shape.StrokeHairline));
+        var zero = OfficeLength.Points(0);
+        using var pdf = PdfDocument.Create(builder => builder.Page(page => page.Margin(zero).Canvas(canvas =>
+            canvas.Drawing(drawing, zero, zero, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height)))));
+        var primitives = PdfReadDocument.Open(pdf.ToBytes()).Pages[0].GetIdentityVisualPrimitives();
+        Assert.Equal(2, primitives.Count(item => item.IsHairlineStroke));
+        var fixedWidth = Assert.Single(primitives, item => !item.IsHairlineStroke && item.StrokeColor != null);
+        Assert.Equal(2D, fixedWidth.StrokeWidth, 3);
+    }
+
+    [Fact]
     public void RenderPage_ProjectsPdfBaseFontIntoDrawingTextFont() {
         byte[] pdf = BuildSingleStreamPdf(
             """

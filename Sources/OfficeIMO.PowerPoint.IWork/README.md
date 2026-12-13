@@ -19,7 +19,9 @@ Console.WriteLine(result.HasLoss);
 result.Value.Save("converted.pptx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation together with the typed Keynote projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsPowerPoint` writes the presentation and returns the report, and its `FailOnLoss` option rejects reported loss.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation together with the typed Keynote projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsPowerPoint` writes the presentation and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+
+The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
 Qualified opaque slide background colors and explicit no-fill overrides survive PPTX save/reopen, including selected style inheritance. Unsupported backgrounds require visual fallback or explicit partial conversion and retain source diagnostics. See the [background contract and native evidence](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#keynote-slide-backgrounds) for the supported color subset and remaining master/export limits.
 
@@ -39,19 +41,19 @@ Individual table row heights and column widths are carried into PPTX. If their t
 
 Supported numeric table formats become editable PPTX text: decimal precision, grouping, percentages, scientific notation, fractions, currency-code prefixes and negative-value parentheses. Red negative formats become run color. The report identifies display approximation because locale-specific symbols, automatic precision and source appearance can differ. Qualified date/time patterns and fixed abbreviated day-only, hour/minute, hour/second, minute/second or second-only durations also become editable table text through the shared numeric, calendar and elapsed formatters; see the [five-pattern source contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#conversion-acceptance-and-fidelity). Raw values and formula caches remain on the source projection; formatting does not change its raw display properties. Native Keynote export qualification remains outside this bounded contract.
 
-Qualified source-hidden table rows and columns remain visible in editable PPTX output. Conversion requires `AllowPartialEditableReconstruction = true` and reports `IWORK_KEYNOTE_TABLE_VISIBILITY_OMITTED`; strict conversion uses visual fallback when available. Hidden positions and cell content remain on the typed source projection.
+Qualified source-hidden table rows and columns remain visible in editable PPTX output. Conversion requires `KeepPartialEditableContent = true` and reports `IWORK_KEYNOTE_TABLE_VISIBILITY_OMITTED`; strict conversion uses visual fallback when available. Hidden positions and cell content remain on the typed source projection.
 
 Choose the acceptance policy explicitly when source details cannot be represented:
 
 ```csharp
 var options = new IWorkConversionOptions {
     Mode = IWorkConversionMode.Auto,
-    AllowPartialEditableReconstruction = true,
+    KeepPartialEditableContent = true,
     RequireCompleteVisualCoverage = true
 };
 ```
 
-This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `AllowPartialEditableReconstruction` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, use the result API with `RequireCompleteVisualCoverage = false` and inspect its coverage and fidelity report. `ToPowerPoint` can return permitted partial or preview output; retain the common report when using that path. `result.RequireCompleteEditableReconstruction()` returns the destination after checking assessed content completeness and disposes rejected output; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
+This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, use the result API with `RequireCompleteVisualCoverage = false` and inspect its coverage and fidelity report. `ToPowerPoint` can return permitted partial or preview output; retain the common report when using that path. `result.RequireCompleteEditableReconstruction()` returns the destination after checking assessed content completeness and disposes rejected output; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
 
 Qualified non-tiered decimal levels 0 and 1 retain starts, restarts and parent resets. Resuming after ordinary text, returning to a parent level or changing the qualified marker font/size restates the recovered counter for the receiving application. Counters outside 1–32767 are rejected before destination mutation. The bounded decimal marker profile stores a whole-point marker size independently of uniform body-run size through `BulletSize`, preserving 11-point marker declarations with 12-point text without percentage rounding. Other marker profiles keep their existing measurement and fidelity checks; native Keynote rendering retains its own qualification boundary.
 

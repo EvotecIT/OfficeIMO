@@ -116,6 +116,13 @@ internal sealed class ProjectXmlSource {
         if (!_values.TryGetValue(model, out var fields)) { fields = new Dictionary<string, string?>(StringComparer.Ordinal); _values.Add(model, fields); }
         fields[field] = value;
     }
+    /// <summary>Marks source text that was kept but not read as changed, so the next write replaces it. Returns false when there is none.</summary>
+    internal bool DiscardUnread(object model, string field) {
+        if (Element(model) is not XElement element || element.Element(element.Name.Namespace + field) == null) return false;
+        if (_values.TryGetValue(model, out var fields) && fields.ContainsKey(field)) return false;
+        Snapshot(model, field, "");
+        return true;
+    }
     internal bool Unchanged(object model, string field, string? value) {
         if (!_elements.ContainsKey(model)) return false;
         string? original = null;

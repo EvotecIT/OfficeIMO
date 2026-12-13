@@ -33,7 +33,7 @@ internal static class ProjectNativeRates {
             rate.StandardRate = row.Standard;
             rate.OvertimeRate = row.Overtime;
             rate.CostPerUse = row.Use;
-            rate.StandardRateFormat = rate.OvertimeRateFormat = 2;
+            rate.StandardRateFormat = rate.OvertimeRateFormat = ProjectRateUnit.Hour;
             from = row.To;
         }
         return true;
@@ -88,7 +88,7 @@ internal static class ProjectNativeRates {
             var row = rows[i];
             if (row.From != from || row.To is not DateTime to || to <= from || to > Last ||
                 (i == rows.Length - 1 ? to != Last : to.TimeOfDay != TimeSpan.Zero) ||
-                row.StandardRateFormat != 2 || row.OvertimeRateFormat != 2 ||
+                row.StandardRateFormat != ProjectRateUnit.Hour || row.OvertimeRateFormat != ProjectRateUnit.Hour ||
                 row.StandardRate is not decimal standard || row.OvertimeRate is not decimal overtime ||
                 row.CostPerUse is not decimal use || standard < 0 || overtime < 0 || use < 0) return null;
             long format = i == 0 ? 2 : 65535;

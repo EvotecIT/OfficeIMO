@@ -37,7 +37,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Contains("padding", unsupportedLayout.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(published, File.ReadAllBytes(files.Output));
 
-        settings.ConversionOptions.AllowPartialEditableReconstruction = true;
+        settings.ConversionOptions.KeepPartialEditableContent = true;
         var result = await runner.RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("complete editable reconstruction", result.Summary);

@@ -1,24 +1,26 @@
 using PSWriteOffice.Foundation;
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Project;
 using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Project;
 
-/// <summary>Returns mapped project tables and explicit projection-loss notices.</summary>
+/// <summary>Returns a project's tasks, resources, assignments and calendars as tables.</summary>
+/// <para>Use -Kind to get one table as objects. Without it the command returns all four tables, ready for Import-OfficeProjectTable. Tables hold only basic columns. A warning names each kind of data they leave out, such as dependencies or baselines; the result's Report property has the details.</para>
 /// <example>
-///   <summary>Returns mapped project tables and explicit projection-loss notices.</summary>
-///   <code>$tables = $project | Get-OfficeProjectTable -AllowLoss</code>
+///   <summary>Write the task table to a CSV file.</summary>
+///   <code>$project | Get-OfficeProjectTable -Kind Tasks | Export-Csv ./tasks.csv</code>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeProjectTable", DefaultParameterSetName = "Document")]
-[OutputType(typeof(ProjectDataExportResult))]
+[OutputType(typeof(ProjectDataExportResult), typeof(PSObject))]
 public sealed class GetOfficeProjectTableCommand : PSCmdlet {
     /// <summary>Project document.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]
     public ProjectDocument Document { get; set; } = null!;
-    /// <summary>Explicitly accept omitted settings, dependencies and advanced/native data.</summary>
-    [Parameter]
-    public SwitchParameter AllowLoss { get; set; }
+    /// <summary>Return this table's rows as objects, with one property per column.</summary>
+    [Parameter(Position = 0)]
+    public ProjectDataKind? Kind { get; set; }
     /// <summary>Maximum total rows.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
@@ -31,8 +33,20 @@ public sealed class GetOfficeProjectTableCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
-        var result = Document.ExportTables(AllowLoss.IsPresent, MaxRows, MaxCells);
-        foreach (var notice in result.Notices) WriteWarning(notice);
-        WriteObject(result);
+        var result = Document.ExportTables(MaxRows, MaxCells);
+        foreach (var finding in result.Report.Diagnostics) {
+            if (finding.Severity == OfficeDiagnosticSeverity.Information) WriteVerbose(finding.Message);
+            else WriteWarning(finding.Message);
+        }
+        if (!Kind.HasValue) {
+            WriteObject(result);
+            return;
+        }
+        var table = result.Tables.First(item => item.Kind == Kind.Value).Table;
+        foreach (var row in table.Rows) {
+            var item = new PSObject();
+            for (int column = 0; column < table.Headers.Count; column++) item.Properties.Add(new PSNoteProperty(table.Headers[column], row[column]));
+            WriteObject(item);
+        }
     }
 }

@@ -17,6 +17,25 @@ public sealed class PdfDrawingRichKerningTests {
         .Canvas(canvas => canvas.Drawing(drawing, OfficeLength.Zero, OfficeLength.Zero,
             OfficeLength.Points(100), OfficeLength.Points(80))).ToBytes();
 
+    [Fact]
+    public void PaddedDrawingTextUsesNominalGlyphAdvancesWhenKerningIsDisabled() {
+        var drawing = new OfficeDrawing(100, 80);
+        drawing.Fonts.Add(Family, ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120));
+        drawing.AddStyledText("AV", 10, 10, 80, 50, new OfficeFontInfo(Family, 20), OfficeColor.Black,
+            OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top, rotationDegrees: 0,
+            rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
+            stackedText: false, flipHorizontal: false, flipVertical: false,
+            padding: new OfficeTextPadding(2, 1, 2, 0), paragraphIndent: null,
+            underlineStyle: OfficeTextDecorationStyle.None, strikethroughStyle: OfficeTextDecorationStyle.None,
+            baseline: OfficeTextBaseline.Normal, baselineLevel: 0, baselineScale: 1, baselineOffset: 0,
+            featureSettings: OfficeTextFeatureSettings.Default.With("kern", 0));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(Write(drawing));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("AV", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.Equal(12, letters[0].StartBaseLine.X, 3);
+        Assert.Equal(22, letters[1].StartBaseLine.X, 3);
+    }
+
     [Theory]
     [InlineData("unspecified", true)]
     [InlineData("zero", false)]

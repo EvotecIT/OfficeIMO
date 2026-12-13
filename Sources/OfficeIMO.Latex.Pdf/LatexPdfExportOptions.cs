@@ -46,6 +46,7 @@ public sealed class LatexPdfExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("LaTeX PDF");
         if (Progress != null) throw new ArgumentException("LaTeX to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        _projectionOptions.Validate();
         _markdownOptions.Validate();
     }
 

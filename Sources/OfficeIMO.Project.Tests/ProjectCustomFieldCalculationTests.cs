@@ -21,15 +21,15 @@ public sealed class ProjectCustomFieldCalculationTests {
         var task = document.Tasks.Add("Plan");
         var field = document.CustomFields.Add();
         field.FieldId = "188743731";
-        var entry = field.LookupValues.Add();
+        var entry = field.InlineLookup.Values.Add();
         entry.Id = 7;
         entry.Value = "Selected";
-        entry.Guid = Guid.NewGuid().ToString();
-        document.SetCustomFieldLookupValue(task, field, entry);
+        entry.Guid = Guid.NewGuid();
+        document.SetCustomFieldValue(task, field, entry);
         var value = Assert.Single(task.CustomFields);
         value.FieldId = "0188743731";
         field.RestrictValues = true;
-        Assert.Throws<InvalidOperationException>(() => document.SetCustomFieldValue(task, field, "Free"));
+        Assert.Throws<ArgumentException>(() => document.SetCustomFieldValue(task, field, "Free"));
         Assert.Equal("7", value.ValueId);
         field.RestrictValues = false;
         document.SetCustomFieldValue(task, field, "Free");
@@ -145,8 +145,8 @@ public sealed class ProjectCustomFieldCalculationTests {
     public void LookupReferencesResolveOnlyAgainstTheModeledList() {
         using var document = Example("[Number2] * 2");
         var definition = document.CustomFields.Add(); definition.FieldId = "188743768"; definition.RestrictValues = true;
-        var lookup = definition.LookupValues.Add(); lookup.Id = 1; lookup.Value = "3"; lookup.Guid = "FE8E76CE-E116-492D-B215-D94A1599B709";
-        document.SetCustomFieldLookupValue(document.Tasks[0], definition, lookup);
+        var lookup = definition.InlineLookup.Values.Add(); lookup.Id = 1; lookup.Value = "3"; lookup.Guid = Guid.Parse("FE8E76CE-E116-492D-B215-D94A1599B709");
+        document.SetCustomFieldValue(document.Tasks[0], definition, lookup);
         var value = document.Tasks[0].CustomFields.Single();
         var result = document.CalculateCustomFields(); result.Report.ThrowIfErrors(); Assert.Equal("6", Assert.Single(result.Values).Value);
         using var copy = document.Clone(); Assert.Equal("6", Assert.Single(copy.CalculateCustomFields().Values).Value);
@@ -162,7 +162,7 @@ public sealed class ProjectCustomFieldCalculationTests {
     public void UnsupportedRollupAndFieldCombinationsRejectBeforeAggregation(string fieldId, int rollup) {
         using var document = ProjectDocument.Create(); var summary = document.Tasks.AddSummary("Summary");
         var first = summary.Children.Add("First"); var second = summary.Children.Add("Second");
-        var definition = document.CustomFields.Add(); definition.FieldId = fieldId; definition.SummaryCalculation = 1; definition.RollupType = rollup;
+        var definition = document.CustomFields.Add(); definition.FieldId = fieldId; definition.SummaryCalculation = ProjectSummaryCalculation.Rollup; definition.RollupType = (ProjectRollupType)rollup;
         if (fieldId == "188743731") {
             var a = first.CustomFields.Add(); a.FieldId = fieldId; a.Value = "ä";
             var b = second.CustomFields.Add(); b.FieldId = fieldId; b.Value = "z";

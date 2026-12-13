@@ -1,6 +1,7 @@
 namespace OfficeIMO.Project;
 
-/// <summary>Document-wide scheduling inputs and presentation defaults; setters do not recalculate.</summary>
+/// <summary>Project-wide dates, working time, currency and defaults for new tasks.</summary>
+/// <remarks>A property is null when the file does not store it. Setting a value does not recalculate the project.</remarks>
 public sealed class ProjectSettings : ProjectObject {
     internal ProjectSettings(ProjectDocument document) : base(document) {
     }
@@ -17,15 +18,15 @@ public sealed class ProjectSettings : ProjectObject {
     internal int? SourceCalendarUid;
 
     private DateTime? _startDate;
-    /// <summary>Stored local project date; null preserves an absent value.</summary>
+    /// <summary>Project start. Forward scheduling begins here.</summary>
     public DateTime? StartDate { get => _startDate; set => Set(ref _startDate, value, true); }
 
     private DateTime? _finishDate;
-    /// <summary>Stored local project date; null preserves an absent value.</summary>
+    /// <summary>Project finish. Backward scheduling ends here.</summary>
     public DateTime? FinishDate { get => _finishDate; set => Set(ref _finishDate, value, true); }
 
     private bool? _scheduleFromStart;
-    /// <summary>Stored schedule from start; null represents an absent source value.</summary>
+    /// <summary>True to schedule forward from StartDate, false to schedule back from FinishDate.</summary>
     public bool? ScheduleFromStart { get => _scheduleFromStart; set => Set(ref _scheduleFromStart, value, true); }
 
     private bool? _multipleCriticalPaths;
@@ -33,50 +34,50 @@ public sealed class ProjectSettings : ProjectObject {
     public bool? MultipleCriticalPaths { get => _multipleCriticalPaths; set => Set(ref _multipleCriticalPaths, value, true); }
 
     private int? _criticalSlackLimitDays;
-    /// <summary>Stored critical slack threshold in working days; null represents an absent source value.</summary>
+    /// <summary>Tasks with this much slack or less, in working days, are critical.</summary>
     public int? CriticalSlackLimitDays { get => _criticalSlackLimitDays; set => Set(ref _criticalSlackLimitDays, value, true); }
 
     private int? _minutesPerDay = 480;
-    /// <summary>Stored minutes per day; null represents an absent source value.</summary>
+    /// <summary>Working minutes in one day of duration.</summary>
     public int? MinutesPerDay { get => _minutesPerDay; set => Set(ref _minutesPerDay, value, true); }
 
     private int? _minutesPerWeek = 2400;
-    /// <summary>Stored minutes per week; null represents an absent source value.</summary>
+    /// <summary>Working minutes in one week of duration.</summary>
     public int? MinutesPerWeek { get => _minutesPerWeek; set => Set(ref _minutesPerWeek, value, true); }
 
     private int? _daysPerMonth = 20;
-    /// <summary>Stored days per month; null represents an absent source value.</summary>
+    /// <summary>Working days in one month of duration.</summary>
     public int? DaysPerMonth { get => _daysPerMonth; set => Set(ref _daysPerMonth, value, true); }
 
     private TimeSpan? _defaultStartTime;
-    /// <summary>Stored default start time; null represents an absent source value.</summary>
+    /// <summary>Start time given to tasks entered with a date only.</summary>
     public TimeSpan? DefaultStartTime { get => _defaultStartTime; set => Set(ref _defaultStartTime, value, true); }
 
     private TimeSpan? _defaultFinishTime;
-    /// <summary>Stored default finish time; null represents an absent source value.</summary>
+    /// <summary>Finish time given to tasks entered with a date only.</summary>
     public TimeSpan? DefaultFinishTime { get => _defaultFinishTime; set => Set(ref _defaultFinishTime, value, true); }
 
     private string? _currencyCode;
-    /// <summary>Stored currency code; null represents an absent source value.</summary>
+    /// <summary>ISO 4217 currency code, for example "USD".</summary>
     public string? CurrencyCode { get => _currencyCode; set => Set(ref _currencyCode, value); }
 
     private string? _currencySymbol;
-    /// <summary>Stored currency symbol; null represents an absent source value.</summary>
+    /// <summary>Symbol shown with costs.</summary>
     public string? CurrencySymbol { get => _currencySymbol; set => Set(ref _currencySymbol, value); }
 
     private int? _currencyDigits;
-    /// <summary>Stored currency digits; null represents an absent source value.</summary>
+    /// <summary>Decimal places shown with costs.</summary>
     public int? CurrencyDigits { get => _currencyDigits; set => Set(ref _currencyDigits, value); }
 
     private DateTime? _statusDate;
-    /// <summary>Stored local project date; null preserves an absent value.</summary>
+    /// <summary>Date up to which progress is reported. Earned value uses it.</summary>
     public DateTime? StatusDate { get => _statusDate; set => Set(ref _statusDate, value, true); }
 
     private ProjectTaskType? _defaultTaskType;
-    /// <summary>Stored default task type; null represents an absent source value.</summary>
+    /// <summary>Type given to new tasks.</summary>
     public ProjectTaskType? DefaultTaskType { get => _defaultTaskType; set => Set(ref _defaultTaskType, value, true); }
 
     private bool? _newTasksAreManual;
-    /// <summary>Stored new tasks are manual; null represents an absent source value.</summary>
+    /// <summary>True when new tasks start out manually scheduled.</summary>
     public bool? NewTasksAreManual { get => _newTasksAreManual; set => Set(ref _newTasksAreManual, value, true); }
 }

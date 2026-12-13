@@ -17,7 +17,7 @@ using var markdown = notebook.ToMarkdown(new JupyterMarkdownExportOptions { Incl
 string content = markdown.ToMarkdown();
 ```
 
-The projection handles Markdown prose and equations, plain output and tracebacks, supported HTML tables, and bounded PNG, JPEG and SVG images from saved outputs and cell-local attachments. It uses stored representations and keeps interactive output inert. Cell and output locations identify unavailable or simplified content in the conversion report. Use `FailOnLoss` to require a projection without reported fidelity loss.
+The projection handles Markdown prose and equations, plain output and tracebacks, supported HTML tables, and bounded PNG, JPEG and SVG images from saved outputs and cell-local attachments. It uses stored representations and keeps interactive output inert. Cell and output locations identify unavailable or simplified content in the conversion report. Use `LossPolicy = OfficeLossPolicy.Fail` to require a projection without reported fidelity loss.
 
 Use `ToMarkdownText` or `SaveAsMarkdownAsync` to write Markdown directly. Set
 `PreserveMarkdownSource` to keep the spelling, whitespace, line endings, HTML and

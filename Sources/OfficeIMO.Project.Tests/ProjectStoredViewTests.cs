@@ -11,7 +11,7 @@ public sealed class ProjectStoredViewTests {
         task.Work = ProjectWork.Hours(3);
         var pending = project.Tasks.Add("Pending");
         long revision = project.Revision;
-        var view = project.CreateStoredView();
+        var view = project.CreateView();
         Assert.Equal(revision, project.Revision);
         Assert.Equal(2, view.Rows.Count);
         Assert.Equal(task.Start, view.Rows[0].Start);
@@ -24,7 +24,7 @@ public sealed class ProjectStoredViewTests {
         pending.Name = "Edited";
         Assert.Equal("Pending", view.Rows[1].Name);
         Assert.NotEmpty(view.Render());
-        Assert.Throws<ArgumentException>(() => project.CreateStoredView(new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage }));
-        Assert.Throws<InvalidOperationException>(() => project.CreateStoredView(new ProjectViewOptions { MaxRows = 1 }));
+        Assert.Throws<ArgumentException>(() => project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.ResourceUsage }));
+        Assert.Throws<InvalidOperationException>(() => project.CreateView(new ProjectViewOptions { MaxRows = 1 }));
     }
 }

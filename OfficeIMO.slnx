@@ -291,6 +291,7 @@
   <Project Path="Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" />
   <Project Path="Sources/OfficeIMO.Printing.Tests/OfficeIMO.Printing.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj" />
+  <Project Path="Sources/OfficeIMO.Project.Pdf/OfficeIMO.Project.Pdf.csproj" />
   <Project Path="Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Project/OfficeIMO.Project.csproj" />
   <Project Path="Sources/OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj" />

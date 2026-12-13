@@ -4,7 +4,7 @@ internal static partial class ProjectXmlFields {
     // Project XML expresses variable quantities per hour even when the displayed rate is per day or week.
     private static decimal AssignmentRateMinutes(ProjectAssignment item, ProjectDocument document) =>
         item.Resource?.Type == ProjectResourceType.Material && item.HasFixedRateUnits == false &&
-        item.MaterialRateScale is int scale && scale is >= 1 and <= 5
+        item.MaterialRateScale is ProjectRateUnit scale && scale is >= ProjectRateUnit.Minute and <= ProjectRateUnit.Month
             ? ProjectTimeUnits.MaterialRateMinutes(scale, document.Settings) : 60m;
 
     private static decimal ConvertAssignmentUnits(decimal value, decimal fromMinutes, decimal toMinutes) =>
@@ -17,7 +17,7 @@ internal static partial class ProjectXmlFields {
         new ProjectXmlField<ProjectAssignment>("CostRateTable", (m,d) => ProjectXmlValue.Integer((int?)m.CostRateTable), (m,v,d,e) => m.CostRateTable = (ProjectCostRateTable)ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectAssignment>("Delay", (m,d) => ProjectXmlValue.Number(m.DelayMinutes * 10m), (m,v,d,e) => m.DelayMinutes = ProjectXmlValue.ParseNumber(v) / 10m),
         new ProjectXmlField<ProjectAssignment>("HasFixedRateUnits", (m,d) => ProjectXmlValue.Boolean(m.HasFixedRateUnits), (m,v,d,e) => m.HasFixedRateUnits = ProjectXmlValue.ParseBool(v)),
-        new ProjectXmlField<ProjectAssignment>("RateScale", (m,d) => ProjectXmlValue.Integer(m.MaterialRateScale), (m,v,d,e) => m.MaterialRateScale = ProjectXmlValue.ParseInt(v)),
+        new ProjectXmlField<ProjectAssignment>("RateScale", (m,d) => ProjectXmlValue.Integer((int?)m.MaterialRateScale), (m,v,d,e) => m.MaterialRateScale = (ProjectRateUnit)ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectAssignment>("Units",
             (m,d) => m.Units is ProjectUnits units ? ProjectXmlValue.Number(ConvertAssignmentUnits(units.Value, AssignmentRateMinutes(m, d), 60m)) : null,
             (m,v,d,e) => m.Units = ProjectUnits.Fraction(ConvertAssignmentUnits(ProjectXmlValue.ParseNumber(v), 60m, AssignmentRateMinutes(m, d)))),

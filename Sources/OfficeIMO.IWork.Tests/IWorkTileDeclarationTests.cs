@@ -62,7 +62,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = TableDependencyPackage(kind, Message(), rows: 2,
             tilePayload: Message(BytesField(5, new byte[] { 0x80 }), BytesField(5, TileTestRow(1))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });

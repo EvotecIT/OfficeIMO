@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithNestedList(presenterNotes);
 
         using var result = IWorkSourceDocument.Load(package).ToPowerPoint(
-            new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+            new IWorkConversionOptions { KeepPartialEditableContent = true });
         PowerPointSlide slide = Assert.Single(result.Value.Slides);
         PowerPointParagraph[] paragraphs = (presenterNotes
                 ? slide.Notes.Paragraphs

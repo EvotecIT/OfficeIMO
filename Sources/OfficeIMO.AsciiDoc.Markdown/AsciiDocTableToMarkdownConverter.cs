@@ -21,8 +21,8 @@ internal static class AsciiDocTableToMarkdownConverter {
                 values.Add(sourceCell.Value);
                 IReadOnlyList<IMarkdownBlock> blocks;
                 if (sourceCell.GetBody() is AsciiDocDocument body) {
-                    int remaining = options.MaximumBlockNestingDepth - depth - 1;
-                    if (remaining < 1) throw new System.IO.InvalidDataException("AsciiDoc table conversion exceeds MaximumBlockNestingDepth.");
+                    int remaining = options.MaxBlockNestingDepth - depth - 1;
+                    if (remaining < 1) throw new System.IO.InvalidDataException("AsciiDoc table conversion exceeds MaxBlockNestingDepth.");
                     var content = MarkdownDocument.Create();
                     var attached = new HashSet<AsciiDocBlock>(body.BlocksOfType<AsciiDocListBlock>().SelectMany(list => list.Items).SelectMany(item => item.AttachedBlocks));
                     foreach (AsciiDocBlockContext context in body.GetBlockContextsFromSnapshot(attributes, true, remaining))

@@ -9,6 +9,7 @@ namespace OfficeIMO.Access {
         public string Reason { get; }
         /// <summary>Number of retained raw bytes.</summary>
         public int Length => _bytes.Length;
+        internal bool ContentEquals(AccessOpaqueValue other) => NativeType == other.NativeType && _bytes.SequenceEqual(other._bytes);
         /// <summary>Copies the exact retained field representation. Calling this does not execute or resolve its content.</summary>
         public byte[] GetBytes() => (byte[])_bytes.Clone();
     }

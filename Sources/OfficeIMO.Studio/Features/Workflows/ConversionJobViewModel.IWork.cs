@@ -68,7 +68,7 @@ public sealed partial class ConversionJobViewModel {
         ? new IWorkWorkflowOptions {
             ConversionOptions = new IWorkConversionOptions {
                 Mode = IWorkMode,
-                AllowPartialEditableReconstruction = AllowPartialEditableReconstruction,
+                KeepPartialEditableContent = AllowPartialEditableReconstruction,
                 RequireCompleteVisualCoverage = !AllowIncompleteVisualPreview,
                 NormalizeWorksheetNames = IsNumbersImport && NormalizeWorksheetNames
             }

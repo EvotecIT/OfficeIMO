@@ -15,7 +15,7 @@ public sealed partial class ProjectDocument {
             throw new ArgumentException("Supply at most one table per entity kind.", nameof(tables));
         if (input.Sum(t => (long)t.Table.Rows.Count) > settings.MaxRows) throw new InvalidDataException("Import exceeds MaxRows.");
         cancellationToken.ThrowIfCancellationRequested();
-        var notices = new List<string>();
+        var notices = new List<OfficeDiagnostic>();
         var rows = input.ToDictionary(t => t.Kind, t => ProjectDataSchema.Read(t, settings, notices));
         ProjectDataSchema.Row[] Rows(ProjectDataKind kind) => rows.TryGetValue(kind, out var found) ? found : Array.Empty<ProjectDataSchema.Row>();
         var document = Create();
@@ -30,7 +30,7 @@ public sealed partial class ProjectDocument {
                 document.Touch(true, true);
             }
             document.Validate(cancellationToken).ThrowIfErrors();
-            return new ProjectDataImportResult(document, notices.ToArray());
+            return new ProjectDataImportResult(document, new ProjectReport(document.Revision, notices));
         } catch { document.Dispose(); throw; }
     }
 

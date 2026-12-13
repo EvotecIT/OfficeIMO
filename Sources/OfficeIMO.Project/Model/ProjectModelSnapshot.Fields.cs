@@ -129,8 +129,8 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/Work"] = item.Work;
         values[path + "/Cost"] = item.Cost;
         values[path + "/FixedCost"] = item.FixedCost;
-        values[path + "/Bcws"] = item.Bcws;
-        values[path + "/Bcwp"] = item.Bcwp;
+        values[path + "/PlannedValue"] = item.PlannedValue;
+        values[path + "/EarnedValue"] = item.EarnedValue;
     }
     private static void Fields(ProjectCustomFieldValue item, string path, ProjectModelValues values) {
         values[path + "/FieldId"] = item.FieldId;
@@ -156,6 +156,8 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/Value"] = item.Value;
         values[path + "/Description"] = item.Description;
         values[path + "/Guid"] = item.Guid;
+        values[path + "/ParentId"] = item.ParentId;
+        values[path + "/Type"] = item.Type;
     }
     private static void Fields(ProjectTimephasedValue item, string path, ProjectModelValues values) {
         values[path + "/Type"] = item.Type;

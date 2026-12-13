@@ -6,12 +6,13 @@ public sealed partial class ProjectDocument {
     private sealed class BaselineUpdate {
         internal ProjectCollection<ProjectBaseline> Baselines = null!;
         internal ProjectCollection<ProjectTimephasedValue> Timephased = null!;
-        internal int Uid, Number, WorkType, CostType;
+        internal int Uid, Number;
+        internal ProjectTimephasedType WorkType, CostType;
         internal DateTime? Start, Finish;
         internal ProjectDuration? Duration;
         internal ProjectWork Work;
         internal decimal? Cost, FixedCost;
-        internal readonly List<(int Type, DateTime Start, DateTime Finish, string Value)> Values = new();
+        internal readonly List<(ProjectTimephasedType Type, DateTime Start, DateTime Finish, string Value)> Values = new();
         internal void Apply() {
             foreach (var previous in Baselines.Where(b => (b.Number ?? 0) == Number).ToArray()) Baselines.Remove(previous);
             foreach (var value in Timephased.Where(v => v.Type == WorkType || v.Type == CostType).ToArray()) Timephased.Remove(value);
@@ -19,7 +20,7 @@ public sealed partial class ProjectDocument {
             baseline.Duration = Duration; baseline.Work = Work; baseline.Cost = Cost; baseline.FixedCost = FixedCost;
             foreach (var value in Values) {
                 var item = Timephased.Add(); item.Type = value.Type; item.Uid = Uid; item.Start = value.Start;
-                item.Finish = value.Finish; item.Unit = 1; item.Value = value.Value;
+                item.Finish = value.Finish; item.Unit = ProjectTimephasedUnit.Hour; item.Value = value.Value;
             }
         }
     }
@@ -44,7 +45,7 @@ public sealed partial class ProjectDocument {
             if (++intervals > maxIntervals) throw new InvalidOperationException("Baseline capture exceeds MaxIntervals.");
             update.Values.Add((update.CostType, interval.Start, interval.Finish, ProjectXmlValue.Money(interval.Cost)!));
         }
-        BaselineUpdate Prepare(ProjectEntity entity, ProjectCollection<ProjectBaseline> baselines, ProjectCollection<ProjectTimephasedValue> phased, (int Work, int Cost) types) {
+        BaselineUpdate Prepare(ProjectEntity entity, ProjectCollection<ProjectBaseline> baselines, ProjectCollection<ProjectTimephasedValue> phased, (ProjectTimephasedType Work, ProjectTimephasedType Cost) types) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!overwrite && (baselines.Any(b => (b.Number ?? 0) == baselineNumber) || phased.Any(v => v.Type == types.Work || v.Type == types.Cost)))
                 throw new InvalidOperationException("The requested baseline already exists; set overwrite explicitly to replace it.");

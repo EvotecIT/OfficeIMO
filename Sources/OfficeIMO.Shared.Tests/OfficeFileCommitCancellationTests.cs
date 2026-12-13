@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using Xunit;
 
@@ -32,6 +33,30 @@ namespace OfficeIMO.Tests {
                     Assert.ThrowsAny<OperationCanceledException>(() => OfficeFileCommit.Write(path, WriteAndCancel, cancellation.Token));
                 }
                 Assert.Equal(original, File.ReadAllBytes(path));
+                Assert.Equal(new[] { path }, Directory.GetFiles(directory));
+            } finally {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ACancelledRenameSaveLeavesNoFileBehind(bool asynchronous) {
+            string directory = Path.Combine(Path.GetTempPath(), "officeimo-rename-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "existing.bin");
+            File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+            try {
+                if (asynchronous) {
+                    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeImageExportPath.CommitAllBytesAsync(
+                        path, new byte[] { 9 }, OfficeFileConflictPolicy.Rename, cancellation.Token));
+                } else {
+                    Assert.ThrowsAny<OperationCanceledException>(() => OfficeImageExportPath.CommitAllBytes(
+                        path, new byte[] { 9 }, OfficeFileConflictPolicy.Rename, cancellation.Token));
+                }
                 Assert.Equal(new[] { path }, Directory.GetFiles(directory));
             } finally {
                 Directory.Delete(directory, true);

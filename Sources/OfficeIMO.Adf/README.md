@@ -27,7 +27,7 @@ dotnet add package OfficeIMO.Adf
 ```csharp
 AdfValidationResult validation = document.Validate(new AdfValidationOptions {
     Profile = AdfValidationProfile.FullSchema,
-    MaximumSchemaEvaluations = 100000000
+    MaxSchemaEvaluations = 100000000
 }, cancellationToken);
 ```
 
@@ -55,13 +55,13 @@ if (generated.Report.HasErrors) {
 }
 ```
 
-The policy copies its lists and compares names case-sensitively. Null lists leave that category unrestricted; empty lists permit none. Restrictions apply throughout nested content and report up to 1,000 destination errors as `ADF_DESTINATION_NODE` and `ADF_DESTINATION_MARK`. They add to schema checks without rewriting the document. Generated ADF remains inspectable when validation fails, and `Report.ThrowIfLoss()` rejects those errors. The three-argument `FromHtml(html, htmlOptions, adfOptions)` overload accepts the same generation options.
+The policy copies its lists and compares names case-sensitively. Null lists leave that category unrestricted; empty lists permit none. Restrictions apply throughout nested content and report up to 1,000 destination errors as `ADF_DESTINATION_NODE` and `ADF_DESTINATION_MARK`. They add to schema checks without rewriting the document. Generated ADF remains inspectable when validation fails, and `Report.ThrowIfLoss()` rejects those errors. `FromHtml(html, htmlOptions, options)` accepts the same generation options.
 
 Caller lists describe the destination capabilities the caller has qualified. They do not prove current Jira or Confluence API acceptance, attribute-specific product rules, permissions, or tenant configuration.
 
 ## Bound processing
 
-`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfConversionOptions` and `AdfValidationOptions` inherit those limits. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
+`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfConversionOptions.Limits` holds the same limits for conversions, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
 
 ```csharp
 var limits = new AdfProcessingOptions { MaxInputBytes = 2 * 1024 * 1024 };
@@ -69,7 +69,7 @@ AdfDocument bounded = AdfDocument.Parse(adfJson, limits);
 string json = bounded.ToJson(limits);
 ```
 
-Writing and conversion reject limit violations without returning truncated content. Validation reports graph-limit failures as invalid results. Cycles and null nodes/marks are rejected. Markdown object input and resolver results are checked for depth, object count and cycles before recursive rendering. Cancellation is observed during traversal, validation and JSON writing; synchronous Markdown/HTML parsing is checked before and after its calls. The two-argument validation overload honors both its token and `AdfValidationOptions.CancellationToken`.
+Writing and conversion reject limit violations without returning truncated content. Validation reports graph-limit failures as invalid results. Cycles and null nodes/marks are rejected. Markdown object input and resolver results are checked for depth, object count and cycles before recursive rendering. Cancellation is observed during traversal, validation and JSON writing; synchronous Markdown/HTML parsing is checked before and after its calls. Every parse, write, validation and conversion method takes a `CancellationToken`.
 
 Native `content`, `marks` and `attrs` properties retain explicit empty values through JSON round trips. Typed nodes with required content, including empty table rows, emit the required array. The [opt-in schema runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/StructuredFormatVerification/README.md) compares native output and both validation profiles against independent pinned validators.
 
@@ -77,7 +77,7 @@ Native `content`, `marks` and `attrs` properties retain explicit empty values th
 
 Mentions, emoji, status/date nodes, cards, media, expand/panel/decision containers, nested tasks, and rich table cells have visible projections where the target model can carry them. The library uses local labels and metadata and does not fetch card, media, or mention resources.
 
-Known nodes also report attributes, marks, and extension properties omitted or approximated by projection. Inspect `Report.Diagnostics`, or call `Report.ThrowIfLoss()` to reject a lossy result. Retaining data in native JSON does not make a Markdown or HTML projection lossless.
+Known nodes also report attributes, marks, and extension properties omitted or approximated by projection. Inspect `Report.Diagnostics`, or set `LossPolicy = OfficeLossPolicy.Fail` to reject a lossy result. HTML conversions pass through the Markdown model and always report an approximation, so `Fail` rejects them. Retaining data in native JSON does not make a Markdown or HTML projection lossless.
 
 Adjacent styled text retains its text and marks through Markdown round trips; empty inline HTML comments separate delimiter runs when needed. Standalone Markdown images become external `mediaSingle` nodes. Inline images retain linked alternate text and report lost image semantics. Nested task lists retain hierarchy and completion state.
 

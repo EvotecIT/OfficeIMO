@@ -24,14 +24,14 @@ public sealed class ImportOfficeProjectTableCommand : PSCmdlet {
     /// <summary>Imported project calendar UID.</summary>
     [Parameter]
     public int? CalendarUid { get; set; }
-    /// <summary>Explicitly permit ignored source columns and return notices.</summary>
+    /// <summary>Allow source columns that are not mapped. Each ignored column is reported.</summary>
     [Parameter]
     public SwitchParameter AllowUnmappedColumns { get; set; }
     /// <summary>Maximum rows across all tables.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
     public int MaxRows { get; set; } = 100000;
-    /// <summary>Variable receiving the import result and notices.</summary>
+    /// <summary>Variable that receives the import result, including its report.</summary>
     [Parameter]
     public string? ReportVariable { get; set; }
 
@@ -48,7 +48,7 @@ public sealed class ImportOfficeProjectTableCommand : PSCmdlet {
             AllowUnmappedColumns = AllowUnmappedColumns.IsPresent, MaxRows = MaxRows
         });
         if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, result);
-        foreach (var notice in result.Notices) WriteWarning(notice);
+        foreach (var finding in result.Report.Diagnostics) WriteWarning(finding.Message);
         WriteObject(result.Document);
     }
 }

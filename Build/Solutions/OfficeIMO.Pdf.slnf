@@ -55,6 +55,8 @@
       "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
       "Sources\\OfficeIMO.Printing.Tests\\OfficeIMO.Printing.Tests.csproj",
       "Sources\\OfficeIMO.Printing\\OfficeIMO.Printing.csproj",
+      "Sources\\OfficeIMO.Project.Pdf\\OfficeIMO.Project.Pdf.csproj",
+      "Sources\\OfficeIMO.Project\\OfficeIMO.Project.csproj",
       "Sources\\OfficeIMO.Publisher.Pdf\\OfficeIMO.Publisher.Pdf.csproj",
       "Sources\\OfficeIMO.Publisher\\OfficeIMO.Publisher.csproj",
       "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",

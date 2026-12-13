@@ -18,8 +18,8 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         string rendered = string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
             .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(text => text.Value));
         Assert.Equal(!wide, rendered == OdfTextFittingTestFonts.Body);
-        if (wide) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(profile, OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
-        else page.ToDrawing(profile, OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        if (wide) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(profile, OfficeLossPolicy.Report).RequireSupported());
+        else page.ToDrawing(profile, OfficeLossPolicy.Report).RequireSupported();
         Assert.Equal(before, XmlState(document));
     }
 
@@ -35,7 +35,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         var profile = new OfficeRenderingProfile("snapshot", fonts, provider, "en-US");
         fonts.Add(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(true));
         string[] before = XmlState(document);
-        var result = document.ToDrawings(profile, OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = document.ToDrawings(profile, OfficeLossPolicy.Report).RequireSupported();
         var drawing = Assert.Single(result.Value); AssertResources(drawing);
         Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
         var nested = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());

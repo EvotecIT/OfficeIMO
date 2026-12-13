@@ -125,7 +125,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
             Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-                new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+                new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -743,7 +743,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -804,7 +804,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         pivot.AddField("Sales", "data", "sum");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumExpandedCells = 3 });
+            new ExcelOpenDocumentConversionOptions { MaxCells = 3 });
         using ExcelDocument result = conversion.Value;
         Assert.Empty(result.Sheets.Single().GetPivotTables());
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),

@@ -1,7 +1,12 @@
+using OfficeIMO;
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Drawing;
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Excel;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.Workflows;
 
 internal static class PremiumReportProof {
@@ -18,25 +23,25 @@ internal static class PremiumReportProof {
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
         var evidence = new List<object>();
         foreach (var kind in new[] { ProjectViewKind.Gantt, ProjectViewKind.Network, ProjectViewKind.Timeline }) {
-            var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, PageWidth = kind == ProjectViewKind.Network ? 1600 : 1200,
-                PageHeight = 900, Timescale = ProjectViewTimescale.Day, StatusDate = new DateTime(2026, 10, 8),
-                Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, MaxPages = 30 });
+            var view = project.CreateView(new ProjectViewOptions { Kind = kind, PageWidth = OfficeLength.Points(kind == ProjectViewKind.Network ? 1600 : 1200),
+                PageHeight = OfficeLength.Points(900), Timescale = ProjectViewTimescale.Day, StatusDate = new DateTime(2026, 10, 8),
+                Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, MaxPages = 30 }, schedule);
             var options = new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print);
-            var images = ProjectReportWorkflow.ToImages(view, options: options);
-            var svgs = ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography))
+            var images = view.ToImages(options: options);
+            var svgs = view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography))
                 .Select(image => System.Text.Encoding.UTF8.GetString(image.Bytes)).ToArray();
             for (int p = 0; p < images.Count; p++) {
                 File.WriteAllBytes(Path.Combine(output, kind + "-" + (p + 1) + ".png"), images[p].Bytes);
                 File.WriteAllText(Path.Combine(output, kind + "-" + (p + 1) + ".svg"), svgs[p]);
             }
-            File.WriteAllText(Path.Combine(output, kind + ".html"), ProjectReportWorkflow.ToHtml(view, typography));
-            File.WriteAllBytes(Path.Combine(output, kind + ".pdf"), ProjectReportWorkflow.ToPdf(view, typography: typography));
+            view.SaveAsHtml(Path.Combine(output, kind + ".html"), new ProjectHtmlExportOptions { Typography = typography });
+            view.SaveAsPdf(Path.Combine(output, kind + ".pdf"), new ProjectPdfExportOptions { Typography = typography });
             evidence.Add(new { kind = kind.ToString(), pages = images.Count, width = images[0].Width, height = images[0].Height, dpi = images[0].DpiX });
             if (kind == ProjectViewKind.Gantt) {
-                var native = new ProjectOfficeReportOptions { Images = options };
-                using var word = ProjectReportWorkflow.CreateWord(view, native); word.Save(Path.Combine(output, "report.docx"));
-                using var presentation = ProjectReportWorkflow.CreatePowerPoint(view, native); presentation.Save(Path.Combine(output, "report.pptx"));
-                using var excel = ProjectReportWorkflow.CreateExcel(view); excel.Save(Path.Combine(output, "report.xlsx"));
+                var native = new ProjectOfficeExportOptions { Images = options };
+                using var word = view.ToWord(native); word.Save(Path.Combine(output, "report.docx"));
+                using var presentation = view.ToPowerPoint(native); presentation.Save(Path.Combine(output, "report.pptx"));
+                using var excel = view.ToExcel(); excel.Save(Path.Combine(output, "report.xlsx"));
                 var errors = word.ValidateDocument().Select(error => "Word: " + error.Description)
                     .Concat(presentation.ValidateDocument().Select(error => "PowerPoint: " + error.Description))
                     .Concat(excel.ValidateDocument().Select(error => "Excel: " + error.Description)).ToArray();

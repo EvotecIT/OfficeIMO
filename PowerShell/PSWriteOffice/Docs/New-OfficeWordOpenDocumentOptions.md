@@ -11,7 +11,7 @@ Creates Word/OpenDocument conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordOpenDocumentOptions [-LossPolicy <OdfConversionLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
+New-OfficeWordOpenDocumentOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,10 +32,10 @@ Convert-OfficeDocument -Path .\Report.docx -To OpenDocument -OutputPath .\Report
 Whether conversion loss is reported or rejected.
 
 ```yaml
-Type: OdfConversionLossPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values: ReportOnly, ThrowOnSkippedOrUnsupported, ThrowOnAnyLoss
+Possible values: Report, Fail
 
 Required: False
 Position: named

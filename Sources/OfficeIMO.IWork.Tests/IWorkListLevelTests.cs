@@ -20,7 +20,7 @@ public sealed partial class IWorkBoundaryTests {
         package.Position = 0;
         using var result = IWorkSourceDocument.Load(package).ToWord(
             new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly,
-                AllowPartialEditableReconstruction = true });
+                KeepPartialEditableContent = true });
         using var saved = new MemoryStream();
         result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordprocessingDocument.Open(saved, false);

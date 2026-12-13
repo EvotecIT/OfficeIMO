@@ -27,17 +27,17 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
                 }
-                if (data!.Series.Count + 1 > options.MaximumColumns) {
+                if (data!.Series.Count + 1 > options.MaxColumns) {
                     truncated = true;
                     continue;
                 }
                 long chartCells = ((long)data!.Categories.Count + 1) * (data.Series.Count + 1);
-                if (chartCells > options.MaximumExpandedCells - expandedCells) {
+                if (chartCells > options.MaxCells - expandedCells) {
                     truncated = true;
                     continue;
                 }
                 long reservedRows = (long)data.Categories.Count + 3;
-                if (nextChartDataRow + reservedRows - 1 > options.MaximumRows) {
+                if (nextChartDataRow + reservedRows - 1 > options.MaxRows) {
                     truncated = true;
                     continue;
                 }
@@ -66,7 +66,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         width = height = OfficeLength.Zero;
         sourceLimitExceeded = false;
         if (chart.AnchorRow.HasValue && chart.AnchorColumn.HasValue &&
-            (chart.AnchorRow.Value >= options.MaximumRows || chart.AnchorColumn.Value >= options.MaximumColumns)) {
+            (chart.AnchorRow.Value >= options.MaxRows || chart.AnchorColumn.Value >= options.MaxColumns)) {
             sourceLimitExceeded = true;
             return false;
         }
@@ -158,7 +158,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         if (!end.IsCell || !string.Equals(startSheetName, endSheetName, StringComparison.Ordinal)) return false;
         long firstRow = start.Row!.Value, lastRow = end.Row!.Value;
         int firstColumn = start.Column!.Value, lastColumn = end.Column!.Value;
-        if (lastRow > options.MaximumRows || lastColumn > options.MaximumColumns) {
+        if (lastRow > options.MaxRows || lastColumn > options.MaxColumns) {
             sourceLimitExceeded = true;
             return false;
         }

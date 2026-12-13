@@ -21,9 +21,10 @@ namespace OfficeIMO.Access {
             CatalogStatus = inspection == null ? AccessCatalogStatus.Modeled : AccessCatalogStatus.NotDecoded;
             Tables = new AccessTableCollection(this); Queries = new AccessQueryCollection(this);
             Relationships = new AccessRelationshipCollection(this);
-            Forms = new AccessObjectCollection<AccessApplicationObject>(this);
-            Reports = new AccessObjectCollection<AccessApplicationObject>(this);
-            Macros = new AccessObjectCollection<AccessApplicationObject>(this);
+            Forms = new AccessDesignerCollection(this, false);
+            Reports = new AccessDesignerCollection(this, true);
+            Macros = new AccessMacroCollection(this);
+            Resources = new AccessResourceCollection(this);
             SystemTables = new AccessObjectCollection<AccessTable>(this);
             Catalog = new AccessObjectCollection<AccessCatalogEntry>(this);
             VbaProject = new AccessVbaProjectInfo(CatalogStatus);
@@ -72,11 +73,11 @@ namespace OfficeIMO.Access {
         /// <summary>Typed modeled relationships.</summary>
         public AccessRelationshipCollection Relationships { get; }
         /// <summary>Form metadata boundary. Check CatalogStatus before interpreting absence.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Forms { get; }
+        public AccessDesignerCollection Forms { get; }
         /// <summary>Report metadata boundary. Check CatalogStatus before interpreting absence.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Reports { get; }
+        public AccessDesignerCollection Reports { get; }
         /// <summary>Action macro metadata boundary, separate from VBA.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Macros { get; }
+        public AccessMacroCollection Macros { get; }
         /// <summary>Inert VBA inventory availability.</summary>
         public AccessVbaProjectInfo VbaProject { get; internal set; }
         /// <summary>Inert application storage streams with native paths, including unknown and compiled content.</summary>
@@ -86,18 +87,21 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified native table data-macro XML definitions. Actions and expressions are retained without execution.</summary>
         public IReadOnlyList<AccessDataMacroInfo> DataMacros { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessDataMacroInfo>());
         /// <summary>Native resource metadata; embedded payloads use the existing lazy attachment reader.</summary>
-        public IReadOnlyList<AccessResourceInfo> Resources { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessResourceInfo>());
+        public AccessResourceCollection Resources { get; }
         /// <summary>Committed or pending model mutations; rollback removes mutations from its scope.</summary>
         public IReadOnlyList<AccessChange> ChangeJournal { get { EnsureNotDisposed(); return _changes.AsReadOnly(); } }
         /// <summary>Operation boundaries for this document state, including unsupported native operations.</summary>
         public IReadOnlyList<AccessOperationCapability> Capabilities {
             get {
                 EnsureNotDisposed();
+                bool? reportAvailable = null;
                 return Array.AsReadOnly(AccessCapabilities.Operations.Select(operation => {
                     bool enabled = operation.IsSupported;
                     if (operation.Operation == "model.edit") enabled &= CatalogStatus == AccessCatalogStatus.Modeled && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "model.rows.read") enabled &= CatalogStatus != AccessCatalogStatus.NotDecoded;
                     if (operation.Operation == "native.catalog.read" || operation.Operation == "native.rows.read" || operation.Operation == "native.query.records.read") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
+                    if (operation.Operation == "application.create") enabled &= !HasActiveUpdate &&
+                        (CatalogStatus == AccessCatalogStatus.Modeled ? Queries.All(query => query.Model != null) : CanInitializeApplication);
                     if (operation.Operation == "native.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled;
                     if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
@@ -106,6 +110,8 @@ namespace OfficeIMO.Access {
                                 && CodePage == 1252 && SortOrder == 1033 && !Tables.Any(t => t.IsLinked)))
                         && Queries.Count == 0 && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0
                         && VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0;
+                    if (operation.Operation == "native.query.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite &&
+                        SupportsSavedQueryEdits();
                     if (operation.Operation == "native.tables.edit") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "native.rows.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
                         && NativeDatabase?.SelectedTables == null
@@ -116,9 +122,40 @@ namespace OfficeIMO.Access {
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
                     if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
-                    if (operation.Operation == "application.events.write") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation == "application.resource.png.create") enabled &= Profile is AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14
+                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
+                        && !HasUnqualifiedVbaStorage() && NativeDatabase.ResourceDefinition?.Kind == AccessComplexKind.Attachment;
+                    if (operation.Operation == "application.resource.png.replace") enabled &= Profile is AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14
+                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
+                        && !HasUnqualifiedVbaStorage() && Resources.Any(r => r.Type == "img" && r.Extension == "png"
+                            && r.Data?.Definition.Kind == AccessComplexKind.Attachment);
+                    if (operation.Operation == "application.data-macro.write") enabled &= Profile == AccessFormatProfile.Ace14
+                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null };
+                    if (operation.Operation == "application.macro.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasUnboundMacro();
+                    if (operation.Operation == "application.designer.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: false);
+                    if (operation.Operation == "application.designer.remove-with-code-behind") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: true);
+                    if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                        && CatalogStatus == AccessCatalogStatus.Decoded && !HasUnqualifiedVbaStorage()
+                        && (operation.Operation == "application.macro.create" ? SupportsMacroCreation() : Macros.Any(SupportsMacroEdit));
+                    if (operation.Operation == "application.designer.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
-                        && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);
+                        && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
+                    if (operation.Operation is "application.designer.edit" or "application.events.write")
+                        enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                            && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
+                            && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14)
+                            && Forms.Concat(Reports).Any(host =>
+                                (host.Definition is { ExtendedCompact: false } && !host.HasPendingDelta) ||
+                                (operation.Operation == "application.designer.edit" ? host.CanEditCompactProperties || host.CanEditAdditiveBaseProperties : host.CanEditCompactEvents));
+                    if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
+                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) && Forms.Any(f => f.HasPreviewLayout(report: false));
+                    if (operation.Operation is "report.evaluate" or "report.render") {
+                        reportAvailable ??= Reports.CatalogStatus == AccessCatalogStatus.Decoded &&
+                            (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Reports.Any(r => r.HasPreviewLayout(report: true));
+                        enabled &= reportAvailable.Value || (operation.Operation == "report.render" &&
+                            Reports.CatalogStatus == AccessCatalogStatus.Decoded && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) &&
+                            Reports.Any(r => r.HasUnboundReportLayout()));
+                    }
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "vba.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && VbaProject.CatalogStatus == AccessCatalogStatus.Decoded

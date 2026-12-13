@@ -128,7 +128,7 @@ public sealed class ProjectCostIntegrityTests {
         var task = document.Tasks.Add("Cure"); task.Duration = new ProjectDuration(24, ProjectDurationUnit.Hour, elapsed: true);
         var baseline = task.Baselines.Add(); baseline.Number = 0; baseline.Cost = 240;
         var assignment = document.Assignments.Add(task, document.Resources.AddCost("Rental")); assignment.ActualCost = 240;
-        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = 6;
+        var curve = assignment.TimephasedData.Add(); curve.Uid = assignment.Uid; curve.Type = ProjectTimephasedType.AssignmentActualCost;
         curve.Start = Monday; curve.Finish = Monday.AddDays(1); curve.Value = "24000";
         Assert.Equal(120m, Assert.Single(document.AnalyzeEarnedValue(statusDate: Monday.AddHours(12)).Tasks).ActualCost);
     }

@@ -10,12 +10,20 @@ namespace OfficeIMO.Access {
 
         private void MutateRows(AccessNativeDatabase database, AccessNativeTable table, IReadOnlyList<object?[]> additions,
             ISet<uint> removals, long limit, IReadOnlyDictionary<uint, string>? renamedRows = null,
-            IReadOnlyDictionary<uint, object?[]>? editedRows = null) {
+            IReadOnlyDictionary<uint, object?[]>? editedRows = null, AccessNativeColumn? resourceKey = null,
+            AccessNativeColumn? resourceFileName = null) {
             if (additions.Count == 0 && removals.Count == 0 && (renamedRows == null || renamedRows.Count == 0)
                 && (editedRows == null || editedRows.Count == 0)) return;
             if (limit < 1 || table.RowCount + additions.Count - removals.Count > limit)
                 throw new InvalidDataException("Native Access rows exceed their qualified row limit.");
             Column[] columns = MutationColumns(table);
+            if (resourceFileName != null) columns[table.Columns.IndexOf(resourceFileName)].IsResourceFileName = true;
+            // The ACE resource parent uses an indexed Int32 key in its fixed
+            // row data, with a separate complex AutoNumber counter at byte 28.
+            if (resourceKey != null) {
+                int ordinal = table.Columns.IndexOf(resourceKey);
+                columns[ordinal] = new Column(resourceKey.Name, 4, 4, variable: false);
+            }
             var live = new HashSet<uint>();
             var updated = new Dictionary<uint, object?[]>();
             var replacements = new List<(int Page, int Slot, byte[] Bytes, int Growth, uint Root)>();
@@ -83,8 +91,9 @@ namespace OfficeIMO.Access {
                 }
                 if ((table.Columns[i].Flags & 4) != 0 && additions.Count != 0) {
                     if (columns[i].Type != 4) throw new NotSupportedException("Native row creation does not qualify this AutoNumber field type.");
-                    int maximum = Math.Max(I32(database.Page(table.DefinitionPage, 2), 20), additions.Max(row => Convert.ToInt32(row[i])));
-                    ReplaceDefinitionPointer(database, table.DefinitionPage, 20, unchecked((uint)maximum));
+                    int offset = table.Columns[i] == resourceKey ? 28 : 20;
+                    int maximum = Math.Max(I32(database.Page(table.DefinitionPage, 2), offset), additions.Max(row => Convert.ToInt32(row[i])));
+                    ReplaceDefinitionPointer(database, table.DefinitionPage, offset, unchecked((uint)maximum));
                 }
             }
             WriteMutationGlobalMaps(database);

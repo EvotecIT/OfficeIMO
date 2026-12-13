@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         using var flat = new MemoryStream(); doc.SaveFlatXml(flat); flat.Position = 0;
         foreach (var loaded in new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
             string before = loaded.GetXml("content.xml").ToString();
-            var result = loaded.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = loaded.Pages[0].ToDrawing().RequireSupported();
             var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal(expected, text.TextAreaAlignment); Assert.Equal(!rectangle, text.WrapText);
             Assert.Equal("Before\nA\t123,45\nAfter", text.PlainText);
@@ -62,7 +62,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
             p.EnsureStyle().TextIndent = OdfLength.Points(25);
             string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ToDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-tab-indent", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
             Assert.Equal("A\t123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
             Assert.Equal(before, doc.GetXml("content.xml").ToString());
         }
@@ -74,7 +74,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         var result = doc.Pages[0].ToDrawing();
         Assert.Equal(OfficeTextAreaAlignment.FullWidth, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).TextAreaAlignment);
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
         Assert.Equal(before, doc.GetXml("content.xml").ToString());
     }
 }

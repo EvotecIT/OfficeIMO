@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private void Initialize(AccessDocument document, bool preserveStoredEmptyText) {
-            if (document.Inspection != null || document.Queries.Count != 0) throw new NotSupportedException("Native creation accepts new table models; existing files and saved query authoring require separate codecs.");
+        private void Initialize(AccessDocument document, bool preserveStoredEmptyText, AccessApplicationOptions? application) {
+            if (document.Inspection != null || document.Queries.Any(query => query.Model == null)) throw new NotSupportedException("Native creation accepts new table models and typed query definitions. Use AccessPassThrough for unconfigured ODBC text.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);
             List<Table> users = document.Tables.Select(model => CreateTable(model, preserveStoredEmptyText)).ToList();
@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
                 foreach (object?[] row in child.Rows) if (row[cc] != null && !parentKeys.Contains(Convert.ToBase64String(Key(child, childLink, row)))) throw new InvalidDataException("A modeled row violates the enforced relationship.");
                 relations.Add(new object?[] { relationship.Name, relationship.NativeFlags, 1, 0, child.Name, relationship.Child.Name, parent.Name, relationship.Parent.Name });
             }
-            CreateSystemTables(document, users, relations.ToArray());
+            CreateSystemTables(document, users, relations.ToArray(), application);
             _tables.AddRange(users);
             foreach (Table table in _tables) WriteTable(table);
             WriteGlobalMap();
@@ -102,7 +102,7 @@ namespace OfficeIMO.Access {
             column.Precision = (byte)(model.Precision ?? 28); column.Scale = (byte)(model.Scale ?? 0);
             return column;
         }
-        private static void ValidateName(string name) {
+        internal static void ValidateName(string name) {
             AccessNativeBinary.Unicode.GetByteCount(name);
             if (name.StartsWith("\uFEFF", StringComparison.Ordinal))
                 throw new NotSupportedException("Access names cannot start with a native text compression marker.");

@@ -158,7 +158,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Destination file path. Existing files are protected unless overwrite is true.")] string outputPath,
         [Description("Output format: markdown, json, or a route destination extension such as pdf, epub, azw3, docx, xlsx, pptx, odt, ods, odp, xml, mpp, eml, or msg.")] string format = "markdown",
         [Description("Whether an existing destination may be replaced.")] bool overwrite = false,
-        [Description("Typed iWork representation and acceptance options. Defaults reject partial output and incomplete previews; PDF always requires complete editable output.")] IWorkConversionOptions? iworkOptions = null,
+        [Description("Typed iWork representation and acceptance options. Defaults reject partial output and incomplete previews; PDF always requires complete editable output.")] AgentIWorkOptions? iworkOptions = null,
         [Description("Maximum captured input bytes for route and iWork conversions.")] long maximumInputBytes = 256L * 1024L * 1024L,
         [Description("Maximum generated destination bytes for route and iWork conversions.")] long maximumOutputBytes = 512L * 1024L * 1024L,
         CancellationToken cancellationToken = default,

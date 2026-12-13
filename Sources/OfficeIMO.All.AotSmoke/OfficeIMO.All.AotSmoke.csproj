@@ -102,6 +102,7 @@
     <ProjectReference Include="..\OfficeIMO.PowerPoint.Html\OfficeIMO.PowerPoint.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.PowerPoint.OpenDocument\OfficeIMO.PowerPoint.OpenDocument.csproj" />
     <ProjectReference Include="..\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Project.Pdf\OfficeIMO.Project.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project\OfficeIMO.Project.csproj" />
     <ProjectReference Include="..\OfficeIMO.Publisher\OfficeIMO.Publisher.csproj" />
     <ProjectReference Include="..\OfficeIMO.Publisher.Pdf\OfficeIMO.Publisher.Pdf.csproj" />
@@ -252,6 +253,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.PowerPoint.OpenDocument" />
     <TrimmerRootAssembly Include="OfficeIMO.PowerPoint.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Project" />
+    <TrimmerRootAssembly Include="OfficeIMO.Project.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Publisher" />
     <TrimmerRootAssembly Include="OfficeIMO.Publisher.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Reader.All" />

@@ -23,8 +23,8 @@ public static partial class OfficeWorkflow {
                     return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 AsciiDocMarkdownExportOptions projection = settings.AsciiDocMarkdown ?? new();
-                projection.FailOnLoss |= options.FailOnLoss;
-                return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.FailOnLoss).ConfigureAwait(false);
+                if (options.FailOnLoss) projection.LossPolicy = OfficeLossPolicy.Fail;
+                return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             if (Id.StartsWith("latex-", StringComparison.Ordinal)) {
                 var read = LatexDocument.Load(input, settings.LatexLoad, null, token);
@@ -37,18 +37,18 @@ public static partial class OfficeWorkflow {
                     return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 LatexMarkdownExportOptions projection = settings.LatexMarkdown ?? new();
-                projection.FailOnLoss |= options.FailOnLoss;
-                return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.FailOnLoss).ConfigureAwait(false);
+                if (options.FailOnLoss) projection.LossPolicy = OfficeLossPolicy.Fail;
+                return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             // AsciiDoc and LaTeX diagnostics locate Markdown losses by their source spans.
             using MarkdownDocument document = await LoadMarkdownAsync(input, options, settings, token, captureSyntaxTree: true).ConfigureAwait(false);
             if (Id == "markdown-asciidoc") {
                 MarkdownAsciiDocExportOptions conversion = settings.MarkdownAsciiDoc ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await document.SaveAsAsciiDocAsync(output, conversion, token).ConfigureAwait(false);
             }
             MarkdownLatexExportOptions latex = settings.MarkdownLatex ?? new();
-            latex.FailOnLoss |= options.FailOnLoss;
+            if (options.FailOnLoss) latex.LossPolicy = OfficeLossPolicy.Fail;
             return await document.SaveAsLatexAsync(output, latex, token).ConfigureAwait(false);
         }
 

@@ -68,7 +68,7 @@ public class OpenDocumentOdgImageCropTests {
     [Fact]
     public void EmptyIntersectionDoesNotInventImagePixels() {
         var (_, page, shape, _) = Scene(); shape.Crop = Insets(0, -150, 0, 150);
-        var projected = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var projected = page.ToDrawing().RequireSupported();
         Assert.Empty(projected.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(projected.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Converted);
     }
@@ -84,7 +84,7 @@ public class OpenDocumentOdgImageCropTests {
         var projected = page.ToDrawing(); Assert.Single(projected.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(projected.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal(bytes, shape.GetImageBytes());
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -127,12 +127,12 @@ public class OpenDocumentOdgImageCropTests {
     public void NativeDecimalOffsetsKeepTheProjectionInsideItsFrame() {
         var (_, page, shape, _) = Scene();
         shape.Crop = OdfInsets.FromCentimeters(.529, 0, .265, 0);
-        var image = Assert.Single(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingImage>());
+        var image = Assert.Single(page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal(60, image.Projection.Height); Assert.Equal(120, image.Projection.Width);
     }
 
     private static void AssertProjection(OdgPage page, double left, double top, double right, double bottom) {
-        OfficeDrawingImage image = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingImage>().First();
+        OfficeDrawingImage image = page.ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>().First();
         Assert.Equal(left, image.Projection.SourceCrop.Left, 4); Assert.Equal(top, image.Projection.SourceCrop.Top, 4);
         Assert.Equal(right, image.Projection.SourceCrop.Right, 4); Assert.Equal(bottom, image.Projection.SourceCrop.Bottom, 4);
     }

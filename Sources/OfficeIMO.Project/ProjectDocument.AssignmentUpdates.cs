@@ -4,8 +4,8 @@ public sealed partial class ProjectDocument {
     private sealed class AssignmentUpdate {
         internal ProjectAssignment Target = null!;
         internal ProjectAssignmentSchedule Plan = null!;
-        internal readonly HashSet<int> ReplacedTypes = new() { 1 };
-        internal readonly List<(int Type, DateTime Start, DateTime Finish, string Value)> Values = new();
+        internal readonly HashSet<ProjectTimephasedType> ReplacedTypes = new() { ProjectTimephasedType.AssignmentRemainingWork };
+        internal readonly List<(ProjectTimephasedType Type, DateTime Start, DateTime Finish, string Value)> Values = new();
         internal void Apply() {
             Target.Start = Plan.Start; Target.Finish = Plan.Finish; Target.Units = Plan.Units;
             Target.Work = Plan.Work; Target.ActualWork = Plan.ActualWork; Target.RemainingWork = Plan.RemainingWork;
@@ -15,7 +15,7 @@ public sealed partial class ProjectDocument {
             foreach (var value in Target.TimephasedData.Where(v => v.Type.HasValue && ReplacedTypes.Contains(v.Type.Value)).ToArray()) Target.TimephasedData.Remove(value);
             foreach (var value in Values) {
                 var item = Target.TimephasedData.Add(); item.Type = value.Type; item.Uid = Target.Uid;
-                item.Start = value.Start; item.Finish = value.Finish; item.Unit = 1; item.Value = value.Value;
+                item.Start = value.Start; item.Finish = value.Finish; item.Unit = ProjectTimephasedUnit.Hour; item.Value = value.Value;
             }
         }
     }
@@ -29,11 +29,11 @@ public sealed partial class ProjectDocument {
             var update = new AssignmentUpdate { Target = target, Plan = plan };
             // Scalar-authored progress needs a compact actual-work curve for independent importers.
             // Preserve existing source actual records and their identities when they already exist.
-            if (!target.TimephasedData.Any(v => v.Type == 2)) {
+            if (!target.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentActualWork)) {
                 foreach (var interval in plan.Intervals.Where(i => i.IsActual)) {
-                    update.Values.Add((2, interval.Start, interval.Finish, ProjectXmlValue.Work(interval.Work)!));
-                    if (interval.OvertimeWork.Minutes > 0 && !target.TimephasedData.Any(v => v.Type == 3))
-                        update.Values.Add((3, interval.Start, interval.Finish, ProjectXmlValue.Work(interval.OvertimeWork)!));
+                    update.Values.Add((ProjectTimephasedType.AssignmentActualWork, interval.Start, interval.Finish, ProjectXmlValue.Work(interval.Work)!));
+                    if (interval.OvertimeWork.Minutes > 0 && !target.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentActualOvertimeWork))
+                        update.Values.Add((ProjectTimephasedType.AssignmentActualOvertimeWork, interval.Start, interval.Finish, ProjectXmlValue.Work(interval.OvertimeWork)!));
                 }
             }
             var intervals = plan.Intervals.Where(i => !i.IsActual).OrderBy(i => i.Start).ToArray();
@@ -41,15 +41,15 @@ public sealed partial class ProjectDocument {
             foreach (var interval in intervals) {
                 // Explicit zero records retain interruptions when these curves are scheduled again.
                 if (lastFinish.HasValue && interval.Start > lastFinish.Value)
-                    update.Values.Add((1, lastFinish.Value, interval.Start, "PT0H0M0S"));
-                update.Values.Add((1, interval.Start, interval.Finish,
+                    update.Values.Add((ProjectTimephasedType.AssignmentRemainingWork, lastFinish.Value, interval.Start, "PT0H0M0S"));
+                update.Values.Add((ProjectTimephasedType.AssignmentRemainingWork, interval.Start, interval.Finish,
                     ProjectXmlValue.Work(ProjectWork.Subtract(interval.Work, interval.OvertimeWork))!));
                 lastFinish = interval.Finish;
             }
-            if (plan.ActualCost != target.ActualCost || result.RecalculatedActualCosts && plan.Cost.HasValue) update.ReplacedTypes.Add(6);
-            if (update.ReplacedTypes.Contains(6))
+            if (plan.ActualCost != target.ActualCost || result.RecalculatedActualCosts && plan.Cost.HasValue) update.ReplacedTypes.Add(ProjectTimephasedType.AssignmentActualCost);
+            if (update.ReplacedTypes.Contains(ProjectTimephasedType.AssignmentActualCost))
                 foreach (var charge in plan.Costs.Where(c => c.IsActual))
-                    update.Values.Add((6, charge.Start, charge.Finish, ProjectXmlValue.Money(charge.Cost)!));
+                    update.Values.Add((ProjectTimephasedType.AssignmentActualCost, charge.Start, charge.Finish, ProjectXmlValue.Money(charge.Cost)!));
             updates.Add(update);
         }
         return updates.ToArray();

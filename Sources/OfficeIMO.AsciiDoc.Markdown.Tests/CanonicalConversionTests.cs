@@ -6,7 +6,7 @@ public sealed class CanonicalConversionTests {
     [InlineData(true)]
     public async Task SavesRetainDestinationAndNativeEvidence(bool asynchronous) {
         MarkdownDocument source = MarkdownDocument.Parse("# Title\n\n**Bold** and *italic*.\n\n---\n");
-        var options = new MarkdownAsciiDocExportOptions { LineEnding = "\r\n" };
+        var options = new MarkdownAsciiDocExportOptions { Output = { NewLine = "\r\n" } };
         OfficeConversionResult<AsciiDocDocument> converted = await source.ToAsciiDocAsync(options);
         MarkdownToAsciiDocReport report = Assert.IsType<MarkdownToAsciiDocReport>(converted.Report);
         Assert.Null(report.OutputPath);
@@ -79,7 +79,7 @@ public sealed class CanonicalConversionTests {
         MarkdownDocument source = MarkdownDocument.Create().HorizontalRule();
         using var stream = new MemoryStream();
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() =>
-            source.SaveAsAsciiDoc(stream, new MarkdownAsciiDocExportOptions { FailOnLoss = true }));
+            source.SaveAsAsciiDoc(stream, new MarkdownAsciiDocExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Fail }));
         MarkdownToAsciiDocReport report = Assert.IsType<MarkdownToAsciiDocReport>(error.Report);
         Assert.Contains("[source,markdown]", report.GeneratedSource, StringComparison.Ordinal);
         Assert.True(report.HasLoss);

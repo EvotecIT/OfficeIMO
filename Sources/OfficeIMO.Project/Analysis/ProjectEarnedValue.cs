@@ -52,7 +52,11 @@ public sealed class ProjectEarnedValueResult {
 }
 
 internal static class ProjectBaselineTypes {
-    internal static (int Work, int Cost) Task(int number) => number == 0 ? (9, 10) : (18 + (number - 1) * 6, 19 + (number - 1) * 6);
-    internal static (int Work, int Cost) Assignment(int number) => number == 0 ? (4, 5) : (16 + (number - 1) * 6, 17 + (number - 1) * 6);
-    internal static (int Work, int Cost) Resource(int number) => number == 0 ? (7, 8) : (20 + (number - 1) * 6, 21 + (number - 1) * 6);
+    internal static (ProjectTimephasedType Work, ProjectTimephasedType Cost) Task(int number) => Pair(number, 9, 18);
+    internal static (ProjectTimephasedType Work, ProjectTimephasedType Cost) Assignment(int number) => Pair(number, 4, 16);
+    internal static (ProjectTimephasedType Work, ProjectTimephasedType Cost) Resource(int number) => Pair(number, 7, 20);
+    private static (ProjectTimephasedType, ProjectTimephasedType) Pair(int number, int initial, int first) {
+        int work = number == 0 ? initial : first + (number - 1) * 6;
+        return ((ProjectTimephasedType)work, (ProjectTimephasedType)(work + 1));
+    }
 }

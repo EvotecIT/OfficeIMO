@@ -47,11 +47,11 @@ public class OfficeMarkupPowerPointImageLossTests {
         }
         var options = new MarkupPowerPointExportOptions {
             BaseDirectory = Path.GetTempPath(),
-            AllowDataUriImages = rejection != "disabled",
-            MaximumDataUriImageBytes = rejection is "over-budget" or "nested-list" or "column" ? 1 : 1024,
+            IncludeDataUriImages = rejection != "disabled",
+            MaxDataUriImageBytes = rejection is "over-budget" or "nested-list" or "column" ? 1 : 1024,
             IncludeUnsupportedBlocksAsText = includeText,
-            RenderMermaidDiagrams = false,
-            FailOnLoss = true
+            MermaidDiagramsAsImages = false,
+            LossPolicy = OfficeLossPolicy.Fail
         };
         byte[] sentinel = Encoding.UTF8.GetBytes("unchanged destination");
         using var output = new MemoryStream();
@@ -61,7 +61,7 @@ public class OfficeMarkupPowerPointImageLossTests {
         Assert.Equal(sentinel, output.ToArray());
         AssertImageOmission(error.Report, image);
 
-        options.FailOnLoss = false;
+        options.LossPolicy = OfficeLossPolicy.Report;
         using var permissive = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPowerPoint(permissive, options);
         AssertImageOmission(report, image);
@@ -79,7 +79,7 @@ public class OfficeMarkupPowerPointImageLossTests {
         OfficeMarkupDocument document = CreateDocument(new OfficeMarkupImageBlock(ImageUri, "Image marker"));
         using var output = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPowerPoint(output,
-            new MarkupPowerPointExportOptions { FailOnLoss = true, RenderMermaidDiagrams = false });
+            new MarkupPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail, MermaidDiagramsAsImages = false });
         Assert.False(report.HasLoss);
         output.Position = 0;
         using var package = PresentationDocument.Open(output, false);
@@ -106,13 +106,13 @@ public class OfficeMarkupPowerPointImageLossTests {
         byte[] sentinel = Encoding.UTF8.GetBytes("unchanged destination");
         File.WriteAllBytes(path, sentinel);
         var options = new MarkupPowerPointExportOptions {
-            BaseDirectory = directory, FailOnLoss = true, RenderMermaidDiagrams = true
+            BaseDirectory = directory, LossPolicy = OfficeLossPolicy.Fail, MermaidDiagramsAsImages = true
         };
         try {
             OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.SaveAsPowerPoint(path, options));
             Assert.Equal(sentinel, File.ReadAllBytes(path));
             Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            options.FailOnLoss = false;
+            options.LossPolicy = OfficeLossPolicy.Report;
             using var output = new MemoryStream();
             OfficeConversionReport report = document.SaveAsPowerPoint(output, options);
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -134,7 +134,7 @@ public class OfficeMarkupPowerPointImageLossTests {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-image-file-report-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, ".", "deck.pptx");
-        var options = new MarkupPowerPointExportOptions { MaximumDataUriImageBytes = 1, RenderMermaidDiagrams = false };
+        var options = new MarkupPowerPointExportOptions { MaxDataUriImageBytes = 1, MermaidDiagramsAsImages = false };
         try {
             OfficeConversionReport report = asynchronous
                 ? await document.SaveAsPowerPointAsync(path, options)

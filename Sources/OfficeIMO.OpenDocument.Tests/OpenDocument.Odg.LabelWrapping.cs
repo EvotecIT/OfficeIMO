@@ -43,12 +43,12 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Caption:text:label-wrapping" &&
                 m.Status == (degenerate ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Approximated));
             if (degenerate) {
-                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             } else {
                 double width = line ? OfficeGeometry.Distance(start, end) : end.X - start.X;
                 // Each endpoint rounds independently to the nearest 0.01 mm.
                 Assert.InRange(Math.Abs(width - frame.Text.Width), 0, 72d / 2540);
-                read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+                read.Pages[0].ToDrawing().RequireSupported();
             }
             Assert.Equal((start.X + end.X) / 2, Center(frame).X, 2);
             Assert.InRange(Center(frame).Y, (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) - .02,

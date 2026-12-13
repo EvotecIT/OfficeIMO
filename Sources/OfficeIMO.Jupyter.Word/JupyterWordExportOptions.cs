@@ -1,7 +1,11 @@
 namespace OfficeIMO.Jupyter.Word;
 
 /// <summary>Controls the content of an editable Word report from saved notebook cells.</summary>
-public sealed class JupyterWordExportOptions {
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class JupyterWordExportOptions : OfficeOutputOptions {
     /// <summary>Includes code inputs independently of the saved output.</summary>
     public bool IncludeCode { get; set; } = true;
 
@@ -17,9 +21,32 @@ public sealed class JupyterWordExportOptions {
     /// <summary>Optional visible report author.</summary>
     public string? Author { get; set; }
 
-    /// <summary>Rejects a report that would omit or approximate notebook content.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy.</summary>
+    public JupyterWordExportOptions Clone() => (JupyterWordExportOptions)CloneCore();
 
-    /// <summary>Creates an independent snapshot of these settings.</summary>
-    public JupyterWordExportOptions Clone() => (JupyterWordExportOptions)MemberwiseClone();
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new JupyterWordExportOptions {
+            IncludeCode = IncludeCode,
+            IncludeOutputs = IncludeOutputs,
+            IncludeExecutionCounts = IncludeExecutionCounts,
+            Title = Title,
+            Author = Author
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Word");
+        if (Progress != null) throw new ArgumentException("Jupyter to Word reports no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static JupyterWordExportOptions CreateEffective(JupyterWordExportOptions? options) {
+        JupyterWordExportOptions effective = options?.Clone() ?? new JupyterWordExportOptions();
+        effective.Validate();
+        return effective;
+    }
 }

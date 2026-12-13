@@ -52,6 +52,14 @@ namespace OfficeIMO.Access {
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
             Columns = new AccessColumnCollection(this); Indexes = new AccessIndexCollection(this);
         }
+        /// <summary>Sets one qualified ACE 14 table event definition without invoking it or changing sibling events.</summary>
+        public void SetDataMacro(AccessDataMacroEvent tableEvent, params AccessDataMacroStatement[] statements) =>
+            Document.SetDataMacro(this, tableEvent, statements);
+
+        /// <summary>Removes one qualified ACE 14 table event without invoking it. Other events retain their order and XML.</summary>
+        /// <exception cref="KeyNotFoundException">The table has no definition for this event.</exception>
+        public void RemoveDataMacro(AccessDataMacroEvent tableEvent) => Document.RemoveDataMacro(this, tableEvent);
+
         /// <summary>Renames this table when no stored dependency must be rewritten.</summary>
         public void Rename(string name) => Document.ChangeTable(this, ValidateName(name));
 
@@ -122,6 +130,8 @@ namespace OfficeIMO.Access {
         public AccessColumn Add(string name, AccessDataType type, int? maxLength = null) {
             _table.EnsureAttached();
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
+            if (Document.Queries.Any(q => q.Model?.Shadows(_table, name) == true))
+                throw new ArgumentException("This field would shadow a query parameter or output alias.", nameof(name));
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
             if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
             else {
@@ -138,6 +148,7 @@ namespace OfficeIMO.Access {
     /// <summary>A typed column with its field rules and native metadata.</summary>
     public sealed class AccessColumn : AccessNamedObject {
         // The declared native text type remains available while reader metadata describes the opaque returned value.
+        internal bool HasGeneralLegacySort { get; set; }
         internal bool HasOpaqueTextValues { get; set; }
         internal AccessColumn(AccessTable table, string name, AccessDataType type, int? maxLength) : base(table.Document, name) {
             if (!Enum.IsDefined(typeof(AccessDataType), type)) throw new ArgumentOutOfRangeException(nameof(type));
@@ -198,7 +209,7 @@ namespace OfficeIMO.Access {
                 AccessDataType.AutoNumber or AccessDataType.Int32 => value is int,
                 AccessDataType.ShortText => value is string text && text.Length <= MaxLength,
                 AccessDataType.LongText => value is string,
-                AccessDataType.Currency => value is decimal amount && amount >= -922337203685477.5808m && amount <= 922337203685477.5807m && decimal.Round(amount, 4) == amount,
+                AccessDataType.Currency => value is decimal amount && AccessCurrency.IsValid(amount),
                 AccessDataType.Double => value is double number && !double.IsNaN(number) && !double.IsInfinity(number),
                 AccessDataType.DateTime or AccessDataType.ExtendedDateTime => value is DateTime,
                 AccessDataType.Boolean => value is bool,

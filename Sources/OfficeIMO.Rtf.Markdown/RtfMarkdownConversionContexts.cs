@@ -40,7 +40,7 @@ internal sealed class RtfToMarkdownConversionContext : RtfMarkdownConversionCont
     }
 
     internal bool IncludeHiddenText => _options.IncludeHiddenText;
-    internal bool EmitUnsupportedHtmlComments => _options.EmitUnsupportedHtmlComments;
+    internal bool KeepUnsupportedContent => _options.UnsupportedContent == OfficeUnsupportedContentMode.Keep;
     internal Func<RtfImage, int, string>? ImagePathFactory => _options.ImagePathFactory;
     internal Action<RtfImage, int, string>? ImageExporter => _options.ImageExporter;
     internal RtfMarkdownNoteRegistry? NoteRegistry { get; set; }
@@ -60,16 +60,9 @@ internal sealed class MarkdownToRtfConversionContext : RtfMarkdownConversionCont
 
     internal MarkdownToRtfConversionContext(MarkdownRtfExportOptions options) {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        if (_options.MaxListNestingDepth <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(options.MaxListNestingDepth), _options.MaxListNestingDepth, "Maximum list nesting depth must be positive.");
-        }
-
-        if (_options.MaxTableCells <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(options.MaxTableCells), _options.MaxTableCells, "Maximum table cells must be positive.");
-        }
     }
 
-    internal MarkdownLoadOptions? ReaderOptions => _options.ReaderOptions;
+    internal MarkdownLoadOptions ReaderOptions => _options.ReaderOptions;
     internal bool PreserveRawHtmlAsText => _options.PreserveRawHtmlAsText;
     internal int MaxListNestingDepth => _options.MaxListNestingDepth;
     internal int MaxTableCells => _options.MaxTableCells;

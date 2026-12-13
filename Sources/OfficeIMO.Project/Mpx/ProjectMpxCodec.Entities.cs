@@ -81,7 +81,7 @@ internal static partial class ProjectMpxCodec {
             foreach (var mapping in ProjectMpxFields.CustomMappings(task)) {
                 if (!values.TryGetValue(mapping.Id, out var text)) continue;
                 var value = fields.Add(); value.FieldId = mapping.FieldId; value.Value = mapping.Parse(text, _values); values.Remove(mapping.Id);
-                if (mapping.Kind == "Duration") { var duration = _values.Duration(text); value.DurationFormat = 3 + (int)duration.Unit * 2 + (duration.IsElapsed ? 1 : 0) + (duration.IsEstimated ? 32 : 0); }
+                if (mapping.Kind == "Duration") { var duration = _values.Duration(text); value.DurationFormat = (ProjectDurationFormat)ProjectXmlValue.DurationFormat(duration); }
                 if (!Document.CustomFields.Any(f => f.FieldId == mapping.FieldId)) { var definition = Document.CustomFields.Add(); definition.FieldId = mapping.FieldId; definition.FieldName = mapping.Name; }
             }
         }

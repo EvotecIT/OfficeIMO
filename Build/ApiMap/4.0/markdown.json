@@ -216,6 +216,47 @@
         "before": "document.Save(path, new MarkdownSaveOptions { AllowLoss = true, OutputLineEnding = \"\\r\\n\" });",
         "after": "document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = \"\\r\\n\" });"
       }
+    },
+    {
+      "id": "adf-conversion-options-base",
+      "title": "ADF conversion options use the shared output options",
+      "action": "change",
+      "old": [
+        "AdfProcessingOptions.CancellationToken",
+        "AdfConversionOptions.EmitUnsupportedPlaceholders",
+        "AdfValidationOptions.MaximumSchemaEvaluations"
+      ],
+      "new": [
+        "AdfConversionOptions.Limits",
+        "AdfConversionOptions.UnsupportedContent",
+        "AdfValidationOptions.MaxSchemaEvaluations",
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "`AdfConversionOptions` derives from `OfficeOutputOptions` instead of `AdfProcessingOptions`.\n\n- Input, graph and text limits are in `Limits`. `MaxOutputBytes` on the conversion options limits the converted Markdown or HTML text.\n- `Parse`, `ToJson`, `Validate` and every `AdfConverter` method take the cancellation token as a parameter instead of an options property.\n- `LossPolicy = OfficeLossPolicy.Fail` rejects a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.",
+      "renames": [
+        {
+          "old": "new AdfConversionOptions { MaxNodes = 64 }",
+          "new": "new AdfConversionOptions { Limits = { MaxNodes = 64 } }",
+          "note": "The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`."
+        },
+        {
+          "old": "EmitUnsupportedPlaceholders = true",
+          "new": "UnsupportedContent = OfficeUnsupportedContentMode.Keep"
+        },
+        {
+          "old": "AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)",
+          "new": "AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)"
+        },
+        {
+          "old": "MaximumSchemaEvaluations",
+          "new": "MaxSchemaEvaluations"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    MaxNodes = 5000,\n    CancellationToken = token\n});",
+        "after": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    Limits = { MaxNodes = 5000 }\n}, token);"
+      }
     }
   ]
 }
