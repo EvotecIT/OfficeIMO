@@ -6,7 +6,7 @@ namespace OfficeIMO.Toml;
 /// Raised when TOML input is malformed, breaks a table or key rule, or cannot be decoded. <see cref="Code"/> is stable
 /// across releases and identifies the rule that failed; the message is for people and may change.
 /// </summary>
-public class TomlException : Exception {
+public sealed class TomlException : Exception {
     private readonly string _reason;
 
     internal TomlException(string code, string message, OfficeTextPosition position, Exception? innerException = null)
