@@ -650,7 +650,7 @@ namespace OfficeIMO.Word {
                     }
                     OfficeXmlNode before = _targetForSourceParagraph(next);
                     if (before.IsNone || before.Parent.IsNone) continue;
-                    before = OutsideTextBoxesOf(before, next);
+                    before = RestorationAnchor(before, block: true, next);
                     placed = InsertRedlineCopy(before.Parent, deletedTable, before);
                     return true;
                 }

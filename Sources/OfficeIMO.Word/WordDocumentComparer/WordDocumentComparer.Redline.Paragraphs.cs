@@ -1603,9 +1603,11 @@ namespace OfficeIMO.Word {
                 .Where(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal))
                 .ToList();
 
+            if (beforeTable.Exists) beforeTable = RestorationAnchor(beforeTable, block: true, sourceEntry.Paragraph);
             if (beforeTable.Exists && beforeTable.IsAttached) return beforeTable.Parent.InsertBefore(paragraph, beforeTable);
             if (targetLocalIndex >= 0 && targetLocalIndex < targetPartEntries.Count) {
-                OfficeXmlNode anchor = OutsideContentControlsOf(OutsideTextBoxesOf(targetPartEntries[targetLocalIndex].Paragraph, sourceEntry.Paragraph), sourceEntry.Paragraph);
+                OfficeXmlNode anchor = RestorationAnchor(targetPartEntries[targetLocalIndex].Paragraph, block: true, sourceEntry.Paragraph);
+                anchor = OutsideContentControlsOf(anchor, sourceEntry.Paragraph);
                 return anchor.Parent.InsertBefore(paragraph, anchor);
             }
 

@@ -365,7 +365,7 @@ namespace OfficeIMO.Word {
 
                 OfficeXmlNode targetLink = targetHyperlinks[targetIndex];
                 if (!targetLink.IsAttached || IsTrackedAlready(targetLink) ||
-                    RedlineStories.Active is { } stories && InsertedBoxHolder(targetLink, stories.Boxes.Runs).Exists) {
+                    RestorationAnchor(targetLink).IsNone) {
                     if (targetLink.IsAttached) tracked.Add(finding);
                     continue;
                 }

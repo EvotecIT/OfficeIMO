@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
                 WordComparisonResult result, WordComparisonOptions options, RedlineStories stories,
                 Func<OfficeXmlNode, bool> sharesMark, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
                 foreach (var target in targets) {
-                    if (InsertedBoxHolder(target.Table, Runs).Exists) BoxedTables.Add(target.Table);
+                    if (RestorationAnchor(target.Table).IsNone) BoxedTables.Add(target.Table);
                 }
                 if (RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
                     foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {

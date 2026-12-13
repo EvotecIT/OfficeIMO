@@ -112,6 +112,15 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // A deleted copy must survive rejection of the drawing. Block copies
+        // can sit beside its holder, inline anchors must be outside it already.
+        private static OfficeXmlNode RestorationAnchor(OfficeXmlNode candidate, bool block = false, OfficeXmlNode source = default) {
+            // Paragraph deletion runs before added drawings are registered.
+            if (block) return OutsideTextBoxesOf(candidate, source);
+            if (RedlineStories.Active?.Boxes.Runs is { Count: > 0 } runs && InsertedBoxHolder(candidate, runs).Exists) return default;
+            return candidate;
+        }
+
         private static OfficeXmlNode InsertedBoxHolder(OfficeXmlNode node, HashSet<OfficeXmlNode> insertedBoxRuns) {
             for (; node.Exists; node = node.Parent) {
                 if (insertedBoxRuns.Contains(node)) return AncestorW(node, "p");
@@ -148,7 +157,10 @@ namespace OfficeIMO.Word {
                 out Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
                 out HashSet<WordComparisonFinding> unrelatedParagraphPairs);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
-            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs);
+            var insertedBoxRuns = stories.Boxes.Runs;
+            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxRuns);
+            var paragraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelatedParagraphPairs,
+                insertedBoxRuns.Count == 0 ? null : PairedBodyTables(source, target, result));
             Dictionary<(string PartKey, int LocalIndex), RedlineParagraphEntry> targetByPlace = targetParagraphs
                 .GroupBy(entry => (entry.PartKey, entry.LocalIndex)).ToDictionary(group => group.Key, group => group.First());
             RedlineParagraphEntry? MatchedTarget(RedlineParagraphEntry sourceEntry) =>
@@ -163,8 +175,6 @@ namespace OfficeIMO.Word {
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : stories.Boxes.KeptCells.TryGetValue(sourceParagraph, out var cell) ? cell : default;
             var rowControls = new List<(OfficeXmlNode Row, Action Insert)>();
-            var insertedBoxRuns = stories.Boxes.Runs;
-            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxRuns);
             var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
             if (insertedBoxRuns.Count != 0) {
                 foreach (var entry in sourceParagraphs) {
@@ -172,7 +182,7 @@ namespace OfficeIMO.Word {
                         MatchedTarget(entry) is { } match && match.Paragraph.Parent.Is(W, "txbxContent") &&
                         insertedBoxRuns.Contains(AncestorW(match.Paragraph, "r"))) {
                         stories.Boxes.Add(entry.Paragraph, match.Paragraph);
-                        moves.Add((entry, OutsideTextBoxesOf(match.Paragraph, default)));
+                        moves.Add((entry, RestorationAnchor(match.Paragraph, block: true)));
                     }
                 }
             }
@@ -222,9 +232,10 @@ namespace OfficeIMO.Word {
                             RestoreTextBoxAnchor(entry.Paragraph, holder, options);
                             deletedParagraphCopies[entry.Paragraph] = holder;
                         } else {
+                            var table = paragraphPlaces.FindTable(entry);
                             deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
-                                paragraphPlaces.Find(last), GetParagraphText(entry.Paragraph), options,
-                                beforeTable: reuseMark ? holder : paragraphPlaces.FindTable(last));
+                                paragraphPlaces.Find(entry), GetParagraphText(entry.Paragraph), options,
+                                beforeTable: table.Exists ? table : reuseMark ? holder : default);
                         }
                         stories.Boxes.TrackMarkers(deletedParagraphCopies[entry.Paragraph], options);
                     }

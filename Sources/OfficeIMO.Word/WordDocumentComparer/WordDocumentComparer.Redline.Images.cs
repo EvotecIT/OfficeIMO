@@ -40,7 +40,7 @@ namespace OfficeIMO.Word {
                     if (!holder.Exists || !AncestorW(original.Run, "p").Parent.Is(W, "body") || CopiedWithParagraph(original.Run)) continue;
                     var copy = CloneImageRunForPart(holder, original, edited.Part, targetDocument);
                     if (!copy.Exists) continue;
-                    holder.Append(WrapRunAsDeleted(holder, copy, options));
+                    edited.Restored = holder.Append(WrapRunAsDeleted(holder, copy, options));
                     rewrittenTargetImages.Add(pair.TargetIndex);
                     insertedSourceImages.Add(pair.SourceIndex);
                 }
@@ -129,10 +129,12 @@ namespace OfficeIMO.Word {
                 } else if (child.Is(W, "sdt")) {
                     // The run revisions remove the control's value. Track its
                     // markup too, so acceptance leaves no empty control.
-                    var start = holder.Append(holder.CreateElement(W, "customXmlDelRangeStart"));
-                    SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
-                    holder.Append(child);
-                    holder.Append(holder.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+                    var outer = holder.Append(child);
+                    foreach (var control in outer.DescendantElements(W, "sdt").Prepend(outer).ToList()) {
+                        var start = control.Parent.InsertBefore(holder.CreateElement(W, "customXmlDelRangeStart"), control);
+                        SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                        control.InsertAfterSelf(holder.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+                    }
                     shape = default;
                 } else {
                     holder.Append(child);
@@ -357,21 +359,22 @@ namespace OfficeIMO.Word {
                 sourceEntry.ContainerImageIndex,
                 GetRedlineImageIdentity,
                 GetRedlineImageIdentity, out _);
-            RedlineImageEntry? nextImage = targetImages
-                .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
-                .OrderBy(image => image.ContainerImageIndex)
-                .FirstOrDefault();
-            if (nextImage != null && nextImage.Run.IsAttached) {
-                InsertBeforeImageAnchor(nextImage.Run, deleted, insertedBeforeImageAnchors);
+            // Preserve target indices for matching, but use the outside copy
+            // of a moved picture to keep its deleted neighbours in source order.
+            OfficeXmlNode Anchor(int index) {
+                if (index < 0 || index >= targetPartImages.Count) return default;
+                var image = targetPartImages[index];
+                return RestorationAnchor(image.Restored.Exists ? image.Restored : image.Run);
+            }
+            var next = Anchor(targetImageIndex);
+            if (next.Exists && next.IsAttached) {
+                InsertBeforeImageAnchor(next, deleted, insertedBeforeImageAnchors);
                 return true;
             }
 
-            RedlineImageEntry? previousImage = targetImages
-                .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex < targetImageIndex)
-                .OrderByDescending(image => image.ContainerImageIndex)
-                .FirstOrDefault();
-            if (previousImage != null && previousImage.Run.IsAttached) {
-                InsertAfterImageAnchor(previousImage.Run, deleted, insertedAfterImageAnchors);
+            var previous = Anchor(targetImageIndex - 1);
+            if (previous.Exists && previous.IsAttached) {
+                InsertAfterImageAnchor(previous, deleted, insertedAfterImageAnchors);
                 return true;
             }
 
@@ -495,7 +498,7 @@ namespace OfficeIMO.Word {
             for (int distance = 0; distance < targetParagraphs.Count; distance++) {
                 foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
                     // Word also rejects a drawing nested in a text box.
-                    if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
+                    if (index < 0 || index >= targetParagraphs.Count || RestorationAnchor(targetParagraphs[index], block: true) != targetParagraphs[index] ||
                         IsInTextOnlyContentControl(targetParagraphs[index])) continue;
                     OfficeXmlNode paragraph = targetParagraphs[index];
                     bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
@@ -900,6 +903,8 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode Run { get; }
 
             internal OfficeXmlNode ImageElement { get; }
+
+            internal OfficeXmlNode Restored { get; set; }
         }
     }
 }
