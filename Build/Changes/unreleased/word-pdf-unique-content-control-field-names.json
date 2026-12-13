@@ -4,5 +4,6 @@
   "packages": [
     "OfficeIMO.Word.Pdf"
   ],
-  "description": "Word to PDF conversion no longer fails with \"PDF generated form field names must be unique\" when a content control's title matches another control's tag, when controls that share a name have no ids or repeated ids, or when a tag spells another control's qualified field name."
+  "description": "Word to PDF conversion no longer fails with \"PDF generated form field names must be unique\" when a content control's title matches another control's tag, when controls that share a name have no ids or repeated ids, or when a tag spells another control's qualified field name.",
+  "pr": 4513
 }
