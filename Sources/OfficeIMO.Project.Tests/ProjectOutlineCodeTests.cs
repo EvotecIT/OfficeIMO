@@ -6,9 +6,9 @@ public sealed class ProjectOutlineCodeTests {
     [InlineData(false)]
     public void BrokenSharedScalarLookupIdentitiesBlockSave(bool changeTable) {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("fields"));
-        var table = project.OutlineCodes[0];
-        if (changeTable) table.Guid = System.Guid.NewGuid().ToString();
-        else table.Values.Single(v => v.Value == "Ready").Guid = System.Guid.NewGuid().ToString();
+        var table = project.LookupTables[0];
+        if (changeTable) table.Guid = System.Guid.NewGuid();
+        else table.Values.Single(v => v.Value == "Ready").Guid = System.Guid.NewGuid();
         Assert.True(project.Validate().HasErrors);
         using var output = new MemoryStream();
         Assert.Throws<InvalidDataException>(() => project.Save(output));
@@ -18,10 +18,10 @@ public sealed class ProjectOutlineCodeTests {
     public void ProducerSharedScalarLookupFeedsFormulasAndExplicitSelection() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("fields"));
         var definition = project.CustomFields.Single(f => f.FieldId == "188743734");
-        var table = definition.GetLookupTable()!;
-        Assert.NotNull(table); Assert.Empty(definition.LookupValues);
+        var table = definition.LookupTable!;
+        Assert.NotNull(table); Assert.Same(table, project.LookupTables.Single(t => t.Guid == table.Guid));
         var task = project.Tasks.GetByUid(1);
-        project.SetCustomFieldLookupValue(task, definition, table.Values.Single(v => v.Value == "Waiting"));
+        project.SetCustomFieldValue(task, definition, table.Values.Single(v => v.Value == "Waiting"));
         var formula = project.CustomFields.Add(); formula.FieldId = "188743737"; formula.Formula = "[Text2]";
         var result = project.CalculateCustomFields(new ProjectCustomFieldCalculationOptions { CultureName = "pl-PL" });
         result.Report.ThrowIfErrors();
@@ -33,20 +33,20 @@ public sealed class ProjectOutlineCodeTests {
     [Fact]
     public void ProducerHierarchyUsesLookupGuidAndKeepsTypedEditsAcrossXmlReopen() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("outline"));
-        var table = Assert.Single(project.OutlineCodes);
+        var table = Assert.Single(project.LookupTables);
         var task = project.Tasks.GetByUid(1);
-        Assert.Equal("Design.01", project.GetOutlineCodeText(task, "188744096"));
+        Assert.Equal("Design.01", project.GetCustomFieldValue(task, Code(project)));
         Assert.Equal(2, table.Masks.Count); Assert.Equal(2, table.Values.Count);
         using var unchanged = new MemoryStream(); project.Save(unchanged);
         Assert.Equal(File.ReadAllBytes(ProjectResourceCapacityTests.Fixture("outline")), unchanged.ToArray());
         table.Values[1].Value = "02";
         using var copy = project.Clone();
-        Assert.Equal("Design.02", copy.GetOutlineCodeText(copy.Tasks.GetByUid(1), "188744096"));
+        Assert.Equal("Design.02", copy.GetCustomFieldValue(copy.Tasks.GetByUid(1), Code(copy)));
         long revision = project.Revision;
-        Assert.Throws<InvalidDataException>(() => project.SetOutlineCodeValue(task, "188744096", table.Values[0]));
+        Assert.Throws<InvalidDataException>(() => project.SetCustomFieldValue(task, Code(project), table.Values[0]));
         Assert.Equal(revision, project.Revision);
-        project.SetOutlineCodeValue(task, "188744096", table.Values[1]);
-        Assert.Equal("Design.02", project.GetOutlineCodeText(task, "188744096"));
+        project.SetCustomFieldValue(task, Code(project), table.Values[1]);
+        Assert.Equal("Design.02", project.GetCustomFieldValue(task, Code(project)));
         table.Values[1].Value = "wrong";
         Assert.Contains(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
         using var rejected = new MemoryStream(); Assert.Throws<InvalidDataException>(() => project.Save(rejected)); Assert.Empty(rejected.ToArray());
@@ -54,31 +54,32 @@ public sealed class ProjectOutlineCodeTests {
     [Fact]
     public void SetOutlineCodeValueRepairsLegacyScalarSelectionPayload() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("outline"));
-        var table = Assert.Single(project.OutlineCodes);
+        var table = Assert.Single(project.LookupTables);
         var task = project.Tasks.GetByUid(1);
         var selected = Assert.Single(task.OutlineCodes);
         selected.Value = "legacy";
-        selected.DurationFormat = 7;
+        selected.DurationFormat = ProjectDurationFormat.Days;
         Assert.Contains(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
 
-        project.SetOutlineCodeValue(task, "188744096", table.Values[1]);
+        project.SetCustomFieldValue(task, Code(project), table.Values[1]);
 
         Assert.Null(selected.Value);
         Assert.Null(selected.DurationFormat);
         Assert.DoesNotContain(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
-        Assert.Equal("Design.01", project.GetOutlineCodeText(task, "188744096"));
+        Assert.Equal("Design.01", project.GetCustomFieldValue(task, Code(project)));
     }
     [Fact]
     public void InvalidOutlineReferencesAndCyclesAreRejectedBeforeSerialization() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("outline"));
-        var table = project.OutlineCodes[0]; var task = project.Tasks.GetByUid(1);
-        task.OutlineCodes[0].ValueGuid = System.Guid.NewGuid().ToString();
+        var table = project.LookupTables[0]; var task = project.Tasks.GetByUid(1);
+        task.OutlineCodes[0].ValueGuid = System.Guid.NewGuid();
         Assert.Contains(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
         task.OutlineCodes[0].ValueGuid = table.Values[1].Guid;
-        table.Values[0].ParentValueId = table.Values[1].ValueId;
+        table.Values[0].ParentId = table.Values[1].Id;
         Assert.Contains(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_HIERARCHY");
-        table.Values[0].ParentValueId = 0;
-        Assert.Throws<ArgumentException>(() => project.SetOutlineCodeValue(task, "205521174", table.Values[1]));
+        table.Values[0].ParentId = 0;
+        var resource = project.Resources.AddWork("Engineer");
+        Assert.Throws<ArgumentException>(() => project.SetCustomFieldValue(resource, Code(project), table.Values[1]));
         table.Values.Remove(table.Values[1]);
         Assert.Contains(project.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
     }
@@ -86,11 +87,13 @@ public sealed class ProjectOutlineCodeTests {
     [Fact]
     public void OutlineMasksRequireAnExplicitLength() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("outline"));
-        var table = Assert.Single(project.OutlineCodes); var task = project.Tasks.GetByUid(1);
+        var table = Assert.Single(project.LookupTables); var task = project.Tasks.GetByUid(1);
         table.Masks[0].Length = null;
         Assert.Contains(project.Validate().Diagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTLINE_HIERARCHY");
         Assert.True(project.AssessSave().HasErrors);
-        Assert.Throws<InvalidDataException>(() => project.GetOutlineCodeText(task, "188744096"));
-        Assert.Throws<InvalidDataException>(() => project.SetOutlineCodeValue(task, "188744096", table.Values[1]));
+        Assert.Throws<InvalidDataException>(() => project.GetCustomFieldValue(task, Code(project)));
+        Assert.Throws<InvalidDataException>(() => project.SetCustomFieldValue(task, Code(project), table.Values[1]));
     }
+
+    private static ProjectCustomFieldDefinition Code(ProjectDocument project) => project.CustomFields.Single(f => f.FieldId == "188744096");
 }

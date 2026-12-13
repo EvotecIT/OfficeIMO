@@ -6,29 +6,28 @@ This guide covers the `OfficeIMO.Project` API beyond the [package README](../Sou
 
 Load and save retain stored schedule values. Call `CalculateSchedule` to inspect calculated dates and float, and `ApplySchedule` or `Recalculate` to update task dates explicitly. Work, cost, actuals, and timephased values remain independently stored. Microsoft Project may calculate those values when it opens an authored file.
 
-## Chainable edits and forward references
+## Chained edits
 
 
 ```csharp
 using OfficeIMO.Project;
 
-using var project = ProjectDocument.Create()
-    .StartsOn(new DateTime(2026, 10, 5, 8, 0, 0))
-    .StandardWorkingWeek();
+using var project = ProjectDocument.Create();
 project.Name = "Delivery";
-project.Resources.AddWork("Engineer").Alias("engineer").StandardRate(125);
+project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+project.Calendar = project.Calendars.AddStandardWorkingWeek();
+
+var engineer = project.Resources.AddWork("Engineer").StandardRate(125);
 var phase = project.Tasks.AddSummary("Delivery");
-phase.Children.Add("Build").Alias("build")
-    .Duration(ProjectDuration.WorkingDays(5))
-    .After("design").Assign("engineer", ProjectUnits.Percent(50));
-phase.Children.Add("Design").Alias("design")
-    .Duration(ProjectDuration.WorkingDays(3));
-project.ResolveReferences();
+var design = phase.Children.Add("Design").Duration(ProjectDuration.WorkingDays(3));
+var build = phase.Children.Add("Build").Duration(ProjectDuration.WorkingDays(5));
+project.Dependencies.Add(design, build);
+project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Save("delivery.xml");
 ```
 
-Aliases identify native tasks and resources independently of their display names. Scalar edits take effect immediately. `ResolveReferences()` validates all pending aliases, duplicate relationships and membership before adding any pending relationship. A failed validation leaves the batch available for correction and retry. The method returns the same document and never saves or calculates a schedule. Saving with pending references fails even when loss is allowed. Use `DiscardPendingReferences()` to cancel the queued relationships without undoing other edits.
+Links and assignments take the task and resource objects. `Dependencies.Add(predecessor, successor, type, lag)` creates a finish-to-start link unless you pass another `ProjectDependencyType`.
 
 Every settable property of tasks, resources, assignments, calendars, settings and the option types has a method that sets it and returns the same object, such as `task.Notes("Signed off")` or `resource.MaxUnits(ProjectUnits.Percent(50))`. The method has the property's name, without an `Is` prefix for flags (`task.Manual()` sets `IsManual`); `calendar.AsBaseCalendar()` sets `IsBaseCalendar`. `Dates(start, finish)` sets both stored dates, `Milestone()` also sets a zero duration, and `Material(label)` makes a resource a material resource with that label.
 
@@ -113,7 +112,7 @@ Use `project.Settings.CriticalSlackLimitDays` to classify tasks by their slack. 
 
 Use `project.Settings.MultipleCriticalPaths = true` to calculate slack separately for independent paths. For example, when two unlinked tasks start together and have no deadlines, both can be critical even if one finishes earlier. In a finish-based schedule, an explicit `AsSoonAsPossible` constraint selects the early dates. Leave the preference unset to schedule from the finish.
 
-Calendar methods `AddWorkingMinutes`, `WorkingMinutesBetween`, and `GetWorkingIntervals` also work independently of the scheduler. Calendar searches have explicit day limits and cancellation support. `ProjectWorkEquation` exposes uniform work/duration/units and rate equations. `AnalyzeAssignments` reports stored assignment aggregates, actual/remaining inconsistencies, cached resource-total differences, and estimates where uniform rates apply. It never overwrites stored costs or actuals, applies dated rate tables, or levels resources.
+Calendar methods `AddWorkingMinutes`, `WorkingMinutesBetween`, and `GetWorkingIntervals` also work independently of the scheduler. Calendar searches have explicit day limits and cancellation support. `AnalyzeAssignments` reports stored assignment aggregates, actual/remaining inconsistencies, cached resource-total differences, and estimates where uniform rates apply. It never overwrites stored costs or actuals, applies dated rate tables, or levels resources.
 
 When a Project XML file defines `CriticalSlackLimit`, calculation marks a task critical if its total float is at or below that threshold. The threshold is in working days and uses the project's minutes per day. Set `ProjectScheduleOptions.CriticalSlackMinutes` to override it for one calculation. An explicit zero marks tasks with zero or negative total float as critical.
 
@@ -128,7 +127,7 @@ foreach (var task in native.AllTasks)
 native.Save("delivery-copy.mpp");
 ```
 
-The native codecs use separate generation profiles for Project 98 (MPP8), Project 2000–2003 (MPP9), Project 2007 (MPP12), and modern MPP14. Unchanged saves retain the entire input file exactly. Mapped field edits update source records and retain other streams. Check `project.Inspect().NativeEditProfile` before making a structural change. For an editable MPP12 or MPP14 file, `Rebuild` allows the writer to reconstruct a supported plan after edits. On disk reopen this requires an exact byte match. A file saved by another producer can retain opaque references, curves and calculated totals. Review `AssessSave` and select an allow-loss policy only when the reported limitations are acceptable. Editing an unsupported native field remains an error even with allow-loss selected.
+The native codecs use separate generation profiles for Project 98 (MPP8), Project 2000–2003 (MPP9), Project 2007 (MPP12), and modern MPP14. Unchanged saves retain the entire input file exactly. Mapped field edits update source records and retain other streams. Check `project.Inspect().NativeEditSupport` before making a structural change. For an editable MPP12 or MPP14 file, `Rebuild` allows the writer to reconstruct a supported plan after edits. On disk reopen this requires an exact byte match. A file saved by another producer can retain opaque references, curves and calculated totals. Review `AssessSave` and select an allow-loss policy only when the reported limitations are acceptable. Editing an unsupported native field remains an error even with allow-loss selected.
 
 New native documents use the same model. Set a project start and base calendar, and give each assigned work resource its own derived calendar. Save to `.mpp`, or select `ProjectFileFormat.Mpp14` for a stream:
 
@@ -181,44 +180,49 @@ Changing generations creates target records from the model and reports omitted s
 
 MPP14 supports selected flat, interrupted and named work contours, actual work, baseline intervals and dated rates. The milestone lag update has its own narrower requirements. MPP12 supports a flat work profile. Selected Project 2000 assignments expose actual and remaining work intervals. Check the [operation matrix](../Sources/OfficeIMO.Project/SUPPORT.md) before relying on a particular field, formula or lookup table. Read-password and write-reservation fixtures are rejected explicitly.
 
-For a new MPP14 file, set `Formula` on a local Text, Number or Flag definition and set `SummaryCalculation` to 2 to evaluate the expression for summary tasks too. Calculate dates and costs first if the expression uses them. Call `project.ApplyCustomFields(project.CalculateCustomFields())` after the last edit and before saving. Applying formula values keeps existing schedule warnings until you recalculate the schedule. Project may rewrite named references such as `[Name]` as numeric references on its next save.
+For a new MPP14 file, set `Formula` on a local Text, Number or Flag definition and set `SummaryCalculation` to `ProjectSummaryCalculation.Formula` to evaluate the expression for summary tasks too. Calculate dates and costs first if the expression uses them. Call `project.ApplyCustomFields(project.CalculateCustomFields())` after the last edit and before saving. Applying formula values keeps existing schedule warnings until you recalculate the schedule. Project may rewrite named references such as `[Name]` as numeric references on its next save.
 
 Use `ProjectNativeInfo.Read(stream)` for a bounded inventory without decoding the schedule. It can identify storage classes, selected presentation records and VBA directory metadata. It does not execute content or verify signatures.
 
-For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RequireQualifiedNativeInput = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
+For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
 
-### Preview and save an MPP14 milestone lag edit
+### Change a lag in an MPP14 file
 
-For a project with one qualified finish-to-start link, preview a working-day lag before applying it. The preview shows each schedule and the dependency restriction that sets the milestone date. Use a new destination to keep the original file.
+Set the new lag, recalculate and save. On a supported plan the saved file keeps the stored split work, costs and baselines that a date-only calculation cannot rebuild. Use a new destination to keep the original file.
 
 ```csharp
 using var plan = ProjectDocument.Load("weekly-plan.mpp");
 var link = plan.Dependencies.Single();
-var impact = plan.PreviewDependencyLag(link, ProjectDuration.WorkingDays(1));
-var before = impact.BeforeRestriction.EarliestSuccessorStart;
-var after = impact.AfterRestriction.EarliestSuccessorStart;
-Console.WriteLine($"Milestone moved from {before:g} to {after:g}");
-plan.ApplyDependencyLag(impact);
+var before = link.Successor.Finish;
+link.Lag = ProjectDuration.WorkingDays(1);
+plan.Recalculate();
+Console.WriteLine($"Milestone moved from {before:g} to {link.Successor.Finish:g}");
 plan.Save("weekly-plan-updated.mpp");
 ```
 
-The same methods are available on the document returned by PSWriteOffice.
+To see the effect first, try the same edit on a copy:
+
+```csharp
+var impact = plan.PreviewScenario(copy => copy.Dependencies.Single().Lag = ProjectDuration.WorkingDays(2),
+    new ProjectScheduleOptions());
+foreach (var change in impact.Changes)
+    Console.WriteLine($"{change.TaskUid}: {change.Before?.Finish:g} to {change.After?.Finish:g}");
+```
+
+The same edit in PowerShell:
 
 ```powershell
 $plan = Open-OfficeProject -Path ./weekly-plan.mpp
 try {
-    $link = $plan.Dependencies | Select-Object -First 1
-    $lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays(1)
-    $impact = $plan.PreviewDependencyLag($link, $lag)
-    $impact.AfterRestriction
-    $plan.ApplyDependencyLag($impact)
+    $plan.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays(1)
+    $plan | Invoke-OfficeProjectSchedule -Apply | Out-Null
     $plan | Save-OfficeProject -Path ./weekly-plan-updated.mpp
 } finally {
-    $plan.Dispose()
+    $plan | Close-OfficeProject
 }
 ```
 
-Use the [MPP14 milestone update profile](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to check the assignment, calendar, and lag requirements.
+Other plans either fail to recalculate with a reason, or report the loss and block the save. See [MPP14 lag edits](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) for the plan shape, calendar and lag requirements.
 
 ## Read and write MPX
 
@@ -260,7 +264,7 @@ Set `Settings.StatusDate` when rescheduling remaining work. `RedistributeEffortD
 
 `CalculateLeveling` is a separate, non-mutating operation. Its options bound iterations and delay, choose priority ordering, restrict moves to available slack, and optionally split eligible work. `ApplyLeveling` applies a valid current result. See [the scheduling matrix](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) for unsupported combinations and tie-breaking rules.
 
-Custom-field formulas use `CalculateCustomFields` followed by `ApplyCustomFields`. Lookup setters validate field identity and table membership. `GetOutlineCodeText` and `SetOutlineCodeValue` handle hierarchical outline values and masks. `EvaluateIndicators` applies explicit typed rules. `AddRecurringTask` creates finite occurrences from caller-provided starts; recurrence rules can generate those starts within a bounded range.
+Custom-field formulas use `CalculateCustomFields` followed by `ApplyCustomFields`. `SetCustomFieldValue` takes text or an entry of the field's `LookupTable`, and `GetCustomFieldValue` returns the text. Outline codes use the same methods: their tables nest entries and describe each level with a mask, and the text includes every level, such as `Design.02`. Tables that several fields can share are in `project.LookupTables`. `EvaluateIndicators` applies explicit typed rules. `AddRecurringTask` creates finite occurrences from caller-provided starts; recurrence rules can generate those starts within a bounded range.
 
 External scheduling requires an explicit `ProjectExternalProjectResolver`. OfficeIMO does not discover or fetch linked files. Resource-pool analysis uses caller-supplied document, schedule, and resource bindings; it reports shared capacity without changing other projects.
 
@@ -270,24 +274,24 @@ External scheduling requires an explicit `ProjectExternalProjectResolver`. Offic
 ```csharp
 var calculated = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
 calculated.Report.ThrowIfErrors();
-var view = project.CreateView(calculated, new ProjectViewOptions {
+var view = project.CreateView(new ProjectViewOptions {
     Kind = ProjectViewKind.Gantt,
     Timescale = ProjectViewTimescale.Week,
     BaselineNumber = 0
-});
+}, calculated);
 foreach (var row in view.Rows)
     Console.WriteLine($"{row.Name}: {row.Start} — {row.Finish}");
 ```
 
-Views are immutable snapshots. Available layouts are Gantt, task usage, resource usage, resource histogram, network, timeline, and table. Options select tasks/resources, columns, dates, critical tasks, summaries, parent groups, baseline, and page dimensions. `Render()` creates portable drawing pages. Native Project view definitions and styles are not imported into these layouts.
+Views are immutable snapshots. Without a schedule, `CreateView(options)` shows the dates stored in the document and never calculates; usage layouts and resource filters need a schedule. `PageWidth`, `PageHeight` and `Margin` are `OfficeLength` values, such as `OfficeLength.Centimeters(42)`. Available layouts are Gantt, task usage, resource usage, resource histogram, network, timeline, and table. Options select tasks/resources, columns, dates, critical tasks, summaries, parent groups, baseline, and page dimensions. `Render()` creates portable drawing pages. Native Project view definitions and styles are not imported into these layouts.
 
 Gantt, resource usage, and resource histogram default to UID and name columns, leaving more room for the time axis. Other layouts default to UID, name, start, and finish; set `Columns` to choose an explicit set. Labels, column headers, and network nodes wrap before pagination. Milestones use diamond markers, and critical status colors the chart rather than the task text. Portable pages trim unused height by default; set `FitPageHeightToContent = false` to retain the configured `PageHeight`. Content that cannot fit within the page or page budget fails explicitly.
 
-`ExportTables` projects tasks, resources, assignments, and calendar intervals into mapped tables. The default rejects omitted project semantics; pass `allowLossyProjection: true` only after accepting the projection's diagnostic report. `ProjectDocument.ImportTables` creates a new document from explicit column mappings and import options. These tables are a data-exchange contract, not a complete project backup.
+`ExportTables()` returns tasks, resources, assignments and calendar intervals as mapped tables. Tables hold basic columns only, so the result's `Report` lists what was left out, such as dependencies, baselines or custom fields. `maxRows` and `maxCells` limit their size. `ProjectDocument.ImportTables` creates a new document from explicit column mappings and import options. These tables are a data-exchange contract, not a complete project backup.
 
 Gantt views include progress bars and summary caps. Set `ShowProgress = false` to hide progress, or set `StatusDate` to draw a reference line. Network views place dependency stages in columns and parallel tasks in separate lanes. Cards show dates, progress, and incoming/outgoing dependency references with continuation page numbers. Set `NetworkLayout = ProjectNetworkLayout.Compact` for the sequential grid. Dependency pagination can select noncontiguous rows; use each page's `RowIndices` to map its cards to source rows.
 
-The optional [OfficeIMO.Workflows](../Sources/OfficeIMO.Workflows/README.md) package owns PDF/SVG/PNG/HTML output, charts and editable data in Word/PowerPoint/Excel reports, and CSV/Excel table transport. The base Project package depends only on the shared Core owner.
+[OfficeIMO.Project.Pdf](../Sources/OfficeIMO.Project.Pdf/README.md) adds `view.SaveAsPdf(...)`. [OfficeIMO.Workflows](officeimo.workflows-guide.md#project-reports-and-table-exchange) adds Word, PowerPoint, Excel, HTML and image reports, and moves tables to and from CSV and Excel.
 
 ## Coverage and limits
 

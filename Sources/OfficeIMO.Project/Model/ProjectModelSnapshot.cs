@@ -72,8 +72,8 @@ internal static partial class ProjectModelSnapshot {
         Items(document.Dependencies, "/Dependency", (item, key, output) => {
             Fields(item, key, output); output[key + "/Predecessor"] = item.Predecessor?.Uid ?? item.SourcePredecessorUid; output[key + "/Successor"] = item.Successor.Uid;
         });
-        Items(document.CustomFields, "/Definition", (item, key, output) => { Fields(item, key, output); Items(item.LookupValues, key + "/Lookup", Fields); });
-        Items(document.OutlineCodes, "/OutlineCode", (item, key, output) => {
+        Items(document.CustomFields, "/Definition", (item, key, output) => { Fields(item, key, output); Items(item.InlineLookup.Values, key + "/Lookup", Fields); });
+        Items(document.LookupTables, "/LookupTable", (item, key, output) => {
             Fields(item, key, output); Items(item.Masks, key + "/Mask", Fields); Items(item.Values, key + "/Value", Fields);
         });
         return values;

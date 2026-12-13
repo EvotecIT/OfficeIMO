@@ -15,7 +15,7 @@
     "familyCount": 3,
     "formatCount": 28,
     "capabilityCount": 144,
-    "packageCount": 91,
+    "packageCount": 92,
     "operationCount": 1667
   },
   "fidelityStates": [
@@ -5471,6 +5471,31 @@
       ]
     },
     {
+      "id": "OfficeIMO.Project.Pdf",
+      "slug": "project-pdf",
+      "capabilityCount": 1,
+      "formats": [
+        "PDF",
+        "Project"
+      ],
+      "sourceCatalogs": [
+        "OfficeConversionCapabilityCatalog"
+      ],
+      "operations": [
+        {
+          "id": "Convert",
+          "states": [
+            {
+              "id": "Partial",
+              "label": "Partial",
+              "description": "A bounded subset is implemented with explicit limits.",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "OfficeIMO.Publisher",
       "slug": "publisher",
       "capabilityCount": 10,
@@ -6358,7 +6383,7 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 64,
+      "capabilityCount": 63,
       "formats": [
         "Access.Accdb",
         "Access.Mdb",
@@ -6403,7 +6428,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 51
+              "count": 50
             }
           ]
         },

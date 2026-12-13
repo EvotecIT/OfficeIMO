@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
@@ -35,12 +36,12 @@ internal static class ProjectDeliveryGantt {
 
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions {
+        var view = project.CreateView(new ProjectViewOptions {
             Kind = ProjectViewKind.Gantt, Timescale = ProjectViewTimescale.Day,
-            PageWidth = 1200, PageHeight = 675,
+            PageWidth = OfficeLength.Points(1200), PageHeight = OfficeLength.Points(675),
             StatusDate = new DateTime(2026, 10, 8),
             Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }
-        });
+        }, schedule);
         project.ApplySchedule(schedule);
         project.Save(Path.Combine(folder, "example.xml"));
 
@@ -51,10 +52,9 @@ internal static class ProjectDeliveryGantt {
             .Add("Arial", File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf")), OfficeFontStyle.Bold);
         var typography = new OfficeRenderingProfile("delivery-report", faces, OfficeManagedTextShapingProvider.Instance);
         var images = new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print);
-        File.WriteAllBytes(Path.Combine(folder, "preview.png"), ProjectReportWorkflow.ToImages(view, options: images).Single().Bytes);
-        File.WriteAllBytes(Path.Combine(folder, "preview.svg"), ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Single().Bytes);
-        File.WriteAllBytes(Path.Combine(folder, "preview.pdf"), ProjectReportWorkflow.ToPdf(view, typography: typography));
-        using var word = ProjectReportWorkflow.CreateWord(view, new ProjectOfficeReportOptions { Images = images });
-        word.Save(Path.Combine(folder, "report.docx"));
+        File.WriteAllBytes(Path.Combine(folder, "preview.png"), view.ToImages(options: images).Single().Bytes);
+        File.WriteAllBytes(Path.Combine(folder, "preview.svg"), view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Single().Bytes);
+        view.SaveAsPdf(Path.Combine(folder, "preview.pdf"), new ProjectPdfExportOptions { Typography = typography });
+        view.SaveAsWord(Path.Combine(folder, "report.docx"), new ProjectOfficeExportOptions { Images = images });
     }
 }

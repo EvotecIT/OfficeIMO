@@ -75,7 +75,7 @@ internal sealed partial class ProjectTaskAllocation {
             ? remainingDuration.Minutes(ProjectXmlValue.MinutesPerUnit(remainingDuration.Unit, remainingDuration.IsElapsed, _document))
             : _requestedDuration >= _actualTaskDuration ? ProjectTimeUnits.SubtractMinutes(_requestedDuration, _actualTaskDuration) : _requestedDuration - _actualTaskDuration;
         if (_remainingTaskDuration < 0 || Math.Abs(_requestedDuration - _actualTaskDuration - _remainingTaskDuration) > .001m)
-            throw new InvalidDataException("Declared task duration must equal actual plus remaining duration; supply compatible progress inputs.");
+            throw new InvalidDataException($"The duration of task UID {task.Uid} does not equal its actual plus remaining duration. Set matching progress values, or propose the new duration with {nameof(ProjectScheduleOptions)}.{nameof(ProjectScheduleOptions.TaskDurationOverrides)}.");
         foreach (var entry in _entries) PrepareCurves(entry, redistribute && entry.Assignment.Resource!.Type == ProjectResourceType.Work);
         if (options.TaskDurationOverrides != null && options.TaskDurationOverrides.TryGetValue(task.Uid, out var proposed)) {
             _requestedDuration = proposed.Minutes(ProjectXmlValue.MinutesPerUnit(proposed.Unit, false, _document));
@@ -107,7 +107,7 @@ internal sealed partial class ProjectTaskAllocation {
         if (entry.ActualOvertime > entry.Actual || entry.RemainingOvertime < 0) throw new InvalidDataException("Overtime must be part of total work and actual overtime must be part of actual work.");
         if (resource.Type == ProjectResourceType.Cost) {
             if (assignment.Work?.Minutes > 0 || assignment.ActualWork?.Minutes > 0 || assignment.RemainingWork?.Minutes > 0
-                || assignment.TimephasedData.Any(v => v.Type == 1 || v.Type == 2 || v.Type == 3))
+                || assignment.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork || v.Type == ProjectTimephasedType.AssignmentActualWork || v.Type == ProjectTimephasedType.AssignmentActualOvertimeWork))
                 throw new NotSupportedException("Cost resources accept entered monetary values; work quantities require an explicit work-resource projection.");
             return;
         }
@@ -121,7 +121,7 @@ internal sealed partial class ProjectTaskAllocation {
             if (hasLabor && stored > 0 && entry.Actual == 0 && assignment.Start is DateTime start &&
                 assignment.Finish is DateTime finish && finish > start && assignment.DelayMinutes.GetValueOrDefault() == 0 &&
                 (assignment.WorkContour ?? ProjectWorkContour.Flat) == ProjectWorkContour.Flat &&
-                assignment.TimephasedData.Any(v => v.Type == 1)) {
+                assignment.TimephasedData.Any(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork)) {
                 consumptionDuration = entry.Calendar.Between(start, finish);
                 entry.IndependentMaterialSpan = true;
             }
@@ -139,7 +139,7 @@ internal sealed partial class ProjectTaskAllocation {
     private void PrepareCurves(Entry entry, bool redistributed) {
         var assignment = entry.Assignment; var resource = assignment.Resource!;
         if (resource.Type == ProjectResourceType.Cost) return;
-        var storedCurves = assignment.TimephasedData.Where(v => v.Type == 1).OrderBy(v => v.Start).ToArray();
+        var storedCurves = assignment.TimephasedData.Where(v => v.Type == ProjectTimephasedType.AssignmentRemainingWork).OrderBy(v => v.Start).ToArray();
         if (storedCurves.Length != 0 && !redistributed) {
             entry.RemainingOrigin = storedCurves[0].Start ?? throw new InvalidDataException("Timephased work requires start and finish dates.");
             var curves = new List<Curve>(); DateTime? last = null;
@@ -168,7 +168,7 @@ internal sealed partial class ProjectTaskAllocation {
     }
     private decimal RemainingTaskDuration() => _remainingTaskDuration;
     private decimal VariableQuantity(ProjectAssignment assignment, decimal units, decimal minutes) {
-        int scale = assignment.MaterialRateScale ?? throw new InvalidOperationException("Variable material consumption requires an explicit rate scale.");
+        var scale = assignment.MaterialRateScale ?? throw new InvalidOperationException("Variable material consumption requires an explicit rate scale.");
         decimal perUnit = ProjectTimeUnits.MaterialRateMinutes(scale, _document.Settings);
         return minutes / perUnit * units;
     }

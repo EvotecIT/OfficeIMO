@@ -76,11 +76,11 @@ public sealed class ProjectAssignmentAnalysisTests {
         var cost = document.Resources.AddCost("Travel");
         var costAssignment = document.Assignments.Add(task, cost); costAssignment.Cost = 300;
         var analysis = document.AnalyzeAssignments();
-        Assert.Equal(480, analysis.Assignments.Single(a => a.AssignmentUid == workAssignment.Uid).EstimatedWorkMinutes);
+        Assert.Equal(480, analysis.Assignments.Single(a => a.AssignmentUid == workAssignment.Uid).EstimatedWork?.Minutes);
         Assert.Equal(800, analysis.Assignments.Single(a => a.AssignmentUid == workAssignment.Uid).EstimatedCost);
         Assert.Null(analysis.Resources.Single(r => r.ResourceUid == work.Uid).Cost);
         var estimate = analysis.Assignments.Single(a => a.AssignmentUid == costAssignment.Uid);
-        Assert.Equal(300, estimate.EstimatedCost); Assert.Null(estimate.EstimatedWorkMinutes);
+        Assert.Equal(300, estimate.EstimatedCost); Assert.Null(estimate.EstimatedWork?.Minutes);
         Assert.Null(workAssignment.Work); Assert.Null(workAssignment.Cost);
     }
     [Fact]

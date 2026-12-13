@@ -9,7 +9,7 @@ namespace PSWriteOffice.Tests;
 [Collection(PowerShellRunspaceCollection.Name)]
 public sealed class WorkflowContractCmdletTests {
     [Fact]
-    public void CsvMappedProjectTablesRetainIdentityAndExposeProjectionLoss() {
+    public void CsvMappedProjectTablesRetainIdentityAndReportWhatTheyOmit() {
         using var runspace = OpenRunspace();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
@@ -20,16 +20,17 @@ public sealed class WorkflowContractCmdletTests {
             try {
                 $tasks = @($project | Get-OfficeProjectTask)
                 if ($tasks[0].Uid -ne 7 -or $tasks[1].Uid -ne 8) { throw 'Identities changed' }
-                $rejected = $false
-                try { $project | Get-OfficeProjectTable -ErrorAction Stop } catch { $rejected = $true }
-                if (-not $rejected) { throw 'Projection loss was accepted implicitly' }
-                $project | Get-OfficeProjectTable -AllowLoss
+                $project | Add-OfficeProjectDependency -Predecessor $tasks[0] -Successor $tasks[1]
+                $names = @($project | Get-OfficeProjectTable -Kind Tasks -WarningAction SilentlyContinue | ForEach-Object Name)
+                if (($names -join ',') -ne 'Design,Build') { throw "Unexpected rows: $names" }
+                $project | Get-OfficeProjectTable
             } finally { $project | Close-OfficeProject }
             """);
         var output = shell.Invoke();
         AssertNoErrors(shell);
         var result = Assert.IsType<ProjectDataExportResult>(Assert.Single(output).BaseObject);
-        Assert.NotEmpty(result.Notices);
+        Assert.Contains(result.Report.Diagnostics, finding => finding.Code == "PROJECT_TABLE_DEPENDENCIES");
+        Assert.Contains(shell.Streams.Warning, warning => warning.Message.Contains("links between tasks"));
         var tasks = Assert.Single(result.Tables, table => table.Kind == ProjectDataKind.Tasks);
         Assert.Equal(new[] { "7", "8" }, tasks.Table.Rows.Select(row => row[0]));
         Assert.Equal(new[] { "480", "960" }, tasks.Table.Rows.Select(row => row[7]));
@@ -55,7 +56,11 @@ public sealed class WorkflowContractCmdletTests {
                 $view = $project | Get-OfficeProjectView -Kind Gantt
                 $view | Export-OfficeProjectReport -Path $outputPath -WhatIf
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf wrote a report' }
-                $view | Export-OfficeProjectReport -Path $outputPath
+                $view | Export-OfficeProjectReport -Path $outputPath -ReportVariable report
+                if ($report.Source -ne 'Project') { throw 'The conversion report is missing' }
+                $blocked = $false
+                try { $view | Export-OfficeProjectReport -Path $outputPath -NoClobber } catch { $blocked = $true }
+                if (-not $blocked) { throw 'NoClobber replaced the report' }
                 $view
             } finally { $project | Close-OfficeProject }
             """);

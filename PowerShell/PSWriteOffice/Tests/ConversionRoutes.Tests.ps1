@@ -56,4 +56,15 @@ Describe 'Conversion capability discovery' {
         @(Get-OfficeDocumentCapability -Conversion -Id docx-pdf) | Should -HaveCount 1
         @(Get-OfficeDocumentCapability -Conversion -Id docx-pdf) | Should -HaveCount 1
     }
+
+    It 'saves Project reports from one plan as PDF and Excel' {
+        $project = New-OfficeProject -Name Delivery -StartDate '2026-11-02 08:00'
+        try {
+            $project | Add-OfficeProjectTask -Name Build -DurationDays 2
+            $view = $project | Get-OfficeProjectView -Kind Gantt
+            foreach ($name in 'delivery.pdf', 'delivery.xlsx') {
+                ($view | Export-OfficeProjectReport -Path (Join-Path $TestDrive $name) -PassThru).Length | Should -BeGreaterThan 100
+            }
+        } finally { $project | Close-OfficeProject }
+    }
 }

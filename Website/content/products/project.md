@@ -52,7 +52,7 @@ Loading and saving keep stored schedule values. Calculation is explicit: `Calcul
 - Editing existing MSPDI, MPP, or MPX files while keeping unchanged files byte-for-byte and retaining unmodeled source content.
 - Calculating dates, float, work, cost, baselines, earned value, and resource leveling as separate, reviewable operations.
 - Converting between XML, MPP/MPT generations, and MPX with a pre-write loss report.
-- Producing Gantt, network, timeline, and usage views; `OfficeIMO.Workflows` renders them to PDF, SVG, PNG, Word, PowerPoint, and Excel reports.
+- Producing Gantt, network, timeline, and usage views; `OfficeIMO.Project.Pdf` saves them as PDF, and `OfficeIMO.Workflows` as SVG, PNG, Word, PowerPoint, and Excel reports.
 
 Native curves, formulas, lookups, enterprise fields, and view or style definitions stay opaque rather than decoded. Files with a read password or write reservation are rejected, macros and embedded content are inventoried but never executed, and linked projects are never fetched; external scheduling uses a caller-supplied resolver.
 

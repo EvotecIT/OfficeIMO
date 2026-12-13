@@ -98,7 +98,7 @@ Automatic tasks support fixed-work, fixed-units, and fixed-duration equations th
 
 The backward profile accepts the undated As Late As Possible preference that Project 2024 stores on summary tasks in its XML and MPP exports. Dated summary constraints and deadlines still block calculation.
 
-Set `RequireQualifiedNativeInput` to restrict date-only calculation to the inspected MPP14 project profile. The check rejects critical slack thresholds outside zero through two days and unrecognized multiple-path flags, subproject records, assignment delays, unsupported task delays and recurrence, tasks that ignore resource calendars, and work records outside the observed flat layout. Its findings identify the affected task, assignment, or project setting when available. This profile covers date calculation. Native assignment work, progress, and cost recalculation still require typed inputs. Reopen an MPP after a rewritten save to inspect the new bytes.
+Set `RejectUnsupportedNativeTiming` to restrict date-only calculation to the inspected MPP14 project profile. The check rejects critical slack thresholds outside zero through two days and unrecognized multiple-path flags, subproject records, assignment delays, unsupported task delays and recurrence, tasks that ignore resource calendars, and work records outside the observed flat layout. Its findings identify the affected task, assignment, or project setting when available. This profile covers date calculation. Native assignment work, progress, and cost recalculation still require typed inputs. Reopen an MPP after a rewritten save to inspect the new bytes.
 
 MPP14 task leveling delays use elapsed minutes, hours, days or weeks. Forward scheduling starts the delay at the first eligible working time, after dependencies and constraints. The stored early start precedes the delay and the early finish includes it. The [Project 2024 interaction fixtures](../OfficeIMO.Project.Tests/Fixtures/Project2024Interactions/README.md) cover Friday finishes, four link types with lag, and start constraints. Editing a loaded schedule can require accepting retained totals. A zero delay and an absent delay have the same scheduling effect.
 
@@ -179,7 +179,7 @@ Microsoft Project build **16.0.20326.20132** produced the synthetic XML fixtures
 
 The bounded formula evaluator supports local field references, arithmetic/comparison/logical operations, text concatenation, explicit culture, and supported summary rollups. Functions are `IIf`, `Abs`, `Round`, `Int`, `Fix`, `CStr`, `CBool`, `UCase`, `LCase`, `Trim`, `Len`, `Left`, `Right`, `Mid`, `Year`, `Month`, `Day`, `Hour`, `Minute`, `Second`, and `DateAdd`. Unsupported functions, cycles, ambiguous identities, and exhausted expression budgets produce diagnostics. Evaluation never executes arbitrary code. This is not an implementation of every Microsoft Project/VBA expression.
 
-`SetCustomFieldValue` uses the task or resource field definition and its lexical value. Assigning a scalar clears the previous lookup identity. Restricted fields require `SetCustomFieldLookupValue`. Formula-owned fields reject either assignment. Replacing an existing plain MPP14 task text value alone does not require accepting stale totals. In the Project 2024 custom-fields fixture, Project 16.0.20625.20206 reopened the change from UX to Engineering on task 2 with matching dates, costs, work, calendars and assignment observations.
+`SetCustomFieldValue` takes the field definition and either text or an entry of its lookup table. Text that matches an entry selects it. Other text clears the previous selection, or is rejected when the field accepts only listed values. Formula-owned fields reject either assignment. Replacing an existing plain MPP14 task text value alone does not require accepting stale totals. In the Project 2024 custom-fields fixture, Project 16.0.20625.20206 reopened the change from UX to Engineering on task 2 with matching dates, costs, work, calendars and assignment observations.
 
 Lookup APIs support legacy inline value lists and modern shared flat scalar tables. Outline codes support the ten local task/resource slots, hierarchical text values, separators, numeric/upper/lower/any-character masks, and leaf/complete-path restrictions. Setters and save validation check table/value GUIDs, IDs, ownership, membership, masks, and cycles. Enterprise fields and native lookup/formula persistence remain outside the profile. Graphical indicators are explicit typed rules and portable results; native indicator tables are not reconstructed.
 
@@ -187,7 +187,7 @@ Recurrence expands finite daily, weekly, monthly, and yearly Gregorian patterns 
 
 ## Portable reports and mapped data exchange
 
-`CreateStoredView()` captures task dates, work and costs without invoking the scheduler.
+`CreateView()` without a schedule captures task dates, work and costs without invoking the scheduler.
 Undated tasks retain their labels without a bar. Usage views and resource filters
 require a calculated schedule. Workflows, CLI, MCP and the Windows and Linux
 Studio conversion workbench export MPP, MPT and MPX to PDF, HTML, DOCX and
@@ -200,14 +200,14 @@ for Project XML input.
 | --- | --- | --- |
 | View creation | Immutable Gantt, task/resource usage, resource histogram, network, timeline, and table snapshots from a current calculation | Task/resource selection, name/critical filters, summary inclusion, parent grouping, columns, baseline dates, day/week/month buckets, and bounded page dimensions. Critical-only summary work, cost, and usage exclude noncritical descendants; hidden critical children still contribute |
 | Diagrams | Core drawing pages with critical/summary/baseline styling, legends, and pagination | Gantt draws dependencies whose endpoints are visible on the same page. Network labels retain relationship type/lag and cross-page references. Native Project view/style tables are not interpreted |
-| PDF/SVG/PNG/HTML | Thin `ProjectReportWorkflow` adapters over Core/Pdf/Html | Small and 75-task outputs inspected for pages, Unicode, clipping, links, and empty states. HTML contains accessible tables and horizontally scrollable diagram pages; print CSS uses configured page dimensions |
+| PDF/SVG/PNG/HTML | `view.SaveAsPdf` in `OfficeIMO.Project.Pdf`; `SaveAsHtml` and `SaveAsImages` in `OfficeIMO.Workflows` | Small and 75-task outputs inspected for pages, Unicode, clipping, links, and empty states. HTML contains accessible tables and horizontally scrollable diagram pages; print CSS uses configured page dimensions |
 | Editable reports | Native Word/PowerPoint tables and Excel worksheets, including usage, status/groups, baseline dates, and dependencies | Reopened and exported by Microsoft Office 16.0. Large cases retain final rows through Word and PowerPoint pagination. These are editable report data, not native Project layouts |
-| Table projection | Explicit mapped task/resource/assignment/calendar tables with stable identities and invariant units | Default export rejects omitted semantics; explicit lossy projection returns diagnostics. Import preserves nameless entities and validates mappings, references, duplicates, units, and limits |
+| Table projection | Explicit mapped task/resource/assignment/calendar tables with stable identities and invariant units | The export report names each kind of data the tables leave out. Import preserves nameless entities and validates mappings, references, duplicates, units, and limits |
 | CSV/Excel transport | Canonical CSV/Excel owners preserve quoted/Unicode/literal text; Excel values remain typed | Numeric import rejects precision loss, date kinds are explicit, and formulas are not evaluated as imported project data. No complete native-project reconstruction claim |
 
 Report dates are local wall time. Explicit `Finish` is exclusive; inferred ranges include terminal milestones. Visible usage buckets are clipped to the selected dates, while row work totals describe the whole selected task/resource. Resource-filtered task totals include selected assignments and exclude task fixed costs; task dates and progress remain task-wide. Resource histograms display work hours, not percentage utilization. Long native PowerPoint rows are measured and paginated; an unfit row fails with a diagnostic exception rather than silently dropping text. Output page/row/cell/interval limits and cancellation bound report work.
 
-`OfficeIMO.Project` owns the semantic views. Its native MPP reader uses `OfficeIMO.Rtf` for the task-note payload embedded in Project files. Optional PDF/HTML/CSV/Excel/Word/PowerPoint composition belongs to `OfficeIMO.Workflows`. Reports and data tables are projections, not reversible project formats. Font coverage and native Office pagination depend on the chosen fonts and application; supplied rendering profiles provide explicit font input.
+`OfficeIMO.Project` owns the semantic views. Its native MPP reader uses `OfficeIMO.Rtf` for the task-note payload embedded in Project files. PDF reports belong to `OfficeIMO.Project.Pdf`. HTML, CSV, Excel, Word and PowerPoint output belongs to `OfficeIMO.Workflows`. Reports and data tables are projections, not reversible project formats. Font coverage and native Office pagination depend on the chosen fonts and application; supplied rendering profiles provide explicit font input.
 
 ## Native format feasibility
 
@@ -294,7 +294,7 @@ The executable quick start produces a five-day assignment at 50% allocation. Mic
 
 ### MPP14 milestone lag updates
 
-`PreviewDependencyLag` calculates the original and proposed task dates, float, and assignment work intervals. The profile covers one local finish-to-start link from a top-level automatic fixed-units task to a top-level automatic unassigned milestone. The predecessor has an unstarted, 100% work assignment with a flat curve or a single interruption, and its resource calendar can include a dated exception. The preview reports the predecessor finish, working lag, and resulting milestone bound. It leaves native cost and rate data in the source. The proposal keeps the original lag unit and increases by whole project workdays. `ApplyDependencyLag` requires the original document revision, and default strict save carries the work curves, actuals, cost, and baselines into the new MPP.
+Set the link's `Lag`, call `Recalculate()` with date-only options and save. The profile covers one local finish-to-start link from a top-level automatic fixed-units task to a top-level automatic unassigned milestone. The predecessor has an unstarted, 100% work assignment with a flat curve or a single interruption, and its resource calendar can include a dated exception. The lag must be the only edit. It keeps its stored unit and grows by whole project workdays; another lag gives the warning `PROJECT_NATIVE_LAG_CHANGE`. A strict save carries the work curves, actuals, cost and baselines into the new MPP. A plan outside this profile either cannot be recalculated from dates alone or reports loss and blocks the strict save.
 
 The synthetic flat and split files produced in Microsoft Project build 16.0.20625.20142 exercise a zero-to-one-working-day edit. Both plans retain 1,920 minutes of assignment work and zero actual work, with free and total float remaining at zero. The [fixture manifest](../OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) records the inputs and producer, and the [verification commands](../../Build/Project/README.md) cover unchanged source bytes, immediate native readback, and application reopen.
 
@@ -314,8 +314,8 @@ The synthetic flat and split files produced in Microsoft Project build 16.0.2062
 
 ## Inspection and host discovery
 
-`Inspect().NativeEditProfile` distinguishes source preservation, recognized weekly
-assignments, a rebuildable model and detected signature storage. Generation and
+`Inspect().NativeEditSupport` distinguishes source preservation, a rebuildable
+model and detected signature storage. Generation and
 producer version are independent. The producer string comes from the file and
 cannot prove that an edit is safe. Read-only inspection skips reconstruction.
 Check the specific change with `AssessSave`. The Reader summary, CLI inspection

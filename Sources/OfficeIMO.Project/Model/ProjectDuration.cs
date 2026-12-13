@@ -96,8 +96,9 @@ public readonly struct ProjectDuration : IEquatable<ProjectDuration> {
     public override bool Equals(object? obj) => obj is ProjectDuration other && Equals(other);
     /// <inheritdoc />
     public override int GetHashCode() => Value.GetHashCode() ^ ((int)Unit << 4) ^ (IsElapsed ? 128 : 0) ^ (IsEstimated ? 256 : 0);
-    /// <summary>Returns an invariant diagnostic representation, not a locale-specific Project input string.</summary>
-    public override string ToString() => Value.ToString(CultureInfo.InvariantCulture) + " " + (IsElapsed ? "elapsed " : "working ") + Unit + (IsEstimated ? "?" : "");
+    /// <summary>Returns the value and unit in invariant culture, for example "3 days", "2 elapsed hours" or "1 week?" when estimated.</summary>
+    public override string ToString() => Value.ToString("0.######", CultureInfo.InvariantCulture) + (IsElapsed ? " elapsed " : " ")
+        + Unit.ToString().ToLowerInvariant() + (Value == 1 ? "" : "s") + (IsEstimated ? "?" : "");
 }
 
 /// <summary>Assignment work, measured in minutes independently of a task's duration.</summary>
@@ -159,8 +160,10 @@ public readonly struct ProjectWork : IEquatable<ProjectWork> {
         ticks >= 0 && ticks <= long.MaxValue && ticks == decimal.Truncate(ticks) ? FromTicks((long)ticks) : new ProjectWork(minutes);
     internal decimal Ticks => _decoded == null ? checked(Minutes * TimeSpan.TicksPerMinute) : _decoded.Value;
     internal decimal ScaledMinutes(decimal scale) => _decoded != null ? _decoded.Value * scale / TimeSpan.TicksPerMinute : checked(Minutes * scale);
-    /// <summary>Total work minutes.</summary>
+    /// <summary>The amount in minutes.</summary>
     public decimal Minutes { get; }
+    /// <summary>The amount in hours.</summary>
+    public decimal TotalHours => Minutes / 60;
     /// <summary>Creates work from hours.</summary>
     public static ProjectWork Hours(decimal value) => new ProjectWork(checked(value * 60));
     /// <inheritdoc />
@@ -169,6 +172,8 @@ public readonly struct ProjectWork : IEquatable<ProjectWork> {
     public override bool Equals(object? obj) => obj is ProjectWork other && Equals(other);
     /// <inheritdoc />
     public override int GetHashCode() => Minutes.GetHashCode();
+    /// <summary>Returns the hours in invariant culture, for example "8 h".</summary>
+    public override string ToString() => TotalHours.ToString("0.##", CultureInfo.InvariantCulture) + " h";
 }
 
 /// <summary>Assignment allocation, where 100 percent is one full resource unit.</summary>
@@ -186,4 +191,6 @@ public readonly struct ProjectUnits : IEquatable<ProjectUnits> {
     public override bool Equals(object? obj) => obj is ProjectUnits other && Equals(other);
     /// <inheritdoc />
     public override int GetHashCode() => Value.GetHashCode();
+    /// <summary>Returns the percentage in invariant culture, for example "50%".</summary>
+    public override string ToString() => Value.ToString("0.##%", CultureInfo.InvariantCulture);
 }

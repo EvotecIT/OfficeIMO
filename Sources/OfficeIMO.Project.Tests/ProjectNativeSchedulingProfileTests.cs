@@ -6,7 +6,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
     [Fact]
     public void CompactionCannotRedistributeTaskCostAcrossAResourceBreak() {
         var start = new DateTime(2026, 10, 5, 11, 0, 0);
-        using var plan = ProjectDocument.Create().StandardWorkingWeek().StartsOn(start);
+        using var plan = ProjectDocument.Create();
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+        plan.Settings.StartDate = start;
         var task = plan.Tasks.Add("Install");
         task.Duration = ProjectDuration.WorkingHours(2);
         var owner = plan.Resources.AddWork("Owner");
@@ -26,7 +28,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
         var duration = ProjectDuration.WorkingMinutes(16.1m);
         var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
         var save = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
-        using var project = ProjectDocument.Create().StandardWorkingWeek().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0));
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         var task = project.Tasks.Add("Install");
         task.Duration = duration;
         var engineer = project.Resources.AddWork("Engineer");
@@ -51,7 +55,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
             foreach (var intervals in new[] { plan.Tasks.GetByUid(task.Uid).TimephasedData,
                          plan.Resources.GetByUid(engineer.Uid).TimephasedData,
                          plan.Assignments.GetByUid(assignment.Uid).TimephasedData }) {
-                var pair = intervals.Where(t => t.Type > 3).ToArray();
+                var pair = intervals.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).ToArray();
                 Assert.Equal(new[] { "PT0H8M3S", "0" }, pair.Select(t => t.Value));
                 Assert.All(pair, t => Assert.Equal(end, t.Finish));
             }
@@ -68,7 +72,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 178 }));
         static object Interval(ProjectTimephasedValue t) => (t.Type, t.Start, t.Finish, t.Value);
         void Compare(IEnumerable<ProjectTimephasedValue> expected, IEnumerable<ProjectTimephasedValue> actual) =>
-            Assert.Equal(expected.Where(t => t.Type > 3).Select(Interval), actual.Where(t => t.Type > 3).Select(Interval));
+            Assert.Equal(expected.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval), actual.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval));
         foreach (var task in oracle.AllTasks)
             Compare(task.TimephasedData, native.Tasks.GetByUid(task.Uid).TimephasedData);
         foreach (var resource in oracle.Resources)
@@ -81,7 +85,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
     public void SummaryBaselineCanStartBeforeItsFirstAssignedWork() {
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.xml", "Project2024BaselineSummary"));
         using var desktop = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.mpp", "Project2024BaselineSummary"));
-        using var project = ProjectDocument.Create().StandardWorkingWeek().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0));
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         var delivery = project.Tasks.AddSummary("Delivery");
         var design = delivery.Children.Add("Design");
         design.Duration = ProjectDuration.WorkingDays(3);
@@ -113,7 +119,8 @@ public sealed class ProjectNativeSchedulingProfileTests {
     [InlineData(125, "100000", ProjectFileFormat.Mpp12)]
     [InlineData(0, "0", ProjectFileFormat.Mpp12)]
     public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork(int rate, string expectedCost, ProjectFileFormat format) {
-        using var document = ProjectDocument.Create().StandardWorkingWeek();
+        using var document = ProjectDocument.Create();
+        document.Calendar = document.Calendars.AddStandardWorkingWeek();
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
         document.Settings.StartDate = start;
         var task = document.Tasks.Add("Install");
@@ -134,7 +141,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Assert.False(document.AreWorkCostTotalsStale);
 
         var save = new ProjectSaveOptions { Format = format };
-        var first = assignment.TimephasedData.First(t => t.Type == 4);
+        var first = assignment.TimephasedData.First(t => t.Type == ProjectTimephasedType.AssignmentBaselineWork);
         var original = first.Value;
         first.Value = "PT9H0M0S";
         Assert.True(document.AssessSave(save).HasLoss);
@@ -166,12 +173,12 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Check(reopened.Assignments.GetByUid(assignment.Uid).TimephasedData, 4, 16);
 
         void Check(IEnumerable<ProjectTimephasedValue> values, int firstType, int numberedType) {
-            var intervals = values.Where(t => t.Type > 3).ToDictionary(t => t.Type!.Value);
+            var intervals = values.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).ToDictionary(t => t.Type!.Value);
             Assert.Equal(22, intervals.Count);
             for (int i = 0; i <= 10; i++) {
                 int work = i == 0 ? firstType : numberedType + (i - 1) * 6;
-                Assert.Equal("PT8H0M0S", intervals[work].Value);
-                Assert.Equal(i == 5 ? "120000" : expectedCost, intervals[work + 1].Value);
+                Assert.Equal("PT8H0M0S", intervals[(ProjectTimephasedType)work].Value);
+                Assert.Equal(i == 5 ? "120000" : expectedCost, intervals[(ProjectTimephasedType)(work + 1)].Value);
             }
             Assert.All(intervals.Values, item => {
                 Assert.Equal(start, item.Start);
@@ -186,11 +193,11 @@ public sealed class ProjectNativeSchedulingProfileTests {
         string path = ProjectNativeTests.Fixture("rich-fields.mpp", "Project2024Semantics");
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("rich-fields.xml", "Project2024Semantics"));
         using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 111 });
-        var expected = oracle.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > 3).ToArray();
+        var expected = oracle.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).ToArray();
         Assert.Equal(22, expected.Length);
         var actual = native.Assignments.GetByUid(4).TimephasedData;
-        Assert.Equal(expected.Select(Interval), actual.Where(t => t.Type > 3).Select(Interval));
-        Assert.Single(actual, t => t.Type == 1);
+        Assert.Equal(expected.Select(Interval), actual.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval));
+        Assert.Single(actual, t => t.Type == ProjectTimephasedType.AssignmentRemainingWork);
         foreach (int uid in new[] { 0, 1, 3 })
             Assert.Equal(oracle.Tasks.GetByUid(uid).TimephasedData.Select(Interval), native.Tasks.GetByUid(uid).TimephasedData.Select(Interval));
         Assert.Equal(oracle.Resources.GetByUid(1).TimephasedData.Select(Interval), native.Resources.GetByUid(1).TimephasedData.Select(Interval));
@@ -200,7 +207,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var output = new MemoryStream();
         native.Save(output);
         using var saved = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        Assert.Equal(expected.Select(Interval), saved.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > 3).Select(Interval));
+        Assert.Equal(expected.Select(Interval), saved.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval));
 
         static object Interval(ProjectTimephasedValue item) => (item.Type, item.Uid, item.Unit, item.Start, item.Finish, item.Value);
     }
@@ -219,7 +226,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var document = ProjectDocument.Load(new MemoryStream(changed));
         var assignment = document.Assignments.GetByUid(4);
         Assert.Equal(2400m, Assert.Single(assignment.Baselines).Work?.Minutes);
-        Assert.Equal(1, Assert.Single(assignment.TimephasedData).Type);
+        Assert.Equal(ProjectTimephasedType.AssignmentRemainingWork, Assert.Single(assignment.TimephasedData).Type);
         using var output = new MemoryStream();
         document.Save(output);
         Assert.Equal(changed, output.ToArray());
@@ -232,7 +239,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var native = ProjectDocument.Load(path);
         using var producerXml = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.xml"));
 
-        var result = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var result = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
 
         result.Report.ThrowIfErrors();
         var scheduled = Assert.Single(result.Tasks, task => task.TaskUid == 3);
@@ -240,7 +247,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Assert.Equal(expected.Start, scheduled.Start);
         Assert.Equal(expected.Finish, scheduled.Finish);
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
-        var assignments = native.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true, RequireQualifiedNativeInput = true });
+        var assignments = native.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true, RejectUnsupportedNativeTiming = true });
         Assert.Contains(assignments.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Empty(assignments.Assignments);
         Assert.False(native.IsModified);
@@ -255,7 +262,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         var sourceBytes = File.ReadAllBytes(path);
         using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxDiagnostics = 1 });
 
-        var result = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var result = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
 
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_WORK_CURVE_PROFILE"
             && item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "/Assignment[UID=2]/TimephasedData");
@@ -286,7 +293,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var native = ProjectDocument.Load(new MemoryStream(contouredBytes));
 
         var projection = native.CalculateSchedule();
-        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
 
         projection.Report.ThrowIfErrors();
         Assert.NotEmpty(projection.Tasks);
@@ -315,7 +322,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var native = ProjectDocument.Load(new MemoryStream(changed));
 
         var projection = native.CalculateSchedule();
-        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
 
         projection.Report.ThrowIfErrors();
         Assert.Contains(projection.Tasks, task => task.TaskUid == 3);
@@ -331,7 +338,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
     public void RewrittenNativeOutputRequiresInspectionBeforeStrictDateCalculation() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
-        var options = new ProjectScheduleOptions { RequireQualifiedNativeInput = true };
+        var options = new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true };
 
         try {
             native.Save(path);
@@ -356,7 +363,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp", "Project2024Mpp12"));
 
         var projection = native.CalculateSchedule();
-        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+        var strict = native.CalculateSchedule(new ProjectScheduleOptions { RejectUnsupportedNativeTiming = true });
 
         projection.Report.ThrowIfErrors();
         Assert.NotEmpty(projection.Tasks);

@@ -37,7 +37,7 @@ public sealed class ProjectResourceCapacityTests {
         Assert.Equal(2, resource.Rates.Count); Assert.Equal(100m, resource.Rates[0].StandardRate); Assert.Equal(200m, resource.Rates[1].StandardRate);
         Assert.Equal(resource.Rates[0].To, resource.Rates[1].From); Assert.Equal(25m, resource.Rates[1].CostPerUse);
         var material = document.Assignments.Single(a => a.Task?.Name == "Variable material");
-        Assert.False(material.HasFixedRateUnits); Assert.Equal(2, material.MaterialRateScale); Assert.Equal(2m, material.Units!.Value.Value);
+        Assert.False(material.HasFixedRateUnits); Assert.Equal(ProjectRateUnit.Hour, material.MaterialRateScale); Assert.Equal(2m, material.Units!.Value.Value);
         using var bytes = new MemoryStream(); document.Save(bytes); Assert.Equal(File.ReadAllBytes(Fixture("rates")), bytes.ToArray());
         resource.Rates[1].StandardRate = 225m; resource.AvailabilityPeriods[1].Units = ProjectUnits.Percent(75);
         using var copy = document.Clone();

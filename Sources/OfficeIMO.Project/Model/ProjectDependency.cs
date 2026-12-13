@@ -16,7 +16,7 @@ public sealed class ProjectDependency : ProjectObject {
     private bool _lagPercentIsElapsed, _lagPercentIsEstimated;
     private bool? _crossProject;
     private string? _crossProjectName;
-    /// <summary>Dependency kind; absent source values remain absent.</summary>
+    /// <summary>How the two tasks are linked, for example finish-to-start.</summary>
     public ProjectDependencyType? Type { get => _type; set => Set(ref _type, value, true); }
     /// <summary>Working/elapsed lag; cannot be combined with a percentage lag.</summary>
     public ProjectDuration? Lag { get => _lag; set { if (value != null && _lagPercent != null) throw new InvalidOperationException("Clear percentage lag before setting duration lag."); Set(ref _lag, value, true); } }

@@ -3,13 +3,20 @@
   "version": "4.0",
   "id": "project",
   "title": "Microsoft Project",
-  "packages": ["OfficeIMO.Project"],
+  "packages": [
+    "OfficeIMO.Project",
+    "OfficeIMO.Project.Pdf",
+    "OfficeIMO.Workflows"
+  ],
   "entries": [
     {
       "id": "project-save-options",
       "title": "Project save loss policy",
       "action": "change",
-      "old": ["ProjectSaveOptions.AllowLoss", "ProjectSaveOptionsFluent.AllowLoss"],
+      "old": [
+        "ProjectSaveOptions.AllowLoss",
+        "ProjectSaveOptionsFluent.AllowLoss"
+      ],
       "replacement": "Use OfficeLossPolicy from the OfficeIMO namespace. Replace AllowLoss = true with LossPolicy = OfficeLossPolicy.Report and AllowLoss = false with the default OfficeLossPolicy.Fail. Replace .AllowLoss() with .LossPolicy(OfficeLossPolicy.Report). AssessSave returns diagnostics before a save. Errors still prevent writing. FileConflict and MaxOutputBytes are inherited and keep their defaults of Replace and 128 MiB. Recompile existing consumers.",
       "example": {
         "language": "csharp",
@@ -21,7 +28,7 @@
       "id": "project-set-methods",
       "title": "Project `Set...` methods",
       "action": "rename",
-      "replacement": "Use the property name for fluent task and resource updates. For example, write `task.Name(\"Build\").Duration(ProjectDuration.WorkingDays(5)).Notes(\"Estimate\").Alias(\"build\")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.",
+      "replacement": "Use the property name for chained task and resource updates, for example `task.Duration(ProjectDuration.WorkingDays(5)).Notes(\"Estimate\")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)` and `document.SetCustomFieldValue(...)` keep their names.",
       "renames": [
         {
           "old": "ProjectTask.SetName(...)",
@@ -34,10 +41,6 @@
         {
           "old": "ProjectTask.SetNotes(...)",
           "new": "ProjectTask.Notes(...)"
-        },
-        {
-          "old": "ProjectTask.SetAlias(...)",
-          "new": "ProjectTask.Alias(...)"
         },
         {
           "old": "ProjectTask.SetWork(...)",
@@ -78,30 +81,34 @@
       ]
     },
     {
-      "id": "project-preview-snapshot",
-      "title": "Schedule previews",
-      "action": "change",
-      "old": ["ProjectDependencyLagSchedule"],
-      "replacement": "Use `ProjectScheduleSnapshot` for the before and after results of `PreviewDependencyLag` and `PreviewScenario`. The native milestone lag preview still omits costs."
-    },
-    {
       "id": "project-view-render",
       "title": "Project view rendering",
       "action": "change",
-      "old": ["ProjectView.Render(CancellationToken)"],
+      "old": [
+        "ProjectView.Render(CancellationToken)"
+      ],
       "replacement": "Use `view.Render(cancellationToken: token)` when passing only a cancellation token. Use `view.Render()` for the managed profile or `view.Render(profile, token)` for a specific profile."
     },
     {
       "id": "project-custom-field-values",
-      "title": "Task and resource custom fields",
+      "title": "Setting custom fields and outline codes",
       "action": "change",
-      "old": ["ProjectTask.SetText", "ProjectDocument.GetCustomFieldLookupTable"],
-      "replacement": "Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated. Replace `project.GetCustomFieldLookupTable(definition)` with `definition.GetLookupTable()`. Assigning raw text to a restricted shared lookup now fails before it can clear the selection.",
+      "old": [
+        "ProjectTask.SetText",
+        "ProjectDocument.SetCustomFieldLookupValue",
+        "ProjectDocument.SetOutlineCodeValue",
+        "ProjectDocument.GetOutlineCodeText"
+      ],
+      "replacement": "One pair of methods reads and writes every custom field, outline codes included. `project.SetCustomFieldValue(entity, definition, value)` takes text or an entry of the field's lookup table, and `project.GetCustomFieldValue(entity, definition)` returns the text. Text that matches a table entry selects it. Other text is rejected when the field accepts only listed values. Formula fields are calculated and cannot be set.",
       "example": {
         "language": "csharp",
         "before": "task.SetText(\"188743731\", \"Engineering\");",
         "after": "var definition = project.CustomFields.Single(f => f.FieldId == \"188743731\");\nproject.SetCustomFieldValue(task, definition, \"Engineering\");"
-      }
+      },
+      "new": [
+        "ProjectDocument.SetCustomFieldValue",
+        "ProjectDocument.GetCustomFieldValue"
+      ]
     },
     {
       "id": "project-path-dates",
@@ -116,30 +123,287 @@
       "replacement": "When applying an assignment calculation to a new plan, OfficeIMO fills missing display IDs in outline and resource order, sets absent task and resource flags to their scheduling defaults and assigns zero working-day lag where neither a duration nor a percentage was specified. Set explicit values before recalculation if your plan requires different values. Loaded documents retain their original missing values. Recompile calls to `NormalizeDisplayIds()` for its new optional parameter. Pass `overwriteExplicit: false` to preserve explicit IDs when adding rows. The PowerShell task and resource add commands use this mode. Call `$project.NormalizeDisplayIds()` to renumber the whole document intentionally."
     },
     {
-      "id": "project-forward-references",
-      "title": "Forward references",
-      "action": "change",
-      "old": ["ProjectDocument.End"],
-      "replacement": "Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes."
-    },
-    {
       "id": "project-clone",
       "title": "Project clone options",
       "action": "change",
-      "old": ["ProjectDocument.Clone"],
+      "old": [
+        "ProjectDocument.Clone"
+      ],
       "replacement": "Pass save options, load options, then cancellation. Replace `project.Clone(save, token, load)` with `project.Clone(save, load, token)`. If you only supplied the token after save options, use `project.Clone(save, cancellationToken: token)`. Calls using only named arguments, no arguments or a single save options object stay the same."
     },
     {
       "id": "project-diagnostics",
       "title": "Project diagnostics",
       "action": "change",
-      "old": ["ProjectReport.NativeDiagnostics", "ProjectDiagnostic", "ProjectDiagnosticSeverity"],
+      "old": [
+        "ProjectReport.NativeDiagnostics",
+        "ProjectDiagnostic",
+        "ProjectDiagnosticSeverity"
+      ],
       "replacement": "Use `ProjectReport.Diagnostics` for validation, scheduling and save findings. Read diagnostics also use `OfficeDiagnostic` and `OfficeDiagnosticSeverity` from the `OfficeIMO` namespace. Replace `finding.RepresentsLoss` with `finding.LossKind != OfficeConversionLossKind.None`. Use `report.HasLoss` to check the whole report.",
       "example": {
         "language": "csharp",
         "before": "var errors = project.Validate().NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error);",
         "after": "var errors = project.Validate().Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error);"
       }
+    },
+    {
+      "id": "project-links-and-assignments",
+      "title": "Linking tasks and assigning resources",
+      "action": "remove",
+      "old": [
+        "ProjectTask.After",
+        "ProjectTask.Assign",
+        "ProjectTask.SetAlias",
+        "ProjectResource.SetAlias",
+        "ProjectDocument.End"
+      ],
+      "new": [
+        "ProjectDependencyCollection.Add",
+        "ProjectAssignmentCollection.Add"
+      ],
+      "replacement": "Links and assignments take the task and resource objects. Keep the objects in variables instead of naming them with aliases, then call `project.Dependencies.Add(predecessor, successor, type, lag)` and `project.Assignments.Add(task, resource, units)`. `End()` is not needed.",
+      "example": {
+        "language": "csharp",
+        "before": "project.Tasks.Add(\"Design\").SetAlias(\"design\");\nproject.Tasks.Add(\"Build\").After(\"design\").Assign(\"engineer\");\nproject.End();",
+        "after": "var design = project.Tasks.Add(\"Design\");\nvar build = project.Tasks.Add(\"Build\");\nproject.Dependencies.Add(design, build);\nproject.Assignments.Add(build, engineer);"
+      }
+    },
+    {
+      "id": "project-create-shortcuts",
+      "title": "Start date and working week shortcuts",
+      "action": "remove",
+      "old": [
+        "ProjectDocument.StartsOn",
+        "ProjectDocument.StandardWorkingWeek"
+      ],
+      "replacement": "Set `project.Settings.StartDate` and `project.Calendar = project.Calendars.AddStandardWorkingWeek()`."
+    },
+    {
+      "id": "project-lookup-tables",
+      "title": "Lookup tables",
+      "action": "merge",
+      "old": [
+        "ProjectDocument.OutlineCodes",
+        "ProjectOutlineCodeDefinition",
+        "ProjectOutlineCodeLookupValue",
+        "ProjectOutlineCodeMask",
+        "ProjectCustomFieldDefinition.LookupValues",
+        "ProjectCustomFieldDefinition.LookupTableGuid",
+        "ProjectDocument.GetCustomFieldLookupTable"
+      ],
+      "new": [
+        "ProjectLookupTable",
+        "ProjectLookupValue",
+        "ProjectLookupMask",
+        "ProjectCustomFieldDefinition.LookupTable",
+        "ProjectDocument.LookupTables"
+      ],
+      "replacement": "Custom fields and outline codes share one lookup table type. Read or assign a field's table through `definition.LookupTable`; tables that several fields can share are in `project.LookupTables`.",
+      "renames": [
+        {
+          "old": "ProjectDocument.OutlineCodes",
+          "new": "ProjectDocument.LookupTables"
+        },
+        {
+          "old": "ProjectOutlineCodeDefinition",
+          "new": "ProjectLookupTable"
+        },
+        {
+          "old": "ProjectOutlineCodeMask",
+          "new": "ProjectLookupMask"
+        },
+        {
+          "old": "ProjectOutlineCodeLookupValue",
+          "new": "ProjectLookupValue"
+        },
+        {
+          "old": "ProjectOutlineCodeLookupValue.ValueId",
+          "new": "ProjectLookupValue.Id"
+        },
+        {
+          "old": "ProjectOutlineCodeLookupValue.ParentValueId",
+          "new": "ProjectLookupValue.ParentId"
+        },
+        {
+          "old": "GetCustomFieldLookupTable(definition)",
+          "new": "definition.LookupTable"
+        },
+        {
+          "old": "definition.LookupValues",
+          "new": "definition.LookupTable.Values"
+        }
+      ]
+    },
+    {
+      "id": "project-stored-codes",
+      "title": "Named values for stored codes",
+      "action": "change",
+      "old": [
+        "ProjectCustomFieldDefinition.FieldType",
+        "ProjectCustomFieldDefinition.SummaryCalculation",
+        "ProjectCustomFieldDefinition.RollupType",
+        "ProjectCustomFieldValue.DurationFormat",
+        "ProjectRate.StandardRateFormat",
+        "ProjectRate.OvertimeRateFormat",
+        "ProjectAssignment.MaterialRateScale",
+        "ProjectTimephasedValue.Type",
+        "ProjectTimephasedValue.Unit"
+      ],
+      "new": [
+        "ProjectCustomFieldType",
+        "ProjectSummaryCalculation",
+        "ProjectRollupType",
+        "ProjectDurationFormat",
+        "ProjectRateUnit",
+        "ProjectTimephasedType",
+        "ProjectTimephasedUnit"
+      ],
+      "replacement": "Properties that held Microsoft Project's raw numbers now use enums with the same numeric values, for example `ProjectTimephasedType.AssignmentRemainingWork` instead of `1`. A number without a name is kept and written back; cast it, as in `(ProjectDurationFormat)99`. Identifiers such as `ProjectLookupValue.Guid` and `ProjectCustomFieldValue.ValueGuid` are `Guid?` instead of text."
+    },
+    {
+      "id": "project-view-creation",
+      "title": "Creating views",
+      "action": "change",
+      "old": [
+        "ProjectDocument.CreateView(ProjectScheduleResult, ProjectViewOptions)"
+      ],
+      "new": [
+        "ProjectDocument.CreateView(ProjectViewOptions, ProjectScheduleResult)"
+      ],
+      "replacement": "Options come first and the schedule is optional. Without a schedule the view shows the dates stored in the document. `PageWidth`, `PageHeight` and `Margin` are `OfficeLength` values.",
+      "example": {
+        "language": "csharp",
+        "before": "var view = project.CreateView(schedule, new ProjectViewOptions { PageWidth = 1200 });",
+        "after": "var view = project.CreateView(new ProjectViewOptions { PageWidth = OfficeLength.Points(1200) }, schedule);"
+      }
+    },
+    {
+      "id": "project-reports",
+      "title": "Project reports",
+      "action": "change",
+      "old": [
+        "ProjectReportWorkflow.ToPdf",
+        "ProjectReportWorkflow.ToHtml",
+        "ProjectReportWorkflow.CreateWord",
+        "ProjectReportWorkflow.CreateExcel",
+        "ProjectReportWorkflow.CreatePowerPoint"
+      ],
+      "new": [
+        "ProjectPdfConverterExtensions.SaveAsPdf",
+        "ProjectReportExtensions.SaveAsWord",
+        "ProjectReportExtensions.SaveAsExcel",
+        "ProjectReportExtensions.SaveAsPowerPoint",
+        "ProjectReportExtensions.SaveAsHtml"
+      ],
+      "replacement": "Reports are extension methods on `ProjectView`, with the same names as every other export. PDF reports are in the new `OfficeIMO.Project.Pdf` package, so a Gantt PDF no longer needs `OfficeIMO.Workflows`. Each `SaveAs...` call takes a path or stream and returns an `OfficeConversionReport`.",
+      "renames": [
+        {
+          "old": "ProjectReportWorkflow.ToPdf(view)",
+          "new": "view.SaveAsPdf(path)",
+          "note": "`view.ToPdf()` returns an editable `PdfDocument`. Add `using OfficeIMO.Project.Pdf;`."
+        },
+        {
+          "old": "ProjectReportWorkflow.ToHtml(view)",
+          "new": "view.ToHtml()"
+        },
+        {
+          "old": "ProjectReportWorkflow.CreateWord(view)",
+          "new": "view.ToWord()"
+        },
+        {
+          "old": "ProjectReportWorkflow.CreateExcel(view)",
+          "new": "view.ToExcel()"
+        },
+        {
+          "old": "ProjectReportWorkflow.CreatePowerPoint(view)",
+          "new": "view.ToPowerPoint()"
+        },
+        {
+          "old": "ProjectOfficeReportOptions",
+          "new": "ProjectOfficeExportOptions"
+        }
+      ]
+    },
+    {
+      "id": "project-tables",
+      "title": "Project tables",
+      "action": "change",
+      "old": [
+        "ProjectDocument.ExportTables(bool, int, int)",
+        "ProjectDataExportResult.Notices",
+        "ProjectDataImportResult.Notices",
+        "ProjectDataWorkflow"
+      ],
+      "new": [
+        "ProjectDataExportResult.Report",
+        "ProjectTableExtensions"
+      ],
+      "replacement": "`ExportTables()` works without a switch. Its `Report` names what the tables leave out, one finding for each kind of data.",
+      "renames": [
+        {
+          "old": "project.ExportTables(allowLossyProjection: true)",
+          "new": "project.ExportTables()"
+        },
+        {
+          "old": "result.Notices",
+          "new": "result.Report.Diagnostics"
+        },
+        {
+          "old": "ProjectDataWorkflow.CreateExcel(export)",
+          "new": "export.ToExcel()",
+          "note": "or `export.SaveAsExcel(path)`"
+        },
+        {
+          "old": "ProjectDataWorkflow.CreateCsv(table)",
+          "new": "table.ToCsv()"
+        },
+        {
+          "old": "ProjectDataWorkflow.ReadExcel(sheet, rows, columns)",
+          "new": "sheet.ToProjectTable(range)"
+        },
+        {
+          "old": "ProjectDataWorkflow.ReadCsv(csv)",
+          "new": "csv.ToProjectTable()"
+        }
+      ]
+    },
+    {
+      "id": "project-renamed-properties",
+      "title": "Renamed properties",
+      "action": "rename",
+      "replacement": "Earned value uses plain names, and analysis results return `ProjectWork` instead of minutes. Use `TotalHours` or `Minutes` on the value. `CriticalSlackMinutes` is null until you set it.",
+      "renames": [
+        {
+          "old": "ProjectBaseline.Bcws",
+          "new": "ProjectBaseline.PlannedValue"
+        },
+        {
+          "old": "ProjectBaseline.Bcwp",
+          "new": "ProjectBaseline.EarnedValue"
+        }
+      ]
+    },
+    {
+      "id": "project-internal-helpers",
+      "title": "Helpers that are no longer public",
+      "action": "internalize",
+      "old": [
+        "ProjectWorkEquation",
+        "ProjectView.ColumnTitle",
+        "ProjectView.KindTitle"
+      ],
+      "replacement": "These helpers served the scheduler and the report writers. Use `CalculateSchedule` for work, duration and cost, and your own labels for view columns."
+    },
+    {
+      "id": "project-powershell",
+      "title": "Project commands",
+      "action": "change",
+      "old": [
+        "Get-OfficeProjectTable -AllowLoss",
+        "New-OfficeProjectViewOptions -MaximumRows"
+      ],
+      "replacement": "- `Get-OfficeProjectTable` no longer needs `-AllowLoss`. It returns the tables and writes a warning for each kind of data they leave out. Use `-Kind Tasks` to get one table as objects.\n- `New-OfficeProjectViewOptions` uses `-MaxRows`, `-MaxBuckets`, `-MaxCells`, `-MaxIntervalVisits` and `-MaxPages`.\n- `Import-OfficeProjectTable -ReportVariable` returns a result whose findings are in `Report.Diagnostics`."
     }
   ]
 }

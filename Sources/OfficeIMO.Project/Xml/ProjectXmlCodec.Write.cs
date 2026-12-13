@@ -23,7 +23,7 @@ internal static partial class ProjectXmlCodec {
         ProjectXmlFields.Write(document.Settings, root, document, ProjectXmlFields.Settings, RootOrder);
         ProjectXmlFields.Apply(document, document.Settings, root, "CalendarUID", ProjectXmlValue.Integer(document.Calendar?.Uid ?? document.Settings.SourceCalendarUid), RootOrder);
         ReplaceContainer(root, "ExtendedAttributes", "ExtendedAttribute", document.CustomFields.Select(field => WriteDefinition(field, document, token)), RootOrder);
-        WriteOutlineCodes(document, root, token);
+        WriteLookupTables(document, root, token);
         ReplaceContainer(root, "Calendars", "Calendar", document.Calendars.Select(calendar => WriteCalendar(calendar, document, token)), RootOrder);
         var links = document.Dependencies.GroupBy(d => d.Successor).ToDictionary(g => g.Key, g => g.ToArray());
         int row = 0;
@@ -105,7 +105,7 @@ internal static partial class ProjectXmlCodec {
         var result = NewNode(document, definition, "ExtendedAttribute");
         var order = "FieldID FieldName CFType Guid ElemType MaxMultiValues UserDef Alias SecondaryPID AutoRollDown DefaultGuid Ltuid SecondaryGuid IsBaseline FieldType RollupType CalculationType Formula RestrictValues ValuelistSortOrder AppendNewValues Default ValueList".Split(' ');
         ProjectXmlFields.Write(definition, result, document, ProjectXmlFields.CustomFieldDefinition, order);
-        ReplaceContainer(result, "ValueList", "Value", definition.LookupValues.Select(value => {
+        ReplaceContainer(result, "ValueList", "Value", definition.InlineLookup.Values.Select(value => {
             token.ThrowIfCancellationRequested();
             var node = NewNode(document, value, "Value");
             ProjectXmlFields.Write(value, node, document, ProjectXmlFields.LookupValue, new[] { "ID", "Value", "Description", "GUID" });

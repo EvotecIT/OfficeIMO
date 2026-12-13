@@ -9,8 +9,9 @@ public sealed class ProjectDependencyCollection : IReadOnlyList<ProjectDependenc
     public int Count => Items.Count;
     /// <summary>Relationship by position.</summary>
     public ProjectDependency this[int index] => Items[index];
-    /// <summary>Adds a local task dependency after checking identities and duplicate links.</summary>
-    public ProjectDependency Add(ProjectTask predecessor, ProjectTask successor, ProjectDependencyType type = ProjectDependencyType.FinishToStart) {
+    /// <summary>Links two tasks of this document. A negative lag is a lead.</summary>
+    /// <exception cref="ArgumentException">The tasks are the same, belong to another document or are already linked in this direction.</exception>
+    public ProjectDependency Add(ProjectTask predecessor, ProjectTask successor, ProjectDependencyType type = ProjectDependencyType.FinishToStart, ProjectDuration? lag = null) {
         ArgumentNullException.ThrowIfNull(predecessor);
         ArgumentNullException.ThrowIfNull(successor);
         _document.EnsureMutable(); _document.CheckMember(predecessor); _document.CheckMember(successor);
@@ -18,7 +19,7 @@ public sealed class ProjectDependencyCollection : IReadOnlyList<ProjectDependenc
         if (!Enum.IsDefined(typeof(ProjectDependencyType), type)) throw new ArgumentOutOfRangeException(nameof(type));
         var key = ProjectDocument.PairKey(predecessor.Uid, successor.Uid);
         if (_document.DependencyPairs.Contains(key)) throw new ArgumentException("The dependency already exists.");
-        var result = new ProjectDependency(_document) { Predecessor = predecessor, Successor = successor, SourcePredecessorUid = predecessor.Uid, Type = type };
+        var result = new ProjectDependency(_document) { Predecessor = predecessor, Successor = successor, SourcePredecessorUid = predecessor.Uid, Type = type, Lag = lag };
         Items.Add(result); _document.DependencyPairs.Add(key); _document.Touch(true, true); return result;
     }
     /// <summary>Removes a relationship without removing either task.</summary>
@@ -43,7 +44,8 @@ public sealed class ProjectAssignmentCollection : IReadOnlyList<ProjectAssignmen
     public int Count => Items.Count;
     /// <summary>Assignment by position.</summary>
     public ProjectAssignment this[int index] => Items[index];
-    /// <summary>Adds an assignment between entities from this document.</summary>
+    /// <summary>Assigns a resource to a task, at 100% units unless stated otherwise.</summary>
+    /// <exception cref="ArgumentException">The objects belong to another document or the resource is already assigned to the task.</exception>
     public ProjectAssignment Add(ProjectTask task, ProjectResource resource, ProjectUnits? units = null) {
         ArgumentNullException.ThrowIfNull(task);
         ArgumentNullException.ThrowIfNull(resource);

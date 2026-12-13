@@ -34,7 +34,7 @@ public sealed partial class ProjectView {
     private IReadOnlyList<ProjectViewPage> RenderPages(CancellationToken cancellationToken) {
         if (Kind == ProjectViewKind.Network) return RenderNetwork(cancellationToken);
         bool table = Kind == ProjectViewKind.Table;
-        double width = Layout.PageWidth - 2 * Layout.Margin;
+        double width = Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints();
         double labelWidth = table ? width : Kind == ProjectViewKind.Timeline ? 0 : Math.Min(width * .55, Math.Max(220, Columns.Count * 80));
         double headerHeight = MeasureHeaderHeight(labelWidth);
         var heights = MeasureRows(Kind == ProjectViewKind.Timeline ? width : labelWidth, BodyHeight - headerHeight, cancellationToken);
@@ -50,7 +50,7 @@ public sealed partial class ProjectView {
             var pageHeights = heights.Skip(rowStart).Take(rowCount).ToArray();
             int bucketStart = h * bucketsPerPage, bucketCount = table ? 0 : Math.Min(bucketsPerPage, Buckets.Count - bucketStart);
             var drawing = NewPage(pages.Count + 1, vertical * horizontal, rowPages[v].Height + (Rows.Count == 0 ? 36 : 0));
-            double x = Layout.Margin, y = Layout.Margin + TitleAreaHeight;
+            double x = Layout.Margin.ToPoints(), y = Layout.Margin.ToPoints() + TitleAreaHeight;
             if (table) DrawTable(drawing, rowStart, rowCount, x, y, width, headerHeight, pageHeights);
             else DrawTimeGrid(drawing, rowStart, rowCount, bucketStart, bucketCount, x, y, width, labelWidth, headerHeight, pageHeights);
             if (Rows.Count == 0) Text(drawing, "No rows match this selection.", x, y + headerHeight + 10, width, 25, 12, Muted);
@@ -61,20 +61,20 @@ public sealed partial class ProjectView {
 
     private OfficeDrawing NewPage(int number, int count, double? contentHeight = null) {
         double pageHeight = Layout.FitPageHeightToContent && contentHeight.HasValue
-            ? Math.Min(Layout.PageHeight, contentHeight.Value + 2 * Layout.Margin + TitleAreaHeight + FooterHeight + 16) : Layout.PageHeight;
-        var drawing = new OfficeDrawing(Layout.PageWidth, pageHeight);
+            ? Math.Min(Layout.PageHeight.ToPoints(), contentHeight.Value + 2 * Layout.Margin.ToPoints() + TitleAreaHeight + FooterHeight + 16) : Layout.PageHeight.ToPoints();
+        var drawing = new OfficeDrawing(Layout.PageWidth.ToPoints(), pageHeight);
         if (_typography != null) {
             drawing.Fonts.AddRange(_typography.Fonts);
             drawing.TextShapingProvider = _typography.TextShapingProvider;
             drawing.TextShapingLanguage = _typography.TextShapingLanguage;
         }
-        Rect(drawing, 0, 0, Layout.PageWidth, pageHeight, OfficeColor.White);
-        Text(drawing, Title, Layout.Margin, Layout.Margin, Layout.PageWidth - 2 * Layout.Margin, TitleHeight, 20, Ink, true, true);
+        Rect(drawing, 0, 0, Layout.PageWidth.ToPoints(), pageHeight, OfficeColor.White);
+        Text(drawing, Title, Layout.Margin.ToPoints(), Layout.Margin.ToPoints(), Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), TitleHeight, 20, Ink, true, true);
         Text(drawing, KindTitle(Kind) + (Buckets.Count == 0 ? "" : "  ·  " + Buckets[0].Start.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-            + " – " + Buckets[Buckets.Count - 1].Finish.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)), Layout.Margin, Layout.Margin + TitleHeight + 4,
-            Layout.PageWidth - 2 * Layout.Margin, 18, 10, Muted);
-        if (Layout.ShowLegend) Text(drawing, LegendText, Layout.Margin, pageHeight - Layout.Margin - FooterHeight, Layout.PageWidth - 2 * Layout.Margin, FooterHeight - 18, 9, Muted, wrap: true);
-        Text(drawing, "Page " + number + " / " + count, Layout.Margin, pageHeight - Layout.Margin - 12, Layout.PageWidth - 2 * Layout.Margin, 12, 9, Muted);
+            + " – " + Buckets[Buckets.Count - 1].Finish.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)), Layout.Margin.ToPoints(), Layout.Margin.ToPoints() + TitleHeight + 4,
+            Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), 18, 10, Muted);
+        if (Layout.ShowLegend) Text(drawing, LegendText, Layout.Margin.ToPoints(), pageHeight - Layout.Margin.ToPoints() - FooterHeight, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), FooterHeight - 18, 9, Muted, wrap: true);
+        Text(drawing, "Page " + number + " / " + count, Layout.Margin.ToPoints(), pageHeight - Layout.Margin.ToPoints() - 12, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), 12, 9, Muted);
         return drawing;
     }
 
@@ -180,13 +180,13 @@ public sealed partial class ProjectView {
     }
 
     /// <summary>User-facing label for a typed column.</summary>
-    public static string ColumnTitle(ProjectViewColumn column) => column switch {
+    internal static string ColumnTitle(ProjectViewColumn column) => column switch {
         ProjectViewColumn.WorkHours => "Work (hours)", ProjectViewColumn.PercentComplete => "% complete",
         ProjectViewColumn.Uid => "UID", _ when Enum.IsDefined(typeof(ProjectViewColumn), column) => column.ToString(),
         _ => throw new ArgumentOutOfRangeException(nameof(column))
     };
     /// <summary>User-facing name of a report layout.</summary>
-    public static string KindTitle(ProjectViewKind kind) => kind switch {
+    internal static string KindTitle(ProjectViewKind kind) => kind switch {
         ProjectViewKind.TaskUsage => "Task usage", ProjectViewKind.ResourceUsage => "Resource usage",
         ProjectViewKind.ResourceHistogram => "Resource histogram",
         _ when Enum.IsDefined(typeof(ProjectViewKind), kind) => kind.ToString(),

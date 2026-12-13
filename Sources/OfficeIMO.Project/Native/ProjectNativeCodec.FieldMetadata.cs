@@ -41,7 +41,7 @@ internal static partial class ProjectNativeCodec {
             while (size + 2 <= limit - 36 && row.UInt16(36 + size) != 0) size += 2;
             if (size + 2 > limit - 36) throw new InvalidDataException("Unterminated MPP14 formula.");
             definition.Formula = row.Slice(36, size).Unicode();
-            definition.SummaryCalculation = 2;
+            definition.SummaryCalculation = ProjectSummaryCalculation.Formula;
         }
         var lookupIds = document.NativeSource!.LookupFields;
         if (lookupIds.Count == 0 || !properties.TryGetValue(0x0240138c, out var tables) ||
@@ -52,13 +52,13 @@ internal static partial class ProjectNativeCodec {
         if (lookupIds.Count == 1 && owners.Count == 0)
             owners.Add(new Guid(tables.Slice(24, 16).Copy()), definitions[lookupIds.Single()]);
         if (owners.Count != lookupIds.Count || owners.Values.Distinct().Count() != owners.Count) return;
-        var groups = new Dictionary<Guid, List<(int Id, string Guid, string Text, string? Description)>>();
+        var groups = new Dictionary<Guid, List<(int Id, Guid Guid, string Text, string? Description)>>();
         for (int offset = 24; offset < tables.Length; offset += 38) {
             var owner = new Guid(tables.Slice(offset, 16).Copy());
             if (!owners.ContainsKey(owner) || groups.ContainsKey(owner) ||
                 tables.Int32(offset + 16) != 1 || tables.Int32(offset + 20) != 3 ||
                 tables.UInt16(offset + 24) != '.' || tables.UInt16(offset + 32) != 261) return;
-            groups.Add(owner, new List<(int, string, string, string?)>());
+            groups.Add(owner, new List<(int, Guid, string, string?)>());
         }
         var lookup = Table(file, ProjectNativeProfile.Mpp14, properties, "OutlCode", 0x19, options, budget, token);
         foreach (var record in lookup.Records) {
@@ -70,7 +70,7 @@ internal static partial class ProjectNativeCodec {
                 record.Value(0x16400013) is not ProjectNativeValue reference || reference.Length != 16 ||
                 record.Integer(0x16400015) != 21 || record.Integer(0x1640000d) != 0 ||
                 record.Text(0x16400016) is not string text) return;
-            entries.Add((record.Uid, new Guid(reference.Copy()).ToString("D").ToUpperInvariant(), text, record.Text(0x16400008)));
+            entries.Add((record.Uid, new Guid(reference.Copy()), text, record.Text(0x16400008)));
         }
         foreach (var group in groups)
             if (group.Value.Count != 0) ReadFlatLookup(document, owners[group.Key], group.Key, group.Value, token);
@@ -110,26 +110,26 @@ internal static partial class ProjectNativeCodec {
             owners.Add(guid, definitions[field]);
         }
         if (owners.Count != lookupIds.Count) return false;
-        foreach (var item in fieldGuids) definitions[item.Key].Guid = item.Value.ToString("D").ToUpperInvariant();
+        foreach (var item in fieldGuids) definitions[item.Key].Guid = item.Value;
         return true;
     }
 
     private static void ReadFlatLookup(ProjectDocument document, ProjectCustomFieldDefinition definition, Guid identity,
-        List<(int Id, string Guid, string Text, string? Description)> entries, CancellationToken token) {
-        var code = document.OutlineCodes.Add();
-        code.Guid = definition.LookupTableGuid = identity.ToString("D").ToUpperInvariant();
+        List<(int Id, Guid Guid, string Text, string? Description)> entries, CancellationToken token) {
+        var code = document.LookupTables.Add();
+        code.Guid = definition.LookupTableGuid = identity;
         code.LeafOnly = code.AllLevelsRequired = false;
         code.OnlyTableValuesAllowed = true;
         var mask = code.Masks.Add();
-        mask.Type = 3; mask.Level = 1; mask.Length = 0; mask.Separator = ".";
+        mask.Type = ProjectLookupMaskType.Characters; mask.Level = 1; mask.Length = 0; mask.Separator = ".";
         foreach (var entry in entries) {
             token.ThrowIfCancellationRequested();
             var value = code.Values.Add();
-            value.ValueId = entry.Id;
+            value.Id = entry.Id;
             value.Guid = entry.Guid;
             value.Value = entry.Text;
-            value.Type = 21;
-            value.ParentValueId = 0;
+            value.Type = ProjectLookupValueType.Text;
+            value.ParentId = 0;
             value.Description = entry.Description;
         }
     }
@@ -137,15 +137,15 @@ internal static partial class ProjectNativeCodec {
     private static void ReadLookupSelection(ProjectDocument document, ProjectCustomFieldDefinition definition,
         ProjectNativeValue reference, ProjectCollection<ProjectCustomFieldValue> values) {
         if (reference.Length == 26 && reference.UInt16() == 0x701 && definition.LookupTableGuid != null) {
-            string key = new Guid(reference.Slice(6, 16).Copy()).ToString("D").ToUpperInvariant();
-            var row = document.OutlineCodes.Single(c => c.Guid == definition.LookupTableGuid).Values
-                .SingleOrDefault(v => v.ValueId == reference.Int32(2) && v.Guid == key);
+            var key = new Guid(reference.Slice(6, 16).Copy());
+            var row = document.LookupTables.Single(c => c.Guid == definition.LookupTableGuid).Values
+                .SingleOrDefault(v => v.Id == reference.Int32(2) && v.Guid == key);
             if (row != null) {
                 var value = values.Add();
                 value.FieldId = definition.FieldId;
                 value.Value = row.Value;
                 value.ValueGuid = key;
-                value.ValueId = row.ValueId!.Value.ToString(CultureInfo.InvariantCulture);
+                value.ValueId = row.Id!.Value.ToString(CultureInfo.InvariantCulture);
                 return;
             }
         }

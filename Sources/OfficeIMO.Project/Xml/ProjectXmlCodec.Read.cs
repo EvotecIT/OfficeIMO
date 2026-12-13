@@ -23,7 +23,7 @@ internal static partial class ProjectXmlCodec {
         ReadFields(document.Settings, root, document, ProjectXmlFields.Settings);
         document.Settings.SourceCalendarUid = (int?)root.Element(ns + "CalendarUID");
         int entities = 0, timephased = 0;
-        ReadOutlineCodes(document, root, options, ref entities, token);
+        ReadLookupTables(document, root, options, ref entities, token);
         foreach (var element in Children(root, "Calendars", "Calendar")) {
             token.ThrowIfCancellationRequested(); CheckEntities(++entities, options);
             var calendar = new ProjectCalendar(document, RequiredUid(element));
@@ -108,7 +108,7 @@ internal static partial class ProjectXmlCodec {
             ReadFields(definition, element, document, ProjectXmlFields.CustomFieldDefinition);
             foreach (var value in Children(element, "ValueList", "Value")) {
                 token.ThrowIfCancellationRequested(); CheckEntities(++entities, options);
-                var item = definition.LookupValues.Add(); Attach(document, item, value);
+                var item = definition.InlineLookup.Values.Add(); Attach(document, item, value);
                 ReadFields(item, value, document, ProjectXmlFields.LookupValue);
             }
         }

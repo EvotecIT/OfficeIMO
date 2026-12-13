@@ -19,7 +19,9 @@ public sealed class ProjectSubprojectTests {
         Assert.Equal(1, local.DisplayId);
         Assert.True(master.CalculateSchedule().Report.HasErrors);
 
-        using var owner = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var owner = ProjectDocument.Create();
+        owner.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        owner.Calendar = owner.Calendars.AddStandardWorkingWeek();
         owner.Tasks.Add("Other").Duration = ProjectDuration.WorkingDays(1);
         owner.Tasks.Add("Prepare").Duration = ProjectDuration.WorkingDays(1);
         var predecessor = owner.Tasks.Add("External check");

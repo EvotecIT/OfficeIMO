@@ -10,9 +10,9 @@ internal static class ProjectViewBuilder {
         if (input.StatusDate.HasValue && input.StatusDate.Value.Kind != DateTimeKind.Unspecified)
             throw new ArgumentException("StatusDate must use DateTimeKind.Unspecified.", nameof(input));
         if (input.MaxRows < 1 || input.MaxBuckets < 1 || input.MaxCells < 1 || input.MaxPages < 1 || input.MaxIntervalVisits < 1) throw new ArgumentOutOfRangeException(nameof(input), "Report limits must be positive.");
-        if (!Finite(input.PageWidth) || !Finite(input.PageHeight) || !Finite(input.Margin) || input.Margin < 12
-            || input.PageWidth - 2 * input.Margin < 300 || input.PageHeight - 2 * input.Margin < 180
-            || input.PageWidth > 14400 || input.PageHeight > 14400) throw new ArgumentOutOfRangeException(nameof(input), "Invalid page dimensions or margins.");
+        if (!Finite(input.PageWidth.ToPoints()) || !Finite(input.PageHeight.ToPoints()) || !Finite(input.Margin.ToPoints()) || input.Margin.ToPoints() < 12
+            || input.PageWidth.ToPoints() - 2 * input.Margin.ToPoints() < 300 || input.PageHeight.ToPoints() - 2 * input.Margin.ToPoints() < 180
+            || input.PageWidth.ToPoints() > 14400 || input.PageHeight.ToPoints() > 14400) throw new ArgumentOutOfRangeException(nameof(input), "Invalid page dimensions or margins.");
         if (input.BaselineNumber < 0 || input.BaselineNumber > 10) throw new ArgumentOutOfRangeException(nameof(input.BaselineNumber));
         if (input.Start.HasValue && input.Start.Value.Kind != DateTimeKind.Unspecified || input.Finish.HasValue && input.Finish.Value.Kind != DateTimeKind.Unspecified)
             throw new ArgumentException("Visible report dates must use DateTimeKind.Unspecified.", nameof(input));

@@ -7,25 +7,16 @@ using OfficeIMO.Word;
 
 namespace OfficeIMO.Workflows;
 
-public static partial class ProjectReportWorkflow {
-    /// <summary>Creates chart pages and editable Word tables. The caller owns and disposes the returned document.</summary>
-    public static WordDocument CreateWord(ProjectView view, CancellationToken cancellationToken = default) {
-        return CreateWord(view, new ProjectOfficeReportOptions(), cancellationToken);
-    }
-
-    /// <summary>Creates a Word report with explicit chart and table selection.</summary>
-    public static WordDocument CreateWord(ProjectView view, ProjectOfficeReportOptions options, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(view);
-        ValidateOfficeOptions(options);
-        cancellationToken.ThrowIfCancellationRequested();
+public static partial class ProjectReportExtensions {
+    private static WordDocument CreateWord(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var document = WordDocument.Create();
         try {
-            document.PageSetup.Orientation = view.PageWidth >= view.PageHeight ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
-            document.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageWidth * 20))) / 20D);
-            document.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageHeight * 20))) / 20D);
-            document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageMargin * 20))) / 20D);
-            document.PageSetup.Margins.Top = document.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(view.PageMargin * 20))) / 20D);
-            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddWordCharts(document, view, options, cancellationToken);
+            document.PageSetup.Orientation = view.PageWidth.ToPoints() >= view.PageHeight.ToPoints() ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
+            document.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageWidth.ToPoints() * 20))) / 20D);
+            document.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageHeight.ToPoints() * 20))) / 20D);
+            document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageMargin.ToPoints() * 20))) / 20D);
+            document.PageSetup.Margins.Top = document.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(view.PageMargin.ToPoints() * 20))) / 20D);
+            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddWordCharts(document, view, options, findings, cancellationToken);
             if (!options.IncludeDataTables && view.Kind != ProjectViewKind.Table) return document;
             var title = document.AddParagraph(view.Title); title.Bold = true; title.FontSize = global::OfficeIMO.OfficeLength.Points(20); title.FontFamily = "Arial"; title.Color = OfficeIMO.OfficeColor.Parse("183047");
             foreach (var part in TableParts(view, cancellationToken)) {
@@ -56,21 +47,12 @@ public static partial class ProjectReportWorkflow {
         } catch { document.Dispose(); throw; }
     }
 
-    /// <summary>Creates chart slides and editable PowerPoint table slides.</summary>
-    public static PowerPointDocument CreatePowerPoint(ProjectView view, CancellationToken cancellationToken = default) {
-        return CreatePowerPoint(view, new ProjectOfficeReportOptions(), cancellationToken);
-    }
-
-    /// <summary>Creates a presentation with explicit chart and table selection.</summary>
-    public static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectOfficeReportOptions options, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(view);
-        ValidateOfficeOptions(options);
-        cancellationToken.ThrowIfCancellationRequested();
+    private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var presentation = PowerPointDocument.Create();
         try {
-            if (view.PageWidth > 4032 || view.PageHeight > 4032) throw new ArgumentOutOfRangeException(nameof(view), "PowerPoint pages cannot exceed 56 inches.");
-            presentation.SlideSize.Width= OfficeIMO.OfficeLength.Points(view.PageWidth); presentation.SlideSize.Height= OfficeIMO.OfficeLength.Points(view.PageHeight);
-            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddPowerPointCharts(presentation, view, options, cancellationToken);
+            if (view.PageWidth.ToPoints() > 4032 || view.PageHeight.ToPoints() > 4032) throw new ArgumentOutOfRangeException(nameof(view), "PowerPoint pages cannot exceed 56 inches.");
+            presentation.SlideSize.Width= OfficeIMO.OfficeLength.Points(view.PageWidth.ToPoints()); presentation.SlideSize.Height= OfficeIMO.OfficeLength.Points(view.PageHeight.ToPoints());
+            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddPowerPointCharts(presentation, view, options, findings, cancellationToken);
             if (!options.IncludeDataTables && view.Kind != ProjectViewKind.Table) return presentation;
             var measurement = new OfficeRasterCanvas(new OfficeRasterImage(1, 1));
             foreach (var part in TableParts(view, cancellationToken)) AddTableSlides(presentation, view, part, measurement, cancellationToken);
@@ -78,10 +60,7 @@ public static partial class ProjectReportWorkflow {
         } catch { presentation.Dispose(); throw; }
     }
 
-    /// <summary>Creates native Excel cells for selected columns and numeric usage buckets, retaining editable values rather than images.</summary>
-    public static ExcelDocument CreateExcel(ProjectView view, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(view);
-        cancellationToken.ThrowIfCancellationRequested();
+    private static ExcelDocument CreateExcel(ProjectView view, CancellationToken cancellationToken) {
         ValidateExcelGrid(view);
         var document = ExcelDocument.Create();
         try {

@@ -4,10 +4,10 @@ using OfficeIMO.Project;
 
 namespace OfficeIMO.Workflows;
 
-public static partial class ProjectReportWorkflow {
+public static partial class ProjectReportExtensions {
     private static void AddTableSlides(PowerPointDocument presentation, ProjectView view, TablePart part, OfficeRasterCanvas measurement, CancellationToken token) {
-        double width = view.PageWidth - 2 * view.PageMargin;
-        double availableHeight = view.PageHeight - 2 * view.PageMargin - 85;
+        double width = view.PageWidth.ToPoints() - 2 * view.PageMargin.ToPoints();
+        double availableHeight = view.PageHeight.ToPoints() - 2 * view.PageMargin.ToPoints() - 85;
         var weights = ColumnWeights(part.Headers);
         var widths = weights.Select(w => width * w / weights.Sum()).ToArray();
         double MeasureRow(string[] values, bool bold) {
@@ -28,12 +28,12 @@ public static partial class ProjectReportWorkflow {
             if (presentation.Slides.Count >= view.MaxPages) throw new InvalidOperationException("Editable presentation exceeds MaxPages.");
             int start = page.RowOffset, count = page.RowCount; double height = page.Height;
             var slide = presentation.AddSlide();
-            var title = slide.AddTextBox(view.Title,global::OfficeIMO.OfficeLength.Points(view.PageMargin),global::OfficeIMO.OfficeLength.Points(view.PageMargin),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(32));
+            var title = slide.AddTextBox(view.Title,global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()),global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(32));
             title.FontFamily = "Arial"; title.FontSize = global::OfficeIMO.OfficeLength.Points(22); title.Color = OfficeIMO.OfficeColor.Parse("183047");
-            var subtitle = slide.AddTextBox(part.Title + (start > 0 ? " (continued)" : ""),global::OfficeIMO.OfficeLength.Points(view.PageMargin),global::OfficeIMO.OfficeLength.Points(view.PageMargin + 36),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(25));
+            var subtitle = slide.AddTextBox(part.Title + (start > 0 ? " (continued)" : ""),global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()),global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints() + 36),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(25));
             subtitle.FontFamily = "Arial"; subtitle.FontSize = global::OfficeIMO.OfficeLength.Points(13); subtitle.Color = OfficeIMO.OfficeColor.Parse("64748B");
             var table = slide.AddTable(count + 1,part.Headers.Length);
-            table.Left= OfficeIMO.OfficeLength.Points(view.PageMargin); table.Top= OfficeIMO.OfficeLength.Points(view.PageMargin + 72); table.Width= OfficeIMO.OfficeLength.Points(width); table.Height= OfficeIMO.OfficeLength.Points(height);
+            table.Left= OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()); table.Top= OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints() + 72); table.Width= OfficeIMO.OfficeLength.Points(width); table.Height= OfficeIMO.OfficeLength.Points(height);
             table.ColumnWidths((widths).Select(tableLength => global::OfficeIMO.OfficeLength.Points(tableLength)).ToArray()); table.HeaderRow = true;
             var rows = table.Rows;
             for (int r = 0; r <= count; r++) {

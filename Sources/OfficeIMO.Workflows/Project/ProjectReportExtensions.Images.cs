@@ -4,7 +4,7 @@ using OfficeIMO.Project;
 
 namespace OfficeIMO.Workflows;
 
-public static partial class ProjectReportWorkflow {
+public static partial class ProjectReportExtensions {
     /// <summary>Renders selected report pages in <see cref="OfficeImageExportOptions.Format"/>, in selector order.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this ProjectView view,
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>

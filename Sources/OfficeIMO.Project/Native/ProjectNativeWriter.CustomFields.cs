@@ -47,7 +47,7 @@ internal sealed partial class ProjectNativeWriter {
                 _document.NativeSource!.LookupFields.Contains(id) && ProjectCustomFieldIdentity.IsTaskText(oldId) &&
                 !LookupIdentityChanged) {
                 string removed = old.Key.Substring(0, old.Key.Length - "/FieldId".Length);
-                if (_original.TryGetValue(removed + "/ValueGuid", out var previous) && previous is string)
+                if (_original.TryGetValue(removed + "/ValueGuid", out var previous) && previous is Guid)
                     QualifyLookupChange(prefix, removed);
             }
             if (legacyTask && catalog.Any(f => f.Id == id && f.Kind == "Flag"))
@@ -108,7 +108,7 @@ internal sealed partial class ProjectNativeWriter {
                         if (field.DurationFormat != 0) {
                             if (!value.DurationFormat.HasValue) Loss("PROJECT_NATIVE_CUSTOM_DURATION_DEFAULT",
                                 "Native output requires a custom duration format and normalizes an absent format to days.", path + "/DurationFormat");
-                            int format = value.DurationFormat ?? 7;
+                            int format = (int)(value.DurationFormat ?? ProjectDurationFormat.Days);
                             int unit = format & ~32;
                             if (unit < 3 || unit > 12) throw new FormatException("Custom duration format must be a qualified working or elapsed unit.");
                             editor.Integer(uid, field.DurationFormat, format); Handle(path + "/DurationFormat");
@@ -127,14 +127,14 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string prefix, string path, ProjectCustomFieldValue value, bool qualified) {
-        if ((!_new && LookupIdentityChanged) || !Guid.TryParse(value.ValueGuid, out var guid)) return;
+        if ((!_new && LookupIdentityChanged) || value.ValueGuid is not Guid guid) return;
         var definition = _document.CustomFields.SingleOrDefault(f => f.FieldId == value.FieldId);
         if (definition?.LookupTableGuid == null) return;
-        var table = _document.GetCustomFieldLookupTable(definition);
+        var table = _document.ResolveLookupTable(definition);
         // Desktop XML identifies a selection by GUID alone. Resolve its record ID
         // from the matching table instead of requiring a redundant XML ValueID.
-        var row = table?.Values.SingleOrDefault(v => Guid.TryParse(v.Guid, out var key) && key == guid);
-        if (row?.ValueId is not int index || row.Value != value.Value ||
+        var row = table?.Values.SingleOrDefault(v => v.Guid == guid);
+        if (row?.Id is not int index || row.Value != value.Value ||
             (value.ValueId != null && value.ValueId != index.ToString(CultureInfo.InvariantCulture)) ||
             (!_new && value.ValueId == null)) return;
 
@@ -142,7 +142,7 @@ internal sealed partial class ProjectNativeWriter {
         if (editor.SourceValue(uid, id) is ProjectNativeValue source) {
             if (Changed(path + "/FieldId") || source.Length != 26 || source.UInt16() != 0x701 ||
                 !_original.TryGetValue(path + "/ValueGuid", out var previous) ||
-                !Guid.TryParse(previous as string, out var oldGuid) || oldGuid != new Guid(source.Slice(6, 16).Copy())) return;
+                previous is not Guid oldGuid || oldGuid != new Guid(source.Slice(6, 16).Copy())) return;
             bytes = source.Copy();
         } else {
             if (_profile != ProjectNativeProfile.Mpp14 || uid <= 0 || !ProjectCustomFieldIdentity.IsTaskText(value.FieldId) || !editor.Contains(uid) ||

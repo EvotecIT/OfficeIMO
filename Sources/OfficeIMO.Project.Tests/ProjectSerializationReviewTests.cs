@@ -219,12 +219,12 @@ public sealed class ProjectSerializationReviewTests {
                 expectedLocation = "/Definition[0]/Alias"; break;
             }
             case "lookup": {
-                var definition = document.CustomFields.Add(); definition.FieldId = "188743731"; var value = definition.LookupValues.Add(); value.Value = invalid;
+                var definition = document.CustomFields.Add(); definition.FieldId = "188743731"; var value = definition.InlineLookup.Values.Add(); value.Value = invalid;
                 expectedLocation = "/Definition[0]/Lookup[0]/Value"; break;
             }
             case "outline": {
-                var definition = document.OutlineCodes.Add(); definition.Alias = invalid;
-                expectedLocation = "/OutlineCode[0]/Alias"; break;
+                var definition = document.LookupTables.Add(); definition.Alias = invalid;
+                expectedLocation = "/LookupTable[0]/Alias"; break;
             }
             default: {
                 var value = task.TimephasedData.Add(); value.Uid = task.Uid; value.Value = invalid;

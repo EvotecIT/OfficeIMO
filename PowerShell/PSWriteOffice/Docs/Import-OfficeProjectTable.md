@@ -28,7 +28,7 @@ $taskTable | Import-OfficeProjectTable -Name Delivery -ReportVariable importRepo
 ## PARAMETERS
 
 ### -AllowUnmappedColumns
-Explicitly permit ignored source columns and return notices.
+Allow source columns that are not mapped. Each ignored column is reported.
 
 ```yaml
 Type: SwitchParameter
@@ -92,7 +92,7 @@ Accept wildcard characters: False
 ```
 
 ### -ReportVariable
-Variable receiving the import result and notices.
+Variable that receives the import result, including its report.
 
 ```yaml
 Type: String

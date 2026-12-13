@@ -3,7 +3,7 @@ using OfficeIMO.Project;
 
 namespace OfficeIMO.Workflows;
 
-public static partial class ProjectReportWorkflow {
+public static partial class ProjectReportExtensions {
     private static void ValidateExcelGrid(ProjectView view) {
         if (view.Rows.Count > ExcelA1.MaxRows - 1)
             throw new InvalidOperationException("The report has more rows than an Excel worksheet can contain.");

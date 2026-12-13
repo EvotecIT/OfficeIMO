@@ -64,7 +64,7 @@ public sealed class ProjectRoundTripAnalysisBoundaryTests {
         const string xml = "<Project xmlns=\"http://schemas.microsoft.com/project\"><Calendars><Calendar><UID>1</UID><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars><Tasks><Task><UID>1</UID><CalendarUID>1</CalendarUID></Task></Tasks><Resources><Resource><UID>0</UID></Resource><Resource><UID>1</UID><CalendarUID>1</CalendarUID></Resource></Resources><Assignments><Assignment><UID>1</UID><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID></Assignment></Assignments></Project>";
         using var document = ProjectDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
         document.Tasks[0].Name = name; document.Resources.GetByUid(1).Name = name; document.Calendars[0].Name = name;
-        var export = document.ExportTables(allowLossyProjection: true);
+        var export = document.ExportTables();
         using var copy = ProjectDocument.ImportTables(export.Tables).Document;
         Assert.Null(copy.Resources.GetByUid(0).Name); Assert.Equal(name, copy.Tasks[0].Name);
         Assert.Equal(name, copy.Resources.GetByUid(1).Name); Assert.Equal(name, copy.Calendars[0].Name);

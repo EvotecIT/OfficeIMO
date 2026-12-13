@@ -53,7 +53,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
         foreach (var (range, minutes) in intervals) {
             var interval = work.TimephasedData.Add();
-            interval.Type = 1;
+            interval.Type = ProjectTimephasedType.AssignmentRemainingWork;
             interval.Uid = work.Uid;
             interval.Start = range.Start;
             interval.Finish = range.Finish;
