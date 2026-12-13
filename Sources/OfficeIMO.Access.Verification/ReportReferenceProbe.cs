@@ -15,12 +15,12 @@ namespace OfficeIMO.Access.Verification {
                     using var reference = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, $"inventory-{name}.json")));
                     var paper = reference.RootElement.GetProperty("paper");
                     var actual = document.Reports.Single().ReadPageSettings();
-                    if (actual.Width != paper.GetProperty("Width").GetInt32() ||
-                        actual.Height != paper.GetProperty("Height").GetInt32() ||
-                        actual.LeftMargin != paper.GetProperty("LeftMargin").GetInt32() ||
-                        actual.TopMargin != paper.GetProperty("TopMargin").GetInt32() ||
-                        actual.RightMargin != paper.GetProperty("RightMargin").GetInt32() ||
-                        actual.BottomMargin != paper.GetProperty("BottomMargin").GetInt32())
+                    if (Twips(actual.PageSize.Width) != paper.GetProperty("Width").GetInt32() ||
+                        Twips(actual.PageSize.Height) != paper.GetProperty("Height").GetInt32() ||
+                        Twips(actual.LeftMargin) != paper.GetProperty("LeftMargin").GetInt32() ||
+                        Twips(actual.TopMargin) != paper.GetProperty("TopMargin").GetInt32() ||
+                        Twips(actual.RightMargin) != paper.GetProperty("RightMargin").GetInt32() ||
+                        Twips(actual.BottomMargin) != paper.GetProperty("BottomMargin").GetInt32())
                         throw new InvalidDataException($"Saved Access paper size or margins differ from the reference sheet for {name}.");
 
                     // Compare directly with every page exported by Access. The JSON
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access.Verification {
                         throw new InvalidDataException($"Missing or unexpected Access PDF pages for {name}.");
                     foreach (var page in pages) {
                         if (page.Attribute("width") is not XAttribute w || page.Attribute("height") is not XAttribute h ||
-                            Math.Round((double)w * 20) != actual.Width || Math.Round((double)h * 20) != actual.Height)
+                            Math.Round((double)w * 20) != Twips(actual.PageSize.Width) || Math.Round((double)h * 20) != Twips(actual.PageSize.Height))
                             throw new InvalidDataException($"Saved report dimensions differ from the Access PDF for {name}.");
                     }
                     VerifyPrintEdits(document, actual, count);
@@ -46,11 +46,11 @@ namespace OfficeIMO.Access.Verification {
                 report.SetPageOrientation(OfficePageOrientation.Landscape);
                 report.SetPaperSize(AccessPaperSize.A3);
                 var sheet = report.ReadPageSettings();
-                var grid = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180);
-                report.SetPageSettings(new AccessReportPageSettings(sheet.Width, sheet.Height, 420, 480, 540, 600, grid));
+                var grid = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, Twips(180));
+                report.SetPageSettings(new AccessReportPageSettings(sheet.PageSize, Twips(420), Twips(480), Twips(540), Twips(600), grid));
             }
             using (document.BeginUpdate()) Change();
-            if (document.IsModified || report.ReadPageSettings().Width != original.Width ||
+            if (document.IsModified || !report.ReadPageSettings().PageSize.Equals(original.PageSize) ||
                 report.Streams.Any(s => !streams[s.Path].SequenceEqual(s.Payload.GetBytes())))
                 throw new InvalidDataException("Report settings rollback changed the original designer.");
 
@@ -64,10 +64,10 @@ namespace OfficeIMO.Access.Verification {
             using var reopened = AccessDocument.Load(buffer);
             var saved = reopened.Reports.Single();
             var settings = saved.ReadPageSettings();
-            if (settings.Width != 23811 || settings.Height != 16838 ||
-                settings.LeftMargin != 420 || settings.TopMargin != 480 || settings.RightMargin != 540 ||
-                settings.BottomMargin != 600 || settings.Columns is not {
-                    Count: 2, Order: AccessReportColumnOrder.DownThenAcross, ColumnSpacing: 180 })
+            if (Twips(settings.PageSize.Width) != 23811 || Twips(settings.PageSize.Height) != 16838 ||
+                settings.LeftMargin != Twips(420) || settings.TopMargin != Twips(480) || settings.RightMargin != Twips(540) ||
+                settings.BottomMargin != Twips(600) || settings.Columns is not {
+                    Count: 2, Order: AccessReportColumnOrder.DownThenAcross } columns || columns.ColumnSpacing != Twips(180))
                 throw new InvalidDataException("A3 landscape report settings changed during save.");
             var plan = saved.PrepareReport();
             var records = new List<AccessRowValues>();
@@ -80,11 +80,11 @@ namespace OfficeIMO.Access.Verification {
                 }
             }
             var ordered = plan.SortRows(records, maxRows: count);
-            var pages = plan.Paginate(plan.RecordSource, ordered, CultureInfo.CurrentCulture, new DateTime(2025, 1, 23), settings);
+            var pages = plan.Paginate(ordered, CultureInfo.CurrentCulture, new DateTime(2025, 1, 23), settings);
             var details = pages.SelectMany(p => p.Sections).Where(p => p.Content.Section == AccessSection.Detail).ToArray();
             if (!details.Select(p => p.Content.Values["Quantity"]).SequenceEqual(Enumerable.Range(11, count).Cast<object>()) ||
-                details.Any(p => p.Left != settings.LeftMargin && p.Left != settings.LeftMargin + saved.Definition!.Width + 180) ||
-                details.Any(p => p.Top + p.Height > settings.Height - settings.BottomMargin) ||
+                details.Any(p => p.Left != settings.LeftMargin && p.Left != settings.LeftMargin + saved.Definition!.Width!.Value + Twips(180)) ||
+                details.Any(p => p.Top + p.Height > settings.PageSize.Height - settings.BottomMargin) ||
                 count >= 72 && details.All(p => p.Left == settings.LeftMargin))
                 throw new InvalidDataException("A3 columns lost, reordered or misplaced Inventory rows.");
             VerifyDesktopBounds(reopened);
@@ -111,9 +111,9 @@ namespace OfficeIMO.Access.Verification {
             var detail = root.Children.Single(n => n.Name == "Detail");
             var product = detail.Children.Single(n => n.Name == "Product");
             var heading = root.Children.SelectMany(n => n.Children).Single(n => n.Name == "Heading");
-            if (root.Width != 8600 || detail.Height != 470 ||
-                product is not { Left: 150, Top: 20, Width: 3250, Height: 380 } ||
-                heading is not { Left: 150, Top: 70, Width: 2960, Height: 410 })
+            if (Twips(root.Width) != 8600 || Twips(detail.Height) != 470 ||
+                saved.Controls["Product"].Bounds != Bounds(150, 20, 3250, 380) ||
+                saved.Controls["Heading"].Bounds != Bounds(150, 70, 2960, 410))
                 throw new InvalidDataException("Desktop report bounds changed during save.");
             saved.Controls["Product"].Bounds = Bounds(120, 0, 3300, 390);
             saved.Controls["Heading"].Bounds = Bounds(120, 60, 3000, 420);
@@ -159,7 +159,7 @@ namespace OfficeIMO.Access.Verification {
                         decimal amount => amount.ToString("C", culture),
                         _ => value
                     };
-                    var pages = plan.Paginate("Stock", rows, culture, new DateTime(2025, 1, 23), paper).ToArray();
+                    var pages = plan.Paginate(rows, culture, new DateTime(2025, 1, 23), paper).ToArray();
                     foreach (var page in pages) {
                         var drawing = page.CreateDrawing();
                         var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
@@ -168,8 +168,8 @@ namespace OfficeIMO.Access.Verification {
                         for (int i = 0; i < frames.Length; i++) {
                             var (left, top, control) = controls[i];
                             var frame = frames[i];
-                            if (frame.X * 20 != left + control.Left || frame.Y * 20 != top + control.Top ||
-                                frame.ClipPath.Width * 20 != control.Width || frame.ClipPath.Height * 20 != control.Height)
+                            if (frame.X * 20 != Twips(left + control.Left!.Value) || frame.Y * 20 != Twips(top + control.Top!.Value) ||
+                                frame.ClipPath.Width * 20 != Twips(control.Width) || frame.ClipPath.Height * 20 != Twips(control.Height))
                                 throw new InvalidDataException($"Unexpected drawing bounds for {control.Name}.");
                         }
                         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
@@ -183,18 +183,18 @@ namespace OfficeIMO.Access.Verification {
                     var placements = pages.Select(page => new {
                         page.Number,
                         sections = page.Sections.Select(p => new {
-                            role = p.Content.Section.ToString(), p.Top, p.Height,
+                            role = p.Content.Section.ToString(), Top = Twips(p.Top), Height = Twips(p.Height),
                             controls = p.Content.Layout.Children.Select(control => new {
-                                control.Name, left = p.Left + control.Left, top = p.Top + control.Top,
-                                control.Width, control.Height, value = Display(p.Content.Values[control.Name!])
+                                control.Name, left = Twips(p.Left + control.Left!.Value), top = Twips(p.Top + control.Top!.Value),
+                                Width = Twips(control.Width), Height = Twips(control.Height), value = Display(p.Content.Values[control.Name!])
                             })
                         })
                     });
-                    var sections = plan.Evaluate("Stock", rows, culture, new DateTime(2025, 1, 23))
+                    var sections = plan.Evaluate(rows, culture, new DateTime(2025, 1, 23))
                         .Select(section => new {
-                            section = section.Section.ToString(), section.Layout.Height,
+                            section = section.Section.ToString(), Height = Twips(section.Layout.Height),
                             controls = section.Layout.Children.Select(control => new {
-                                control.Name, control.Left, control.Top, control.Width, control.Height, value = Display(section.Values[control.Name!])
+                                control.Name, Left = Twips(control.Left), Top = Twips(control.Top), Width = Twips(control.Width), Height = Twips(control.Height), value = Display(section.Values[control.Name!])
                             })
                         });
                     File.WriteAllText(path + ".json", JsonSerializer.Serialize(new {

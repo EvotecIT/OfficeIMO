@@ -67,7 +67,7 @@ namespace OfficeIMO.Access.Verification {
                             ((string?)row[field])?.TrimEnd(' ').ToUpperInvariant()) :
                         row[field] is DateTime date ? date.ToOADate() : row[field];
                     var ordered = rows.OrderBy(r => Key(r, plan.GroupField!)).ThenBy(r => Key(r, plan.OrderField!));
-                    var sections = plan.Evaluate("Samples", ordered, CultureInfo.InvariantCulture, time);
+                    var sections = plan.Evaluate(ordered, CultureInfo.InvariantCulture, time);
                     var lines = sections.Select(s => s.Section == AccessSection.GroupHeader ? 0 : (int)s.Values["LineNumber"]!);
                     File.WriteAllText($"{file}.{report.Name}.json", JsonSerializer.Serialize(lines));
                 }

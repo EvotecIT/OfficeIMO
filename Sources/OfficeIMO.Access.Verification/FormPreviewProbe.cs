@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Verification {
                     new AccessRowValues { ["Item"] = "Papier", ["Units"] = 0, ["InStock"] = false },
                     new AccessRowValues { ["Item"] = "Ołówek", ["Units"] = 6, ["InStock"] = true }
                 };
-                var repeated = list.CreateContinuousFormPreview("Batches", rows, CultureInfo.InvariantCulture,
+                var repeated = list.CreateFormPreview(rows, CultureInfo.InvariantCulture,
                     new DateTime(2025, 1, 23), currentRecordIndex: 2, font: new OfficeFontInfo("Calibri", 11));
                 File.WriteAllText(path + ".list.svg", OfficeDrawingSvgExporter.ToSvg(repeated, 1, OfficeSvgSizeUnit.Point));
                 var text = new List<(string Name, int Section, int Row)>();
@@ -60,7 +60,7 @@ namespace OfficeIMO.Access.Verification {
                         f.X, f.Y, f.ClipPath.Width, f.ClipPath.Height })
                 }));
                 var form = loaded.Forms["StockCard"];
-                var drawing = form.CreateFormPreview("Batches", new AccessRowValues { ["Item"] = "Długopis & papier", ["Units"] = 12 },
+                var drawing = form.CreateFormPreview(new AccessRowValues { ["Item"] = "Długopis & papier", ["Units"] = 12 },
                     CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), new OfficeFontInfo("Calibri", 11));
                 string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
                 File.WriteAllText(path + ".svg", svg);

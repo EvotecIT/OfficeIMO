@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
     public sealed class AccessPreviewOptions {
         /// <summary>Culture for numbers and dates. Default is the invariant culture.</summary>
         public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
-        /// <summary>Time returned by Now and Date in expressions. Null uses the current time.</summary>
+        /// <summary>Local time returned by Now and Date in expressions. Null uses the current time. A UTC value is rejected.</summary>
         public DateTime? AsOf { get; set; }
         /// <summary>Which stored designs are accepted. Default requires a layout without events.</summary>
         public AccessPreviewMode Mode { get; set; }
@@ -33,6 +33,7 @@ namespace OfficeIMO.Access {
             return copy;
         }
 
-        internal AccessExpressionContext CreateContext() => new(Culture, AsOf ?? DateTime.Now);
+        internal AccessExpressionContext CreateContext() => new(Culture,
+            AsOf is { Kind: not DateTimeKind.Local } time ? time : DateTime.SpecifyKind(AsOf ?? DateTime.Now, DateTimeKind.Unspecified));
     }
 }

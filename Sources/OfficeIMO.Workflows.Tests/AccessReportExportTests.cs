@@ -1,22 +1,23 @@
-using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
-using OfficeIMO.Reporting;
-using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.TestAssets;
 
 namespace OfficeIMO.Workflows.Tests;
 
-public sealed class AccessReportWorkflowTests {
+public sealed class AccessReportExportTests {
     [Fact]
-    public void DirectHtmlRejectsTextThatWouldLoseCharacters() {
-        var error = Assert.Throws<ReportException>(() =>
-            AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Accdb, "A\u0001B")));
-        Assert.Equal("REPORT_FIXED_HTML_TEXT", error.Code);
-        Assert.Equal("Page 1", error.Location);
+    public void HtmlReportsCharactersItCannotWriteAndFailsByDefault() {
+        var pages = Pages(AccessFileFormat.Accdb, "A\u0001B").ToArray();
+        var error = Assert.Throws<OfficeConversionException>(() => pages.ToHtml());
+        Assert.Equal("Page 1", Assert.Single(error.Report.Diagnostics).Location);
+        pages.ToHtml(new AccessHtmlExportOptions { LossPolicy = OfficeLossPolicy.Report }, out var report);
+        Assert.True(report.HasLoss);
     }
+
+    private static OfficeLength Pt(double value) => OfficeLength.Points(value);
+    private static AccessBounds At(double left, double top, double width, double height) => AccessBounds.Points(left, top, width, height);
 
     private static PdfEmbeddedFontFamily Font() =>
         new("Report Test", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
@@ -24,79 +25,42 @@ public sealed class AccessReportWorkflowTests {
     private static IEnumerable<AccessReportPage> Pages(AccessFileFormat format, string first = "First", bool numbered = false) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
-        var layout = new AccessDesign("Items", 5000, numbered ? 500 : 1000)
-            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4500, 400);
+        var layout = new AccessDesign("Items", Pt(250), Pt(numbered ? 25 : 50))
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], At(0, 0, 225, 20));
         if (numbered)
-            layout.PageSections(100, 400).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page] & \"/\" & [Pages]"),
-                0, 0, 2000, 400, AccessSection.PageFooter);
+            layout.PageSections(Pt(5), Pt(20)).CalculatedTextBox("Counter", AccessExpression.Parse("=\"Sheet\" & [Page] & \"/\" & [Pages]"),
+                At(0, 0, 100, 20), AccessSection.PageFooter);
         var report = model.Reports.Add("Listing", layout);
         var rows = new[] { new AccessRowValues { ["Title"] = first }, new AccessRowValues { ["Title"] = "Second" } };
-        var settings = new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400);
-        foreach (var page in report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
-            new DateTime(2026, 1, 1), settings)) yield return page;
+        var settings = new AccessReportPageSettings(new OfficePageSize(Pt(300), Pt(90)), Pt(20));
+        foreach (var page in report.PrepareReport().Paginate(rows, settings)) yield return page;
     }
 
     [Theory]
     [InlineData(AccessFileFormat.Mdb)]
     [InlineData(AccessFileFormat.Accdb)]
-    public void PreparedPagesExportAfterSourceDisposalWithoutReevaluation(AccessFileFormat format) {
+    public void PdfStreamsEachPageOnce(AccessFileFormat format) {
         int passes = 0;
         IEnumerable<AccessReportPage> ReadOnce() {
             Assert.Equal(1, ++passes);
             foreach (var page in Pages(format, numbered: true)) yield return page;
         }
-        var result = AccessReportWorkflow.Prepare(ReadOnce(), Font(), maxPages: 2);
-        Assert.Equal(2, result.PageCount);
-        Assert.Empty(result.DatasetNames);
-        Assert.Equal(ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml, result.Outputs);
-        Assert.Throws<ReportException>(() => result.CopyData("Items"));
-
         using var buffer = new MemoryStream();
-        result.SaveAsPdf(buffer);
+        var report = ReadOnce().SaveAsPdf(buffer, new AccessPdfExportOptions { Font = Font(), MaxPages = 2 });
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.Equal(1, passes);
         using var saved = PdfDocument.Load(buffer.ToArray());
         var text = saved.Read().Text;
         Assert.Contains("Sheet1/2", text);
         Assert.Contains("Sheet2/2", text);
         Assert.Contains("Second", text);
-        var images = result.ToPagePngs(144);
-        Assert.Equal(2, images.Count);
-        Assert.Equal(new[] { "Page 1", "Page 2" }, images.Select(image => image.Name));
-        Assert.Equal(new int?[] { 0, 1 }, images.Select(image => image.SequenceIndex));
-        Assert.All(images, image => {
-            Assert.Equal(2, image.SequenceCount);
-            Assert.Equal(600, image.Width);
-            Assert.Equal(180, image.Height);
-            Assert.Empty(image.Diagnostics);
-        });
-        using var selected = new MemoryStream();
-        result.SavePageAsPng(2, selected, 144);
-        Assert.Equal(images[1].Bytes, selected.ToArray());
-        Assert.False(images[0].Bytes.SequenceEqual(images[1].Bytes));
-        Assert.Equal(1, passes);
-    }
-
-    [Fact]
-    public void PreparationChecksBoundsAndStopsBeforeRequestingAnotherPageOnCancellation() {
-        var font = Font();
-        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.Prepare(Array.Empty<AccessReportPage>(), font));
-        Assert.Throws<InvalidOperationException>(() =>
-            AccessReportWorkflow.Prepare(Pages(AccessFileFormat.Mdb), font, maxPages: 1));
-        using var stop = new CancellationTokenSource();
-        IEnumerable<AccessReportPage> Interrupted() {
-            var first = Pages(AccessFileFormat.Accdb).First();
-            stop.Cancel();
-            yield return first;
-            throw new InvalidOperationException("Read past cancellation.");
-        }
-        Assert.Throws<OperationCanceledException>(() =>
-            AccessReportWorkflow.Prepare(Interrupted(), font, cancellationToken: stop.Token));
     }
 
     [Theory]
     [InlineData(AccessFileFormat.Mdb)]
     [InlineData(AccessFileFormat.Accdb)]
     public void PdfPreservesAccessPaginationAndSearchableText(AccessFileFormat format) {
-        using var document = AccessReportWorkflow.CreatePdf(Pages(format, numbered: true), Font(), maxPages: 2);
+        using var document = Pages(format, numbered: true).ToPdf(new AccessPdfExportOptions { Font = Font() });
         using var saved = PdfDocument.Load(document.ToBytes());
         Assert.Equal(2, saved.Inspect().PageCount);
         var text = saved.Read().Text;
@@ -113,8 +77,9 @@ public sealed class AccessReportWorkflowTests {
     [InlineData(AccessFileFormat.Accdb)]
     public void FixedHtmlKeepsEachPagesTextAndClipsLocal(AccessFileFormat format) {
         const string title = "A&B</text><script>1</script>";
-        var html = AccessReportWorkflow.ToFixedHtml(Pages(format, title, numbered: true), maxPages: 2);
+        var html = Pages(format, title, numbered: true).ToHtml(new AccessHtmlExportOptions { Title = "Q&A" });
         Assert.DoesNotContain("<script", html);
+        Assert.Contains("<title>Q&amp;A</title>", html);
         Assert.DoesNotContain("img-src", html);
         var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal))
             .Replace("</html>", ""));
@@ -135,7 +100,7 @@ public sealed class AccessReportWorkflowTests {
     }
 
     [Fact]
-    public void PreparedReportCountsRepeatedImagesAndStopsAtTheFirstOverBudgetPage() {
+    public void ExportCountsRepeatedImagesAndStopsAtTheFirstOverBudgetPage() {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb });
         model.Tables.Add("Items").Columns.Add("Title", AccessDataType.ShortText, 32);
         var image = new OfficeRasterImage(320, 320);
@@ -143,18 +108,17 @@ public sealed class AccessReportWorkflowTests {
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++)
                 image.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
-        var report = model.Reports.Add("Listing", new AccessDesign("Items", 5000, 5400)
-            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
-            .EmbeddedImage("Picture", image, 0, 500));
-        var page = report.PrepareReport().Paginate("Items", new[] { new AccessRowValues { ["Title"] = "Example" } },
-            CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), new AccessReportPageSettings(6000, 6600, 400, 400, 400, 400)).Single();
+        var report = model.Reports.Add("Listing", new AccessDesign("Items", Pt(250), Pt(270))
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], At(0, 0, 200, 20))
+            .EmbeddedImage("Picture", image, Pt(0), Pt(25)));
+        var page = report.PrepareReport().Paginate(new[] { new AccessRowValues { ["Title"] = "Example" } },
+            new AccessReportPageSettings(new OfficePageSize(Pt(300), Pt(330)), Pt(20))).Single();
         var bytes = page.CreateDrawing().Images.Single().Bytes;
         int allowed = 64 * 1024 * 1024 / bytes.Length;
         Array.Clear(bytes, 0, bytes.Length);
         var next = page.CreateDrawing().Images.Single().Bytes;
         Assert.Equal(image.GetPixels(), OfficeRasterImageDecoder.Decode(next).GetPixels());
-        var font = Font();
-        Assert.Equal(allowed, AccessReportWorkflow.Prepare(Enumerable.Repeat(page, allowed), font).PageCount);
+        var options = new AccessPdfExportOptions { Font = Font() };
         int requested = 0;
         IEnumerable<AccessReportPage> Overflow() {
             while (requested <= allowed) {
@@ -163,7 +127,7 @@ public sealed class AccessReportWorkflowTests {
             }
             throw new Exception("Read beyond the first oversized page.");
         }
-        Assert.Throws<InvalidOperationException>(() => AccessReportWorkflow.Prepare(Overflow(), font));
+        Assert.Throws<InvalidOperationException>(() => Overflow().ToPdf(options));
         Assert.Equal(allowed + 1, requested);
     }
 
@@ -174,13 +138,12 @@ public sealed class AccessReportWorkflowTests {
         var logo = new OfficeRasterImage(16, 16);
         for (int y = 0; y < 16; y++)
             for (int x = 0; x < 16; x++) logo.SetPixel(x, y, OfficeColor.FromRgb(20, 70, 120));
-        var report = model.Reports.Add("Listing", new AccessDesign("Items", 5000, 1000)
-            .TextBox("Item", model.Tables["Items"].Columns["Title"], 0, 0, 4000, 400)
-            .EmbeddedImage("Logo", logo, 4200, 0, AccessSection.Detail));
+        var report = model.Reports.Add("Listing", new AccessDesign("Items", Pt(250), Pt(50))
+            .TextBox("Item", model.Tables["Items"].Columns["Title"], At(0, 0, 200, 20))
+            .EmbeddedImage("Logo", logo, Pt(210), Pt(0), AccessSection.Detail));
         var rows = new[] { new AccessRowValues { ["Title"] = "Example" } };
-        var pages = report.PrepareReport().Paginate("Items", rows, CultureInfo.InvariantCulture,
-            new DateTime(2026, 1, 1), new AccessReportPageSettings(6000, 1800, 400, 400, 400, 400));
-        var html = AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Mdb).Concat(pages));
+        var pages = report.PrepareReport().Paginate(rows, new AccessReportPageSettings(new OfficePageSize(Pt(300), Pt(90)), Pt(20)));
+        var html = Pages(AccessFileFormat.Mdb).Concat(pages).ToHtml();
         Assert.Contains("default-src 'none'; style-src 'unsafe-inline'; img-src data:\"", html);
         var body = XElement.Parse(html.Substring(html.IndexOf("<body>", StringComparison.Ordinal)).Replace("</html>", ""));
         var href = body.Descendants().Single(e => e.Name.LocalName == "image").Attribute("href")!.Value;
@@ -195,11 +158,11 @@ public sealed class AccessReportWorkflowTests {
     [InlineData(AccessFileFormat.Accdb, 1.5, 600, 180)]
     public void ImagesPreservePaperSizeSelectionAndRepeatedPages(AccessFileFormat format, double scale, int width, int height) {
         var pages = Pages(format).ToArray();
-        var options = new AccessReportImageOptions {
+        var options = new AccessImageExportOptions {
             FontFamily = "Test", Scale = scale, PageSelector = OfficePageSelector.Parse("2,1,2")
         };
         options.Fonts.Add("Test", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
-        var images = AccessReportWorkflow.ToImages(pages, options);
+        var images = pages.ToImages(options);
         Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, images.Select(i => i.Name));
         Assert.Equal(images[0].Bytes, images[2].Bytes);
         Assert.All(images, image => {
@@ -216,21 +179,21 @@ public sealed class AccessReportWorkflowTests {
     [Fact]
     public async Task RepeatedPagesSaveAsDistinctFilesInSelectorOrder() {
         var pages = Pages(AccessFileFormat.Accdb).ToArray();
-        var options = new AccessReportImageOptions {
+        var options = new AccessImageExportOptions {
             PageSelector = OfficePageSelector.Parse("2,1,2"), MaxDegreeOfParallelism = 2,
-            Format = OfficeImageExportFormat.Svg
+            Format = OfficeImageExportFormat.Svg, FontFamily = "Arial"
         };
         options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
         var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         try {
-            var report = await AccessReportWorkflow.SaveAsImagesAsync(pages, folder, options);
+            var report = await pages.SaveAsImagesAsync(folder, options);
             Assert.Equal(3, report.ItemsWritten);
             var contents = Directory.GetFiles(folder, "*.svg").Select(File.ReadAllText).ToArray();
             Assert.Equal(3, contents.Length);
             Assert.Equal(2, contents.Count(svg => svg.Contains("Second")));
             Assert.Single(contents, svg => svg.Contains("First"));
             var order = new List<string>();
-            await AccessReportWorkflow.ToImagesAsync(pages, (result, token) => {
+            await pages.ToImagesAsync((result, token) => {
                 order.Add(result.Name!);
                 return Task.CompletedTask;
             }, options);
@@ -243,17 +206,17 @@ public sealed class AccessReportWorkflowTests {
     [Fact]
     public void ImageConsumerSeesOnlyAcceptedPagesAndCanCancel() {
         var pages = Pages(AccessFileFormat.Mdb).ToArray();
-        var options = new AccessReportImageOptions { MaxTotalRasterPixels = 400 * 120 };
-        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.ToImages(pages, options));
-        options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
+        var options = new AccessImageExportOptions { MaxTotalRasterPixels = 400 * 120, FontFamily = "Report Face" };
+        Assert.Throws<InvalidOperationException>(() => pages.ToImages(options));
+        options.Fonts.Add("Report Face", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
         var accepted = new List<OfficeImageExportResult>();
         var error = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            AccessReportWorkflow.ToImages(pages, accepted.Add, options));
+            pages.ToImages(accepted.Add, options));
         Assert.Equal(nameof(options.MaxTotalRasterPixels), error.LimitName);
         Assert.Equal("Page 1", Assert.Single(accepted).Name);
         accepted.Clear();
         using var cancellation = new CancellationTokenSource();
-        Assert.ThrowsAny<OperationCanceledException>(() => AccessReportWorkflow.ToImages(pages, image => {
+        Assert.ThrowsAny<OperationCanceledException>(() => pages.ToImages(image => {
             accepted.Add(image);
             cancellation.Cancel();
         }, options, cancellation.Token));
@@ -262,19 +225,37 @@ public sealed class AccessReportWorkflowTests {
 
     [Fact]
     public void PageLimitAndCancellationStopCompositionWithoutReturningAPartialDocument() {
-        Assert.Throws<InvalidOperationException>(() => AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Mdb), maxPages: 1));
-        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.ToFixedHtml(Array.Empty<AccessReportPage>()));
-        Assert.Throws<OperationCanceledException>(() => AccessReportWorkflow.ToFixedHtml(Pages(AccessFileFormat.Mdb),
-            cancellationToken: new CancellationToken(true)));
-        var font = Font();
-        Assert.Throws<InvalidOperationException>(() => AccessReportWorkflow.CreatePdf(Pages(AccessFileFormat.Mdb), font, maxPages: 1));
-        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.CreatePdf(Array.Empty<AccessReportPage>(), font));
+        var html = new AccessHtmlExportOptions { MaxPages = 1 };
+        Assert.Throws<InvalidOperationException>(() => Pages(AccessFileFormat.Mdb).ToHtml(html));
+        Assert.Throws<ArgumentException>(() => Array.Empty<AccessReportPage>().ToHtml());
+        Assert.Throws<OperationCanceledException>(() => Pages(AccessFileFormat.Mdb).ToHtml(cancellationToken: new CancellationToken(true)));
+        var pdf = new AccessPdfExportOptions { Font = Font(), MaxPages = 1 };
+        Assert.Throws<InvalidOperationException>(() => Pages(AccessFileFormat.Mdb).ToPdf(pdf));
+        pdf.MaxPages = null;
+        Assert.Throws<ArgumentException>(() => Array.Empty<AccessReportPage>().ToPdf(pdf));
         using var cancellation = new CancellationTokenSource();
         IEnumerable<AccessReportPage> CancelAfterFirst() {
             yield return Pages(AccessFileFormat.Accdb).First();
             cancellation.Cancel();
         }
-        Assert.Throws<OperationCanceledException>(() => AccessReportWorkflow.CreatePdf(CancelAfterFirst(), font,
-            cancellationToken: cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => CancelAfterFirst().ToPdf(pdf, cancellation.Token));
+    }
+
+    [Fact]
+    public void FileExportsApplyTheSharedConflictPolicy() {
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string path = Path.Combine(folder, "items.html");
+            File.WriteAllText(path, "existing");
+            var pages = Pages(AccessFileFormat.Accdb).ToArray();
+            var renamed = pages.SaveAsHtml(path, new AccessHtmlExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
+            Assert.NotEqual(path, renamed.OutputPath);
+            Assert.True(File.Exists(renamed.OutputPath));
+            Assert.Equal("existing", File.ReadAllText(path));
+            pages.SaveAsHtml(path);
+            Assert.Contains("First", File.ReadAllText(path));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

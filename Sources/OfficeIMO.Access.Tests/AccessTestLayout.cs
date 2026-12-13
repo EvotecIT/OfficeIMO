@@ -6,6 +6,10 @@ namespace OfficeIMO.Access.Tests {
     internal static class AccessTestLayout {
         internal static OfficeLength Twips(int value) => OfficeLength.Emus(value * 635L);
 
+        internal static int Twips(OfficeLength value) => checked((int)Math.Round(value.ToPoints() * 20));
+
+        internal static int? Twips(OfficeLength? value) => value is OfficeLength length ? Twips(length) : null;
+
         internal static AccessBounds Bounds(int left, int top, int width, int height) =>
             new(Twips(left), Twips(top), Twips(width), Twips(height));
 

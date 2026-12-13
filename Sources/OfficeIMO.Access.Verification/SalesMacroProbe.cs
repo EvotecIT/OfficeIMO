@@ -59,7 +59,7 @@ internal static class SalesMacroProbe {
             embedded.EmbeddedMacro?.Actions.Count != 2 ||
             !app.Macros["ReviewOrder"].Streams.Single().Payload.GetBytes().SequenceEqual(embedded.NativeEmbeddedMacro!.GetBytes()) ||
             rule.Event != AccessDataMacroEvent.BeforeChange ||
-            rule.Body?.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 1 } test ||
+            rule.Statements?.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 1 } test ||
             test.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Check the group." } ||
             test.ElseStatements.Single() is not AccessDataMacroAssignment<decimal> { VariableName: "Minimum", Value: 12.50m })
             throw new InvalidDataException("The ACE 14 macro definitions or their event associations changed.");
