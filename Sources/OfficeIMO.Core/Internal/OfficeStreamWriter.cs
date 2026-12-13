@@ -4,6 +4,8 @@ namespace OfficeIMO.Core.Internal {
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     internal static class OfficeStreamWriter {
+        private const int CancellableChunkSize = 81920;
+
         /// <summary>
         /// Returns whether a stream can safely act as a document's associated destination. Associated destinations
         /// must support replacing the complete artifact on every parameterless save, not merely appending bytes at
@@ -27,10 +29,9 @@ namespace OfficeIMO.Core.Internal {
                 return;
             }
 
-            const int chunkSize = 81920;
             for (int offset = 0; offset < bytes.Length;) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int count = Math.Min(chunkSize, bytes.Length - offset);
+                int count = Math.Min(CancellableChunkSize, bytes.Length - offset);
                 destination.Write(bytes, offset, count);
                 cancellationToken.ThrowIfCancellationRequested();
                 offset += count;
@@ -139,11 +140,18 @@ namespace OfficeIMO.Core.Internal {
             cancellationToken.ThrowIfCancellationRequested();
             beforeWrite?.Invoke();
             PrepareDestination(destination);
+            // Bounded writes let a destination that ignores the token still stop between them.
+            int chunkSize = writing.CanBeCanceled ? CancellableChunkSize : Math.Max(1, bytes.Length);
+            for (int offset = 0; offset < bytes.Length; offset += chunkSize) {
+                writing.ThrowIfCancellationRequested();
+                int count = Math.Min(chunkSize, bytes.Length - offset);
 #if NET6_0_OR_GREATER
-            await destination.WriteAsync(bytes.AsMemory(), writing).ConfigureAwait(false);
+                await destination.WriteAsync(bytes.AsMemory(offset, count), writing).ConfigureAwait(false);
 #else
-            await destination.WriteAsync(bytes, 0, bytes.Length, writing).ConfigureAwait(false);
+                await destination.WriteAsync(bytes, offset, count, writing).ConfigureAwait(false);
 #endif
+            }
+            writing.ThrowIfCancellationRequested();
             await destination.FlushAsync(writing).ConfigureAwait(false);
             RewindDestination(destination);
         }

@@ -80,11 +80,19 @@ internal static class OfficeOutputBytes {
             : OfficeFileCommit.WriteAllBytesAsync(path, bytes, policy, cancellationToken);
     }
 
-    internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options) {
+    /// <summary>
+    /// Writes <paramref name="bytes"/> to a stream. The old content of a seekable stream is gone once it is truncated, so that write
+    /// always finishes. A stream that can't seek, such as a network response, stops after the write during which the token is canceled.
+    /// </summary>
+    internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
-        OfficeStreamWriter.WriteAllBytes(destination, Check(bytes, options));
+        Check(bytes, options);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (destination.CanSeek) OfficeStreamWriter.WriteAllBytes(destination, bytes);
+        else OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
     }
 
+    /// <inheritdoc cref="ToStream"/>
     internal static Task ToStreamAsync(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         return OfficeStreamWriter.WriteAllBytesAsync(destination, Check(bytes, options), cancellationToken);
@@ -126,8 +134,7 @@ internal static class OfficeOutputBytes {
         Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken) {
         OfficeSaveReport saved = Begin(format, stream, cancellationToken);
         byte[] bytes = encode(saved);
-        cancellationToken.ThrowIfCancellationRequested();
-        ToStream(stream, bytes, options);
+        ToStream(stream, bytes, options, cancellationToken);
         ReportCompleted(options, itemsWritten, bytes);
         return saved.ToStream(format, itemsWritten);
     }

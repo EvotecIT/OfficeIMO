@@ -27,7 +27,7 @@ public static partial class Fa3InvoiceWriter {
     public static void Write(Invoice invoice, Stream destination, Fa3InvoiceWriteOptions options) {
         ArgumentNullException.ThrowIfNull(destination);
         Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
-        OfficeReportDelivery.Complete(settings, "KSeF FA(3)", () => OfficeOutputBytes.ToStream(destination, WriteCore(invoice, settings), settings));
+        OfficeReportDelivery.Complete(settings, "KSeF FA(3)", () => OfficeOutputBytes.ToStream(destination, WriteCore(invoice, settings), settings, CancellationToken.None));
     }
 
     /// <summary>Writes UTF-8 FA(3), schema 1-0E, variant 3. Creation time and national declarations are supplied explicitly.</summary>
