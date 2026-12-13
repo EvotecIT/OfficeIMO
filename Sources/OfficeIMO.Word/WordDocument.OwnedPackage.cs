@@ -187,8 +187,10 @@ namespace OfficeIMO.Word {
             if (!model.IsChanged) {
                 bytes = model.SourceBytes;
             } else {
-                using var buffer = new MemoryStream(model.SaveCapacity);
-                model.Save(buffer);
+                // Changing the type or removing macros rewrites the package below, so only the result's size counts then.
+                long limit = options == null || changeType || removeMacros ? long.MaxValue : options.MaxOutputBytes;
+                using var buffer = new MemoryStream((int)Math.Min(model.SaveCapacity, limit));
+                using (var limited = new OfficeLimitedWriteStream(buffer, limit, leaveOpen: true, seekable: true)) model.Save(limited);
                 bytes = buffer.ToArray();
                 model.RecordSavedBytes(bytes);
             }

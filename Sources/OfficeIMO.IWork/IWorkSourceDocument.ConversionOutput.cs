@@ -20,7 +20,9 @@ public sealed partial class IWorkSourceDocument {
         if (_sourceIdentity is null) return OfficeConversionOutput.Save(report, requestedPath, bytes, options, token);
         string destination = ResolveConversionDestination(requestedPath, token);
         // A renamed save only creates new files, so it cannot replace a source entry.
-        if (options.FileConflict == OfficeFileConflictPolicy.Rename) return OfficeConversionOutput.Save(report, requestedPath, bytes, options, token);
+        if (options.FileConflict == OfficeFileConflictPolicy.Rename) {
+            return InRequestedFolder(OfficeConversionOutput.Save(report, destination, bytes, options, token), requestedPath);
+        }
         OfficeConversionFailures.Run(report, () => {
             OfficeOutputBytes.Check(bytes, options);
             OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), destination);
@@ -41,7 +43,7 @@ public sealed partial class IWorkSourceDocument {
         }
         string destination = ResolveConversionDestination(requestedPath, token);
         if (options.FileConflict == OfficeFileConflictPolicy.Rename) {
-            return await OfficeConversionOutput.SaveAsync(report, requestedPath, bytes, options, token).ConfigureAwait(false);
+            return InRequestedFolder(await OfficeConversionOutput.SaveAsync(report, destination, bytes, options, token).ConfigureAwait(false), requestedPath);
         }
         await OfficeConversionFailures.RunAsync(report, async () => {
             OfficeOutputBytes.Check(bytes, options);
@@ -55,6 +57,10 @@ public sealed partial class IWorkSourceDocument {
         }).ConfigureAwait(false);
         return OfficeConversionOutput.WithPath(report, requestedPath);
     }
+
+    // The file is saved through the resolved folder; the report names it in the folder the caller asked for.
+    private static OfficeConversionReport InRequestedFolder(OfficeConversionReport report, string requestedPath) =>
+        OfficeConversionOutput.WithPath(report, Path.Combine(Path.GetDirectoryName(requestedPath)!, Path.GetFileName(report.OutputPath!)));
 
     private string ResolveConversionDestination(string path, CancellationToken token) {
         string parent = Path.GetDirectoryName(path) ?? throw new ArgumentException("The destination requires a parent directory.", nameof(path));
