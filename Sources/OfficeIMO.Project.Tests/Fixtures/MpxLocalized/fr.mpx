@@ -1,0 +1,23 @@
+MPX;Microsoft Project for Windows;4.0;ANSI
+10;;1;2;.;,
+11;1;0;1;8,00;40,00;;;0;0
+12;1;1;480;/;:;;;20;20
+20;Standard;0;1;1;1;1;1;0
+25;1
+25;2;08:00;12:00;13:00;17:00
+25;3;08:00;12:00;13:00;17:00
+25;4;08:00;12:00;13:00;17:00
+25;5;08:00;12:00;13:00;17:00
+25;6;08:00;12:00;13:00;17:00
+25;7
+30;Delivery;;;Standard;05/10/2026;14/10/2026;0;12/12/2026;;;;;2,5j;;0j;;8j;;0j;0%;;;;;0h;0h
+40;Nom;Travail;Travail Restant;ID;ID Unique
+41;1;20;23;40;49
+50;Engineer;20h;20h;1;1
+60;Nom;WBS;Niveau hiérarchique;Travail;Travail Restant;% Travail achevé;Durée;Durée Restante;% Achevé;Début;Fin;Début Au Plus Tôt;Fin Au Plus Tôt;Début Au Plus Tard;Fin Au Plus Tard;Prédécesseurs;Fixe;Critique;ID;Type de Contrainte;ID Unique;Sommaire
+61;1;2;3;20;23;25;40;43;44;50;51;52;53;54;55;70;80;82;90;91;98;120
+70;Delivery;1;1;2,5j;2,5j;0%;8j;8j;0%;05/10/2026;14/10/2026;05/10/2026;14/10/2026;05/10/2026;14/10/2026;;Non;Oui;1;Dès Que Possible;1;Oui
+70;Design;1.1;2;0j;0j;0%;3j;3j;0%;05/10/2026;07/10/2026;05/10/2026;07/10/2026;05/10/2026;07/10/2026;;Non;Oui;2;Dès Que Possible;2
+70;Build;1.2;2;2,5j;2,5j;0%;5j;5j;0%;08/10/2026;14/10/2026;08/10/2026;14/10/2026;08/10/2026;14/10/2026;2;Non;Oui;3;Dès Que Possible;3
+75;1;0,5;20h;;0h;0h;;;;08/10/2026;14/10/2026;;1
+76;;0;0;NC;NC

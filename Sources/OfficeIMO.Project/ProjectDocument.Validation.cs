@@ -4,13 +4,16 @@ public sealed partial class ProjectDocument {
     /// <summary>Validates identities, relationships, values, and preservation risk without calculating or writing.</summary>
     public ProjectReport Validate(CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
-        var diagnostics = new List<ProjectDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         bool truncated = false;
-        void Add(string code, string message, string location, ProjectDiagnosticSeverity severity = ProjectDiagnosticSeverity.Error, bool loss = false) {
-            if (diagnostics.Count < 1000) diagnostics.Add(new ProjectDiagnostic(code, severity, message, location, loss));
+        void Add(string code, string message, string location, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Error, bool loss = false) {
+            if (diagnostics.Count < 1000) diagnostics.Add(ProjectDiagnostics.Create(code, severity, message, location, loss));
             else truncated = true;
         }
         cancellationToken.ThrowIfCancellationRequested();
+        if (HasPendingReferences)
+            Add("PROJECT_PENDING_REFERENCES",
+                "Call ResolveReferences() to apply queued dependencies and assignments or DiscardPendingReferences() to cancel them.", "/Project");
         if (Settings.MinutesPerDay <= 0 || Settings.MinutesPerWeek <= 0 || Settings.DaysPerMonth <= 0)
             Add("PROJECT_WORKING_TIME", "Working-time conversion settings must be positive.", "/Project");
         try { _ = ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Month, false, Settings); }
@@ -62,7 +65,7 @@ public sealed partial class ProjectDocument {
             CheckEnum(resource.Type, location + "/Type", Add);
             if (resource.Calendar == null && resource.SourceCalendarUid > 0)
                 Add("PROJECT_CALENDAR_REFERENCE", resource.Uid == 0 ? "The reserved resource row retains an implicit calendar reference not exported by Project." : "The resource references a missing calendar.", location,
-                    resource.Uid == 0 ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error);
+                    resource.Uid == 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
             CheckRich(resource.Baselines, resource.CustomFields, resource.TimephasedData, resource.Uid, location, Add, cancellationToken);
         }
         var assignmentPairs = new HashSet<(int, int)>();
@@ -78,7 +81,7 @@ public sealed partial class ProjectDocument {
                 Add("PROJECT_RESOURCE_REFERENCE", "The assignment references a missing resource.", location);
             CheckPercent(assignment.PercentWorkComplete, location, Add);
             if (!warnedCostResourceImport && assignment.Resource?.Type == ProjectResourceType.Cost && (assignment.Cost != null || assignment.ActualCost != null || assignment.RemainingCost != null)) {
-                Add("PROJECT_COST_RESOURCE_IMPORT", "Stored cost-resource amounts are retained in XML, but Microsoft Project 2024 can discard them when importing even its own XML exports. Native application amount fidelity is not qualified.", location, ProjectDiagnosticSeverity.Warning);
+                Add("PROJECT_COST_RESOURCE_IMPORT", "Stored cost-resource amounts are retained in XML, but Microsoft Project 2024 can discard them when importing even its own XML exports. Native application amount fidelity is not qualified.", location, OfficeDiagnosticSeverity.Warning);
                 warnedCostResourceImport = true;
             }
             CheckDateRange(assignment.Start, assignment.Finish, location, Add);
@@ -101,15 +104,15 @@ public sealed partial class ProjectDocument {
         }
         CheckResourceCapacity(Add, cancellationToken);
         CheckOutlineCodes(Add, cancellationToken);
-        if (IsScheduleStale) Add("PROJECT_SCHEDULE_STALE", "Schedule-affecting edits have been made; stored task dates have not been recalculated.", "/Project", ProjectDiagnosticSeverity.Warning);
-        if (AreWorkCostTotalsStale) Add("PROJECT_WORK_COST_STALE", "Edits can affect stored work and cost totals. Applying task dates does not recalculate those totals.", "/Project", ProjectDiagnosticSeverity.Warning);
+        if (IsScheduleStale) Add("PROJECT_SCHEDULE_STALE", "Schedule-affecting edits have been made; stored task dates have not been recalculated.", "/Project", OfficeDiagnosticSeverity.Warning);
+        if (AreWorkCostTotalsStale) Add("PROJECT_WORK_COST_STALE", "Edits can affect stored work and cost totals. Applying task dates does not recalculate those totals.", "/Project", OfficeDiagnosticSeverity.Warning);
         if (StructureChanged && Source?.HasOpaqueStructures == true)
-            Add("PROJECT_OPAQUE_REFERENCES", "Structural edits may invalidate references inside preserved, unmodeled XML. Review the source diagnostics and use Allow loss only when this risk is acceptable.", "/Project", ProjectDiagnosticSeverity.Warning, true);
-        if (truncated) diagnostics.Add(new ProjectDiagnostic("PROJECT_VALIDATION_TRUNCATED", ProjectDiagnosticSeverity.Error, "Validation exceeded the diagnostic budget; additional findings are omitted.", "/Project"));
+            Add("PROJECT_OPAQUE_REFERENCES", "Structural edits may invalidate references inside preserved, unmodeled XML. Review the source diagnostics and use Allow loss only when this risk is acceptable.", "/Project", OfficeDiagnosticSeverity.Warning, true);
+        if (truncated) diagnostics.Add(ProjectDiagnostics.Create("PROJECT_VALIDATION_TRUNCATED", OfficeDiagnosticSeverity.Error, "Validation exceeded the diagnostic budget; additional findings are omitted.", "/Project"));
         return new ProjectReport(Revision, diagnostics);
     }
 
-    private delegate void Finding(string code, string message, string location, ProjectDiagnosticSeverity severity = ProjectDiagnosticSeverity.Error, bool loss = false);
+    private delegate void Finding(string code, string message, string location, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Error, bool loss = false);
     private static void CheckEnum<T>(T? value, string location, Finding add) where T : struct, Enum {
         if (value.HasValue && !Enum.IsDefined(typeof(T), value.Value)) add("PROJECT_ENUM_VALUE", "The value is outside the supported enumeration.", location);
     }

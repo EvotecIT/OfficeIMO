@@ -21,7 +21,6 @@ OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
 OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions
 OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions
 OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions
-OfficeIMO.Project.ProjectSaveOptions
 OfficeIMO.Rtf.RtfSaveOptions
 OfficeIMO.Word.Html.HtmlWordExportOptions
 OfficeIMO.Word.Html.WordHtmlExportOptions

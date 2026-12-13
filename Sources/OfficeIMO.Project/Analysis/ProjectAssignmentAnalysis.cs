@@ -63,7 +63,7 @@ public sealed class ProjectAssignmentEstimate {
 
 /// <summary>Immutable resource and assignment analysis bound to one document revision.</summary>
 public sealed class ProjectAssignmentAnalysis {
-    internal ProjectAssignmentAnalysis(long revision, IEnumerable<ProjectResourceTotals> resources, IEnumerable<ProjectAssignmentEstimate> assignments, IEnumerable<ProjectDiagnostic> diagnostics) {
+    internal ProjectAssignmentAnalysis(long revision, IEnumerable<ProjectResourceTotals> resources, IEnumerable<ProjectAssignmentEstimate> assignments, IEnumerable<OfficeDiagnostic> diagnostics) {
         ModelRevision = revision; Resources = new ReadOnlyCollection<ProjectResourceTotals>(resources.ToArray());
         Assignments = new ReadOnlyCollection<ProjectAssignmentEstimate>(assignments.ToArray()); Report = new ProjectReport(revision, diagnostics);
     }

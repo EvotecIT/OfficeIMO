@@ -29,18 +29,18 @@ permissions:
 
 jobs:
   capture:
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-apple-screenshot-capture.yml@2664d018b08c69a6eed5622135b30cc6c9d2428c
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-apple-screenshot-capture.yml@de4e3464a3affeeb545b453fa65c2867181c4759
     with:
       source_ref: ${{ inputs.source_ref }}
       marketing_version: ${{ inputs.marketing_version }}
       capture_script: Build/Studio/Apple/Capture-StudioAppleScreenshots.ps1
       capture_shell: pwsh
       capture_artifact_path: Artifacts/Studio/Apple/screenshots
-      simulator_tool_ref: 2664d018b08c69a6eed5622135b30cc6c9d2428c
+      simulator_tool_ref: de4e3464a3affeeb545b453fa65c2867181c4759
       simulator_devices_json: ${{ inputs.simulator_devices_json }}
       runner_labels_json: ${{ inputs.runner_labels_json }}
       store_art_spec: Build/Studio/Apple/store-art/store-art.json
-      store_art_tool_ref: 2664d018b08c69a6eed5622135b30cc6c9d2428c
+      store_art_tool_ref: de4e3464a3affeeb545b453fa65c2867181c4759
       runtime: ${{ inputs.runtime }}
       device: Native Mac, portrait iPhone and iPad matching store screenshot mappings
       theme: System appearance of the reviewed native capture runner

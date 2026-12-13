@@ -59,7 +59,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 
 ## Formats and platforms
 
-- **Formats:** AsciiDoc, Binary Visio, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, Compiled HTML Help, DjVu, DOC, DOCX, Email, EPUB, FictionBook 2, HEIC, HTML, Jupyter Notebook, Keynote, LaTeX, Markdown, MHTML, Mobipocket and Kindle, Notebook source, Numbers, ODG/FODG, ODP, ODS, ODT, OneNote, Pages, Plain text, PPT, PPTX, Publisher, RTF, Visio, XLS, XLSB, XLSX, XPS/OpenXPS
+- **Formats:** AsciiDoc, Binary Visio, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, Compiled HTML Help, DjVu, DOC, DOCX, Email, EPUB, FictionBook 2, HEIC, HTML, Jupyter Notebook, Keynote, LaTeX, Markdown, MHTML, Mobipocket and Kindle, Notebook source, Numbers, ODG/FODG, ODP, ODS, ODT, OneNote, Pages, Plain text, PPT, PPTX, Project, Publisher, RTF, Visio, XLS, XLSB, XLSX, XPS/OpenXPS
 - **.NET:** .NET 10, .NET Standard 2.0, .NET Framework 4.7.2
 - **PowerShell:** Windows PowerShell 5.1, PowerShell 7 on Windows, Linux and macOS
 - **Support matrix:** [OfficeIMO support](/compatibility/#package-officeimo)
