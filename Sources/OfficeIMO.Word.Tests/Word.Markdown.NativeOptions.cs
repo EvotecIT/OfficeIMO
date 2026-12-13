@@ -13,6 +13,24 @@ namespace OfficeIMO.Tests;
 
 public sealed class MarkdownNativeOptionsTests {
     [Fact]
+    public void SavingIntoAProtectedTemplateKeepsThePassword() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-protected-" + Guid.NewGuid().ToString("N") + ".dotx");
+        try {
+            byte[] protectedBytes;
+            using (WordDocument document = WordDocument.Create()) protectedBytes = document.ToBytes(new WordSaveOptions { Password = "secret" });
+            using WordDocument template = WordDocument.Load(new MemoryStream(protectedBytes), new WordLoadOptions { Password = "secret" });
+
+            MarkdownDocument.Parse("Body").SaveAsWord(path, new MarkdownWordExportOptions { Template = template });
+
+            Assert.Equal(0xD0, File.ReadAllBytes(path)[0]);
+            using WordDocument saved = WordDocument.Load(path, new WordLoadOptions { Password = "secret" });
+            Assert.Contains(saved.Paragraphs, paragraph => paragraph.Text == "Body");
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task NativeRemoteImageOptInDownloadsOnceAndLeavesCallerOptionsReusable() {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

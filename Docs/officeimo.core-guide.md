@@ -553,12 +553,13 @@ if (!operation.Succeeded) {
 IOfficeResult<MyDocument> documentResult = result;
 MyDocument document = documentResult.RequireValue();
 
-IOfficeConversionResult<MyDocument, MyConversionReport> conversion = result;
-MyDocument losslessDocument = conversion.ThrowIfLoss();
+OfficeConversionResult<MyDocument> conversion = result;
+conversion.ThrowIfLoss();
+MyDocument losslessDocument = conversion.Value;
 ```
 
 `IOfficeResult<T>` standardizes `Succeeded`, `Value`, and `RequireValue()`.
-`IOfficeConversionResult<TValue, TReport>` also exposes `Report`, `HasLoss`, and
+`OfficeConversionResult<T>` carries a non-null `Value` with its `Report`, `HasLoss`, and
 `ThrowIfLoss()`. Concrete results continue to expose format-specific diagnostics, warnings,
 or exceptions; the shared interface does not reduce them to an untyped error string.
 
@@ -647,8 +648,8 @@ converter with the corresponding embedded profile bytes:
 OfficeIccRasterConversionStatus status = OfficeIccRasterConverter.TryConvertToSrgb(
     deviceSamples, width, height, profileBytes,
     new OfficeIccRasterConversionOptions {
-        MaximumProfileBytes = 1024 * 1024,
-        MaximumPixels = 1_000_000
+        MaxProfileBytes = 1024 * 1024,
+        MaxPixels = 1_000_000
     },
     out OfficeRasterImage? srgbImage);
 if (status != OfficeIccRasterConversionStatus.Converted) {
@@ -1302,7 +1303,7 @@ or stretch assemblies:
 ```csharp
 var mathOptions = new OfficeMathRenderOptions {
     Font = new OfficeFontInfo("Document Math", 24D),
-    Dpi = 144D
+    Scale = 144D / 96D
 };
 mathOptions.Fonts.Add("Document Math", File.ReadAllBytes("document-math.otf"));
 OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);

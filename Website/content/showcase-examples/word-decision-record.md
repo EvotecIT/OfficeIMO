@@ -1,7 +1,7 @@
 ---
 # Generated from data/showcase.json by scripts/Sync-ShowcaseWalkthroughs.ps1.
 title: "An editable decision record"
-description: "Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF preview."
+description: "Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF."
 layout: showcase-example
 meta.showcase_id: word-decision-record
 meta.seo_title: "An editable decision record in C# and PowerShell | OfficeIMO"

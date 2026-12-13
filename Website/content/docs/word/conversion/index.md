@@ -81,7 +81,7 @@ using OfficeIMO.Word.Pdf;
 using WordDocument document = WordDocument.Load("contract.docx");
 document.SaveAsPdf("contract.pdf", new WordPdfExportOptions {
     LossPolicy = OfficeLossPolicy.Fail,
-    PdfOptions = new PdfCreateOptions { FontFamily = "Arial" }
+    PdfOptions = { FontFamily = "Arial" }
 });
 ```
 

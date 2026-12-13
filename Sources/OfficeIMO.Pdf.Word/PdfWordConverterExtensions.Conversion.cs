@@ -29,6 +29,7 @@ public static partial class PdfWordConverterExtensions {
     /// <summary>Reconstructs and saves a Word file, reporting any fidelity loss.</summary>
     public static OfficeConversionReport SaveAsWord(this PdfDocument document, string path,
         PdfWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         PdfWordExportOptions effective = PdfWordExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
@@ -53,6 +54,7 @@ public static partial class PdfWordConverterExtensions {
     /// <summary>Asynchronously reconstructs and writes a Word file.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this PdfDocument document, string path,
         PdfWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         PdfWordExportOptions effective = PdfWordExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);

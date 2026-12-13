@@ -44,8 +44,10 @@ try {
     foreach ($card in $cards) {
         $folder = (New-Item -ItemType Directory -Path (Join-Path $workRoot $card.id) -Force).FullName
         $script = Resolve-ShowcasePath $repoRoot $card.powershell.source_path
+        $scriptHash = Get-ShowcaseScriptHash $script
         Push-Location -LiteralPath $folder
         try { & $script | Out-Null } finally { Pop-Location }
+        if ((Get-ShowcaseScriptHash $script) -cne $scriptHash) { throw "'$($card.id)' changed while it ran. Run this script again." }
 
         $document = Join-Path $folder $card.powershell.file_name
         if (-not (Test-Path -LiteralPath $document -PathType Leaf)) { throw "'$($card.id)' did not write $($card.powershell.file_name)." }
@@ -66,7 +68,7 @@ try {
         }
         $null = Export-OfficeDocumentImage @picture
         Copy-Item -LiteralPath $document -Destination (Join-Path $target "powershell$([IO.Path]::GetExtension($document))") -Force
-        $card.powershell | Add-Member -NotePropertyName source_sha256 -NotePropertyValue (Get-ShowcaseScriptHash $script) -Force
+        $card.powershell | Add-Member -NotePropertyName source_sha256 -NotePropertyValue $scriptHash -Force
         Write-Host "$($card.id): $([math]::Round((Get-Item -LiteralPath $picture.OutputPath).Length / 1KB)) KB"
     }
 } finally {

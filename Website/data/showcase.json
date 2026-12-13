@@ -407,7 +407,7 @@
       "image_height": 1123,
       "image_alt": "Generated PDF example: A two-page workshop pack",
       "title": "A two-page workshop pack",
-      "description": "Build a two-page PDF workshop pack in C# or PowerShell with an agenda, exercise sheet, running header, and page numbers. Preview both pages and download the PDF.",
+      "description": "Build a two-page PDF workshop pack in C# or PowerShell with an agenda, exercise sheet, running header and page numbers. Preview both pages and download the PDF.",
       "input": "Workshop objectives, agenda, and exercise prompts",
       "output": "PDF",
       "proof": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler.",
@@ -473,7 +473,7 @@
           "powerpoint-training-quiz"
         ]
       },
-      "search_text": "A two-page workshop pack Build a two-page PDF workshop pack in C# or PowerShell with an agenda, exercise sheet, running header, and page numbers. Preview both pages and download the PDF. PDF walkthrough code sample Workshop objectives, agenda, and exercise prompts .NET C# PowerShell PSWriteOffice",
+      "search_text": "A two-page workshop pack Build a two-page PDF workshop pack in C# or PowerShell with an agenda, exercise sheet, running header and page numbers. Preview both pages and download the PDF. PDF walkthrough code sample Workshop objectives, agenda, and exercise prompts .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-workshop-pack.ps1",
@@ -924,7 +924,7 @@
       "image_height": 1123,
       "image_alt": "Generated Word example: An editable decision record",
       "title": "An editable decision record",
-      "description": "Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF preview.",
+      "description": "Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF.",
       "input": "Decision context and evaluated options",
       "output": "DOCX + PDF",
       "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and the preview renders that PDF.",
@@ -988,7 +988,7 @@
           "powerpoint-project-roadmap"
         ]
       },
-      "search_text": "An editable decision record Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF preview. Word walkthrough code sample Decision context and evaluated options .NET C# PowerShell PSWriteOffice",
+      "search_text": "An editable decision record Create a Word decision record in C# or PowerShell with context, alternatives, trade-offs, and a revisit condition. Compare the editable DOCX with its PDF. Word walkthrough code sample Decision context and evaluated options .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-decision-record.ps1",
@@ -1225,7 +1225,7 @@
       "image_height": 266,
       "image_alt": "Generated Excel example: A structured expense register",
       "title": "A structured expense register",
-      "description": "Generate an Excel expense register in C# or PowerShell with real dates, numeric amounts, dropdown validation, and a total. Download the workbook and range preview.",
+      "description": "Generate an Excel expense register in C# or PowerShell with real dates, numeric amounts, dropdown validation, and a total. Download the workbook and preview.",
       "input": "Expense dates, categories, amounts, and review status",
       "output": "XLSX",
       "proof": "The linked C# example generates this file. The runner reopens and validates the XLSX. The image is a native rendering of the specified worksheet range.",
@@ -1285,7 +1285,7 @@
           "excel-named-range-pricing"
         ]
       },
-      "search_text": "A structured expense register Generate an Excel expense register in C# or PowerShell with real dates, numeric amounts, dropdown validation, and a total. Download the workbook and range preview. Excel walkthrough code sample Expense dates, categories, amounts, and review status .NET C# PowerShell PSWriteOffice",
+      "search_text": "A structured expense register Generate an Excel expense register in C# or PowerShell with real dates, numeric amounts, dropdown validation, and a total. Download the workbook and preview. Excel walkthrough code sample Expense dates, categories, amounts, and review status .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-expense-register.ps1",
@@ -1518,7 +1518,7 @@
       "image_height": 1123,
       "image_alt": "Generated PDF example: A PDF dispatch note",
       "title": "A PDF dispatch note",
-      "description": "Create a PDF dispatch note in C# or PowerShell with shipment references, item quantities, delivery instructions, and a receipt area. Inspect and download the output.",
+      "description": "Create a PDF dispatch note in C# or PowerShell with shipment references, item quantities, delivery instructions, and a receipt area. Download the PDF.",
       "input": "Shipment reference, item rows, and receiving instructions",
       "output": "PDF",
       "proof": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler.",
@@ -1578,7 +1578,7 @@
           "word-onboarding-checklist"
         ]
       },
-      "search_text": "A PDF dispatch note Create a PDF dispatch note in C# or PowerShell with shipment references, item quantities, delivery instructions, and a receipt area. Inspect and download the output. PDF walkthrough code sample Shipment reference, item rows, and receiving instructions .NET C# PowerShell PSWriteOffice",
+      "search_text": "A PDF dispatch note Create a PDF dispatch note in C# or PowerShell with shipment references, item quantities, delivery instructions, and a receipt area. Download the PDF. PDF walkthrough code sample Shipment reference, item rows, and receiving instructions .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-dispatch-note.ps1",
@@ -1712,7 +1712,7 @@
       "image_height": 1123,
       "image_alt": "Generated PDF example: A decision-focused weekly PDF brief",
       "title": "A decision-focused weekly PDF brief",
-      "description": "Generate a weekly PDF brief in C# or PowerShell with a highlighted decision, progress bullets, risks, and an action table. Download the report and runnable source.",
+      "description": "Generate a weekly PDF brief in C# or PowerShell with a highlighted decision, progress bullets, risks, and an action table. Download the report and source.",
       "input": "Weekly progress, risks, and next actions",
       "output": "PDF",
       "proof": "The linked C# example generates this file. The page images are rendered from the downloadable PDF with Poppler.",
@@ -1772,7 +1772,7 @@
           "markdown-incident-runbook"
         ]
       },
-      "search_text": "A decision-focused weekly PDF brief Generate a weekly PDF brief in C# or PowerShell with a highlighted decision, progress bullets, risks, and an action table. Download the report and runnable source. PDF walkthrough code sample Weekly progress, risks, and next actions .NET C# PowerShell PSWriteOffice",
+      "search_text": "A decision-focused weekly PDF brief Generate a weekly PDF brief in C# or PowerShell with a highlighted decision, progress bullets, risks, and an action table. Download the report and source. PDF walkthrough code sample Weekly progress, risks, and next actions .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-weekly-brief.ps1",
@@ -1926,7 +1926,7 @@
       "image_height": 720,
       "image_alt": "Generated PowerPoint example: A service handover briefing deck",
       "title": "A service handover briefing deck",
-      "description": "Build a PowerPoint service handover deck in C# or PowerShell with a cover, responsibility cards, and a first-week checklist. Download the PPTX, PDF, and previews.",
+      "description": "Build a PowerPoint service handover deck in C# or PowerShell with a cover, responsibility cards, and a first-week checklist. Download the PPTX and PDF.",
       "input": "Service ownership and handover tasks",
       "output": "PPTX + PDF",
       "proof": "The linked C# example generates this file. The runner reopens and validates the PPTX, then exports each slide and a PDF review copy.",
@@ -2002,7 +2002,7 @@
           "portable-project-handover"
         ]
       },
-      "search_text": "A service handover briefing deck Build a PowerPoint service handover deck in C# or PowerShell with a cover, responsibility cards, and a first-week checklist. Download the PPTX, PDF, and previews. PowerPoint walkthrough code sample Service ownership and handover tasks .NET C# PowerShell PSWriteOffice",
+      "search_text": "A service handover briefing deck Build a PowerPoint service handover deck in C# or PowerShell with a cover, responsibility cards, and a first-week checklist. Download the PPTX and PDF. PowerPoint walkthrough code sample Service ownership and handover tasks .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-service-overview.ps1",

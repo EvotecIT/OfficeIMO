@@ -75,7 +75,8 @@ presentation.SaveAsPdf("training-notes.pdf", new PowerPointPdfExportOptions {
 
 presentation.SaveAsPdf("training-handout.pdf", new PowerPointPdfExportOptions {
     PageLayout = PowerPointPdfPageLayout.Handouts,
-    HandoutSlidesPerPage = 6
+    HandoutSlidesPerPage = 6,
+    Content = PowerPointPdfContent.Default
 });
 ```
 

@@ -29,6 +29,7 @@ public static partial class PdfExcelTableConverterExtensions {
     /// <summary>Reconstructs and saves an Excel file, reporting any fidelity loss.</summary>
     public static OfficeConversionReport SaveAsExcel(this PdfDocument document, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
@@ -53,6 +54,7 @@ public static partial class PdfExcelTableConverterExtensions {
     /// <summary>Asynchronously reconstructs and writes an Excel file.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfDocument document, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);

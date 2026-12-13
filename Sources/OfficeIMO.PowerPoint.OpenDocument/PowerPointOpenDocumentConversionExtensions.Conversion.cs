@@ -94,9 +94,10 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this OdpPresentation source, string path, PowerPointOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         PowerPointOpenDocumentConversionOptions effective = PowerPointOpenDocumentConversionOptions.CreateEffective(options);
         using PowerPointDocument value = source.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path, new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -111,10 +112,11 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OdpPresentation source, string path, PowerPointOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         PowerPointOpenDocumentConversionOptions effective = PowerPointOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using PowerPointDocument value = source.ToPowerPoint(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.EncodeForPath(path, new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }

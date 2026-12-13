@@ -145,9 +145,14 @@ foreach ($card in $cards) {
     $description = $card.description | ConvertTo-Json -Compress
     $languageLabel = ($catalog.source_languages | Where-Object id -CEQ $card.source_language).label
     if ($card.powershell) { $languageLabel = 'C# and PowerShell' }
-    $seoTitle = if ($card.title.Contains($languageLabel, [StringComparison]::OrdinalIgnoreCase)) {
-        "$($card.title) | OfficeIMO" | ConvertTo-Json -Compress
-    } else { "$($card.title) in $languageLabel | OfficeIMO" | ConvertTo-Json -Compress }
+    # The site check accepts titles up to 60 characters and descriptions of 120 to 160.
+    $named = $card.title.Contains($languageLabel, [StringComparison]::OrdinalIgnoreCase) ? $card.title : "$($card.title) in $languageLabel"
+    $seoTitle = @("$named | OfficeIMO", $named, "$($card.title) | OfficeIMO") | Where-Object Length -LE 60 | Select-Object -First 1
+    if (-not $seoTitle) { throw "Shorten the title of '$($card.id)': search results cut it after 60 characters." }
+    $seoTitle = $seoTitle | ConvertTo-Json -Compress
+    if ($card.description.Length -lt 120 -or $card.description.Length -gt 160) {
+        throw "The description of '$($card.id)' has $($card.description.Length) characters. Use 120 to 160."
+    }
     $expected[(Join-Path $pageRoot "$($card.id).md")] = @"
 ---
 # Generated from data/showcase.json by scripts/Sync-ShowcaseWalkthroughs.ps1.

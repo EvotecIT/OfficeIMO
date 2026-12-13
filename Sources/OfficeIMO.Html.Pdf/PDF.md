@@ -140,7 +140,7 @@ File.WriteAllBytes("saved-site.pdf", result.ToBytes());
 ```
 
 The result retains the selected HTML surfaces and combined conversion report.
-Archive images, CSS and fonts require `ResourcePolicy.AllowEmbeddedPackageResources`.
+Archive images, CSS and fonts require `PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources`.
 Local files and remote resources remain governed by their separate PDF permissions
 and an explicitly supplied resolver; loading a ZIP does not enable either permission.
 The [bundle loader](../../Docs/officeimo.html-guide.md#load-a-zip-site-bundle) owns entry
@@ -277,7 +277,7 @@ Use strict mode when the input must stay inside the declared static contract, an
 ```csharp
 var options = new HtmlPdfExportOptions {
     LossPolicy = OfficeLossPolicy.Fail,
-    PdfCreateOptions = new OfficeIMO.Pdf.PdfCreateOptions()
+    PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions()
         .EnableTaggedPdfCatalogMarkers()
 };
 
@@ -484,7 +484,7 @@ var options = new HtmlPdfExportOptions {
     DefaultFontFamily = "Arial",
     BackgroundColor = OfficeColor.White,
     Scale = 1.5,
-    PdfCreateOptions = new OfficeIMO.Pdf.PdfCreateOptions()
+    PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions()
         .EnableTaggedPdfCatalogMarkers()
 };
 options.AdditionalStylesheets.Add("@page { margin: 18mm }");
@@ -508,7 +508,7 @@ Options are reusable configuration and are not mutated with operation results. R
 
 ```csharp
 var options = new HtmlPdfExportOptions {
-    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
+    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() },
     ResourceResolver = (request, cancellationToken) =>
         Task.FromResult<HtmlResolvedResource?>(null)
 };
@@ -533,13 +533,15 @@ foreach (var diagnostic in svgResult.Diagnostics) {
 }
 ```
 
-Resource resolution is opt-in. `PdfResourcePolicy` is the host-access gate for local files, remote resolver calls, data URIs, embedded package resources, and installed fonts. `HtmlUrlPolicy` independently validates URL syntax and schemes; timeouts, byte limits, count limits, and stylesheet-depth limits inherited from `HtmlRenderOptions` bound resources after access is granted. HTML defaults to `PdfResourcePolicy.CreateLibraryFontDefault()`: library-selected installed fonts, bounded data URIs and MHTML package parts are allowed; document-selected host fonts and local or remote resolver calls are disabled. Set `AllowDocumentFontEmbedding` explicitly to use installed families named by the document. Portable deterministic mode disables installed-font discovery explicitly.
+Resource resolution is opt-in. `PdfOptions.ResourcePolicy` is the host-access gate for local files, remote resolver calls, data URIs, embedded package resources, and installed fonts. `HtmlUrlPolicy` independently validates URL syntax and schemes; timeouts, byte limits, count limits, and stylesheet-depth limits inherited from `HtmlRenderOptions` bound resources after access is granted. HTML defaults to `PdfResourcePolicy.CreateDefault()`: installed fonts, including families named in the page's CSS, bounded data URIs and MHTML package parts are allowed; local files and remote resolver calls are disabled. Use `CreateLibraryFontDefault()`, or set `AllowDocumentFontEmbedding` to false, when the document must not select host fonts. Portable deterministic mode disables installed-font discovery explicitly.
 
 Local files need no resolver. When `AllowLocalFileAccess` is true, as in `CreateTrustedHost()`, `file:` images, stylesheets and fonts load in synchronous and asynchronous conversions; relative references resolve against the document's `BaseUri`, and each file is bounded by `MaxResourceBytes`. A configured `ResourceResolver` is asked first. A document loaded from a file with its default URL policies reads only files in its own directory and below. The boundary comes from the path the document was loaded from, so a `<base>` element cannot move it, and a path that passes through a symbolic link or junction below that directory is rejected. Files elsewhere are rejected with `image-resource-rejected-by-policy` or `stylesheet-resource-rejected-by-policy`. A `UrlPolicy` or `ResourceUrlPolicy` set on `HtmlConversionDocumentOptions` (or `Trust = HtmlInputTrust.Trusted`) replaces that boundary.
 
 ```csharp
 HtmlConversionDocument page = HtmlConversionDocument.Load("site/index.html");
-page.SaveAsPdf("index.pdf", new HtmlPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() });
+page.SaveAsPdf("index.pdf", new HtmlPdfExportOptions {
+    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
+});
 ```
 
 An image that does not load and has no authored size takes the space of its alternative text, as in a browser, and the conversion report names it.

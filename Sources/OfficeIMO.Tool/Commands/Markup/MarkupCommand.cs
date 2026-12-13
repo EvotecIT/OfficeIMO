@@ -81,6 +81,9 @@ internal static class MarkupCommand {
         } catch (InvalidOperationException ex) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
+        } catch (NotSupportedException ex) {
+            await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.OperationFailed;
         } catch (ArgumentException ex) {
             await standardError.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Usage;

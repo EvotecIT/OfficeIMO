@@ -86,7 +86,8 @@ using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
 OfficeConversionReport semantic = section.SaveAsPdf("Planning.pdf");
 
-OfficeConversionReport visual = section.SaveAsVisualPdf("Planning-visual.pdf");
+OfficeConversionReport visual = section.SaveAsVisualPdf("Planning-visual.pdf",
+    new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = "Planning" } } });
 
 foreach (OfficeDiagnostic diagnostic in visual.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");

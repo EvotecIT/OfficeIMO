@@ -95,6 +95,7 @@ public static class ExcelDocumentCsvExtensions {
     /// <summary>Writes CSV as a workbook file, in the format <see cref="ExcelCsvOptions.ExcelSave"/> selects.</summary>
     public static OfficeConversionReport SaveAsExcel(this CsvDocument csv, string path,
         ExcelCsvOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
         OfficeConversionFailures.Run(report, () => document.SaveAsync(path, options?.ExcelSave, cancellationToken).GetAwaiter().GetResult());
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
@@ -111,6 +112,7 @@ public static class ExcelDocumentCsvExtensions {
     /// <summary>Writes CSV as a workbook file asynchronously.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this CsvDocument csv, string path,
         ExcelCsvOptions? options = null, CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report, () => document.SaveAsync(path, options?.ExcelSave, cancellationToken)).ConfigureAwait(false);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
