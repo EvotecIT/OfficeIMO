@@ -109,8 +109,7 @@ public abstract partial class OdfDocument {
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeOutputBytes.ToStream(stream, bytes, options);
+        OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
         if (_sourcePath == null) CompleteSave(output);
         return report;
     }

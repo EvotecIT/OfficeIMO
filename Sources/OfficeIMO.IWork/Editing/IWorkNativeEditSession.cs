@@ -57,8 +57,7 @@ public sealed partial class IWorkNativeEditSession {
         cancellationToken.ThrowIfCancellationRequested();
         options = IWorkNativeSaveOptions.Snapshot(options);
         byte[] bytes = ToBytes(out IWorkNativeSaveReport report, options, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeOutputBytes.ToStream(stream, bytes, options);
+        OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
         return report;
     }
 

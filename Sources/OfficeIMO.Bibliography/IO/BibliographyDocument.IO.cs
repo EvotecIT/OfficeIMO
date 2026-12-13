@@ -82,8 +82,7 @@ public sealed partial class BibliographyDocument {
         BibliographyWriteResult written = Write(options, cancellationToken);
         byte[] bytes = written.Bytes;
         BibliographyConversionReport report = written.Report;
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeOutputBytes.ToStream(stream, bytes, options);
+        OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
         return report;
     }
 
