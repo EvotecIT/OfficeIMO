@@ -4494,10 +4494,12 @@
       "name": "Open-OfficeAccess",
       "alias": null,
       "status": "renamed",
-      "synopsis": "Opens a database read-only by default. Use ReadWrite for explicit offline changes.",
+      "synopsis": "Opens a database without running its queries, macros or VBA; with a content block it edits, saves and closes it.",
       "outputType": [
-        "OfficeIMO.Access.AccessDocument"
+        "OfficeIMO.Access.AccessDocument",
+        "System.IO.FileInfo"
       ],
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Path",
@@ -4512,7 +4514,19 @@
               "wildcards": true
             },
             {
-              "name": "Table",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "ReadOnly",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Prevents changes."
+            },
+            {
+              "name": "TableName",
               "type": "string[]",
               "mandatory": false,
               "notes": "Load only these tables."
@@ -4528,7 +4542,13 @@
               "mandatory": false
             },
             {
-              "name": "ReadWrite",
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Applies to the save at the end of a content block."
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
             }
@@ -4548,7 +4568,19 @@
               ]
             },
             {
-              "name": "Table",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "ReadOnly",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Prevents changes."
+            },
+            {
+              "name": "TableName",
               "type": "string[]",
               "mandatory": false,
               "notes": "Load only these tables."
@@ -4564,24 +4596,30 @@
               "mandatory": false
             },
             {
-              "name": "ReadWrite",
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Applies to the save at the end of a content block."
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
             }
           ]
         }
       ],
-      "notes": "ReadWrite requires the full catalog. Omit Table and save changes explicitly.",
+      "notes": "Opens for editing unless -ReadOnly is set. -TableName loads part of the database, which cannot be edited.",
       "examples": [
         {
-          "title": "Open a database",
-          "description": "Opens a database read-only without running queries or macros.",
-          "code": "$database = Open-OfficeAccess -Path .\\Contacts.accdb"
+          "title": "Change a row",
+          "description": "Updates one contact and saves the database when the block ends.",
+          "code": "Open-OfficeAccess -Path .\\Contacts.accdb {\n    Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }\n}"
         },
         {
           "title": "Export one table to Excel",
           "description": "Loads only the Customers table and writes its rows to a workbook.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -Table Customers\nGet-OfficeAccessRow -Document $database -Table Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -ReadOnly -TableName Customers\nGet-OfficeAccessRow -Document $database -TableName Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
         }
       ]
     },
@@ -4795,6 +4833,11 @@
               "mandatory": false
             },
             {
+              "name": "PrimaryKey",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
@@ -4886,8 +4929,9 @@
             {
               "name": "Table",
               "type": "AccessTable",
-              "mandatory": true,
-              "pipeline": "value"
+              "mandatory": false,
+              "pipeline": "value",
+              "notes": "Mandatory outside an Add-OfficeAccessTable content block; inside one the enclosing table is used."
             },
             {
               "name": "Key",
@@ -4895,9 +4939,10 @@
               "mandatory": true
             },
             {
-              "name": "Values",
+              "name": "InputObject",
               "type": "PSObject",
-              "mandatory": true
+              "mandatory": true,
+              "position": 0
             },
             {
               "name": "PassThru",
@@ -4911,12 +4956,12 @@
         {
           "title": "Preview the change",
           "description": "Shows the affected key without changing the table.",
-          "code": "Set-OfficeAccessRow -Table $table -Key 42 -Values @{ DisplayName = 'Anna' } -WhatIf"
+          "code": "Set-OfficeAccessRow -Table $table -Key 42 -InputObject @{ DisplayName = 'Anna' } -WhatIf"
         },
         {
           "title": "Edit a loaded table",
           "description": "Updates selected fields on a row identified by its integer primary key.",
-          "code": "$table | Set-OfficeAccessRow -Key 42 -Values @{ DisplayName = 'Anna' } -PassThru"
+          "code": "$table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru"
         }
       ]
     },
@@ -4936,8 +4981,9 @@
             {
               "name": "Table",
               "type": "AccessTable",
-              "mandatory": true,
-              "pipeline": "value"
+              "mandatory": false,
+              "pipeline": "value",
+              "notes": "Mandatory outside an Add-OfficeAccessTable content block; inside one the enclosing table is used."
             },
             {
               "name": "Key",
@@ -4981,9 +5027,9 @@
             {
               "name": "Document",
               "type": "AccessDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "value",
-              "notes": "Mandatory outside a New-OfficeAccess content block; inside one the enclosing database is used."
+              "notes": "Mandatory outside a New-OfficeAccess or Open-OfficeAccess content block; inside one the enclosing database is used."
             },
             {
               "name": "Name",
@@ -5023,15 +5069,31 @@
             {
               "name": "Document",
               "type": "AccessDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "value",
-              "notes": "Mandatory outside a New-OfficeAccess content block; inside one the enclosing database is used."
+              "notes": "Mandatory outside a New-OfficeAccess or Open-OfficeAccess content block; inside one the enclosing database is used."
             },
             {
-              "name": "Table",
+              "name": "TableName",
               "type": "string",
               "mandatory": true,
               "position": 0
+            },
+            {
+              "name": "MaxRows",
+              "type": "long",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Table",
+          "parameters": [
+            {
+              "name": "Table",
+              "type": "AccessTable",
+              "mandatory": true,
+              "pipeline": "value"
             },
             {
               "name": "MaxRows",
@@ -5045,12 +5107,12 @@
         {
           "title": "Read the rows of a table",
           "description": "Streams the rows of the Contacts table as objects.",
-          "code": "Get-OfficeAccessRow -Document $database -Table Contacts"
+          "code": "Get-OfficeAccessRow -Document $database -TableName Contacts"
         },
         {
           "title": "Sample a large table",
           "description": "Reads the first 1000 orders and shows the biggest ones.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -TableName Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
         }
       ]
     },
@@ -7490,10 +7552,7 @@
       "action": "rename",
       "new": "Open-OfficeAccess",
       "parameterSet": "Path",
-      "parameters": {
-        "TableName": "Table"
-      },
-      "hint": "Open-OfficeAccess -Path .\\Contacts.accdb -Table Contacts",
+      "hint": "Open-OfficeAccess -Path .\\Contacts.accdb -TableName Contacts",
       "reason": "Lifecycle rule: Get- commands that open a file become Open-; Get- is for reading content out of a document."
     },
     {
@@ -7536,18 +7595,14 @@
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeAccessTable",
-      "reason": "-Document becomes optional inside a New-OfficeAccess content block."
+      "reason": "-Document becomes optional inside a New-OfficeAccess or Open-OfficeAccess content block."
     },
     {
       "old": "Get-OfficeAccessRow",
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeAccessRow",
-      "parameters": {
-        "TableName": "Table"
-      },
-      "hint": "Get-OfficeAccessRow -Document $database -Table Contacts",
-      "reason": "-TableName becomes -Table, matching Open-OfficeAccess and Add-OfficeAccessRow. -Document becomes optional inside a New-OfficeAccess content block."
+      "reason": "Keeps -TableName and also takes a table object with -Table. -Document becomes optional inside a database content block."
     },
     {
       "old": "Get-OfficeEmail",

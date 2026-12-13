@@ -15,7 +15,7 @@ Remove-OfficeAccessRow -Key <int> [-Table <AccessTable>] [-PassThru] [-WhatIf] [
 ```
 
 ## DESCRIPTION
-Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.
+Delete one row by primary key in an open database. Save the document explicitly.
 
 ## EXAMPLES
 

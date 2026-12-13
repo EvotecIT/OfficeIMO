@@ -178999,7 +178999,7 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+      <maml:para>Delete one row by primary key in an open database. Save the document explicitly.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
@@ -194582,7 +194582,7 @@ document through the writer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+      <maml:para>Update one row by primary key in an open database. Save the document explicitly.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">

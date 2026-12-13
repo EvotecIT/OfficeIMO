@@ -435,7 +435,7 @@
         "powershell"
       ],
       "cmdlet": "Save-OfficeAccess",
-      "example": "$db = Open-OfficeAccess -Path ./in.accdb -ReadWrite; try { $db | Save-OfficeAccess -Path ./out.mdb -AsReport } finally { $db | Close-OfficeAccess }"
+      "example": "$db = Open-OfficeAccess -Path ./in.accdb; try { $db | Save-OfficeAccess -Path ./out.mdb -AsReport } finally { $db | Close-OfficeAccess }"
     },
     {
       "id": "adf-html",
@@ -2788,7 +2788,7 @@
         "powershell"
       ],
       "cmdlet": "Save-OfficeAccess",
-      "example": "$db = Open-OfficeAccess -Path ./in.mdb -ReadWrite; try { $db | Save-OfficeAccess -Path ./out.accdb -AsReport } finally { $db | Close-OfficeAccess }"
+      "example": "$db = Open-OfficeAccess -Path ./in.mdb; try { $db | Save-OfficeAccess -Path ./out.accdb -AsReport } finally { $db | Close-OfficeAccess }"
     },
     {
       "id": "mhtml-jpeg",

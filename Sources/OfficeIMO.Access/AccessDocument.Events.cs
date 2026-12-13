@@ -60,12 +60,15 @@ namespace OfficeIMO.Access {
             return blob;
         }
 
-        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) =>
-            WithApplicationStorage(target => target.AddDesignerCore(report, name, layout), default, () => {
-                // A design refers to tables and queries of this document, so it cannot be tried on a copy.
-                ValidateNewDesigner(report, name, layout);
-                AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
-            });
+        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {
+            EnsureMutationAllowed();
+            // A design refers to tables and queries of this document. Only its encoded form can be tried on a copy.
+            ValidateNewDesigner(report, name, layout);
+            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
+            var design = AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
+            return WithApplicationStorage(target => target.AddDesignerCore(report, name, design.Blob, design.TypeInfo), default);
+        }
 
         private void ValidateNewDesigner(bool report, string name, AccessDesign layout) {
             AccessDesign.ValidateName(name);
@@ -77,9 +80,8 @@ namespace OfficeIMO.Access {
             layout.Validate(this);
         }
 
-        private AccessDesigner AddDesignerCore(bool report, string name, AccessDesign layout) {
+        private AccessDesigner AddDesignerCore(bool report, string name, byte[] blob, byte[] typeInfo) {
             EnsureMutationAllowed();
-            ValidateNewDesigner(report, name, layout);
             var objects = report ? Reports : Forms;
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
@@ -87,12 +89,11 @@ namespace OfficeIMO.Access {
             var options = ApplicationEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            var design = AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             short type = (short)(report ? -32764 : -32768);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
-                plan = native.AddApplicationObject(report ? "Reports" : "Forms", type, name, design.Blob, maximumBytes, default, design.TypeInfo);
+                plan = native.AddApplicationObject(report ? "Reports" : "Forms", type, name, blob, maximumBytes, default, typeInfo);
             ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, default,
                 report ? "report.add" : "form.add", name, type);
             return objects[name];
