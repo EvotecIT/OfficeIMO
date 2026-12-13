@@ -109,8 +109,7 @@ string html = section.ToHtml(null, out OfficeConversionReport report);
 File.WriteAllText("Planning.html", html);
 
 section.SaveAsVisualHtml("Planning-visual.html", new OneNoteVisualHtmlExportOptions {
-    DocumentTitle = "Planning",
-    Language = "en",
+    DocumentOutput = { Title = "Planning", Language = "en" },
     IncludeAccessibleText = true
 });
 ```

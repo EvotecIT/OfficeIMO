@@ -502,20 +502,8 @@
               "pipeline": "none"
             },
             {
-              "name": "DocumentMode",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Style",
               "type": "MarkdownHtmlStyle",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CssDelivery",
-              "type": "MarkdownCssDelivery",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -626,6 +614,24 @@
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -635,12 +641,12 @@
         {
           "title": "Convert Markdown to a standalone HTML page",
           "description": "Renders README.md as a complete HTML document with head and styles.",
-          "code": "Convert-OfficeDocument -Path .\\README.md -To Html -OutputPath .\\README.html -Options (New-OfficeMarkdownHtmlOptions -DocumentMode)"
+          "code": "Convert-OfficeDocument -Path .\\README.md -To Html -OutputPath .\\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)"
         },
         {
           "title": "Build an offline documentation site",
           "description": "Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.",
-          "code": "$html = New-OfficeMarkdownHtmlOptions -DocumentMode -Style GithubAuto -CssDelivery Inline -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
+          "code": "$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
         }
       ]
     },
@@ -687,32 +693,8 @@
               "pipeline": "none"
             },
             {
-              "name": "DropUnsupportedBlocks",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DropUnsupportedInlineHtml",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxInputCharacters",
               "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Base64ImageHandling",
-              "type": "MarkdownHtmlBase64ImageHandling",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Base64ImageOutputDirectory",
-              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -757,6 +739,30 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "UnknownBlockHandling",
+              "type": "MarkdownHtmlUnknownTagHandling",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UnknownInlineHandling",
+              "type": "MarkdownHtmlUnknownTagHandling",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageExportMode",
+              "type": "OfficeImageExportMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageDirectory",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -771,7 +777,7 @@
         {
           "title": "Migrate an exported wiki to Markdown",
           "description": "Resolves relative links against the old wiki address, saves embedded images as files and drops inline HTML that Markdown cannot express.",
-          "code": "$options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -Base64ImageHandling SaveToFile -Base64ImageOutputDirectory .\\Wiki\\images -DropUnsupportedInlineHtml\nGet-ChildItem .\\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\\Wiki -Options $options"
+          "code": "$options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -ImageExportMode Files -ImageDirectory .\\Wiki\\images -UnknownInlineHandling Bypass\nGet-ChildItem .\\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\\Wiki -Options $options"
         }
       ]
     },
@@ -12613,9 +12619,9 @@
         "OutPath": "OutputPath",
         "Text": "Text",
         "Document": "Document",
-        "DocumentMode": "New-OfficeMarkdownHtmlOptions -DocumentMode",
+        "DocumentMode": "New-OfficeMarkdownHtmlOptions -Shell Document",
         "Style": "New-OfficeMarkdownHtmlOptions -Style",
-        "CssDelivery": "New-OfficeMarkdownHtmlOptions -CssDelivery",
+        "CssDelivery": "New-OfficeMarkdownHtmlOptions -DefaultStyles",
         "AssetMode": "New-OfficeMarkdownHtmlOptions -AssetMode",
         "Title": "New-OfficeMarkdownHtmlOptions -Title",
         "ReaderOptions": "New-OfficeMarkdownHtmlOptions -ReaderOptions",
@@ -12647,7 +12653,7 @@
         "AllowedHttpImageHost": "New-OfficeMarkdownHtmlOptions -AllowedHttpImageHost",
         "PassThru": null
       },
-      "hint": "Convert-OfficeDocument -Path .\\README.md -To Html -OutputPath .\\README.html -Options (New-OfficeMarkdownHtmlOptions -DocumentMode)",
+      "hint": "Convert-OfficeDocument -Path .\\README.md -To Html -OutputPath .\\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)",
       "reason": "File conversion: Convert-OfficeDocument -To Html (PathFile set; -Text -From Markdown and -Document for in-memory input; -AsString returns the HTML text that was returned when no -OutputPath was given). HTML settings move to New-OfficeMarkdownHtmlOptions, reader settings to New-OfficeMarkdownReaderOptions (its -ReaderOptions)."
     },
     {
@@ -12677,11 +12683,11 @@
         "BaseUri": "New-OfficeHtmlMarkdownOptions -BaseUri",
         "IncludeDocumentChrome": "New-OfficeHtmlMarkdownOptions -IncludeDocumentChrome",
         "PreserveScriptsAndStyles": "New-OfficeHtmlMarkdownOptions -PreserveScriptsAndStyles",
-        "DropUnsupportedBlocks": "New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks",
-        "DropUnsupportedInlineHtml": "New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml",
+        "DropUnsupportedBlocks": "New-OfficeHtmlMarkdownOptions -UnknownBlockHandling Bypass",
+        "DropUnsupportedInlineHtml": "New-OfficeHtmlMarkdownOptions -UnknownInlineHandling Bypass",
         "MaxInputCharacters": "New-OfficeHtmlMarkdownOptions -MaxInputCharacters",
-        "Base64ImageHandling": "New-OfficeHtmlMarkdownOptions -Base64ImageHandling",
-        "Base64ImageOutputDirectory": "New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory",
+        "Base64ImageHandling": "New-OfficeHtmlMarkdownOptions -ImageExportMode",
+        "Base64ImageOutputDirectory": "New-OfficeHtmlMarkdownOptions -ImageDirectory",
         "ListingCardMetadataMode": "New-OfficeHtmlMarkdownOptions -ListingCardMetadataMode",
         "MaxTableExpandedColumns": "New-OfficeHtmlMarkdownOptions -MaxTableExpandedColumns",
         "WriteOptions": "New-OfficeHtmlMarkdownOptions -WriteOptions",

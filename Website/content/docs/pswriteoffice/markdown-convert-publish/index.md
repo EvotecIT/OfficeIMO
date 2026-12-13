@@ -8,10 +8,10 @@ Markdown is often the editable source while HTML is the delivery artifact. Keep 
 
 ## Publish HTML
 
-`Convert-OfficeDocument -To Html` with `New-OfficeMarkdownHtmlOptions` supports fragment or document output, visual themes, CSS delivery modes, anchor links, task lists, footnotes, external-link attributes, and explicit URL or image restrictions.
+`Convert-OfficeDocument -To Html` with `New-OfficeMarkdownHtmlOptions` supports fragment or document output, visual themes, inline, linked or separate stylesheets, anchor links, task lists, footnotes, external-link attributes, and explicit URL or image restrictions.
 
 ```powershell
-$options = New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Operations runbook' -IncludeAnchorLinks
+$options = New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Operations runbook' -IncludeAnchorLinks
 Convert-OfficeDocument -Path '.\Runbook.md' -To Html `
     -OutputPath '.\Runbook.html' -Options $options
 ```

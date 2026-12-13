@@ -1,0 +1,22 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.MarkdownRenderer",
+    "OfficeIMO.OneNote.Html",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Workflows",
+    "OfficeIMO",
+    "PSWriteOffice"
+  ],
+  "description": "Markdown, notebook and OneNote HTML options now match the other HTML converters: `OfficeOutputOptions` for loss policy, file conflicts and size limits, and `DocumentOutput` for the page, its title and how styles reach it. A Markdown fragment carries the style or theme you pick, so it looks right without a host stylesheet. Notebook HTML takes every Markdown HTML setting through `HtmlOptions`. HTML to Markdown has one setting each for images, unknown blocks and unknown inline elements.",
+  "breaking": [
+    "markdown/markdown-html-options",
+    "markdown/html-markdown-options",
+    "other-formats/onenote-html-options",
+    "other-formats/jupyter-html-options",
+    "pswriteoffice/markdown-html-option-cmdlets"
+  ]
+}

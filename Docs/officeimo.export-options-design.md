@@ -60,7 +60,7 @@ rather than on each format's options.
 | Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2, `ExternalFile` = 3) with `StylesheetHref` for `Link`; `ExternalFile` writes the generated stylesheet beside a path save and links it | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
 | Stylesheet preset | `Style` (`OfficeVisualThemeKind`; `MarkdownHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeVisualThemeKind` |
 | Palette and typography | `Theme` (`OfficeTheme?`; `MarkdownVisualTheme` for Markdown) | each format's HTML options, beside the group; flat elsewhere | `DocumentTheme` |
-| Body CSS class | `BodyClass` (string) | HTML group | Markdown's own `BodyClass` |
+| Body CSS class | `BodyClass` (string) | HTML group; `ArticleClass` is the class of Markdown's `<article>` wrapper | Markdown's own `BodyClass` |
 | Output language (BCP 47) | `Language` (string?) | HTML group; `PdfCreateOptions.Language` | unchanged |
 | Value formatting culture | `Culture` (`CultureInfo?`): null keeps the source's culture where the source carries one (a loaded CSV dialect), otherwise invariant; set `CultureInfo.InvariantCulture` to force invariant | shared base | `FormattingCulture` |
 | Line ending | `NewLine` (string: LF, CRLF or CR) | HTML group; flat on text writers | `LineEnding`, `OutputLineEnding` |

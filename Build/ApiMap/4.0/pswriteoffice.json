@@ -531,6 +531,52 @@
         "before": "New-OfficeWordHtmlOptions -IncludeFontStyles -IncludeDefaultCss -UseImagePaths",
         "after": "New-OfficeWordHtmlOptions -ImageExportMode Files"
       }
+    },
+    {
+      "id": "markdown-html-option-cmdlets",
+      "title": "Markdown and HTML option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeHtmlMarkdownOptions -Base64ImageHandling",
+        "New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory",
+        "New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks",
+        "New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml",
+        "New-OfficeMarkdownHtmlOptions -CssDelivery",
+        "New-OfficeMarkdownHtmlOptions -DocumentMode"
+      ],
+      "new": [],
+      "replacement": "- `New-OfficeMarkdownHtmlOptions`: `-Shell Document` replaces `-DocumentMode`, and `-DefaultStyles Inline|ExternalFile|Link|None` with `-StylesheetHref` replaces `-CssDelivery`. A fragment with a `-Style` or `-Theme` now carries its styles; use `-DefaultStyles None` when the host page has them.\n- `New-OfficeHtmlMarkdownOptions`: `-ImageExportMode Embedded|Files|None` and `-ImageDirectory` replace the `-Base64Image…` parameters. `-UnknownBlockHandling` and `-UnknownInlineHandling` take `Preserve`, `Bypass`, `Drop` or `Raise`; `Bypass` is what the `-DropUnsupported…` switches did.",
+      "renames": [
+        {
+          "old": "New-OfficeMarkdownHtmlOptions -DocumentMode",
+          "new": "New-OfficeMarkdownHtmlOptions -Shell Document"
+        },
+        {
+          "old": "New-OfficeMarkdownHtmlOptions -CssDelivery",
+          "new": "New-OfficeMarkdownHtmlOptions -DefaultStyles"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks",
+          "new": "New-OfficeHtmlMarkdownOptions -UnknownBlockHandling Bypass"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml",
+          "new": "New-OfficeHtmlMarkdownOptions -UnknownInlineHandling Bypass"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -Base64ImageHandling",
+          "new": "New-OfficeHtmlMarkdownOptions -ImageExportMode"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory",
+          "new": "New-OfficeHtmlMarkdownOptions -ImageDirectory"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Runbook'",
+        "after": "New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Runbook'"
+      }
     }
   ]
 }
