@@ -32,25 +32,7 @@ Invoke-ShowcaseDotNet @('build', (Join-Path $repoRoot 'PowerShell/PSWriteOffice/
 $env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = $Configuration
 Import-Module (Join-Path $repoRoot 'PowerShell/PSWriteOffice/PSWriteOffice.psd1') -Force
 
-function Get-WebpSize([string] $Path) {
-    $bytes = [IO.File]::ReadAllBytes($Path)
-    switch ([Text.Encoding]::ASCII.GetString($bytes, 12, 4)) {
-        'VP8L' {
-            $bits = [BitConverter]::ToUInt32($bytes, 21)
-            return @{ Width = [int](($bits -band 0x3FFF) + 1); Height = [int]((($bits -shr 14) -band 0x3FFF) + 1) }
-        }
-        'VP8X' {
-            return @{
-                Width = 1 + $bytes[24] + 256 * $bytes[25] + 65536 * $bytes[26]
-                Height = 1 + $bytes[27] + 256 * $bytes[28] + 65536 * $bytes[29]
-            }
-        }
-        default { throw "Unexpected WebP encoding: $Path" }
-    }
-}
-
-$catalogPath = Join-Path $websiteRoot 'data/showcase.json'
-$catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -Depth 40
+$catalog = Get-Content -LiteralPath (Join-Path $websiteRoot 'data/showcase.json') -Raw | ConvertFrom-Json -Depth 40
 $cards = @($catalog.cards | Where-Object powershell | Where-Object { -not $ExampleId.Count -or $_.id -cin $ExampleId })
 $unknown = @($ExampleId | Where-Object { $_ -cnotin $cards.id })
 if ($unknown.Count) { throw "No PowerShell version is declared for: $($unknown -join ', ')" }
@@ -82,18 +64,12 @@ try {
         }
         $null = Export-OfficeDocumentImage @picture
         Copy-Item -LiteralPath $document -Destination (Join-Path $target "powershell$([IO.Path]::GetExtension($document))") -Force
-
-        # The gallery reserves the picture's space, so its size is written back to the catalog.
-        $size = Get-WebpSize $picture.OutputPath
-        $card.powershell.image_width = $size.Width
-        $card.powershell.image_height = $size.Height
-        Write-Host "$($card.id): $($size.Width)x$($size.Height), $([math]::Round((Get-Item -LiteralPath $picture.OutputPath).Length / 1KB)) KB"
+        Write-Host "$($card.id): $([math]::Round((Get-Item -LiteralPath $picture.OutputPath).Length / 1KB)) KB"
     }
 } finally {
     if (Test-Path -LiteralPath $workRoot) { Remove-Item -LiteralPath $workRoot -Recurse -Force }
 }
 
 if ($publish) {
-    [IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json -Depth 40).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
     & (Join-Path $PSScriptRoot 'Build-ShowcaseEvidence.ps1') -ManifestOnly
 }

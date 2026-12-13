@@ -25,13 +25,13 @@ internal static class ProjectWorkbook {
             ("Planned", row => row.Planned),
             ("Used", row => row.Used),
             ("Remaining", row => 0)
-        ], new ExcelTableOptions { Name = "Delivery", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = false }, row: 4);
+        ], new ExcelTableOptions { Name = "Delivery", Style = ExcelTableStyle.TableStyleMedium2, IncludeAutoFilter = true }, row: 4);
         table.CalculatedColumn("Remaining", "[@Planned]-[@Used]");
         delivery.ColumnWidth(1, ExcelColumnWidth.Characters(22));
         for (int column = 2; column <= 4; column++) delivery.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         delivery.Range("B4:D8").HorizontalAlignment(ExcelHorizontalAlignment.Right);
         delivery.AddChart(OfficeChartType.BarClustered, "A4:C8", new ExcelChartOptions {
-            Row = 11, Column = 1, Width = OfficeLength.Pixels(540), Height = OfficeLength.Pixels(260), Title = "Planned and used days"
+            Row = 11, Column = 1, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(260), Title = "Planned and used days"
         });
 
         ExcelSheet summary = document.AddSheet("Summary");
@@ -40,7 +40,7 @@ internal static class ProjectWorkbook {
         summary.Cell("A2").Value("Used days");
         summary.Cell("B2").Formula("SUM(Delivery[Used])");
         summary.Cell("A3").Value("Progress").Bold();
-        summary.Cell("B3").Formula("B2/B1").NumberFormat("0%").Bold();
+        summary.Cell("B3").Formula("IF(B1=0,0,B2/B1)").NumberFormat("0%").Bold();
         summary.ColumnWidth(1, ExcelColumnWidth.Characters(18));
         document.Calculate();
 

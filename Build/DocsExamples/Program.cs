@@ -3,6 +3,7 @@
 // Build/Test-DocsCodeExamples.ps1 generates the project that references the engines and runs this.
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
@@ -51,7 +52,7 @@ foreach (string root in args.Skip(1)) {
             if (errors.Count == 0) {
                 if (block.Picture is null) continue;
                 pictured++;
-                string? problem = Run(block.Picture, assembly.ToArray(), outputRoot, inputs);
+                string? problem = Run(block, block.Picture, assembly.ToArray(), outputRoot, inputs);
                 if (problem is null) continue;
                 failed++;
                 Console.WriteLine($"{Path.GetRelativePath(currentDirectory, file)}:{block.FirstLine}: {problem}");
@@ -87,7 +88,7 @@ static IReadOnlyList<Diagnostic> Compile(CodeBlock block, List<MetadataReference
 }
 
 // Runs a sample in a folder of its own, next to the input files it names, and checks that it wrote the pictured file.
-static string? Run(Picture picture, byte[] assembly, string outputRoot, string inputs) {
+static string? Run(CodeBlock block, Picture picture, byte[] assembly, string outputRoot, string inputs) {
     string folder = Path.Combine(outputRoot, picture.Id);
     if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     Directory.CreateDirectory(folder);
@@ -101,7 +102,11 @@ static string? Run(Picture picture, byte[] assembly, string outputRoot, string i
         MethodInfo entry = Assembly.Load(assembly).EntryPoint ?? throw new InvalidOperationException("The sample has no statements to run.");
         object? result = entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
         (result as Task)?.GetAwaiter().GetResult();
-        return File.Exists(picture.File) ? null : $"The sample did not write {picture.File}.";
+        if (!File.Exists(picture.File)) return $"The sample did not write {picture.File}.";
+        // Update-DocsPictures.ps1 compares this with the page before it renders the document.
+        byte[] code = Encoding.UTF8.GetBytes(block.Code.ReplaceLineEndings("\n"));
+        File.WriteAllText("sample.sha256", Convert.ToHexString(SHA256.HashData(code)).ToLowerInvariant());
+        return null;
     } catch (TargetInvocationException exception) {
         return $"The sample failed: {exception.InnerException?.Message}";
     } finally {

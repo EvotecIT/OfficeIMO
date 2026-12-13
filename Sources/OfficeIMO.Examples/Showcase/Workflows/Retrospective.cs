@@ -8,9 +8,9 @@ internal static class Retrospective {
         // The plan holds the content; the theme and the brief decide how each slide is laid out.
         PowerPointDeckPlan plan = new PowerPointDeckPlan()
             .Add(new PowerPointContentPlanSlide("Pilot retrospective", [
-                new PowerPointLayoutCard("Keep", items: ["Short daily handovers", "A visible owner for every queue"]),
-                new PowerPointLayoutCard("Change", items: ["Ambiguous access instructions", "Decisions hidden in chat"]),
-                new PowerPointLayoutCard("Try", items: ["A first-day access check", "One shared decision log"])
+                new PowerPointLayoutCard("Keep", items: ["Short daily handovers", "A visible owner for every queue", "Friday demo with two customers", "Runbooks written during the work"], color: OfficeColor.Parse("12805C")),
+                new PowerPointLayoutCard("Change", items: ["Ambiguous access instructions", "Decisions hidden in chat", "Test accounts requested too late", "Two places to report a problem"], color: OfficeColor.Parse("C4570A")),
+                new PowerPointLayoutCard("Try", items: ["A first-day access check", "One shared decision log", "Test accounts ready a week ahead", "One support channel per pilot"], color: OfficeColor.Parse("3E63DD"))
             ], subtitle: "What we want to keep, change and try") {
                 Notes = "Ask for specific examples and keep process friction separate from blame."
             })

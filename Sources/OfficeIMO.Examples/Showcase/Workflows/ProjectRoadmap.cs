@@ -8,9 +8,12 @@ internal static class ProjectRoadmap {
         // The plan holds the content; the theme and the brief decide how each slide is laid out.
         PowerPointDeckPlan plan = new PowerPointDeckPlan()
             .Add(new PowerPointContentPlanSlide("From pilot to everyday service", [
-                new PowerPointLayoutStep("Prepare", "Agree the scope, name the owners and set up support."),
-                new PowerPointLayoutStep("Prove", "Run the pilot, exercise recovery and collect feedback."),
-                new PowerPointLayoutStep("Expand", "Invite more teams, review the measures and hand over ownership.")
+                new PowerPointLayoutCard("October: prepare", "Agree the scope, name the owners and set up support before the first team starts."),
+                new PowerPointLayoutCard("November: prove", "Run the pilot with three teams, exercise recovery and collect feedback every week."),
+                new PowerPointLayoutCard("December: expand", "Invite every team, review the measures and hand over ownership to the service desk."),
+                new PowerPointLayoutKpi("3", "teams in the pilot"),
+                new PowerPointLayoutKpi("120", "people invited by December"),
+                new PowerPointLayoutKpi("4 h", "agreed response time")
             ], subtitle: "Roadmap, October to December 2026") {
                 Notes = "Each phase starts only when the checkpoint before it is accepted."
             })

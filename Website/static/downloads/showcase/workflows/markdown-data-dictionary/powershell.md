@@ -15,13 +15,7 @@ Schema 1.0 / one record per request / UTF-8 JSON Lines
 ## Sample record
 
 ```json
-{
-  "request_id": "SR-2048",
-  "status": "active",
-  "owner": "Support",
-  "opened_at": "2026-09-01T09:00:00Z",
-  "age_days": 2
-}
+{"request_id":"SR-2048","status":"active","owner":"Support","opened_at":"2026-09-01T09:00:00Z","age_days":2}
 ```
 
 ## Consumer rules

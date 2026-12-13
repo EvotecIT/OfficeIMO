@@ -29,7 +29,7 @@ dotnet add package OfficeIMO.Excel
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-quick-start.webp" data-pf-media><img src="/images/docs/excel-quick-start.webp" alt="An Orders worksheet with a styled table and a chart of revenue by customer" width="1394" height="540" loading="lazy" decoding="async" /></a><figcaption>The finished workbook.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/excel-quick-start.webp" data-pf-media><img src="/images/docs/excel-quick-start.webp" alt="An Orders worksheet with a styled table and a chart of revenue by customer" width="864" height="600" loading="lazy" decoding="async" /></a><figcaption>The finished workbook.</figcaption></figure>
 
 <!-- docs-picture: excel-quick-start Orders.xlsx -->
 ```csharp
@@ -46,9 +46,14 @@ using var book = ExcelDocument.Create("Orders.xlsx", new ExcelCreateOptions { Th
 ExcelSheet sheet = book.AddSheet("Orders");
 
 sheet.AddTable(orders, new ExcelTableOptions { Name = "Orders", Style = ExcelTableStyle.TableStyleMedium2 });
-sheet.AddChart(OfficeChartType.Column, orders, nameof(Order.Customer),
-    new ExcelChartOptions { Title = "Revenue by customer", Row = 1, Column = 5 }, nameof(Order.Total));
-sheet.AutoFitColumns();
+sheet.Range("C2:C4").NumberFormat("#,##0");
+for (int column = 1; column <= 3; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(24));
+
+// The chart reads the Customer and Total columns of the table.
+sheet.AddChart(OfficeChartType.Column, [new ExcelChartSeriesRange("Total", "A2:A4", "C2:C4")], new ExcelChartOptions {
+    Title = "Revenue by customer", Row = 6, Column = 1,
+    Width = OfficeLength.Pixels(575), Height = OfficeLength.Pixels(300)
+});
 
 book.Save();
 

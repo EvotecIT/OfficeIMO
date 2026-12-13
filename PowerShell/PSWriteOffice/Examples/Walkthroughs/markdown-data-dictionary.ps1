@@ -14,15 +14,7 @@ New-OfficeMarkdown -Path .\data-dictionary.md {
     MarkdownTable $fields
 
     MarkdownHeading 'Sample record' -Level 2
-    MarkdownCode -Language json -Text @'
-{
-  "request_id": "SR-2048",
-  "status": "active",
-  "owner": "Support",
-  "opened_at": "2026-09-01T09:00:00Z",
-  "age_days": 2
-}
-'@
+    MarkdownCode -Language json -Text '{"request_id":"SR-2048","status":"active","owner":"Support","opened_at":"2026-09-01T09:00:00Z","age_days":2}'
 
     MarkdownHeading 'Consumer rules' -Level 2
     MarkdownList @(

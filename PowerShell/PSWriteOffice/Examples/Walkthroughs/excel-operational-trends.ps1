@@ -18,7 +18,7 @@ New-OfficeExcel -Path .\operational-trends.xlsx -Theme Modern -SaveOptions @{ Ev
             'Net change' = '[@Received]-[@Resolved]'
         }
         ExcelChart -Table Workload -Type Line -Address A13 -Title 'Received and resolved requests' `
-            -Category Week -Value 'Received', 'Resolved' -Width 520px -Height 280px
+            -Category Week -Value 'Received', 'Resolved' -Width 500px -Height 280px
         Set-OfficeExcelColumn A -Width 16
         foreach ($column in 'B', 'C', 'D') { Set-OfficeExcelColumn $column -Width 16 -Alignment Right }
         Set-OfficeExcelPageSetup -FitToWidth 1 -FitToHeight 0

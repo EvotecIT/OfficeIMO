@@ -12,12 +12,12 @@ New-OfficeExcel -Path .\project-workbook.xlsx -Theme Modern -SaveOptions @{ Eval
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Days planned and used by workstream. The Summary sheet reads this table.'
 
-        ExcelTable $delivery -Address A4 -Name Delivery -TableStyle TableStyleMedium2 -NoAutoFilter -CalculatedColumn @{
+        ExcelTable $delivery -Address A4 -Name Delivery -TableStyle TableStyleMedium2 -CalculatedColumn @{
             Remaining = '[@Planned]-[@Used]'
         }
         Set-OfficeExcelColumn A -Width 22
         foreach ($column in 'B', 'C', 'D') { Set-OfficeExcelColumn $column -Width 15 -Alignment Right }
-        ExcelChart -Range A4:C8 -Type BarClustered -Address A11 -Title 'Planned and used days' -Width 540px -Height 260px
+        ExcelChart -Range A4:C8 -Type BarClustered -Address A11 -Title 'Planned and used days' -Width 520px -Height 260px
     }
 
     ExcelSheet 'Summary' {
@@ -26,7 +26,7 @@ New-OfficeExcel -Path .\project-workbook.xlsx -Theme Modern -SaveOptions @{ Eval
         Set-OfficeExcelCell A2 'Used days'
         Set-OfficeExcelCell B2 -Formula 'SUM(Delivery[Used])'
         Set-OfficeExcelCell A3 'Progress'
-        Set-OfficeExcelCell B3 -Formula 'B2/B1' -NumberFormat '0%'
+        Set-OfficeExcelCell B3 -Formula 'IF(B1=0,0,B2/B1)' -NumberFormat '0%'
         Set-OfficeExcelRow 3 -Bold
         Set-OfficeExcelColumn A -Width 18
     }

@@ -47,7 +47,12 @@ function Get-CodeHash([string] $Code) {
 
 $samples = foreach ($file in Get-ChildItem -LiteralPath $docsRoot -Recurse -Filter '*.md' -File | Sort-Object FullName) {
     $text = [System.IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n")
-    foreach ($match in [regex]::Matches($text, '(?ms)^<!--\s*docs-picture:\s*(?<id>[a-z0-9-]+)\s+(?<file>[\w.-]+)\s*-->\n+```csharp\n(?<code>.*?)^```')) {
+    $found = [regex]::Matches($text, '(?ms)^<!--\s*docs-picture:\s*(?<id>[a-z0-9-]+)\s+(?<file>[\w.-]+)\s*-->\n+```csharp\n(?<code>.*?)^```')
+    # The sample runner accepts more fence styles, so a marker this script cannot read must not pass unnoticed.
+    if ($found.Count -ne [regex]::Matches($text, '<!--\s*docs-picture:').Count) {
+        throw "$($file.FullName): put each docs-picture marker directly before a ```````csharp fence."
+    }
+    foreach ($match in $found) {
         [pscustomobject]@{
             Id = $match.Groups['id'].Value
             File = $match.Groups['file'].Value
@@ -119,6 +124,11 @@ foreach ($sample in $samples | Sort-Object Id) {
     $folder = Join-Path $WorkRoot "pictures/$($sample.Id)"
     $document = Join-Path $folder $sample.File
     $extension = [System.IO.Path]::GetExtension($document)
+    # The runner leaves the hash of the code it ran, so -SkipRun cannot pair an old document with new code.
+    $ranPath = Join-Path $folder 'sample.sha256'
+    if (-not (Test-Path -LiteralPath $ranPath) -or [System.IO.File]::ReadAllText($ranPath) -cne $sample.Hash) {
+        throw "$($sample.Id): the sample changed since it ran. Run Build/Update-DocsPictures.ps1 without -SkipRun."
+    }
     $pages = $document
     if ($extension -in '.md', '.html', '.odt', '.ods', '.odp', '.rtf') {
         $pages = Join-Path $folder 'picture.pdf'

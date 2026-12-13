@@ -1,8 +1,8 @@
 {
   "excel-charts": {
-    "code": "56bd617e80cf6c617a7c986a7816d493bd726e7e637f8cafe0668112fb9bc0f3",
-    "width": 1395,
-    "height": 540
+    "code": "36d4a4e11f39295ed88e721ddf7e7a7f93f2dd13ee11f3718bd0fa78f9865016",
+    "width": 864,
+    "height": 630
   },
   "excel-column-formats": {
     "code": "d91883039375b8dcfcd7cb2fd6b57ff8041981333610199872082b23f488caad",
@@ -15,9 +15,9 @@
     "height": 180
   },
   "excel-quick-start": {
-    "code": "e4815c11be534284c7742deebc514267cc9dc3018137a2b8dccf159d674f935f",
-    "width": 1394,
-    "height": 540
+    "code": "b8ee6a205a2c38aafa508cb2dc485fe6c742c5f70110d4a7c2d517234dd2b12d",
+    "width": 864,
+    "height": 600
   },
   "excel-tables": {
     "code": "7278e27370de31d28fb29e7dc91e73d26fb748b0f248d33ba4a1fff15706baeb",
@@ -35,9 +35,9 @@
     "height": 465
   },
   "opendocument-text": {
-    "code": "f50fce02ec2501cdabf0428777326290ec9f9756be9cf254fdacf604af7dd934",
+    "code": "39d7a20ee557b32031914597ca7abb3c5d03ca733fa41220cb28325eb0224827",
     "width": 1009,
-    "height": 1481
+    "height": 637
   },
   "pdf-authoring": {
     "code": "709caeb9fbea990d85090c4c136c08b2297641771af90452901149be35473a2b",
@@ -60,7 +60,7 @@
     "height": 632
   },
   "powerpoint-bullets": {
-    "code": "148b12ed2f6dcd74e56c05ea225926c3d3eca4355cb8554625dfb05be2e12305",
+    "code": "ef87ecf075d64a7f3e80e649c146a9e73e72d412de5e36376a030f4c5eba8af2",
     "width": 1280,
     "height": 720
   },
@@ -70,7 +70,7 @@
     "height": 720
   },
   "powerpoint-create": {
-    "code": "33f6760844bbc696da6811852eb6ba13afe8ae17e33265e94932dea83010f38c",
+    "code": "1715c25512e1aac456a0fcbab2fe301df371a4cf2dcdd9d72b70a91f41be07d5",
     "width": 1280,
     "height": 720
   },
@@ -85,9 +85,9 @@
     "height": 135
   },
   "visio-architecture": {
-    "code": "3eff1143cd13a2e3c168af13e1c1d9e4bf08b19304256ebc65d07738d7ed6f30",
-    "width": 1151,
-    "height": 525
+    "code": "2651854625d74973ee51ea28d088df97261cea8328752ea8547da3bf403188bf",
+    "width": 946,
+    "height": 512
   },
   "visio-create": {
     "code": "db55ffa0a5ef4585f13f314946a72cc090ce93504ea9f5ffa8892a4f7fa425f6",

@@ -8,9 +8,9 @@ internal static class TrainingQuiz {
         // The plan holds the content; the theme and the brief decide how each slide is laid out.
         PowerPointDeckPlan plan = new PowerPointDeckPlan()
             .Add(new PowerPointContentPlanSlide("What should happen first?", [
-                new PowerPointLayoutCard("Restart everything", "Bring every component back up and see what still fails."),
-                new PowerPointLayoutCard("Confirm impact", "Find out who is affected and name the incident owner."),
-                new PowerPointLayoutCard("Wait for reports", "Hold until more users describe the same problem.")
+                new PowerPointLayoutCard("Restart everything", items: ["Bring every component back up", "See what still fails", "Tell users once it works again"]),
+                new PowerPointLayoutCard("Confirm impact", items: ["Find out who is affected", "Name the incident owner", "Write down the first observations"]),
+                new PowerPointLayoutCard("Wait for reports", items: ["Leave the service as it is", "Count the tickets that arrive", "Act when a pattern appears"])
             ], subtitle: "A shared service is unavailable. Discuss for 60 seconds.") {
                 Notes = "Take one argument for each answer before moving on."
             })
@@ -22,7 +22,8 @@ internal static class TrainingQuiz {
                 Notes = "Restarting first destroys evidence. Waiting leaves users without an update."
             })
             .Add(new PowerPointContentPlanSlide("Put it into practice", [
-                new PowerPointLayoutList(["Who would take ownership?", "Where would you record the impact?", "How would the team communicate updates?"])
+                new PowerPointLayoutColumn("Discuss", [new PowerPointLayoutList(["Who would take ownership?", "Where would you record the impact?", "How would the team communicate updates?"])]),
+                new PowerPointLayoutColumn("Write down", [new PowerPointLayoutList(["The owner and a deputy", "The first message to users", "The time of the next update"])])
             ], subtitle: "Five minutes, with a recent example from your own service") {
                 Notes = "Ask two teams to share their answers."
             });

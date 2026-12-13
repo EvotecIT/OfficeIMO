@@ -94,7 +94,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-project-charter/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Project charter",
       "title": "Project charter",
@@ -134,7 +134,7 @@
         {
           "url": "/downloads/showcase/workflows/word-project-charter/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -196,8 +196,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-budget-scenarios/preview.png",
-      "image_width": 905,
-      "image_height": 240,
+      "image_width": 720,
+      "image_height": 506,
       "image_alt": "Generated Excel example: Budget scenario comparison",
       "title": "Budget scenario comparison",
       "description": "Compare budget scenarios in Excel with live formulas, editable assumptions, and calculated contribution. Download the workbook, preview, and source.",
@@ -232,8 +232,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-budget-scenarios/preview.png",
           "label": "Generated worksheet",
-          "width": 905,
-          "height": 240
+          "width": 720,
+          "height": 506
         }
       ],
       "walkthrough_url": "/showcase/excel-budget-scenarios/",
@@ -294,8 +294,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-project-roadmap/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: An editable project roadmap deck",
       "title": "An editable project roadmap deck",
       "description": "Create a PowerPoint roadmap in C# or PowerShell with editable phase cards and a decision-checkpoint table. Preview the slides and download the PPTX and PDF.",
@@ -334,14 +334,14 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-project-roadmap/preview.png",
           "label": "Slide 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-project-roadmap/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-project-roadmap/",
@@ -350,7 +350,7 @@
         "steps": [
           {
             "title": "Describe the phases",
-            "body": "Give each phase a name and one sentence. The layout places the steps and the line between them."
+            "body": "Give each phase a month, a name and one sentence, and add the numbers that matter. The layout puts them side by side."
           },
           {
             "title": "Add the decision slide",
@@ -606,7 +606,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-meeting-minutes/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Meeting minutes and actions",
       "title": "Meeting minutes and actions",
@@ -646,7 +646,7 @@
         {
           "url": "/downloads/showcase/workflows/word-meeting-minutes/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -708,7 +708,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-onboarding-checklist/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Employee onboarding checklist",
       "title": "Employee onboarding checklist",
@@ -748,7 +748,7 @@
         {
           "url": "/downloads/showcase/workflows/word-onboarding-checklist/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -810,7 +810,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-policy-brief/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: A concise policy brief",
       "title": "A concise policy brief",
@@ -850,7 +850,7 @@
         {
           "url": "/downloads/showcase/workflows/word-policy-brief/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -912,7 +912,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-decision-record/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: An editable decision record",
       "title": "An editable decision record",
@@ -952,7 +952,7 @@
         {
           "url": "/downloads/showcase/workflows/word-decision-record/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -1014,8 +1014,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-named-range-pricing/preview.png",
-      "image_width": 694,
-      "image_height": 280,
+      "image_width": 608,
+      "image_height": 246,
       "image_alt": "Generated Excel example: Pricing with named ranges",
       "title": "Pricing with named ranges",
       "description": "Use named ranges in a C# Excel pricing model so formulas read like the business calculation. Inspect the rendered quote and download the workbook.",
@@ -1050,8 +1050,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-named-range-pricing/preview.png",
           "label": "Generated worksheet",
-          "width": 694,
-          "height": 280
+          "width": 608,
+          "height": 246
         }
       ],
       "walkthrough_url": "/showcase/excel-named-range-pricing/",
@@ -1112,8 +1112,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-project-workbook/preview.png",
-      "image_width": 692,
-      "image_height": 260,
+      "image_width": 536,
+      "image_height": 506,
       "image_alt": "Generated Excel example: A project workbook with a summary",
       "title": "A project workbook with a summary",
       "description": "Build an Excel project workbook in C# or PowerShell with detail and summary sheets, cross-sheet formulas, and a filterable delivery table. Download the XLSX.",
@@ -1148,8 +1148,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-project-workbook/preview.png",
           "label": "Generated worksheet",
-          "width": 692,
-          "height": 260
+          "width": 536,
+          "height": 506
         }
       ],
       "walkthrough_url": "/showcase/excel-project-workbook/",
@@ -1184,7 +1184,7 @@
         "artifact_url": "/downloads/showcase/workflows/excel-project-workbook/powershell.xlsx",
         "artifact_label": "Download Excel",
         "image": "/downloads/showcase/workflows/excel-project-workbook/powershell.webp",
-        "image_width": 900,
+        "image_width": 804,
         "image_height": 728,
         "image_alt": "A project workbook with a summary, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/excel/"
@@ -1210,8 +1210,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-expense-register/preview.png",
-      "image_width": 837,
-      "image_height": 240,
+      "image_width": 720,
+      "image_height": 266,
       "image_alt": "Generated Excel example: A structured expense register",
       "title": "A structured expense register",
       "description": "Generate an Excel expense register in C# or PowerShell with real dates, numeric amounts, dropdown validation, and a total. Download the workbook and range preview.",
@@ -1246,8 +1246,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-expense-register/preview.png",
           "label": "Generated worksheet",
-          "width": 837,
-          "height": 240
+          "width": 720,
+          "height": 266
         }
       ],
       "walkthrough_url": "/showcase/excel-expense-register/",
@@ -1308,7 +1308,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-object-export/preview.png",
-      "image_width": 786,
+      "image_width": 816,
       "image_height": 220,
       "image_alt": "Generated Excel example: Export application records to Excel",
       "title": "Export application records to Excel",
@@ -1344,7 +1344,7 @@
         {
           "url": "/downloads/showcase/workflows/excel-object-export/preview.png",
           "label": "Generated worksheet",
-          "width": 786,
+          "width": 816,
           "height": 220
         }
       ],
@@ -1791,8 +1791,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-training-quiz/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: A short training quiz deck",
       "title": "A short training quiz deck",
       "description": "Generate a PowerPoint training quiz in C# or PowerShell with question, answer, and team-exercise slides. Inspect every slide and download editable PPTX source.",
@@ -1831,20 +1831,20 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-training-quiz/preview.png",
           "label": "Slide 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-training-quiz/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-training-quiz/slide-3.png",
           "label": "Slide 3",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-training-quiz/",
@@ -1861,7 +1861,7 @@
           },
           {
             "title": "Put it into practice",
-            "body": "Finish with discussion prompts the team can answer from its own work."
+            "body": "Finish with discussion prompts beside what the team should write down."
           }
         ],
         "adapt": "Generate several sequences from a question catalog, or add a facilitator-notes workflow in your application. Keep each prompt short enough to discuss from the slide.",
@@ -1905,8 +1905,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-service-overview/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: A service handover briefing deck",
       "title": "A service handover briefing deck",
       "description": "Build a PowerPoint service handover deck in C# or PowerShell with a cover, responsibility cards, and a first-week checklist. Download the PPTX, PDF, and previews.",
@@ -1945,20 +1945,20 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-service-overview/preview.png",
           "label": "Slide 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-service-overview/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-service-overview/slide-3.png",
           "label": "Slide 3",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-service-overview/",
@@ -4708,7 +4708,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-research-brief/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Research brief with footnotes",
       "title": "Research brief with footnotes",
@@ -4748,7 +4748,7 @@
         {
           "url": "/downloads/showcase/workflows/word-research-brief/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -4809,7 +4809,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-service-intake/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Reusable service intake template",
       "title": "Reusable service intake template",
@@ -4850,7 +4850,7 @@
         {
           "url": "/downloads/showcase/workflows/word-service-intake/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -4899,7 +4899,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-mixed-orientation-report/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Portrait report with a landscape matrix",
       "title": "Portrait report with a landscape matrix",
@@ -4939,14 +4939,14 @@
         {
           "url": "/downloads/showcase/workflows/word-mixed-orientation-report/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         },
         {
           "url": "/downloads/showcase/workflows/word-mixed-orientation-report/page-2.png",
           "label": "Page 2",
           "width": 1123,
-          "height": 868
+          "height": 795
         }
       ],
       "walkthrough_url": "/showcase/word-mixed-orientation-report/",
@@ -5006,8 +5006,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-inventory-reorder/preview.png",
-      "image_width": 903,
-      "image_height": 300,
+      "image_width": 672,
+      "image_height": 266,
       "image_alt": "Generated Excel example: Inventory replenishment plan",
       "title": "Inventory replenishment plan",
       "description": "Calculate stock gaps, non-negative order quantities and proposed spend in an editable Excel workbook. Includes formulas and a PNG preview.",
@@ -5042,8 +5042,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-inventory-reorder/preview.png",
           "label": "Generated worksheet",
-          "width": 903,
-          "height": 300
+          "width": 672,
+          "height": 266
         }
       ],
       "walkthrough_url": "/showcase/excel-inventory-reorder/",
@@ -5103,8 +5103,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-training-matrix/preview.png",
-      "image_width": 795,
-      "image_height": 300,
+      "image_width": 672,
+      "image_height": 266,
       "image_alt": "Generated Excel example: Training coverage matrix",
       "title": "Training coverage matrix",
       "description": "Track validated training states and calculate completion counts for each colleague and the team. Download the Excel workbook and source.",
@@ -5139,8 +5139,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-training-matrix/preview.png",
           "label": "Generated worksheet",
-          "width": 795,
-          "height": 300
+          "width": 672,
+          "height": 266
         }
       ],
       "walkthrough_url": "/showcase/excel-training-matrix/",
@@ -5200,8 +5200,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-operational-trends/preview.png",
-      "image_width": 692,
-      "image_height": 600,
+      "image_width": 512,
+      "image_height": 586,
       "image_alt": "Generated Excel example: Six-week workload trend",
       "title": "Six-week workload trend",
       "description": "Generate an editable Excel line chart from received and resolved request counts, with weekly net-change formulas. Includes the XLSX and source.",
@@ -5236,8 +5236,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-operational-trends/preview.png",
           "label": "Generated worksheet",
-          "width": 692,
-          "height": 600
+          "width": 512,
+          "height": 586
         }
       ],
       "walkthrough_url": "/showcase/excel-operational-trends/",
@@ -5271,7 +5271,7 @@
         "artifact_url": "/downloads/showcase/workflows/excel-operational-trends/powershell.xlsx",
         "artifact_label": "Download Excel",
         "image": "/downloads/showcase/workflows/excel-operational-trends/powershell.webp",
-        "image_width": 864,
+        "image_width": 768,
         "image_height": 818,
         "image_alt": "Six-week workload trend, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/excel/"
@@ -5588,8 +5588,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-results-briefing/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: Results briefing with an editable chart",
       "title": "Results briefing with an editable chart",
       "description": "Create a PowerPoint results chart, a decision slide and speaker notes that keep measurement limits visible. Includes the PPTX and runnable source.",
@@ -5628,14 +5628,14 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-results-briefing/preview.png",
           "label": "Slide 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-results-briefing/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-results-briefing/",
@@ -5695,8 +5695,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-branching-playbook/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: PowerPoint playbook with linked paths",
       "title": "PowerPoint playbook with linked paths",
       "description": "Build a three-slide support playbook with clickable path cards and return links to the opening menu. Download the editable PPTX and C# source.",
@@ -5732,20 +5732,20 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-branching-playbook/preview.png",
           "label": "Slide 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-branching-playbook/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-branching-playbook/slide-3.png",
           "label": "Slide 3",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-branching-playbook/",
@@ -6504,8 +6504,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/visio-approval-swimlane/preview.png",
-      "image_width": 1344,
-      "image_height": 816,
+      "image_width": 1129,
+      "image_height": 548,
       "image_alt": "Generated Visio example: Purchase approval swimlane",
       "title": "Purchase approval swimlane",
       "description": "Generate an editable Visio process map with role lanes, phases, a decision and a revision loop. Includes the VSDX, SVG preview and C# source.",
@@ -6541,8 +6541,8 @@
         {
           "url": "/downloads/showcase/workflows/visio-approval-swimlane/preview.png",
           "label": "Generated diagram",
-          "width": 1344,
-          "height": 816
+          "width": 1129,
+          "height": 548
         }
       ],
       "walkthrough_url": "/showcase/visio-approval-swimlane/",
@@ -6590,8 +6590,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/visio-team-organisation/preview.png",
-      "image_width": 1344,
-      "image_height": 816,
+      "image_width": 1330,
+      "image_height": 645,
       "image_alt": "Generated Visio example: Organisation chart with team vacancies",
       "title": "Organisation chart with team vacancies",
       "description": "Build an editable Visio organisation chart with reporting lines, team bands, an assistant, a vacancy and an external adviser.",
@@ -6630,8 +6630,8 @@
         {
           "url": "/downloads/showcase/workflows/visio-team-organisation/preview.png",
           "label": "Generated diagram",
-          "width": 1344,
-          "height": 816
+          "width": 1330,
+          "height": 645
         }
       ],
       "walkthrough_url": "/showcase/visio-team-organisation/",
@@ -6985,7 +6985,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-business-case/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Business case with cost options",
       "title": "Business case with cost options",
@@ -7025,7 +7025,7 @@
         {
           "url": "/downloads/showcase/workflows/word-business-case/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -7086,7 +7086,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-renewal-proposal/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Managed service renewal proposal",
       "title": "Managed service renewal proposal",
@@ -7126,7 +7126,7 @@
         {
           "url": "/downloads/showcase/workflows/word-renewal-proposal/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -7187,7 +7187,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-post-incident-review/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Post-incident review timeline",
       "title": "Post-incident review timeline",
@@ -7227,7 +7227,7 @@
         {
           "url": "/downloads/showcase/workflows/word-post-incident-review/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -7288,7 +7288,7 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/word-statement-of-work/preview.png",
-      "image_width": 868,
+      "image_width": 795,
       "image_height": 1123,
       "image_alt": "Generated Word example: Statement of work and acceptance",
       "title": "Statement of work and acceptance",
@@ -7328,7 +7328,7 @@
         {
           "url": "/downloads/showcase/workflows/word-statement-of-work/preview.png",
           "label": "Page 1",
-          "width": 868,
+          "width": 795,
           "height": 1123
         }
       ],
@@ -7389,8 +7389,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-cash-flow-forecast/preview.png",
-      "image_width": 1112,
-      "image_height": 468,
+      "image_width": 688,
+      "image_height": 566,
       "image_alt": "Generated Excel example: Rolling cash-flow forecast",
       "title": "Rolling cash-flow forecast",
       "description": "Calculate opening cash, monthly net flow and closing cash in a six-month Excel forecast, with editable inputs and visible planning formulas.",
@@ -7425,8 +7425,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-cash-flow-forecast/preview.png",
           "label": "Generated worksheet",
-          "width": 1003,
-          "height": 468
+          "width": 688,
+          "height": 566
         }
       ],
       "walkthrough_url": "/showcase/excel-cash-flow-forecast/",
@@ -7486,8 +7486,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-asset-depreciation/preview.png",
-      "image_width": 1112,
-      "image_height": 468,
+      "image_width": 784,
+      "image_height": 246,
       "image_alt": "Generated Excel example: Asset depreciation schedule",
       "title": "Asset depreciation schedule",
       "description": "Build an editable Excel straight-line depreciation register with residual values, useful lives, per-asset formulas and a total annual charge.",
@@ -7522,8 +7522,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-asset-depreciation/preview.png",
           "label": "Generated worksheet",
-          "width": 1003,
-          "height": 468
+          "width": 784,
+          "height": 246
         }
       ],
       "walkthrough_url": "/showcase/excel-asset-depreciation/",
@@ -7583,8 +7583,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-vendor-comparison/preview.png",
-      "image_width": 936,
-      "image_height": 468,
+      "image_width": 704,
+      "image_height": 226,
       "image_alt": "Generated Excel example: Weighted vendor scorecard",
       "title": "Weighted vendor scorecard",
       "description": "Compare vendor offers in Excel using explicit criteria, 1-5 scores and visible weighted-score formulas. Download the editable workbook.",
@@ -7619,8 +7619,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-vendor-comparison/preview.png",
           "label": "Generated worksheet",
-          "width": 844,
-          "height": 468
+          "width": 704,
+          "height": 226
         }
       ],
       "walkthrough_url": "/showcase/excel-vendor-comparison/",
@@ -7680,8 +7680,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/excel-workforce-rota/preview.png",
-      "image_width": 1288,
-      "image_height": 468,
+      "image_width": 608,
+      "image_height": 246,
       "image_alt": "Generated Excel example: Weekly support rota and coverage",
       "title": "Weekly support rota and coverage",
       "description": "Create a colour-coded Excel support rota with desk-day totals and daily coverage counts calculated from shift codes. Download the editable workbook.",
@@ -7716,8 +7716,8 @@
         {
           "url": "/downloads/showcase/workflows/excel-workforce-rota/preview.png",
           "label": "Generated worksheet",
-          "width": 1162,
-          "height": 468
+          "width": 608,
+          "height": 246
         }
       ],
       "walkthrough_url": "/showcase/excel-workforce-rota/",
@@ -7911,13 +7911,13 @@
           "url": "/downloads/showcase/workflows/pdf-event-badges/preview.png",
           "label": "Page 1",
           "width": 1123,
-          "height": 843
+          "height": 870
         },
         {
           "url": "/downloads/showcase/workflows/pdf-event-badges/page-2.png",
           "label": "Badge 2",
           "width": 1123,
-          "height": 843
+          "height": 870
         }
       ],
       "walkthrough_url": "/showcase/pdf-event-badges/",
@@ -8167,8 +8167,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-board-decision/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: Board decision brief",
       "title": "Board decision brief",
       "description": "Build a two-slide PowerPoint decision brief with three investment options, trade-offs and a bounded approval request. Download the editable slides.",
@@ -8211,14 +8211,14 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-board-decision/preview.png",
           "label": "Page 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-board-decision/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-board-decision/",
@@ -8278,8 +8278,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-sales-pipeline/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: Sales pipeline review",
       "title": "Sales pipeline review",
       "description": "Create an editable PowerPoint chart of opportunity value by stage and a second slide of review actions. Preview both slides and use the source.",
@@ -8322,14 +8322,14 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-sales-pipeline/preview.png",
           "label": "Page 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-sales-pipeline/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-sales-pipeline/",
@@ -8389,8 +8389,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/powerpoint-retrospective/preview.png",
-      "image_width": 960,
-      "image_height": 540,
+      "image_width": 1280,
+      "image_height": 720,
       "image_alt": "Generated PowerPoint example: Pilot retrospective and experiments",
       "title": "Pilot retrospective and experiments",
       "description": "Create a PowerPoint keep-change-try board followed by two owned experiments and observable review checks. Download and adapt the editable slides.",
@@ -8433,14 +8433,14 @@
         {
           "url": "/downloads/showcase/workflows/powerpoint-retrospective/preview.png",
           "label": "Page 1",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         },
         {
           "url": "/downloads/showcase/workflows/powerpoint-retrospective/slide-2.png",
           "label": "Slide 2",
-          "width": 960,
-          "height": 540
+          "width": 1280,
+          "height": 720
         }
       ],
       "walkthrough_url": "/showcase/powerpoint-retrospective/",
@@ -8449,7 +8449,7 @@
         "steps": [
           {
             "title": "Group observations",
-            "body": "Use one card each for keep, change and try."
+            "body": "Use one card each for keep, change and try, each in its own color."
           },
           {
             "title": "Choose two experiments",
@@ -8601,8 +8601,8 @@
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/visio-onboarding-journey/preview.png",
-      "image_width": 1344,
-      "image_height": 816,
+      "image_width": 898,
+      "image_height": 548,
       "image_alt": "Generated Visio example: New-starter handover journey",
       "title": "New-starter handover journey",
       "description": "Map a new-starter journey across manager, people-team and IT swimlanes with before-arrival, day-one and week-one phases.",
@@ -8638,8 +8638,8 @@
         {
           "url": "/downloads/showcase/workflows/visio-onboarding-journey/preview.png",
           "label": "Generated diagram",
-          "width": 1344,
-          "height": 816
+          "width": 898,
+          "height": 548
         }
       ],
       "walkthrough_url": "/showcase/visio-onboarding-journey/",

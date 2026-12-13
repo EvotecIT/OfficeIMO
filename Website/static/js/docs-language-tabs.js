@@ -92,7 +92,9 @@
   }
   // A link to a section inside a closed tab opens that language on this page, without changing the stored choice.
   function showLinked() {
-    var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (error) { return; }
+    var target = id && document.getElementById(id);
     var panel = target && target.closest(".imo-lang-tabs__panel");
     if (!panel) return;
     var lang = document.getElementById(panel.getAttribute("aria-labelledby")).dataset.lang;

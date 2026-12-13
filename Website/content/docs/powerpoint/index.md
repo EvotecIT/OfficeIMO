@@ -26,7 +26,7 @@ Use this page for the basics. The guides in this section cover slide content, ch
 
 `SlideSize.GetContentBox` returns the slide area inside a margin, so titles and body text line up across slides.
 
-<figure class="imo-docs-result"><a href="/images/docs/powerpoint-create.webp" data-pf-media><img src="/images/docs/powerpoint-create.webp" alt="A Weekly status slide with three bullet points" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The slide this code writes.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-create.webp" data-pf-media><img src="/images/docs/powerpoint-create.webp" alt="A Weekly status slide with three bullet points beside a column chart of response times" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The slide this code writes.</figcaption></figure>
 
 ### C#
 
@@ -39,20 +39,27 @@ using PowerPointDocument presentation = PowerPointDocument.Create("status-update
 PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 
 PowerPointSlide slide = presentation.AddSlide();
-slide.AddTitle("Weekly status", new PowerPointLayoutBox(
-    content.Left, content.Top, content.Width, OfficeLength.Centimeters(1.8))).FontSize = OfficeLength.Points(36);
+slide.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Centimeters(0.6), presentation.SlideSize.Height)
+    .FillColor = OfficeTheme.Modern.Palette.Accent1;
+slide.AddTitle("Weekly status", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-PowerPointTextBox body = slide.AddTextBox(string.Empty, new PowerPointLayoutBox(
-    content.Left, content.Top + OfficeLength.Centimeters(2.6),
-    content.Width, content.Height - OfficeLength.Centimeters(2.6)));
-body.AddBullets(new[] {
-    "Deployment completed",
-    "Onboarding guide updated",
-    "Response times improved week over week"
-});
+PowerPointLayoutBox[] halves = content
+    .Inset(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero)
+    .SplitColumns(2, OfficeLength.Centimeters(1));
+PowerPointTextBox body = slide.AddTextBox(string.Empty, halves[0]);
+body.AddBullets(["Customer portal 2.4 is live", "Onboarding guide covers single sign-on", "Two open incidents, both with an owner", "Response time is down for a third week"]);
 body.FontSize = OfficeLength.Points(24);
+body.ApplyAutoSpacing(lineSpacingMultiplier: 1.1, spaceAfter: OfficeLength.Points(14));
+
+Week[] weeks = [new("Week 45", 310), new("Week 46", 270), new("Week 47", 240), new("Week 48", 190)];
+slide.AddChart(OfficeChartType.ColumnClustered, weeks, nameof(Week.Name), new PowerPointChartOptions {
+    Title = "Median response time (ms)",
+    Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
+}, nameof(Week.Milliseconds));
 
 presentation.Save();
+
+record Week(string Name, double Milliseconds);
 ```
 
 ### PowerShell

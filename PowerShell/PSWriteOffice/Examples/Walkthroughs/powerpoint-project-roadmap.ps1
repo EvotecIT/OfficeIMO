@@ -6,9 +6,12 @@ $checkpoints = @(
 
 New-OfficePowerPoint -Path .\project-roadmap.pptx -Theme Modern -Purpose 'project roadmap' {
     PowerPointSlide -Title 'From pilot to everyday service' -Subtitle 'Roadmap, October to December 2026' -Eyebrow 'Customer portal' {
-        PowerPointStep 'Prepare' -Text 'Agree the scope, name the owners and set up support.'
-        PowerPointStep 'Prove' -Text 'Run the pilot, exercise recovery and collect feedback.'
-        PowerPointStep 'Expand' -Text 'Invite more teams, review the measures and hand over ownership.'
+        PowerPointCard 'October: prepare' -Text 'Agree the scope, name the owners and set up support before the first team starts.'
+        PowerPointCard 'November: prove' -Text 'Run the pilot with three teams, exercise recovery and collect feedback every week.'
+        PowerPointCard 'December: expand' -Text 'Invite every team, review the measures and hand over ownership to the service desk.'
+        PowerPointKpi -Value '3' -Label 'teams in the pilot'
+        PowerPointKpi -Value '120' -Label 'people invited by December'
+        PowerPointKpi -Value '4 h' -Label 'agreed response time'
         Set-OfficePowerPointNotes 'Each phase starts only when the checkpoint before it is accepted.'
     }
     PowerPointSlide -Title 'Advance on evidence' -Subtitle 'Three checkpoints, each with one decision owner' -Eyebrow 'Customer portal' {

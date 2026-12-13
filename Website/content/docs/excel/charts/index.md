@@ -18,11 +18,11 @@ OfficeIMO.Excel writes native Excel charts. They stay editable in Excel and keep
 
 ## Chart a list of objects
 
-Pass the objects, the category property, and one or more value properties. The data is written to the sheet and the chart references it.
+Write the objects as a table, then name the table: the first column holds the categories and the others are the series. The chart reads those cells. To chart objects without showing them on the sheet, pass the list itself with the category and value properties, and the numbers go to a separate data sheet.
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/excel-charts.webp" data-pf-media><img src="/images/docs/excel-charts.webp" alt="A worksheet with a sales table and a column chart of revenue against target" width="1395" height="540" loading="lazy" decoding="async" /></a><figcaption>The chart stays linked to the cells, so it follows later edits.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/excel-charts.webp" data-pf-media><img src="/images/docs/excel-charts.webp" alt="A worksheet with a sales table and, below it, a column chart of revenue against target" width="864" height="630" loading="lazy" decoding="async" /></a><figcaption>The chart reads the table, so it follows later edits.</figcaption></figure>
 
 <!-- docs-picture: excel-charts Sales.xlsx -->
 ```csharp
@@ -35,10 +35,13 @@ using var book = ExcelDocument.Create("Sales.xlsx", new ExcelCreateOptions { The
 ExcelSheet sheet = book.AddSheet("Sales");
 sheet.AddTable(sales, new ExcelTableOptions { Name = "Sales", Style = ExcelTableStyle.TableStyleMedium2 });
 
-sheet.AddChart(OfficeChartType.ColumnClustered, sales, nameof(Sale.Quarter),
-    new ExcelChartOptions { Title = "Revenue vs target", Row = 1, Column = 5 },
-    nameof(Sale.Revenue), nameof(Sale.Target));
-sheet.AutoFitColumns();
+sheet.Range("B2:C5").NumberFormat("#,##0");
+for (int column = 1; column <= 3; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(24));
+
+sheet.AddChart(OfficeChartType.ColumnClustered, "Sales", new ExcelChartOptions {
+    Title = "Revenue vs target", Row = 7, Column = 1,
+    Width = OfficeLength.Pixels(575), Height = OfficeLength.Pixels(300)
+});
 
 book.Save();
 

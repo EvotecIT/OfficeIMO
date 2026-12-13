@@ -34,7 +34,7 @@ internal static class OperationalTrends {
         for (int column = 2; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(16));
         sheet.Range("B4:D10").HorizontalAlignment(ExcelHorizontalAlignment.Right);
         sheet.AddChart(OfficeChartType.Line, "A4:C10", new ExcelChartOptions {
-            Row = 13, Column = 1, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(280), Title = "Received and resolved requests"
+            Row = 13, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(280), Title = "Received and resolved requests"
         });
         document.Calculate();
 
