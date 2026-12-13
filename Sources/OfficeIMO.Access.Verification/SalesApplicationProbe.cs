@@ -26,6 +26,7 @@ internal static class SalesApplicationProbe {
             app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             using var loaded = AccessDocument.Load(path);
             Verify(loaded, path, AccessEventKind.Click);
+            SalesDesignerProbe.VerifyCaptionComparison(loaded, path);
             Edit(loaded, Path.Combine(directory, "Edited" + Path.GetFileName(path)));
             WritePrintCopies(directory, format);
         }
@@ -366,11 +367,11 @@ internal static class SalesApplicationProbe {
         var products = app.Tables["Products"].Columns;
         var employees = app.Tables["Employees"].Columns;
         var review = app.Macros.Add("ReviewOrder", AccessMacroAction.MessageBox("Check the order details."), AccessMacroAction.StopMacro);
-        var customer = app.Forms.Add("CustomerEditor", new AccessDesign("Customer")
+        var customer = app.Forms.Add("CustomerEditor", new AccessDesign("Customer").FormView(AccessFormView.Single)
             .TextBox("CompanyText", customers["Company"], 100, 100, 3000, 360)
             .TextBox("CityText", customers["City"], 100, 560, 3000, 360)
             .TabOrder("CompanyText", "CityText"));
-        var order = app.Forms.Add("OrderEditor", new AccessDesign("Order")
+        var order = app.Forms.Add("OrderEditor", new AccessDesign("Order").FormView(AccessFormView.Single)
             .ComboBox("CustomerKey", orders["CustomerId"], customers["CustomerId"], customers["Company"], 100, 100, 2400, 360)
             .ComboBox("EmployeeKey", orders["EmployeeId"], employees["EmployeeId"], employees["FullName"], 2700, 100, 2400, 360)
             .TextBox("StatusText", orders["OrderStatus"], 100, 560, 2000, 360)
@@ -480,6 +481,10 @@ internal static class SalesApplicationProbe {
                 !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
         } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected shared resource.");
+        if (app.Forms["CustomerEditor"].DefaultView != AccessFormView.Single ||
+            app.Forms["OrderEditor"].DefaultView != AccessFormView.Single ||
+            app.Forms["LineEditor"].DefaultView != AccessFormView.Continuous)
+            throw new InvalidDataException($"Unexpected Sales form view in {path}.");
         var modules = app.GetVbaProject();
         if (app.Relationships.Count != (origin == SalesOrigin.Access ? 6 : 4) ||
             app.Relationships.Count(r => !r.Parent.Table.IsSystem && !r.Child.Table.IsSystem) != 4 ||

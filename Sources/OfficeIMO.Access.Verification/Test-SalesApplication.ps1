@@ -102,6 +102,11 @@ function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
         throw 'Missing Currency expression in the Invoice or MonthlySales text box sources.'
     }
     $customer = HostBlob 'CompanyText'
+    # The single-record setting precedes Width. Continuous view omits this property.
+    $single = if ($Compact) { '30-00-63' } else { '30-00-00-00-93-00-02-00-00-00-01-00-00-00-01-00-00-00-00-63' }
+    $form = if ($Compact) { '13-00-13-00-00-00-00-00-96-00-' } else { '15-00-14-00-00-00-00-00-96-00-' }
+    if (!$customer.StartsWith($form + $single) -or !(HostBlob 'CustomerKey').StartsWith($form + $single) -or
+        !(HostBlob 'ProductKey').StartsWith($form + '63')) { throw 'Unexpected native Sales form view.' }
     $cover = HostBlob 'TitleText'
     $tally = if ($Edited) { 'PricedCount' } else { 'OrderCount' }
     $group = if ($Compact) { '9F-00-01' } else { '9F-00-01-00-00-00-AF-00-01-00-00-00-01-00-00-00-00-00-00-00' }

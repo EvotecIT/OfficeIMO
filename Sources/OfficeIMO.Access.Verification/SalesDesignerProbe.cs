@@ -8,7 +8,37 @@ internal static class SalesDesignerProbe {
         using var after = AccessDocument.Load(copy);
         var review = Path.GetFileName(source).StartsWith("Edited", StringComparison.Ordinal)
             ? AccessEventKind.DoubleClick : AccessEventKind.Click;
-        var origin = desktopSource ? SalesOrigin.Access : SalesOrigin.NewModel;
+        Compare(before, after, source, copy, review, captionsChanged, desktopSource ? SalesOrigin.Access : SalesOrigin.NewModel);
+    }
+
+    // Exercise the caption-only comparison offline. These copies are verifier
+    // controls and do not count as a desktop Access resave.
+    internal static void VerifyCaptionComparison(AccessDocument original, string path) {
+        using var sample = AccessDocument.Load(path);
+        foreach (var host in sample.Forms.Concat(sample.Reports))
+            host.SetCaption("Verified " + host.Name);
+
+        AccessDocument Reopen() {
+            using var buffer = new MemoryStream();
+            sample.Save(buffer, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+            buffer.Position = 0;
+            return AccessDocument.Load(buffer);
+        }
+
+        using var captions = Reopen();
+        Compare(original, captions, path, "caption control", AccessEventKind.Click, true, SalesOrigin.NewModel);
+        sample.Reports["CustomerDirectory"].SetSectionHeight(AccessSection.Detail, 700);
+        using var altered = Reopen();
+        var directory = altered.Reports["CustomerDirectory"];
+        if (directory.Definition?.Children.Single(n => n.NativeKind == 152).Height != 700)
+            throw new InvalidDataException("The section height edit did not persist.");
+        try { Check(original.Reports["CustomerDirectory"], directory, captionsChanged: true); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidDataException("A change to directory row spacing passed the caption-only comparison.");
+    }
+
+    private static void Compare(AccessDocument before, AccessDocument after, string source, string copy,
+        AccessEventKind review, bool captionsChanged, SalesOrigin origin) {
         SalesApplicationProbe.VerifyDefinitions(before, source, review, origin);
         SalesApplicationProbe.VerifyDefinitions(after, copy, review, origin);
         if (before.Profile != after.Profile || before.Tables.Count != after.Tables.Count || after.DataMacros.Count != 0 ||
@@ -48,6 +78,19 @@ internal static class SalesDesignerProbe {
         var original = source.Definition ?? throw new InvalidDataException($"Missing {source.Name} definition.");
         var saved = copy.Definition ?? throw new InvalidDataException($"Cannot decode {copy.Name}.");
         string? caption = captionsChanged ? "Verified " + source.Name : original.Caption;
+        if (saved.Width != original.Width || !Sections(original).SequenceEqual(Sections(saved)))
+            throw new InvalidDataException($"Changed designer width or section layout on {copy.Name}.");
+        if (original.NativeKind == 150) {
+            if (source.DefaultView == null || source.DefaultView != copy.DefaultView ||
+                !source.GetTabOrder().SequenceEqual(copy.GetTabOrder()))
+                throw new InvalidDataException($"Changed form view or Detail tab order on {copy.Name}.");
+        } else {
+            var margins = source.ReadPageSettings(11908, 16840);
+            var retained = copy.ReadPageSettings(11908, 16840);
+            if (margins.LeftMargin != retained.LeftMargin || margins.TopMargin != retained.TopMargin ||
+                margins.RightMargin != retained.RightMargin || margins.BottomMargin != retained.BottomMargin)
+                throw new InvalidDataException($"Changed report margins on {copy.Name}.");
+        }
         if (saved.NativeKind != original.NativeKind || saved.Caption != caption || saved.RecordSource != original.RecordSource ||
             !Levels(original).SequenceEqual(Levels(saved)))
             throw new InvalidDataException($"Changed caption, record source or grouping on {copy.Name}.");
@@ -70,8 +113,13 @@ internal static class SalesDesignerProbe {
         if (controls.Count != 0) throw new InvalidDataException($"Unexpected control on {copy.Name}.");
     }
 
-    private static IEnumerable<(string? Group, string? Order)> Levels(AccessDesignerNode root) =>
-        root.Children.Where(n => n.NativeKind == 159).Select(n => (n.GroupSource, n.OrderSource));
+    private static IEnumerable<(ushort Kind, string? Name, int? Height, bool KeepTogether)> Sections(AccessDesignerNode root) =>
+        root.Children.Where(n => n.NativeKind is >= 152 and <= 158)
+            .Select(n => (n.NativeKind, n.Name, n.Height, n.Properties.Any(p => p.NativeCode == 75)));
+
+    private static IEnumerable<(string? Group, string? Order, byte KeepTogether)> Levels(AccessDesignerNode root) =>
+        root.Children.Where(n => n.NativeKind == 159).Select(n => (n.GroupSource, n.OrderSource,
+            n.Properties.SingleOrDefault(p => p.NativeCode == 75)?.Value is byte mode ? mode : (byte)0));
 
     private static IEnumerable<(string? Section, AccessDesignerNode Control)> Controls(AccessDesignerNode root) =>
         root.Children.Where(n => n.NativeKind is >= 152 and <= 158)

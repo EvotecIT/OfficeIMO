@@ -8,6 +8,8 @@ function Test-SalesDesignState($Designer, $Name, [bool]$Edited) {
         LineEditor = 'ProductKey','Quantity','PriceText'
     }
     if ($tabs.ContainsKey($Name)) {
+        $view = if ($Name -eq 'LineEditor') { 1 } else { 0 }
+        if ($Designer.DefaultView -ne $view) { throw "Changed default view on $Name." }
         $names = $tabs[$Name]
         for ($i = 0; $i -lt $names.Count; $i++) {
             if ($Designer.Controls.Item($names[$i]).TabIndex -ne $i) { throw "Changed tab order on $Name." }
@@ -27,7 +29,7 @@ function Test-SalesDesignState($Designer, $Name, [bool]$Edited) {
             }
         }
         'LineEditor' {
-            if ($Designer.DefaultView -ne 1) { throw 'Expected continuous order lines.' }
+            if ($Designer.Controls.Item('ProductKey').ControlSource -cne 'ProductId') { throw 'Changed product lookup binding.' }
         }
         'Invoice' {
             if ($Designer.GroupLevel(0).ControlSource -cne 'OrderId') { throw 'Invoice grouping changed.' }
