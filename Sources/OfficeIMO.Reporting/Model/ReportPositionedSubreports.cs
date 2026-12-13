@@ -10,6 +10,10 @@ internal sealed class ReportPositionedSubreports {
     private readonly IReadOnlyDictionary<ReportSubreportSite, DataTable>? _savedData;
     private readonly double _parentWidth;
 
+    // A single detail placement contributes its selected rows in parent order.
+    // Preparation freezes both the values printed by the child and the final total.
+    internal string? LinkedSumField { get; init; }
+
     internal ReportPositionedSubreports(ReportLinkedDataPlan links,
         IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
         IEnumerable<ReportPositionedBandItem> parentBands, IReadOnlyDictionary<ReportSubreportSite, DataTable>? savedData = null,
@@ -74,15 +78,16 @@ internal sealed class ReportPositionedSubreports {
             ValidateLayout(item, definition, scope);
         }, (request, requestToken) => _savedData?.TryGetValue(request.Site, out var saved) == true ? saved
             : options.SubreportResolver?.Invoke(request, requestToken), footprint.Rows, footprint.Cells, token);
+        double? total = LinkedSumField is null ? null : 0d;
         try {
             foreach (var input in inputs) {
                 token.ThrowIfCancellationRequested();
                 var (item, definition) = _children[input.Request.Site];
                 var row = input.Request.DetailRowIndex is int index ? rows[index] : null;
                 bands.Add((item.Site, row), MeasureChild(item, definition, _placements[item.Site].Dataset, input,
-                    item.PrintableWidth(_parentWidth), scope, token));
+                    item.PrintableWidth(_parentWidth), scope, LinkedSumField, ref total, token));
             }
-            return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands);
+            return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands, total);
         } finally {
             foreach (var input in inputs) input.Dispose();
         }
@@ -136,7 +141,8 @@ internal sealed class ReportPositionedSubreports {
     }
 
     private static ReportBand MeasureChild(ReportSubreportItem item, ReportDefinition definition, ReportDataset dataset,
-        ReportSubreportData input, double width, ReportScope parent, CancellationToken token) {
+        ReportSubreportData input, double width, ReportScope parent, string? sumField, ref double? total,
+        CancellationToken token) {
         var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
         int remainingWork = parent.RemainingWork;
         var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
@@ -148,6 +154,21 @@ internal sealed class ReportPositionedSubreports {
             var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
             scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
                 input.Request.Parameters, dataRefreshedAt: parent.DataRefreshedAt);
+        }
+        if (sumField is not null) {
+            var values = new Dictionary<DataRow, double>();
+            foreach (var row in scope.Dataset(dataset.Name)) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1);
+                if (row[sumField] is not double amount || total is not double previous
+                    || double.IsNaN(previous + amount) || double.IsInfinity(previous + amount)) {
+                    throw new ReportException("REPORT_SUBREPORT_TOTAL", sumField,
+                        "The linked sum requires finite, non-null numbers and a finite total.");
+                }
+                total = previous + amount;
+                values.Add(row, total.Value);
+            }
+            scope.BindLinkedValues(values);
         }
         ReportBand band;
         try {

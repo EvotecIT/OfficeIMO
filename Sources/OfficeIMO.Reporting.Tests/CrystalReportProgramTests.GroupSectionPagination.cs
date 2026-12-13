@@ -69,6 +69,23 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
+    [Fact]
+    public void StandaloneDefaultFormKeepsA4RoundingWithinThePhysicalPage() {
+        var definition = ReadGroupSectionPagination(false, standalone: true, groupPageBreak: false);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("A");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal(594.95, page.Width);
+        var box = Assert.Single(page.Items.OfType<PlacedReportFilledBox>());
+        Assert.Equal(523.35, box.Rectangle.Width);
+        Assert.Contains("In-band drawing printable width", Assert.Throws<ReportException>(() =>
+            ReadGroupSectionPagination(false, boxWidth: 10468, standalone: true)).Message);
+        Assert.Contains("In-band drawing printable width", Assert.Throws<ReportException>(() =>
+            ReadGroupSectionPagination(false, setupOption: 3, standalone: true)).Message);
+    }
+
     [Theory]
     [InlineData(10468, 2, "crPaperSizeDefault", 4, "In-band drawing printable width")]
     [InlineData(10467, 1, "crPaperSizeDefault", 4, "In-band drawing section reference")]
@@ -82,8 +99,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadGroupSectionPagination(bool restart, int boxWidth = 10467, int boxEndSection = 2,
-        string formName = "crPaperSizeDefault", int setupOption = 4, bool groupPageBreak = true) {
-        byte[] source = Definition([]);
+        string formName = "crPaperSizeDefault", int setupOption = 4, bool groupPageBreak = true, bool standalone = false) {
+        byte[] source = Definition(standalone ? Record(0x0064, Word(14), new byte[3]) : []);
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
@@ -124,8 +141,8 @@ public sealed partial class CrystalReportProgramTests {
         ];
         byte[] layout = [
             .. Record(0x0066, new byte[3], Dword(720), Dword(720), Dword(720), Dword(720), printerSetup),
-            .. Record(0x0005, Word(1)), .. Record(0x0007, Dword(0x11203), Word(1), Word(9), Word(15), Word(0), Name(formName)),
-            .. Record(0x0006),
+            .. standalone ? Array.Empty<byte>() : [.. Record(0x0005, Word(1)), .. Record(0x0007, Dword(0x11203), Word(1), Word(9),
+                Word(15), Word(0), Name(formName)), .. Record(0x0006)],
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. Area(2, true, 0x008d, 400, false, PrintableField("@Title", 1, 0)), .. Area(2, false), .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),

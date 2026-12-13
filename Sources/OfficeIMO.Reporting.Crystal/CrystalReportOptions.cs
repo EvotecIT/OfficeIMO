@@ -4,6 +4,25 @@ namespace OfficeIMO.Reporting.Crystal;
 public sealed class CrystalReportOptions {
     private byte[]? _formatKey;
 
+    /// <summary>Gets or sets the import budgets. Null uses the default legacy import limits.</summary>
+    public OfficeLegacyImportLimits? Limits { get; set; }
+
+    /// <summary>Gets or sets the default print margin in twentieths of a point when no margin is stored.</summary>
+    public int DefaultMarginTwips { get; set; } = 200;
+
+    /// <summary>Gets or sets the fallback paper size in twentieths of a point for reports that depend on the printer.</summary>
+    public (int Width, int Height)? DefaultPaperTwips { get; set; }
+
+    /// <summary>Allows portable printer fonts. The output loss policy still applies to substitutions.</summary>
+    public bool UsePortablePrinterFonts { get; set; }
+
+    internal void Validate() {
+        ArgumentOutOfRangeException.ThrowIfLessThan(DefaultMarginTwips, 0);
+        if (DefaultPaperTwips is { Width: <= 0 } or { Height: <= 0 }) {
+            throw new ArgumentOutOfRangeException(nameof(DefaultPaperTwips));
+        }
+    }
+
     /// <summary>Gets or sets the 16-byte format key used to read encrypted definitions and saved data.</summary>
     /// <remarks>
     /// No key is built in. Without one, encrypted content is refused with <c>CRYSTAL_FORMAT_KEY_REQUIRED</c> and estate

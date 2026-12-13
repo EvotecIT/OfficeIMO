@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -10,14 +11,18 @@ namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlReader {
     private static readonly Regex FieldPattern = new(@"^Fields!([a-zA-Z_][a-zA-Z0-9_]*)\.Value$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly Regex SumPattern = new("^Sum\\(\\s*Fields!([a-zA-Z_][a-zA-Z0-9_]*)\\.Value\\s*(?:,\\s*\"([^\"]+)\"\\s*)?\\)$",
+    private static readonly Regex AggregatePattern = new(
+        @"^(?<operation>Sum|Avg|Count|CountDistinct|First|Last|Min|Max)\(\s*Fields!(?<field>[a-zA-Z_][a-zA-Z0-9_]*)\.Value\s*(?:,\s*""(?<scope>[^""]+)""\s*)?\)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex CountRowsPattern = new(@"^CountRows\(\s*(?:""(?<scope>[^""]+)""\s*)?\)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private ReportTextItem ReadTextbox(XElement element, double? cellWidth, double? cellHeight,
         string? dataset, IReadOnlyList<string> scopes, bool allowField) {
         Only(element, "Paragraphs", "Left", "Top", "Width", "Height", "CanGrow", "CanShrink", "Style");
         CheckEmptyStyle(element);
-        if (HasTrueValue(element, "CanGrow") || HasTrueValue(element, "CanShrink")) {
+        bool grows = HasTrueValue(element, "CanGrow");
+        if (HasTrueValue(element, "CanShrink")) {
             throw Unsupported(element);
         }
 
@@ -50,7 +55,7 @@ internal sealed partial class RdlReader {
         }
 
         return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight,
-            name: element.Attribute("Name")?.Value);
+            name: element.Attribute("Name")?.Value) { Grows = grows };
     }
 
     private bool HasTrueValue(XElement element, string property) {
@@ -111,17 +116,30 @@ internal sealed partial class RdlReader {
             return new RdlExpression(source, ExpressionKind.Field, name);
         }
 
-        Match sum = SumPattern.Match(expression);
-        if (sum.Success && context.AllowAggregate) {
-            string name = sum.Groups[1].Value;
-            string? scopeName = sum.Groups[2].Success ? sum.Groups[2].Value : null;
+        Match aggregate = AggregatePattern.Match(expression);
+        if (!aggregate.Success) aggregate = CountRowsPattern.Match(expression);
+        if (aggregate.Success && context.AllowAggregate) {
+            var operation = aggregate.Groups["operation"].Value.ToUpperInvariant() switch {
+                "SUM" => ExpressionKind.Sum,
+                "AVG" => ExpressionKind.Average,
+                "COUNT" => ExpressionKind.Count,
+                "COUNTDISTINCT" => ExpressionKind.CountDistinct,
+                "MIN" => ExpressionKind.Minimum,
+                "MAX" => ExpressionKind.Maximum,
+                "FIRST" => ExpressionKind.First,
+                "LAST" => ExpressionKind.Last,
+                _ => ExpressionKind.CountRows
+            };
+            string name = aggregate.Groups["field"].Value;
+            string? scopeName = aggregate.Groups["scope"].Success ? aggregate.Groups["scope"].Value : null;
             if (scopeName is not null && context.Datasets.ContainsKey(scopeName)) {
                 dataset = scopeName;
             } else if (scopeName is not null && !context.ContainingScopes.Contains(scopeName, StringComparer.Ordinal)) {
                 throw error("RDL_SCOPE_UNKNOWN", $"Aggregate scope '{scopeName}' is not in scope.");
             }
-            ValidateField(context.Datasets, dataset, name, error);
-            return new RdlExpression(source, ExpressionKind.Sum, name, scopeName);
+            if (operation != ExpressionKind.CountRows) ValidateField(context.Datasets, dataset, name, error);
+            else if (dataset is null) throw error("RDL_SCOPE_UNKNOWN", "CountRows requires a dataset or containing scope.");
+            return new RdlExpression(source, operation, name, scopeName);
         }
 
         throw error("RDL_UNSUPPORTED", "The expression is outside the supported RDL profile.");
@@ -135,11 +153,13 @@ internal sealed partial class RdlReader {
         }
     }
 
-    private enum ExpressionKind { Literal, Field, Sum }
+    private enum ExpressionKind { Literal, Field, Sum, Average, Count, CountDistinct, CountRows, First, Last, Minimum, Maximum }
 
     private sealed class RdlExpression(
         string source, ExpressionKind kind, string? field = null, string? scopeName = null, bool constant = false)
         : ReportExpression(source) {
+        internal override ReportExpressionDefinition? Definition => kind == ExpressionKind.Field
+            ? new ReportExpressionDefinition.Field(@field!) : null;
         internal bool IsLiteral => kind == ExpressionKind.Literal;
         internal override bool ForceLiteralSource => constant;
 
@@ -147,17 +167,51 @@ internal sealed partial class RdlReader {
             // The field is checked against the dataset schema at load. A scope with no rows, such as a static cell
             // over an empty dataset, has no value to show, so the cell renders blank as it does in SSRS.
             ExpressionKind.Field => scope.Rows.Count == 0 ? null : ReportScope.Field(scope.Rows[0], field!),
-            ExpressionKind.Sum => EvaluateSum(scope, cancellationToken),
-            _ => Source,
+            ExpressionKind.Literal => Source,
+            _ => EvaluateAggregate(scope, cancellationToken),
         };
 
-        private object? EvaluateSum(ReportScope scope, CancellationToken cancellationToken) {
+        private object? EvaluateAggregate(ReportScope scope, CancellationToken cancellationToken) {
             var rows = scope.AggregateRows(scopeName);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (kind == ExpressionKind.CountRows) return rows.Count;
+            if (kind is ExpressionKind.First or ExpressionKind.Last) {
+                return rows.Count == 0 ? null : ReportScope.Field(rows[kind == ExpressionKind.First ? 0 : rows.Count - 1], field!);
+            }
             return scope.CachedAggregate(this, rows, () => {
                 scope.SpendWork(rows.Count);
-                return Sum(rows, field!, cancellationToken);
+                return kind is ExpressionKind.Sum or ExpressionKind.Average
+                    ? Sum(rows, field!, kind == ExpressionKind.Average, cancellationToken)
+                    : CountOrExtremum(rows, field!, kind, cancellationToken);
             });
         }
+    }
+
+    private static object? CountOrExtremum(IReadOnlyList<DataRow> rows, string field, ExpressionKind kind, CancellationToken token) {
+        object? best = null;
+        int count = 0;
+        var distinct = kind == ExpressionKind.CountDistinct ? new HashSet<object>() : null;
+        Type? type = null;
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            var value = ReportScope.Field(row, field);
+            if (value is null) continue;
+            if (kind == ExpressionKind.Count) {
+                count++;
+                continue;
+            }
+            type ??= value.GetType();
+            if (type != value.GetType() || (distinct is null && value is string or bool) ||
+                value is double d && (double.IsInfinity(d) || double.IsNaN(d)) ||
+                value is float f && (float.IsInfinity(f) || float.IsNaN(f))) {
+                throw new ReportException("RDL_AGGREGATE_TYPE", field, "Supply one consistent type with finite numbers. Min and Max require numbers or dates.");
+            }
+            if (distinct is not null) distinct.Add(value);
+            else if (best is null || (kind == ExpressionKind.Minimum
+                ? ((IComparable)value).CompareTo(best) < 0 : ((IComparable)value).CompareTo(best) > 0)) best = value;
+        }
+        if (kind == ExpressionKind.Count) return count;
+        return distinct is null ? best : distinct.Count;
     }
 
     /// <summary>
@@ -166,10 +220,11 @@ internal sealed partial class RdlReader {
     /// values give a <see cref="double"/>. Mixing decimal with binary floating-point values is rejected, and a total
     /// outside the result type's range fails with RDL_SUM_OVERFLOW instead of wrapping or losing precision silently.
     /// </summary>
-    private static object? Sum(IReadOnlyList<DataRow> rows, string field, CancellationToken cancellationToken) {
+    private static object? Sum(IReadOnlyList<DataRow> rows, string field, bool average, CancellationToken cancellationToken) {
         decimal exactSum = 0;
         double floatingSum = 0;
-        bool any = false;
+        int count = 0;
+        bool retryMean = false;
         bool hasDecimal = false;
         bool hasFloating = false;
         foreach (DataRow row in rows) {
@@ -179,12 +234,17 @@ internal sealed partial class RdlReader {
                 continue;
             }
 
-            any = true;
+            count++;
             if (value is double or float) {
                 if (hasDecimal) throw MixedNumericTypes(field);
                 hasFloating = true;
-                floatingSum += Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                if (double.IsInfinity(floatingSum) || double.IsNaN(floatingSum)) throw Overflow(field);
+                double operand = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (double.IsInfinity(operand) || double.IsNaN(operand)) throw Overflow(field);
+                floatingSum += operand;
+                if (double.IsInfinity(floatingSum)) {
+                    if (!average) throw Overflow(field);
+                    retryMean = true;
+                }
                 continue;
             }
 
@@ -198,19 +258,63 @@ internal sealed partial class RdlReader {
                 hasDecimal = true;
             }
             try {
-                exactSum += number;
+                if (!retryMean) exactSum += number;
             } catch (OverflowException exception) {
-                throw Overflow(field, exception);
+                if (!average) throw Overflow(field, exception);
+                retryMean = true;
             }
         }
 
-        if (!any) return null;
-        if (hasDecimal) return exactSum;
+        if (count == 0) return null;
+        if (retryMean) return WideMean(rows, field, count, hasFloating, cancellationToken);
+        if (hasDecimal) return average ? exactSum / count : exactSum;
         if (hasFloating) {
             double total = floatingSum + (double)exactSum;
-            return double.IsInfinity(total) ? throw Overflow(field) : total;
+            if (double.IsInfinity(total)) throw Overflow(field);
+            return average ? total / count : total;
         }
+        if (average) return (double)exactSum / count;
         return exactSum is >= long.MinValue and <= long.MaxValue ? (long)exactSum : throw Overflow(field);
+    }
+
+    // Retry only after overflow, once the denominator and all operand types are known.
+    private static object WideMean(IReadOnlyList<DataRow> rows, string field, int count, bool floating, CancellationToken token) {
+        double scaled = 0, correction = 0;
+        BigInteger units = 0;
+        foreach (DataRow row in rows) {
+            token.ThrowIfCancellationRequested();
+            object? value = ReportScope.Field(row, field);
+            if (value is null) continue;
+            if (floating) {
+                // A power-of-two divisor leaves room for every possible Int32 row count.
+                double term = Convert.ToDouble(value, CultureInfo.InvariantCulture) / 2147483648d;
+                double next = scaled + term;
+                // Keep low-order terms when very large values later cancel.
+                correction += Math.Abs(scaled) >= Math.Abs(term) ? (scaled - next) + term : (term - next) + scaled;
+                scaled = next;
+            } else {
+                decimal number = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                int[] bits = decimal.GetBits(number);
+                int scale = (bits[3] >> 16) & 255;
+                BigInteger mantissa = ((BigInteger)(uint)bits[2] << 64) | ((BigInteger)(uint)bits[1] << 32) | (uint)bits[0];
+                units += (number < 0 ? -mantissa : mantissa) * BigInteger.Pow(10, 28 - scale);
+            }
+        }
+        if (floating) {
+            double mean = (scaled + correction) / count * 2147483648d;
+            return Math.Max(double.MinValue, Math.Min(double.MaxValue, mean));
+        }
+
+        // Round once at the highest precision that fits the decimal mantissa.
+        BigInteger divisor = count;
+        for (int scale = 28; scale >= 0; scale--, divisor *= 10) {
+            BigInteger result = BigInteger.DivRem(BigInteger.Abs(units), divisor, out var remainder);
+            if (2 * remainder > divisor || (2 * remainder == divisor && !result.IsEven)) result++;
+            if (result >> 96 != 0) continue;
+            return new decimal(unchecked((int)(uint)(result & uint.MaxValue)),
+                unchecked((int)(uint)((result >> 32) & uint.MaxValue)), unchecked((int)(uint)(result >> 64)), units.Sign < 0, (byte)scale);
+        }
+        throw Overflow(field);
     }
 
     private static ReportException Overflow(string field, Exception? inner = null) =>

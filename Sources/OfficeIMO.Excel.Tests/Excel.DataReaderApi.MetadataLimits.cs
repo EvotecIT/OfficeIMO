@@ -148,7 +148,8 @@ public partial class Excel {
             var options = new ExcelReaderOptions { MaxMetadataPartBytes = contentTypes.Length - 1 };
 
             Exception? error = Record.Exception(() => ExcelDocumentReader.Open(package, options).Dispose());
-            Assert.True(error is IOException { InnerException: System.Xml.XmlException }
+            // .NET 11 checks the part's CRC and reports the truncation before the XML is parsed.
+            Assert.True(error is IOException { InnerException: System.Xml.XmlException or InvalidDataException }
                 || (error != null && ExcelPackagePartLengthFailure.Is(error)),
                 error?.ToString() ?? "The workbook opened with a truncated content-types catalog.");
         } finally {

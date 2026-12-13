@@ -56,7 +56,10 @@ internal sealed partial class RdlWriter {
             ReportRecordSelection.TextEqualsParameter text =>
                 MatchNonNull($"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0"),
             ReportRecordSelection.NumberAtLeastParameter numeric =>
-                MatchNonNull($"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)})"),
+                MatchNonNull($"If(System.Double.IsNaN(CDbl({field})) OrElse System.Double.IsInfinity(CDbl({field})), " +
+                    "System.Threading.Tasks.Task.FromException(Of Boolean)(New System.InvalidOperationException(" +
+                    VbString("Numeric selection requires a finite field.") + ")).GetAwaiter().GetResult(), " +
+                    $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)}))"),
             ReportRecordSelection.TextContainsPatternParameter wildcard => WritePositionedPatternFilter(binding, field, wildcard.Parameter),
             ReportRecordSelection.RowPredicate predicate => WritePositionedScalarFormula(predicate.Test, binding,
                 PositionedScope.Detail, "Record Selection", visibilityFallback: "False"),
@@ -98,21 +101,21 @@ internal sealed partial class RdlWriter {
             string type;
             if (parameter.ValueType == typeof(double)) type = "Float";
             else if (parameter.ValueType == typeof(string)) type = "String";
-            else if (parameter.ValueType == typeof(DateTime) && parameter.Choices.Count == 0) type = "DateTime";
+            else if (parameter.ValueType == typeof(DateTime) && parameter.GetChoices().Count == 0) type = "DateTime";
             else throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
                 "The parameter type or choices have no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
                 new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
             if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));
-            if (parameter.Choices.Count > 0) {
-                item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>
+            if (parameter.GetChoices().Count > 0) {
+                item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.GetChoices().Select(choice =>
                     new XElement(_ns + "ParameterValue", new XElement(_ns + "Value", choice.Value is double number
                         ? RdlNumber(number) : ParameterText((string)choice.Value)),
                         new XElement(_ns + "Label", ParameterText(choice.Label)))))));
             }
             bool hasBounds = parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null;
             bool numeric = type == "Float";
-            if (hasBounds || (numeric && parameter.Choices.Count == 0)) {
+            if (hasBounds || (numeric && parameter.GetChoices().Count == 0)) {
                 string requirement = numeric
                     ? hasBounds ? "Supply a finite value within the original Crystal bounds." : "Supply a finite numeric value."
                     : "Supply a value within the original Crystal bounds.";
@@ -156,6 +159,9 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
         IReadOnlyList<XElement> children, PositionedBinding binding) {
         var (groupElement, sorting) = WriteGroupAndSorts(group, name, binding, layout.BetweenGroups);
+        if (group.Minimum is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", group.Field, "A group selection requires totals over the pre-selection rows.");
+        }
         if (group.TopGroups is not null) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES", OfficeDiagnosticSeverity.Warning,
                 "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",

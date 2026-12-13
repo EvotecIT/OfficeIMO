@@ -2,7 +2,10 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Defines a rule from a repeated page band to the last occurrence of another band on that page.</summary>
 internal sealed record ReportPageVerticalLine(int StartBand, int EndBand, int ReportFooterBand,
-    double Left, double StartOffset, double EndOffset, double Thickness);
+    double Left, double StartOffset, double EndOffset, double Thickness) {
+    internal bool EndsOnBandEdge { get; init; }
+    internal double EndAllowance => EndsOnBandEdge ? Thickness / 2 : 0;
+}
 
 /// <summary>Resolves each rule's endpoints from actual band placements on the current page.</summary>
 /// <remarks>
@@ -28,7 +31,7 @@ internal sealed class ReportPageVerticalLinePlacement(IReadOnlyList<ReportPageVe
         var rules = new List<PlacedReportItem>(lines.Count);
         foreach (var line in lines) {
             token.ThrowIfCancellationRequested();
-            double? end = _bands.TryGetValue(line.EndBand, out var target) ? Resolve(target.Last, line.EndOffset)
+            double? end = _bands.TryGetValue(line.EndBand, out var target) ? Resolve(target.Last, line.EndOffset, line.EndAllowance)
                 : _bands.TryGetValue(line.ReportFooterBand, out var reportFooter) ? reportFooter.First.Top : pageFooterTop;
             if (end is not double localBottom) continue;
 
@@ -57,8 +60,8 @@ internal sealed class ReportPageVerticalLinePlacement(IReadOnlyList<ReportPageVe
         items.InsertRange(0, rules);
     }
 
-    private static double Resolve(PlacedBand band, double offset) {
-        if (!(offset >= 0 && offset <= band.Height + .001)) throw Invalid("A vertical rule endpoint lies outside its anchored band.");
+    private static double Resolve(PlacedBand band, double offset, double allowance = 0) {
+        if (!(offset >= 0 && offset <= band.Height + allowance + .001)) throw Invalid("A vertical rule endpoint lies outside its anchored band.");
         return band.Top + offset;
     }
 

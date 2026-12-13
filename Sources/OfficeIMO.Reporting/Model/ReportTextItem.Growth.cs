@@ -37,13 +37,6 @@ internal sealed partial class ReportTextItem {
         token.ThrowIfCancellationRequested();
         if (text is null) return 0;
         scope.SpendWork(text.Length);
-        var font = new OfficeFontInfo("Helvetica", _fontSize, style);
-        var face = (style & OfficeFontStyle.Bold) != 0 ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
-        double width1000 = 0;
-        foreach (char character in text) {
-            if (OfficeStandardFontMetrics.TryGetWidth1000(face, character, out int advance)) width1000 += advance;
-            else width1000 += OfficeTextMeasurer.GetCharacterWidthFactor(character, font) * 1000;
-        }
-        return width1000 * size / 1000;
+        return ReportStandardTextMetrics.PortableWidth1000(text, _fontSize, style) * size / 1000;
     }
 }

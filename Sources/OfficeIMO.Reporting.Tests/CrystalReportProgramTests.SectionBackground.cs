@@ -13,9 +13,11 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(null, 0x112233, "#112233", false)]
     [InlineData("DefaultAttribute", 0x112233, "=If(RowNumber(Nothing) Mod 2 = 0, \"#C0C0C0\", \"#112233\")", true)]
     [InlineData("DefaultAttribute", -1, "=If(RowNumber(Nothing) Mod 2 = 0, \"#C0C0C0\", Nothing)", true)]
-    public void CrystalSectionBackgroundFollowsTheSortedSelectedRecordAcrossPages(string? oddColor, int oddRgb, string rdlColor, bool versionEleven) {
+    [InlineData("crWhite", 0xffffff, "=If(RowNumber(Nothing) Mod 2 = 0, \"#204060\", \"#FFFFFF\")", false, true)]
+    public void CrystalSectionBackgroundFollowsTheSortedSelectedRecordAcrossPages(string? oddColor, int oddRgb, string rdlColor,
+        bool versionEleven, bool compactFlags = false) {
         int authoredColor = versionEleven && oddRgb == -1 ? -1 : 0x332211;
-        using var native = NativeSectionBackground(oddColor, authoredColor, versionEleven);
+        using var native = NativeSectionBackground(oddColor, authoredColor, versionEleven, compactFlags: compactFlags);
         var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -53,6 +55,40 @@ public sealed partial class CrystalReportProgramTests {
             }
             Assert.Equal(item, page.Items.Count);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SectionColorReadsThePlacedCounterOnceAcrossPages(bool placeCounter) {
+        var formula = PrintCondition("Section_Back_Color", 2,
+            "WhilePrintingRecords; If ({@Counter} Mod 2 <> 0) Then crNoColor Else crSilver",
+            [Reference("@Counter", 1, 5)], [5]);
+        using var source = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(extraFormulas: formula, extraFields:
+                [.. Field("Unused", CrystalSavedFieldType.Number), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
+            .. Sort("Items.DisplayDate", 3), .. Sort("Items.Unused", 2),
+            .. ConditionalDetailLayout(-1, -1, sectionColorSlot: 7, pageHeight: 2220,
+                detailObject: placeCounter ? PrintCounterObject(false) : null)]);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 200);
+        if (!placeCounter) {
+            var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+            Assert.Contains("Missing visible print-time counter", failure.Message);
+            return;
+        }
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Unused", typeof(double));
+        rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
+        for (short i = 0; i < 5; i++) rows.Rows.Add(i, "Label", 0d, new DateTime(2026, 9, 1));
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var pages = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages;
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(new[] { "1", "2", "3", "4", "5" }, pages.SelectMany(p => p.Items.OfType<PlacedReportText>()).Select(x => x.Value));
+        Assert.Equal(43, Assert.Single(pages[0].Items.OfType<PlacedReportFilledBox>()).Rectangle.Top);
+        Assert.Equal(18, Assert.Single(pages[1].Items.OfType<PlacedReportFilledBox>()).Rectangle.Top);
     }
 
     [Fact]
@@ -119,19 +155,20 @@ public sealed partial class CrystalReportProgramTests {
             .. Sort("Items.DueDate", 2), .. layout]);
     }
 
-    private static MemoryStream NativeSectionBackground(string? oddColor, int authoredColor, bool versionEleven, int? ordinal = null) {
+    private static MemoryStream NativeSectionBackground(string? oddColor, int authoredColor, bool versionEleven, int? ordinal = null, bool compactFlags = false) {
         string evenColor = versionEleven ? "crSilver" : "Color(32,64,96)";
         byte[] condition = oddColor is null
             ? PrintCondition("Section_Back_Color", 2, "// leave the authored color in place", [])
             : PrintCondition("Section_Back_Color", 2, $"If (RecordNumber Mod 2 = 0) Then {evenColor} Else {oddColor}",
-                [Reference("Record Number", 3, ordinal ?? (versionEleven ? 8 : 13))], versionEleven ? [5] : [5, 15]);
+                [Reference("Record Number", 3, ordinal ?? (versionEleven ? 8 : 13))], versionEleven || compactFlags ? [5] : [5, 15]);
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Label} = \"Use\"",
             dependency: Reference("Items.Label", 0, 1), flags: flags);
         byte[] layout = ConditionalDetailLayout(-1, -1, sectionColorSlot: 7, sectionColorRef: authoredColor, pageHeight: 2220,
             compactSection: versionEleven);
-        return BlankSectionReport([.. versionEleven ? Record(0x0064, Word(11), new byte[5], Name("Conditional detail")) : [],
+        return BlankSectionReport([.. compactFlags ? Record(0x0064, Word(14), new byte[3]) : [],
+            .. versionEleven ? Record(0x0064, Word(11), new byte[5], Name("Conditional detail")) : [],
             .. DeclarativeDefinition(extraFormulas: condition, recordSelection: selection, includeSavedDataSelection: !versionEleven,
                 extraFields: [.. Field("Unused", CrystalSavedFieldType.Number), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
             .. Sort("Items.DisplayDate", 3), .. Sort("Items.Unused", 2), .. layout]);

@@ -408,18 +408,19 @@ public sealed partial class CrystalReportProgramTests {
             Record(0x0151), Record(0x0165), Name(string.Empty));
 
     private static byte[] NativeTextProperties(bool visible, byte[] condition, int left, int top,
-        bool frame = false, bool grows = false, byte[]? growthExtension = null, byte alignment = 0) => [
+        bool frame = false, bool grows = false, byte[]? growthExtension = null, byte alignment = 0, byte secondaryAlignment = 6, bool shadow = false) => [
         .. Record(0x00be, Word(left), Word(top)),
-        .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [alignment, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty),
+        .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [alignment, secondaryAlignment], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty),
             Name(string.Empty), Word(0), Name(string.Empty),
             grows ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, .. growthExtension ?? []] : []),
             condition, UnsetTextReferences(13)),
-        .. Record(0x00ed, Record(0x00ec, frame ? [1, 1, 1, 1, .. new byte[10]] : new byte[14], Dword(-1),
+        .. Record(0x00ed, Record(0x00ec, frame ? [1, 1, 1, 1, .. new byte[4], .. Word(shadow ? 1 : 0), .. new byte[4]] : new byte[14], Dword(-1),
             [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11))
     ];
 
-    private static byte[] NativeTextFont() => [
-        .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
+    private static byte[] NativeTextFont(int? colorSlot = null) => [
+        .. Record(0x0101, Record(0x0100, Dword(0)), colorSlot is int slot
+            ? [.. Reference("@Font_Color", 1, slot), .. UnsetTextReferences(5)] : UnsetTextReferences(6)),
         .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
         .. Record(0x0102)
     ];

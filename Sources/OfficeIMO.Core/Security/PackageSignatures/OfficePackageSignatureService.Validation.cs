@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Xml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Security;
 
@@ -225,7 +226,7 @@ internal static partial class OfficePackageSignatureService {
                 }
                 byte[] encoded;
                 try {
-                    encoded = Convert.FromBase64String(token.InnerText);
+                    encoded = OfficeBase64.FromBase64String(token.InnerText);
                 } catch (FormatException exception) {
                     findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampMalformed",
                         "An embedded RFC 3161 timestamp token is not valid base64: " + exception.Message));

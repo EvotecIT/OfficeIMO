@@ -81,6 +81,7 @@ public sealed class StudioCommandCatalog : ObservableObject, IDisposable {
         Add("Convert", "Convert files", "Convert supported Office, web, markup, PDF, and image files.", "Convert", document.ShowConversionWorkbenchCommand, tool: true);
         Add("Provenance", "File origin and text integrity", "Assess supported origin records and Unicode findings, review selected carrier removal, and export a report.", "Review", document.ShowProvenanceCommand, tool: true);
         Add("Project", "Project schedules", "Inspect stored dates and rename a task in a separate copy.", "Convert", document.ShowProjectWorkbenchCommand, tool: true);
+        Add("InspectReport", "Inspect report", "Check a local RPT, RDL or RDLC definition without running the report.", "File", document.InspectReportCommand, tool: true);
         Add("Invoices", "Invoices", "Inspect and validate invoice XML, convert formats, render PDFs, or edit source headers.", "Convert", document.ShowInvoiceWorkbenchCommand, tool: true);
         Add("PublishBook", "Publish a book", "Import manuscripts, organize chapters, review and export an EPUB book.", "Convert", document.ShowBookWorkbenchCommand, tool: true);
         Add("Jobs", "Jobs", "Follow active work, saved folder jobs and their results.", "Navigate", document.ShowJobsCommand);

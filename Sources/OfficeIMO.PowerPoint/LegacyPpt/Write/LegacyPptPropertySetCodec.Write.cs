@@ -220,7 +220,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             try {
                 value = string.IsNullOrEmpty(text)
                     ? Array.Empty<byte>()
-                    : Convert.FromBase64String(text);
+                    : OfficeBase64.FromBase64String(text!);
                 return true;
             } catch (FormatException) {
                 value = Array.Empty<byte>();

@@ -63,7 +63,7 @@ $familyDefinitions = @(
         id = 'conversion'; title = 'Cross-format operations'; description = 'Convert, compare, merge, split, validate, repair, protect and render documents of any supported format, inspect what a file contains, and list what this installation can read and write.'
         docs = 'automation-patterns'; examples = "$examplesRoot/Workflows"
         samples = @('Convert-OfficeDocument', 'Get-OfficeDocumentInfo', 'Merge-OfficeDocument', 'Export-OfficeDocumentImage')
-        nouns = @('OfficeConversion', 'OfficeVisual')
+        nouns = @('OfficeConversion', 'OfficeVisual', 'OfficeReport')
         commands = @('Convert-OfficeDocument', 'Compare-OfficeDocument', 'Get-OfficeDocumentCapability', 'Get-OfficeDocumentInfo',
             'Merge-OfficeDocument', 'Split-OfficeDocument', 'Test-OfficeDocument', 'Repair-OfficeDocument', 'Protect-OfficeDocument',
             'Unprotect-OfficeDocument', 'ConvertTo-OfficeDocumentImage', 'Export-OfficeDocumentImage')
@@ -84,7 +84,8 @@ $familyDefinitions = @(
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, and check Content Credentials and AI labels before a file leaves your team.'
         docs = 'before-sharing'; examples = "$examplesRoot/Workflows"
         samples = @('Remove-OfficeHiddenData', 'New-OfficeHiddenDataOptions', 'Get-OfficeDocumentProvenance')
-        nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance')
+        nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance', 'OfficeEntity')
+        commands = @('Protect-OfficeText')
     }
     [ordered]@{
         id = 'printing'; title = 'Printing'; description = 'Print any document OfficeIMO can turn into PDF on a named printer queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.'

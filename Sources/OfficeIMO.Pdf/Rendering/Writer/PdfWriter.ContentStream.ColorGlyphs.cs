@@ -41,7 +41,7 @@ internal sealed class PdfColorGlyphArt {
         return path.ToString();
     }
 
-    private static string Number(double value) => Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Number(double value) => OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 /// <summary>The page that content is written for: it gives PNG color glyphs and translucent layers their resources.</summary>

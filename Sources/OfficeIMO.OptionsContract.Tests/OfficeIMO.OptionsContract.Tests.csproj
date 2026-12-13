@@ -160,6 +160,10 @@
     <ProjectReference Include="../OfficeIMO.Reader.Yaml/OfficeIMO.Reader.Yaml.csproj" />
     <ProjectReference Include="../OfficeIMO.Rtf.Markdown/OfficeIMO.Rtf.Markdown.csproj" />
     <ProjectReference Include="../OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Csv/OfficeIMO.Reporting.Csv.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj" />
     <ProjectReference Include="../OfficeIMO.Rtf/OfficeIMO.Rtf.csproj" />
     <ProjectReference Include="../OfficeIMO.Security/OfficeIMO.Security.csproj" />
     <ProjectReference Include="../OfficeIMO.Toml.Configuration/OfficeIMO.Toml.Configuration.csproj" />

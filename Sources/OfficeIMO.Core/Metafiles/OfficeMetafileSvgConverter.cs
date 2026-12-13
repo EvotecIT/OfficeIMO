@@ -328,13 +328,13 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private static string Number(double value) {
         if (double.IsNaN(value) || double.IsInfinity(value)) return "0";
-        return Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
+        return OfficeRounding.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
     }
 
     // Unit direction components keep more digits than coordinates: they are multiplied by the full edge length.
     private static string Direction(double value) {
         if (double.IsNaN(value) || double.IsInfinity(value)) return "0";
-        return Math.Round(value, 6).ToString("0.######", CultureInfo.InvariantCulture);
+        return OfficeRounding.Round(value, 6).ToString("0.######", CultureInfo.InvariantCulture);
     }
 
     private static string Color(int colorRef) =>

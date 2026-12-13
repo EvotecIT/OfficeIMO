@@ -18,6 +18,9 @@ internal sealed record CrystalCrossTabBinding(int ObjectKey, IReadOnlyList<Cryst
     internal CrystalDatabaseField ValueField => Measures[0].Field;
     internal int SummaryOrdinal => Measures[0].Ordinal;
     internal ReportCrossTabGrouping ColumnGrouping => Columns[0].Grouping;
+    internal bool IsIntegerRowSum => Definition.IsSimpleSum && RowField.Type == CrystalSavedFieldType.Int32
+        && ColumnField.Type == CrystalSavedFieldType.String && ValueField.Type == CrystalSavedFieldType.Number
+        && Rows[0].Grouping == ReportCrossTabGrouping.FieldValue && ColumnGrouping == ReportCrossTabGrouping.FieldValue;
 }
 
 internal sealed partial class CrystalReportProgram {
@@ -32,7 +35,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<(int Key, Axis Direction, int Level), int> _crossTabNames = new();
     private readonly List<int> _crossTabChartKeys = new();
 
-    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen) {
+    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen, bool isVersionEleven) {
         int ordinal = _groupNameOrdinal++;
         var metadata = record.ReadRecord(0x0071, Schema);
         Require(metadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
@@ -41,14 +44,23 @@ internal sealed partial class CrystalReportProgram {
         Require(length != 0 && metadata.Consume([0, 0, 0, 1, 0, 0]), "Group name metadata");
         int storage = metadata.ReadNarrow();
         int storageWidth = metadata.ReadUInt16();
-        bool fixedWidth = storage == 0 && storageWidth == 2 * length;
+        bool fixedWidth = storage == 0 && (storageWidth == 2 * length
+            || (isVersionFourteen && scope == 0 && length == 255 && storageWidth == 512));
         bool deferredWidth = storage == 1 && length == 255 && storageWidth == 0xfffe;
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0 && record.Remaining == 6, "Group name metadata");
         int level = record.ReadNarrow();
         Require(record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
-        if (scope == 0x0300 && isVersionFourteen) {
-            Require(deferredWidth && level < byte.MaxValue, "Detail value grid group name metadata");
+        if (scope == 0x0300 && (isVersionFourteen || isVersionEleven)) {
+            bool monthLabel = isVersionFourteen && fixedWidth && length == 64;
+            Require((deferredWidth || monthLabel) && level < byte.MaxValue, "Detail value grid group name metadata");
+            if (monthLabel) _monthGridLabels.Add(ordinal);
             _chartGridNames.Add(ordinal, level + 1);
+            return;
+        }
+        if (scope == 0 && level >= 1 && level < (isVersionFourteen ? MaxTextGroupLevels : 3)) {
+            Require(groupName && ordinal == level && level == _nestedNameCount + 1
+                && deferredWidth == _deferredReportGroupName, "Nested group name metadata");
+            _nestedNameCount++;
             return;
         }
         Require(level is 0 or 1, "Group name metadata");

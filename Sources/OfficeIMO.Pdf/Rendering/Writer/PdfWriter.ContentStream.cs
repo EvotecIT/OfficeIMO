@@ -556,7 +556,7 @@ internal sealed partial class ContentStreamBuilder {
 
     private static double Serialized(double value) {
         if (Math.Abs(value) < 0.0005D) return 0D;
-        double rounded = Math.Round(value, 3, MidpointRounding.AwayFromZero);
+        double rounded = OfficeRounding.Round(value, 3, MidpointRounding.AwayFromZero);
         return double.IsNaN(rounded) || double.IsInfinity(rounded) ? value : rounded;
     }
 

@@ -8,6 +8,8 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Binds Crystal linked-row switch and suppression expressions to a typed parent row.</summary>
 internal static class CrystalLinkedRowExpression {
     internal static ReportExpression ReadExchange(string name, string source, ReportDataset dataset, ReportBandKind band, bool suppress) {
+        if (suppress && band == ReportBandKind.Detail && source == "False")
+            return new CrystalStaticExpression(source, _ => false);
         try {
             return Parse(name, source, field => dataset.FieldTypes is { } types && types.TryGetValue(field, out var type)
                 && (type == typeof(int) || (suppress && type == typeof(double))), band, suppress);

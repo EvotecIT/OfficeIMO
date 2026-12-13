@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using OfficeIMO.Security;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
 
@@ -510,7 +511,7 @@ internal sealed class EmailDkimEvaluator {
         string compact = EmailDkimTagList.RemoveWhitespace(value);
         if (compact.Length == 0) return false;
         try {
-            bytes = Convert.FromBase64String(compact);
+            bytes = OfficeBase64.FromBase64String(compact);
             return bytes.Length > 0;
         } catch (FormatException) {
             return false;

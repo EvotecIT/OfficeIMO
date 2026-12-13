@@ -166,7 +166,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static MemoryStream FieldBooleanReport(string predicate, byte[][] references, int version = 14) {
         byte[] formulas = [.. FieldBooleanFormula("Matches", predicate, references),
-            .. PrintCondition("Object_Visibility", 22, "{@Matches} = false", [Reference("@Matches", 1, 7)])];
+            .. PrintCondition("Object_Visibility", 22, "{@Matches} = false", [Reference("@Matches", 1, 7)], [1, 15])];
         byte[] contents = [.. Record(0x0064, Word(version), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formulas,
                 extraFields: [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
