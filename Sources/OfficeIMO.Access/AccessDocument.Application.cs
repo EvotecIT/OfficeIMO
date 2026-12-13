@@ -11,12 +11,11 @@ namespace OfficeIMO.Access {
 
         // A relational database has no storage for forms, reports, macros or VBA. The first one adds it:
         // a new model gets its native form, a loaded database an undoable catalog edit.
-        // Giving a model its native form cannot be undone, so the edit is checked first: by validate, or else on a separate copy.
-        private T WithApplicationStorage<T>(Func<AccessDocument, T> add, CancellationToken cancellation, Action? validate = null) {
+        // Giving a model its native form cannot be undone, so the whole edit is tried on a separate copy first.
+        private T WithApplicationStorage<T>(Func<AccessDocument, T> add, CancellationToken cancellation) {
             EnsureMutationAllowed();
             if (NativeDatabase == null) {
-                validate?.Invoke();
-                CreateApplication(validate == null ? copy => add(copy) : null, cancellation);
+                CreateApplication(copy => add(copy), cancellation);
                 return add(this);
             }
             if (!CanInitializeApplication) return add(this);
@@ -27,7 +26,7 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        private void CreateApplication(Action<AccessDocument>? rehearse, CancellationToken cancellation) {
+        private void CreateApplication(Action<AccessDocument> rehearse, CancellationToken cancellation) {
             if (HasActiveUpdate)
                 throw new InvalidOperationException("Commit the update before adding the first form, report, macro, picture or VBA project to a new database. Later ones can be part of an update.");
             var load = new AccessLoadOptions { MaxRecoveryBytes = _applicationRecoveryLimit };
@@ -41,8 +40,7 @@ namespace OfficeIMO.Access {
             AccessInspection header;
             using (var candidate = FromBytes(bytes, load, cancellation)) {
                 header = candidate.Inspection!;
-                if (rehearse != null) rehearse(candidate);
-                else candidate.CheckRecoveryBudget(_applicationRecoveryLimit, checked(2L * bytes.Length));
+                rehearse(candidate);
             }
 
             var native = new AccessNativeDatabase(this, bytes, load);

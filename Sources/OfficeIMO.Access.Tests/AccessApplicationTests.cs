@@ -27,6 +27,36 @@ namespace OfficeIMO.Access.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void FirstDesignerOverTheRecoveryLimitLeavesTheModelEditable(bool report) {
+            byte[] empty;
+            using (var probe = NewModel(128 * 1024 * 1024)) {
+                probe.Macros.Add("Halt", AccessMacroAction.StopMacro);
+                empty = probe.ToBytes();
+            }
+            // Enough for the small macro above, but not for a layout with many controls.
+            using var model = NewModel(checked(3 * empty.Length + 64 * 1024));
+            var layout = new AccessDesign("Large", OfficeLength.Points(400), OfficeLength.Points(400));
+            for (int i = 0; i < 500; i++) layout.Label("Caption" + i, new string('x', 200), 0, 0, 500, 300);
+            Assert.Throws<InvalidDataException>(() => { if (report) model.Reports.Add("Large", layout); else model.Forms.Add("Large", layout); });
+
+            model.Tables["Items"].AppendRow(new AccessRowValues { ["ItemId"] = 2 });
+            model.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            using var saved = AccessDocument.Load(new MemoryStream(model.ToBytes()));
+            Assert.Equal(2, saved.Tables["Items"].RowCount);
+            Assert.Empty(saved.Forms);
+            Assert.Empty(saved.Reports);
+
+            static AccessDocument NewModel(int budget) {
+                var document = AccessDocument.Create(new AccessCreateOptions { MaxRecoveryBytes = budget });
+                document.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+                document.Tables["Items"].AppendRow(new AccessRowValues { ["ItemId"] = 1 });
+                return document;
+            }
+        }
+
         [Fact]
         public void MissingCalculationInputLeavesTableBindingIntact() {
             using var model = AccessDocument.Create();
