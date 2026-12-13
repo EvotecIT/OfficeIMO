@@ -15,8 +15,8 @@ blocks) and the showcase example sources for the symbols they use. It writes:
 - data/api_links.json: the API symbols each page uses, so the page can link its code
   to the reference and list the API it relies on.
 
-Nothing here is authored by hand; rerun after content or API changes. -Check fails when
-the committed output is stale.
+The website build generates these files and Git ignores them. A pipeline step that does not read
+its package's manifest fails the run. -Check compares existing output without writing.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -416,5 +416,5 @@ if ($Check) {
 New-Item -ItemType Directory -Force -Path $manifestRoot | Out-Null
 foreach ($path in $stale) { [IO.File]::WriteAllText($path, $expected[$path], [Text.UTF8Encoding]::new($false)) }
 foreach ($orphan in $orphans) { Remove-Item -LiteralPath $orphan.FullName }
-if ($pipelineErrors) { Write-Warning ("Update pipeline.json relatedContentManifests:`n" + ($pipelineErrors -join "`n")) }
+if ($pipelineErrors) { throw "Update pipeline.json relatedContentManifests:`n" + ($pipelineErrors -join "`n") }
 Write-Host "API cross-links: $($pages.Count) pages, $($stepManifests.Count) package manifests, $($stale.Count) files updated."

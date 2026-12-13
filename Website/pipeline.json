@@ -260,7 +260,7 @@
     },
     {
       "task": "exec",
-      "id": "test-api-cross-links",
+      "id": "build-api-cross-links",
       "dependsOn": [
         "test-integration-artifacts"
       ],
@@ -269,8 +269,7 @@
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Build-ApiCrossLinks.ps1",
-        "-Check"
+        "./scripts/Build-ApiCrossLinks.ps1"
       ],
       "workingDirectory": "."
     },
@@ -278,7 +277,7 @@
       "task": "exec",
       "id": "test-showcase-generation-evidence",
       "dependsOn": [
-        "test-api-cross-links"
+        "build-api-cross-links"
       ],
       "command": "pwsh",
       "argsList": [

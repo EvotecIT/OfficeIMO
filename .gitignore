@@ -398,6 +398,8 @@ Website/.powerforge/git-sync-manifest.json
 Website/Build/
 Website/projects/
 Website/data/releases.json
+Website/data/api_links.json
+Website/data/apidocs/related/
 Website/static/data/
 !Website/static/data/
 Website/static/data/*
