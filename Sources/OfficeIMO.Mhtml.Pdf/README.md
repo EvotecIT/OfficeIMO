@@ -38,7 +38,7 @@ Conversion is offline by default. To allow missing archive resources, apply an e
 
 ```csharp
 var options = new HtmlPdfExportOptions {
-    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
 };
 MhtmlRemoteResourcePolicy remote = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 2);
 remote.ResourceFetcher = async (request, cancellationToken) => {

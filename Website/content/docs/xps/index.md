@@ -95,7 +95,7 @@ XpsDocument document = XpsDocument.Load("report.xps");
 OfficeConversionReport report = document.SaveAsPdf("report.pdf");
 
 document.SaveAsPdf("report-untagged.pdf", new XpsPdfExportOptions {
-    PreserveLogicalStructure = false
+    PdfOptions = { TaggedStructureMode = PdfTaggedStructureMode.None }
 });
 ```
 

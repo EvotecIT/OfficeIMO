@@ -15,10 +15,7 @@ $rows = Get-Service | Select-Object Name, Status, StartType
 $rows | Export-OfficeExcel `
     -Path '.\Service-Inventory.xlsx' `
     -WorksheetName 'Services' `
-    -TableName 'ServiceInventory' `
-    -BoldTopRow `
-    -FreezeTopRow `
-    -AutoFit
+    -TableName 'ServiceInventory'
 ```
 
 Use [database reporting](/docs/workflows/database-reporting/) when the source is DbaClientX, and the {{< pswriteoffice-source kind="blob" path="Examples/Showcase/Showcase-Excel-OperationalDashboard.ps1" label="operational dashboard example" >}} when the workbook needs a more designed summary.
@@ -26,13 +23,14 @@ Use [database reporting](/docs/workflows/database-reporting/) when the source is
 ## Create Word and PDF side by side
 
 ```powershell
-New-OfficeWord -Path '.\Change-Report.docx' -PdfPath '.\Change-Report.pdf' {
+New-OfficeWord -Path '.\Change-Report.docx' {
     Add-OfficeWordSection {
         Add-OfficeWordParagraph -Style Heading1 -Text 'Change report'
         Add-OfficeWordParagraph -Text "Generated $(Get-Date -Format u)"
         Add-OfficeWordTable -InputObject $changes -Style GridTable4Accent1
     }
 }
+Convert-OfficeDocument -Path '.\Change-Report.docx' -OutputPath '.\Change-Report.pdf'
 ```
 
 The {{< pswriteoffice-source kind="blob" path="Examples/Pdf/Example-OfficePdfExports.ps1" label="PDF export example" >}} also shows Markdown-to-PDF output. Keep the editable source and delivery PDF together when both are part of the workflow contract.
@@ -65,7 +63,7 @@ The {{< pswriteoffice-source kind="tree" path="Examples/Markdown" label="Markdow
 
 ```powershell
 $rows | Export-OfficeCsv -Path '.\inventory.csv' -Delimiter ';'
-$table = Import-OfficeCsv -Path '.\inventory.csv' -AsDataTable -InferSchema
+$table = Import-OfficeCsv -Path '.\inventory.csv' -As DataTable -InferSchema
 ```
 
 Choose the delimiter, culture, compression, quote policy, headers, schema, and error behavior deliberately. Use the {{< pswriteoffice-source kind="tree" path="Examples/Csv" label="CSV examples" >}} and [performance evidence](/docs/workflows/powershell-benchmarks/) for large or database-shaped transfers.
@@ -73,9 +71,9 @@ Choose the delimiter, culture, compression, quote policy, headers, schema, and e
 ## Extract across document formats
 
 ```powershell
-$detection = Get-OfficeDocumentDetection -Path '.\incoming\proposal.docx'
-$document = Get-OfficeDocument -Path '.\incoming\proposal.docx'
-$chunks = Get-OfficeDocumentChunk -Path '.\incoming\proposal.docx'
+$info = Get-OfficeDocumentInfo -Path '.\incoming\proposal.docx'
+$document = Read-OfficeDocument -Path '.\incoming\proposal.docx'
+$chunks = $document | Read-OfficeDocument -As Chunks
 ```
 
 Use the normalized Reader commands for indexing, migration, classification, search preparation, and bulk ingest. Use a native family when the script must modify Word, Excel, PowerPoint, PDF, Visio, RTF, or another format-specific model.

@@ -110,7 +110,7 @@ that the recovered decorations reach output; it does not establish matching nati
 decoration geometry, font availability or script metrics.
 Both controls exercise two chained Quill directories. Separate source-save
 qualification below covers character edits in these layouts.
-Source-built PSWriteOffice converts both controls through `ConvertTo-OfficeDocument`
+Source-built PSWriteOffice converts both controls through `Convert-OfficeDocument`
 and the in-process `publisher-pdf` route on PowerShell 7. The five output pages
 reopen, and all eleven underline approximation locations survive in workflow
 evidence. This qualifies the conversion path, with packaging and native writing
@@ -1057,7 +1057,7 @@ Public `ReplaceStoryParagraphs` restores the initial `M` in the native-edited
 generated story. Source saving with explicit `LossPolicy = OfficeLossPolicy.Report` and reload retain the three
 paragraphs and complete text matching the pristine independent linked control.
 The save reports `PUB_NATIVE_PREVIEW_INVALIDATED` and
-`PUB_NATIVE_QUILL_TEXT_UNQUALIFIED`; PSWriteOffice's `ConvertTo-OfficeDocument`
+`PUB_NATIVE_QUILL_TEXT_UNQUALIFIED`; PSWriteOffice's `Convert-OfficeDocument`
 produces the restored PDF. The saved PUB completes native opening, inventory,
 PDF export, save-as and reopening with unchanged source bytes. Its three pages
 match the pristine control at both native stages, giving six restoration page

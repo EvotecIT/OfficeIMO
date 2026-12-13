@@ -29,6 +29,7 @@ public static partial class PdfPowerPointConverterExtensions {
     /// <summary>Reconstructs and saves a PowerPoint file, reporting any fidelity loss.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this PdfDocument document, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         PdfPowerPointExportOptions effective = PdfPowerPointExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using PptCore.PowerPointDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
@@ -53,6 +54,7 @@ public static partial class PdfPowerPointConverterExtensions {
     /// <summary>Asynchronously reconstructs and writes a PowerPoint file.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this PdfDocument document, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         PdfPowerPointExportOptions effective = PdfPowerPointExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using PptCore.PowerPointDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);

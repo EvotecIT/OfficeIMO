@@ -36,6 +36,7 @@ public static class OfficeMarkupWordConverterExtensions {
     public static OfficeConversionReport SaveAsWord(
         this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
         CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionFailures.Run(report, () => value.Save(path, saveOptions));
@@ -56,6 +57,7 @@ public static class OfficeMarkupWordConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsWordAsync(
         this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
         CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, saveOptions, cancellationToken)).ConfigureAwait(false);

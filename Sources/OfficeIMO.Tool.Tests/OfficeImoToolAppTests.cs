@@ -596,7 +596,7 @@ profile: presentation
             "OfficeIMO.Tool.Tests",
             Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        string outputPath = Path.Combine(root, "existing.out");
+        string outputPath = Path.Combine(root, command[^1] == "docx" ? "existing.docx" : "existing.cs");
         File.WriteAllText(outputPath, "keep");
 
         try {

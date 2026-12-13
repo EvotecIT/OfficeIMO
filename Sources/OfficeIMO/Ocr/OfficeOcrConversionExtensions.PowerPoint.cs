@@ -44,6 +44,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Saves accepted OCR content as PowerPoint, retaining reconstruction findings.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this PdfOcrMergeResult source, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         options = (options ?? new PdfPowerPointExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
@@ -65,6 +66,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously saves accepted OCR content as PowerPoint.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this PdfOcrMergeResult source, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
         options = (options ?? new PdfPowerPointExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
