@@ -289,7 +289,6 @@ Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
 Build/Archives/ZipXz/evidence/* -text
 Build/Archives/ZipXz/*.py text eol=lf
 
-# Most API changes extend these lists. Keep both sides of a merge; the API analyzers
+# Most API changes extend this list. Keep both sides of a merge; the API analyzers
 # report a line that no longer applies.
-Sources/**/PublicAPI.Shipped.txt merge=union
 Sources/**/PublicAPI.Unshipped.txt merge=union
