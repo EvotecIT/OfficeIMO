@@ -1,5 +1,23 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
+        internal AccessComplexDefinition? ResourceDefinition =>
+            _tables.TryGetValue("MSysResources", out var resources)
+                ? resources.Columns.FirstOrDefault(c => c.Name == "Data")?.ComplexDefinition : null;
+
+        internal AccessNativeTable ResourceAttachments(AccessComplexDefinition? expected = null) {
+            if (ResourceDefinition is not { Kind: AccessComplexKind.Attachment } stored ||
+                expected != null && (stored.ForeignOrdinal != expected.ForeignOrdinal ||
+                    stored.Table.DefinitionPage != expected.Table.DefinitionPage || stored.Table.Name != expected.Table.Name))
+                throw new NotSupportedException("Expected the shared resource attachment definition.");
+            var table = stored.Table;
+            if (table.Model?.IsSystem != true || table.Name.Length != 39 ||
+                !table.Name.StartsWith("f_", StringComparison.Ordinal) || !table.Name.EndsWith("_Data", StringComparison.Ordinal) ||
+                !Guid.TryParseExact(table.Name.Substring(2, 32), "N", out _) ||
+                _tables.Values.SelectMany(t => t.Columns).Count(c => c.ComplexDefinition?.Table == stored.Table) != 1)
+                throw new NotSupportedException("Expected a dedicated MSysResources attachment table.");
+            return stored.Table;
+        }
+
         private void LoadComplexDefinitions(CancellationToken cancellation) {
             if (!_tables.TryGetValue("MSysComplexColumns", out AccessNativeTable? metadata)) return;
             RequireFields(metadata, "ComplexID", "ConceptualTableID", "FlatTableID", "ComplexTypeObjectID", "ColumnName");

@@ -30,6 +30,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rtf" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
   </ItemGroup>
   <ItemGroup>

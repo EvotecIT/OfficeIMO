@@ -67,7 +67,7 @@ namespace OfficeIMO.Access {
             foreach (byte[] entry in entries) { Buffer.BlockCopy(entry, 0, page, end, entry.Length); end += entry.Length; int bit = end - 480; page[27 + bit / 8] |= (byte)(1 << (bit % 8)); }
             U16(page, 2, (ushort)(PageSize - end)); return page;
         }
-        private static int CompareBytes(byte[] a, byte[] b) {
+        internal static int CompareBytes(byte[] a, byte[] b) {
             for (int i = 0; i < Math.Min(a.Length, b.Length); i++) { int result = a[i].CompareTo(b[i]); if (result != 0) return result; } return a.Length.CompareTo(b.Length);
         }
     }

@@ -188,7 +188,8 @@ internal static partial class OfficeTextBlockRenderer {
         OfficeTextDecorationStyle underlineStyle,
         OfficeTextDecorationStyle strikethroughStyle,
         OfficeTextBaseline baseline,
-        OfficeColor? decorationColor = null) {
+        OfficeColor? decorationColor = null,
+        OfficeTextFeatureSettings? featureSettings = null) {
         ArgumentNullException.ThrowIfNull(builder);
 
         ArgumentNullException.ThrowIfNull(layout);
@@ -235,6 +236,7 @@ internal static partial class OfficeTextBlockRenderer {
             }
 
             AppendSvgFontFaceAttributes(builder, face, bold, italic);
+            AppendSvgFontFeatures(builder, featureSettings);
 
             AppendSvgTextDecorationAttribute(
                 builder,

@@ -38,7 +38,7 @@ public static partial class ReportPdfExtensions {
         report.Require(ReportOutputs.Pdf);
         var timer = Stopwatch.StartNew();
         var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
-        using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report, cancellationToken), cancellationToken, titleFitDiagnostics, report.WorkLimit);
+        using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report, cancellationToken), cancellationToken, titleFitDiagnostics, report.WorkLimit, report.FixedFont);
         pdf.Save(destination, cancellationToken: cancellationToken);
         // Differences accepted when the report was compiled also apply to this output.
         var diagnostics = report.LossesFor(ReportOutputs.Pdf)
@@ -77,9 +77,11 @@ public static partial class ReportPdfExtensions {
     }
 
     private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages, bool useStandardFonts, CancellationToken cancellationToken,
-        List<OfficeDiagnostic>? titleFitDiagnostics = null, long remainingTitleFitWork = 0) {
+        List<OfficeDiagnostic>? titleFitDiagnostics = null, long remainingTitleFitWork = 0, OfficeFontFace? fixedFont = null) {
         cancellationToken.ThrowIfCancellationRequested();
         var options = new PdfCreateOptions();
+        if (fixedFont != null)
+            options.RegisterFontFamily(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily(fixedFont.FamilyName, fixedFont.Data));
         if (useStandardFonts) options.EmbedDefaultFonts = false;
         if (!useStandardFonts && pages.Any(page => page.Items.OfType<PlacedReportText>().Any(item => item.Value.Any(ch => ch > 255)))) {
             options.TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
@@ -92,6 +94,11 @@ public static partial class ReportPdfExtensions {
                     .Size(OfficeLength.Points(page.Width), OfficeLength.Points(page.Height))
                     .Margin(OfficeLength.Points(0))
                     .Canvas(canvas => {
+                        if (page.FixedDrawing is { } drawing) {
+                            canvas.Drawing(drawing, OfficeLength.Points(0), OfficeLength.Points(0),
+                                OfficeLength.Points(page.Width), OfficeLength.Points(page.Height));
+                            return;
+                        }
                         foreach (var placed in page.Items) {
                             cancellationToken.ThrowIfCancellationRequested();
                             if (placed is PlacedReportRule rule) {

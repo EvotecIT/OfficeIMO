@@ -25,6 +25,16 @@ namespace OfficeIMO.Access {
         Ace17
     }
 
+    /// <summary>Native storage to include when building an editable application.</summary>
+    [PowerForge.Fluent.Fluent]
+    public sealed class AccessApplicationOptions {
+        /// <summary>Default recovery budget for subsequent application edits. Inherits the source budget when omitted.</summary>
+        public int? MaxRecoveryBytes { get; set; }
+
+        /// <summary>Include an empty shared resource catalog for embedded images. Requires ACCDB.</summary>
+        public bool IncludeSharedResources { get; set; }
+    }
+
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessCreateOptions : DocumentCreateOptions {
@@ -57,6 +67,9 @@ namespace OfficeIMO.Access {
     /// <summary>Bounded native inspection and document ownership options.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class AccessLoadOptions : DocumentLoadOptions {
+        /// <summary>Default recovery budget for application edits, including the source, staged files and undo snapshots.</summary>
+        public int MaxRecoveryBytes { get; set; } = 64 * 1024 * 1024;
+
         /// <summary>Decode qualified native catalogs and schema. Rows and long values remain lazy. False retains header-only inspection.</summary>
         public bool DecodeCatalog { get; set; } = true;
         /// <summary>Decode bounded application carriers, designers and VBA after the catalog. False retains their NotDecoded status while preserving the whole snapshot.</summary>
@@ -80,6 +93,7 @@ namespace OfficeIMO.Access {
         internal void Validate() {
             if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxRecoveryBytes, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxCatalogObjects, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxMetadataBytes, 63);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxValueBytes, 1);
@@ -105,6 +119,10 @@ namespace OfficeIMO.Access {
         public AccessFormatProfile? Profile { get; set; }
         /// <summary>Allows a save that reports conversion loss. Unsupported codecs remain blocked either way. Default: false.</summary>
         public bool AllowLoss { get; set; }
+        /// <summary>Require recognized form, report and control events to resolve before writing. Default is false.</summary>
+        /// <remarks>Checks decoded named and embedded macros and supported private procedure declarations.
+        /// Opaque designers, pending deltas and unverified expressions block this check. No code is run.</remarks>
+        public bool RequireResolvedDesignerEvents { get; set; }
         /// <summary>Existing-file policy for a qualified writer.</summary>
         public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
         internal void Validate() {

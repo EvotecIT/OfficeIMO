@@ -61,6 +61,50 @@ internal static class OfficeDibReader {
         }
     }
 
+    /// <summary>Reads uncompressed bottom-up 4-bit and 8-bit DIBs with a full RGBQUAD palette.</summary>
+    internal static bool TryDecodeIndexed(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image) {
+        image = null;
+        options.Validate();
+        var token = options.CancellationToken;
+        token.ThrowIfCancellationRequested();
+        if (bytes.Length < BitmapInfoHeaderSize || bytes.Length > options.MaximumEncodedBytes ||
+            ReadInt32LittleEndian(bytes, 0) != BitmapInfoHeaderSize || ReadUInt16LittleEndian(bytes, 12) != 1 ||
+            ReadInt32LittleEndian(bytes, 16) != 0) return false;
+
+        int width = ReadInt32LittleEndian(bytes, 4), height = ReadInt32LittleEndian(bytes, 8);
+        int depth = ReadUInt16LittleEndian(bytes, 14);
+        if (depth is not (4 or 8) ||
+            !OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaximumDecodedPixels, out _) ||
+            !OfficeBmpReader.IsDecodeWorkingSetWithinLimit(bytes.Length, width, height, options.RetainedManagedBytes))
+            return false;
+        int paletteSize = 1 << depth;
+        int used = ReadInt32LittleEndian(bytes, 32), important = ReadInt32LittleEndian(bytes, 36);
+        if ((used != 0 && used != paletteSize) || important < 0 || important > paletteSize) return false;
+        int start = BitmapInfoHeaderSize + paletteSize * 4;
+        int stride = ((width * depth + 31) / 32) * 4;
+        long size = (long)stride * height;
+        if (ReadInt32LittleEndian(bytes, 20) != size || start + size > bytes.Length) return false;
+
+        var result = new OfficeRasterImage(width, height);
+        var rgba = result.PixelBuffer;
+        int destination = 0;
+        for (int y = height - 1; y >= 0; y--) {
+            int row = start + y * stride;
+            for (int x = 0; x < width; x++) {
+                if ((destination & 0xffff) == 0) token.ThrowIfCancellationRequested();
+                int index = depth == 8 ? bytes[row + x] :
+                    (bytes[row + x / 2] >> ((x & 1) == 0 ? 4 : 0)) & 15;
+                int color = BitmapInfoHeaderSize + 4 * index;
+                rgba[destination++] = bytes[color + 2];
+                rgba[destination++] = bytes[color + 1];
+                rgba[destination++] = bytes[color];
+                rgba[destination++] = 255; // RGBQUAD's fourth byte is reserved.
+            }
+        }
+        image = result;
+        return true;
+    }
+
     private static int ReadInt32LittleEndian(byte[] bytes, int offset) =>
         bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24);
 

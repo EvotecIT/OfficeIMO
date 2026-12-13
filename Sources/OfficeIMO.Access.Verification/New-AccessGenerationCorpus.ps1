@@ -1,5 +1,6 @@
 ﻿param([Parameter(Mandatory)][string] $OutputDirectory)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 $root=[IO.Path]::GetFullPath($OutputDirectory)
 if(Test-Path -LiteralPath $root){throw 'Use a fresh output directory.'}
 New-Item -ItemType Directory -Path $root | Out-Null
@@ -7,7 +8,7 @@ $app=$null; $engine=$null; $manifest=[ordered]@{schemaVersion=1; producer='Micro
 function Get-LegacyObservation([string] $Path) {
     $oracle=New-Object -ComObject DAO.DBEngine.120; $source=$null; $rows=$null
     try {
-        $source=$oracle.OpenDatabase($Path,$false,$true); $rows=$source.OpenRecordset('Legacy',4)
+        $source=Open-AccessFixture $oracle $Path; $rows=$source.OpenRecordset('Legacy',4)
         $values=[ordered]@{}; foreach($name in @('Id','Label','Notes','Link','Occurred')){$values[$name]=$rows.Fields.Item($name).Value}
         $queries=[ordered]@{}; foreach($name in @('LegacyNames','LegacyRawUnion','LegacyStarExpression','LegacyGrouped','LegacySizedParameter','LegacyQualifiedSource')){
             $query=$source.QueryDefs.Item($name); try{$queries[$name]=$query.SQL}finally{[Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)|Out-Null}
@@ -57,7 +58,7 @@ try {
         $rows=$db.OpenRecordset('Extended',2)
         try{$rows.MoveFirst(); $rows.Edit(); $rows.Fields.Item('Occurred').Value='0002-01-02T03:04:05.1234567'; $rows.Update()}finally{$rows.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rows)|Out-Null}
     }finally{$db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null}
-    $db=$engine.OpenDatabase($path,$false,$true)
+    $db=Open-AccessFixture $engine $path
     try{$rows=$db.OpenRecordset('Extended',4); try{$observed=[ordered]@{date=$rows.Fields.Item('Occurred').Value; large=$rows.Fields.Item('Large').Value}}finally{$rows.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rows)|Out-Null}}finally{$db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null}
     $manifest.files+=[ordered]@{path='extended-values.accdb'; sha256=(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant(); length=(Get-Item -LiteralPath $path).Length; headerVersion=[int]([IO.File]::ReadAllBytes($path))[20]; daoObservation=$observed}
     # This DAO host authors scale-zero extended dates. Qualify a controlled scale-seven value with an independent DAO consumer.
@@ -68,7 +69,7 @@ try {
     $encoded=$match.Value.Substring(0,20)+($units*10000000+1234567).ToString('D19',[Globalization.CultureInfo]::InvariantCulture)+":7`0"
     [Array]::Copy([Text.Encoding]::ASCII.GetBytes($encoded),0,$bytes,$match.Index,42)
     $fractionalPath=Join-Path $root 'fractional-values.accdb'; [IO.File]::WriteAllBytes($fractionalPath,$bytes)
-    $db=$engine.OpenDatabase($fractionalPath,$false,$true)
+    $db=Open-AccessFixture $engine $fractionalPath
     try{$rows=$db.OpenRecordset('Extended',4); try{$fractional=[ordered]@{date=$rows.Fields.Item('Occurred').Value;large=$rows.Fields.Item('Large').Value}}finally{$rows.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rows)|Out-Null}}finally{$db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null}
     if(-not $fractional.date.EndsWith('.1234567')){throw 'Independent DAO did not retain the seven-digit fractional probe.'}
     $manifest.files+=[ordered]@{path='fractional-values.accdb'; producer='Controlled 42-byte value mutation of the Access/DAO source'; consumer='DAO read-only reopen'; sha256=(Get-FileHash -LiteralPath $fractionalPath).Hash.ToLowerInvariant(); length=$bytes.Length; daoObservation=$fractional}
@@ -80,7 +81,7 @@ try {
         foreach($item in @($id,$value,$text,$table)){[Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)|Out-Null}
         $db.Execute('INSERT INTO Calculated (Id) VALUES (41)',128)
     }finally{$db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null}
-    $db=$engine.OpenDatabase($path,$false,$true)
+    $db=Open-AccessFixture $engine $path
     try{$rs=$db.OpenRecordset('Calculated',4); try{$calculated=[ordered]@{id=$rs.Fields.Item('Id').Value;value=$rs.Fields.Item('Value').Value;text=$rs.Fields.Item('TextValue').Value}}finally{$rs.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rs)|Out-Null}}finally{$db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null}
     $manifest.files+=[ordered]@{path='calculated-ace14.accdb'; sha256=(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant(); length=(Get-Item -LiteralPath $path).Length; headerVersion=[int]([IO.File]::ReadAllBytes($path))[20]; daoObservation=$calculated; nativeContract='Exact calculated representation and expression metadata; OfficeIMO does not evaluate it'}
 }finally{if($app){$app.Quit(2); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)|Out-Null}; if($engine){[Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine)|Out-Null}}

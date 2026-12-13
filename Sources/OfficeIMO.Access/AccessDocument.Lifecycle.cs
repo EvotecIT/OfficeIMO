@@ -3,6 +3,7 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Creates an in-memory model without writing a file.</summary>
         public static AccessDocument Create(AccessCreateOptions? options = null) {
             options ??= new AccessCreateOptions(); options.Validate();
@@ -14,6 +15,49 @@ namespace OfficeIMO.Access {
             document.CodePage = 1252; document.SortOrder = 1033;
             return document;
         }
+#pragma warning restore RS0026
+        private bool CanInitializeApplication => !IsModified && ApplicationStreams.Count == 0 &&
+            SupportsCatalogEdit(allowSavedQueries: true) && Queries.All(query => query.NativeFlags != 0x70);
+
+        /// <summary>Builds a separate editable native application from a new or fully loaded relational model, entirely in memory.</summary>
+        /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
+        public AccessDocument BuildApplication(AccessApplicationOptions? options = null, CancellationToken cancellationToken = default) {
+            options ??= new AccessApplicationOptions();
+            int recoveryLimit = options.MaxRecoveryBytes ?? _applicationRecoveryLimit;
+            ArgumentOutOfRangeException.ThrowIfLessThan(recoveryLimit, 1);
+            EnsureNotDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (HasActiveUpdate || ApplicationStreams.Count != 0)
+                throw new InvalidOperationException("Build an application from a completed relational model without application storage.");
+            if (Inspection != null) {
+                if (options.IncludeSharedResources)
+                    throw new NotSupportedException("Shared application resources require a new ACCDB model.");
+                if (!CanInitializeApplication)
+                    throw new NotSupportedException("Load a complete, unchanged Jet 4 or ACE 12 relational database with local queries.");
+                var source = NativeDatabase!;
+                ValidateSourceIdentity(cancellationToken);
+                using var allowance = source.PreserveMutationMetadataAllowance();
+                AccessNativeWriter.RequireTableCatalog(this, source, cancellationToken, allowSavedQueries: true);
+                long limit = new AccessLoadOptions().MaxInputBytes;
+                var writer = AccessNativeWriter.StartTableEdit(source, limit, cancellationToken);
+                writer.AddApplicationStorage(source);
+                var application = OpenCandidate(writer, limit, cancellationToken);
+                application._applicationRecoveryLimit = recoveryLimit;
+                return application;
+            }
+            if (options.IncludeSharedResources && Format != AccessFileFormat.Accdb)
+                throw new NotSupportedException("Shared application resources require ACCDB.");
+            var load = new AccessLoadOptions { MaxRecoveryBytes = recoveryLimit };
+            var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellationToken, application: options);
+            // Each saved query can occupy many MSysQueries rows. Only raise the
+            // reopen limit for the known record count of this generated file.
+            load.MaxCatalogObjects = Math.Max(load.MaxCatalogObjects, plan.QueryRecordCount);
+            using var output = new OfficeBoundedMemoryStream(load.MaxInputBytes);
+            plan.Write(output, cancellationToken);
+            return FromBytes(output.ToArray(), load, cancellationToken);
+        }
+
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Creates a model associated with a validated path; no directory or file is created.</summary>
         public static AccessDocument Create(string path, AccessCreateOptions? options = null) {
             AccessDocument document = Create(options);
@@ -37,6 +81,7 @@ namespace OfficeIMO.Access {
             options ??= new AccessLoadOptions(); options.Validate();
             return InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
         }
+#pragma warning restore RS0026
         private static AccessInspection InspectBytes(byte[] bytes, AccessLoadOptions options, CancellationToken cancellationToken) => AccessInspection.Read(bytes, options, cancellationToken);
         private static void ValidateSourcePath(string path, AccessInspection inspection) {
             string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -47,6 +92,7 @@ namespace OfficeIMO.Access {
             AccessInspection inspection = InspectBytes(bytes, options, cancellationToken);
             if (path != null) ValidateSourcePath(path, inspection);
             AccessDocument document = new AccessDocument(inspection.Format, options.AccessMode, inspection);
+            document._applicationRecoveryLimit = options.MaxRecoveryBytes;
             document._inputLimit = options.MaxInputBytes; document._pageLimit = options.MaxPages;
             try {
                 AccessNativeDatabase native = new AccessNativeDatabase(document, bytes, options);
@@ -58,6 +104,7 @@ namespace OfficeIMO.Access {
                 return document;
             } catch { document.Dispose(); throw; }
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
         public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
@@ -81,6 +128,7 @@ namespace OfficeIMO.Access {
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             return FromBytes(bytes, options, cancellationToken);
         }
+#pragma warning restore RS0026
         /// <summary>Checks a loaded path against its full snapshot identity. Stream snapshots have no retained external source.</summary>
         public void ValidateSourceIdentity(CancellationToken cancellationToken = default) {
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
@@ -100,10 +148,12 @@ namespace OfficeIMO.Access {
             if (options.Format.HasValue && target != options.Format.Value) throw new ArgumentException("The Access destination extension and explicit format disagree.", nameof(path));
             return target;
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Assesses a native save without writing output or accepting unsupported codecs.</summary>
         public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, options, cancellationToken, out _);
         /// <summary>Assesses native output for a path, including explicit format/extension agreement.</summary>
         public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), options, cancellationToken, out _);
+#pragma warning restore RS0026
         private AccessOperationReport Assess(string? path, AccessSaveOptions? options, CancellationToken cancellationToken,
             out AccessNativeWriter? conversion) {
             conversion = null;
@@ -120,6 +170,10 @@ namespace OfficeIMO.Access {
             if (sameProfile && readOnlyDiagnostic != null) {
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { readOnlyDiagnostic }));
             }
+            var eventIssues = options.RequireResolvedDesignerEvents
+                ? ValidateDesignerEvents(cancellationToken) : Array.Empty<AccessDiagnostic>();
+            if (sameProfile && eventIssues.Count != 0)
+                return new AccessOperationReport(Id, Revision, target, profile, eventIssues);
             if (Inspection != null && NativeDatabase != null && !IsModified && sameProfile) {
                 if (Inspection.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
@@ -150,7 +204,9 @@ namespace OfficeIMO.Access {
             }
             List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic>();
             if (readOnlyDiagnostic != null) diagnostics.Add(readOnlyDiagnostic);
+            diagnostics.AddRange(eventIssues);
             if (!sameProfile) {
+                AddConversionBlockers(diagnostics, profile, cancellationToken);
                 if (Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || Properties.Values.Any(value => value is AccessOpaqueValue))
                     diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this database's opaque property metadata; preservation cannot be assumed.", Id, OfficeConversionLossKind.Unassessed));
                 foreach (AccessTable table in Tables) if (table.Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || table.Properties.Values.Any(value => value is AccessOpaqueValue) || table.Columns.Any(x => x.Properties.Values.Any(value => value is AccessOpaqueValue)))
@@ -177,6 +233,7 @@ namespace OfficeIMO.Access {
             EnsureNotDisposed();
             if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only and cannot be saved.");
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Requests associated persistence. An unsupported writer fails before touching any destination.</summary>
         public OfficeConversionReport Save(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureSaveAllowed();
@@ -246,6 +303,7 @@ namespace OfficeIMO.Access {
             if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
             return CompletedSave(report, null, timer.Elapsed);
         }
+#pragma warning restore RS0026
         /// <summary>Saves qualified native output and returns a completed, failed or cancelled task. Encoding is synchronous.</summary>
         public Task<OfficeConversionReport> SaveAsync(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             try { return Task.FromResult(Save(path, options, cancellationToken)); }
