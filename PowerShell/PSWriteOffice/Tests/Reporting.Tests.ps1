@@ -8,21 +8,36 @@ BeforeAll {
 }
 
 Describe 'Report readiness' {
-    It 'uses JSON rows for a fresh file, honours WhatIf and refuses replacement' {
+    It 'exports JSON rows, honours WhatIf and NoClobber, and returns the conversion report' {
         $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
-        $bindings = Join-Path $TestDrive '[sales].json'
+        $rows = Join-Path $TestDrive '[sales].json'
         $target = Join-Path $TestDrive 'new.xlsx'
-        Set-Content -LiteralPath $bindings -Encoding Ascii -Value '{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}'
-        Export-OfficeReport $source $bindings $target -WhatIf
+        Set-Content -LiteralPath $rows -Encoding Ascii -Value '{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}'
+        Export-OfficeReport $source $target -DataPath $rows -WhatIf
         Test-Path -LiteralPath $target | Should -BeFalse
-        { Export-OfficeReport $source $bindings (Join-Path $TestDrive 'new.csv') -WhatIf -ErrorAction Stop } | Should -Throw
-        $result = Export-OfficeReport $source $bindings $target -ErrorAction Stop
-        $result.PageCount | Should -Be 1
-        $result.LengthBytes | Should -Be (Get-Item -LiteralPath $target).Length
-        { Export-OfficeReport $source $bindings $target -WhatIf -ErrorAction Stop } | Should -Throw
+        { Export-OfficeReport $source (Join-Path $TestDrive 'new.txt') -DataPath $rows -ErrorAction Stop } | Should -Throw
+        $result = Export-OfficeReport $source $target -DataPath $rows -ErrorAction Stop
+        $result.OutputPath | Should -Be $target
         $hash = (Get-FileHash -LiteralPath $target).Hash
-        { Export-OfficeReport $source $bindings $target -ErrorAction Stop } | Should -Throw
+        { Export-OfficeReport $source $target -DataPath $rows -NoClobber -ErrorAction Stop } | Should -Throw
         (Get-FileHash -LiteralPath $target).Hash | Should -Be $hash
+    }
+
+    It 'takes rows as objects or by dataset name and writes one file per piped report' {
+        $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
+        $sales = [pscustomobject]@{ region = 'North'; Amount = 10.5; Note = 'ignored' }, @{ Region = 'South'; Amount = 7 }
+        $csv = Join-Path $TestDrive 'sales.csv'
+        $null = Export-OfficeReport -Path $source -OutputPath $csv -Data $sales -ErrorAction Stop
+        (Import-Csv -LiteralPath $csv).Region | Should -Be 'North', 'South'
+        $null = Export-OfficeReport -Path $source -OutputPath $csv -Data @{ Sales = $sales[0] } -ErrorAction Stop
+        @(Import-Csv -LiteralPath $csv).Count | Should -Be 1
+
+        $folder = Join-Path $TestDrive 'Pdf'
+        $first = Copy-Item -LiteralPath $source -Destination (Join-Path $TestDrive 'first.rdlc') -PassThru
+        $second = Copy-Item -LiteralPath $source -Destination (Join-Path $TestDrive 'second.rdlc') -PassThru
+        $saved = @($first, $second | Export-OfficeReport -OutputDirectory $folder -Data $sales -ErrorAction Stop)
+        $saved.Count | Should -Be 2
+        (Get-ChildItem -LiteralPath $folder).Name | Should -Be 'first.pdf', 'second.pdf'
     }
 
     It 'keeps output codes paired with each literal input in a mixed batch' {
@@ -34,7 +49,7 @@ Describe 'Report readiness' {
         $results = @(Get-OfficeReportInfo -LiteralPath $good, $invalid -ThrottleLimit 2)
         $results.Count | Should -Be 2
         $ready = $results | Where-Object Path -EQ $good
-        $ready.OutputCodes['Pdf'] | Should -Be 'REPORT_ESTATE_DEFINITION_COMPILED'
+        $ready.OutputCodes['Pdf'] | Should -Be 'REPORT_DEFINITION_SUPPORTED'
         $ready.Features['Tablix'] | Should -Be 2
         $blocked = $results | Where-Object Path -EQ $invalid
         $blocked.Finding | Should -Be 'CRYSTAL_CONTAINER_INVALID'

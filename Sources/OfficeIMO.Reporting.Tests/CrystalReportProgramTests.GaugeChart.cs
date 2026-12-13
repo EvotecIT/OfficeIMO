@@ -19,8 +19,8 @@ public sealed partial class CrystalReportProgramTests {
         int option, int countIndex, int averageIndex, byte subtype, string message) {
         var report = ReadSummaryOperationsReport(reportHeaderExtra: FitToBoxChartWithUnknownStyle(
             option, countIndex, SummaryIdentifier, [12, subtype], averageIndex < 0 ? null : (SummaryAmount, averageIndex)));
-        _ = report.Compile(ReportOutputs.TabularXlsx);
-        var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        _ = report.Compile(ReportOutputs.ExcelData);
+        var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", blocked.Code);
         Assert.Contains(message, blocked.Message);
     }
@@ -40,7 +40,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 17), [], dataset.Name);
         var body = new ReportPositionedGroupItem(dataset.Name, [], detail, []);
         var section = new ReportSection(310, 350, 8, 8, 8, 8, 17, [body], new ReportPageBands([header], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
         using var rows = new DataTable();
         foreach (var column in dataset.FieldTypes!) rows.Columns.Add(column.Key, column.Value);
         rows.Rows.Add("Newest", 10d, 10, "Live");
@@ -51,8 +51,8 @@ public sealed partial class CrystalReportProgramTests {
 
         var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
-        var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
+        var plan = report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
+        var result = plan.Prepare(new ReportData { Tables = { [dataset.Name] = rows } }).Run();
         var image = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(16, 8, 250, 155), image.Rectangle);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
@@ -66,7 +66,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(ContainsColor(167, 332, pointer));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_GAUGE_LAYOUT"
             && issue.LossKind == OfficeConversionLossKind.Approximation);
         var document = XDocument.Load(rdl);

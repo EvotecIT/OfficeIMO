@@ -94,9 +94,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(10, 1234.5d);
         rows.Rows.Add(-2, .5d);
         rows.Rows.Add(-2, 40d);
-        var options = new ReportRunOptions { Culture = new CultureInfo(culture, useUserOverride: false) };
-        options.SetData("Records", rows);
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData { Culture = new CultureInfo(culture, useUserOverride: false) };
+        options.Tables["Records"] = rows;
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         var values = output.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Where(text => text.ScalarValue is double).ToArray();
         Assert.Equal(new[] { small, large }, values.Select(text => text.Value));
         Assert.Equal(new[] { .5d, 1234.5d }, values.Select(text => (double)text.ScalarValue!));

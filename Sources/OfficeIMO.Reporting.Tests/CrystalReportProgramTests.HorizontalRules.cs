@@ -22,9 +22,9 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 0; i < 5; i++) rows.Rows.Add((double)i, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.Equal(pageCount, result.PageCount);
         for (int i = 0; i < pageCount; i++) {
             var rules = result.Pages[i].Items.OfType<PlacedReportRule>().ToArray();
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(0, reportFooter.StrokeRgb);
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report);
         workbook.Position = 0;
         using (var zip = new ZipArchive(workbook, ZipArchiveMode.Read)) {
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -49,7 +49,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var doc = XDocument.Load(rdl);
         var ns = doc.Root!.Name.Namespace;
         var color = Assert.Single(doc.Descendants(ns + "Line").SelectMany(line => line.Descendants(ns + "Color")),
@@ -82,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var rule = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportRule>(), item => item.StrokeRgb == 0x563412);
@@ -95,12 +95,12 @@ public sealed partial class CrystalReportProgramTests {
             includePageHeader: false, includeReportFooter: false,
             reportHeaderBands: [(400, [], false), (200, NativeHorizontalRuleRecord(1, 0, 1600, 0xc0c0c0), false)])];
         using var source = BlankSectionReport(contents);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 3; i++) rows.Rows.Add(i, $"Order {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
@@ -114,7 +114,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain(rendered.Render.Drawing(2).Shapes, shape => shape.Shape.StrokeColor == gray);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var report = XElement.Load(rdl);
         XNamespace ns = report.Name.Namespace;
@@ -129,7 +129,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var rules = Assert.Single(result.Pages).Items.OfType<PlacedReportRule>().ToArray();
@@ -157,9 +157,9 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
 
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
@@ -170,7 +170,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(OfficeStrokeLineCap.Butt, dotted.Shape.StrokeLineCap);
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report);
         workbook.Position = 0;
         using var zip = new ZipArchive(workbook, ZipArchiveMode.Read);
         using var drawing = zip.GetEntry("xl/drawings/drawing1.xml")!.Open();
@@ -178,7 +178,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("dot", (string?)Assert.Single(XDocument.Load(drawing).Descendants(graphics + "prstDash")).Attribute("val"));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
         Assert.Single(document.Descendants(ns + "Line"), line => line.Element(ns + "Style")?.Element(ns + "Border")
@@ -193,8 +193,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "Item");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal((612d, 792d), (page.Width, page.Height));
@@ -212,9 +212,9 @@ public sealed partial class CrystalReportProgramTests {
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "A");
         rows.Rows.Add(2d, "B");
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         options.Parameters.Set("LanguageCode", 11d);
-        options.SetData("Records", rows);
+        options.Tables["Records"] = rows;
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var rules = output.Pages.SelectMany(page => page.Items).OfType<PlacedReportRule>()
             .Where(item => item.Rectangle.Width == 70d).ToArray();
@@ -223,7 +223,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.All(rules, item => Assert.Equal(1d, item.Thickness));
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
+    private static (ReportDocument Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
         byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456,
         int? letterWidth = null, int headerOption = 0, bool detailRule = false, bool defaultForm = false) {

@@ -4,12 +4,16 @@ namespace OfficeIMO.Reporting.Model;
 
 internal static partial class ReportPaginator {
     private static ReportBand ReserveFixedBands(IReadOnlyList<ReportItem> items, string location, ReportScope scope,
-        CancellationToken token) {
+        double width, double availableHeight, CancellationToken token) {
         scope.SpendWork(items.Count);
         double height = 0;
         List<ReportBandAnchor>? anchors = null;
         foreach (var item in items) {
             token.ThrowIfCancellationRequested();
+            if (item is ReportPositionedBandItem { ReservesMeasuredHeight: true } growing) {
+                height += MeasureReservation(growing, scope, width, availableHeight - height, token);
+                continue;
+            }
             if (item is not ReportPositionedBandItem { CanReserveHeight: true } positioned) {
                 throw new ReportException("REPORT_PAGE_TOTAL_LAYOUT", location, "Page bands with deferred values must have a fixed height.");
             }
@@ -19,6 +23,10 @@ internal static partial class ReportPaginator {
         }
         return ReportBand.Space(height) with { Anchors = anchors };
     }
+
+    // The final page count is unknown here. Placement measures the band again and rejects a different height.
+    private static double MeasureReservation(ReportPositionedBandItem band, ReportScope scope, double width, double height,
+        CancellationToken token) => band.Measure(scope.ForPage(scope.PageNumber, 1), width, height, token).Single().Height;
 
     private static void PlaceDeferredPageBands(List<ReportPage> pages, DeferredPageBands deferred, ReportScope scope,
         int logicalPages, CancellationToken token) {
@@ -72,6 +80,12 @@ internal static partial class ReportPaginator {
                 bands.Add(new HeaderBand(measured, null));
                 stack.Add(measured, includeItems: false);
             } else {
+                if (positioned.ReservesMeasuredHeight) {
+                    var space = ReportBand.Space(MeasureReservation(positioned, scope, width, height - stack.Height, token));
+                    bands.Add(new HeaderBand(space, positioned));
+                    stack.Add(space);
+                    continue;
+                }
                 if (!positioned.CanReserveHeaderHeight) throw UnqualifiedHeader();
                 if (positioned.IsSuppressed(scope, token)) continue;
                 var reserved = ReportBand.Space(positioned.Rectangle.Height) with {

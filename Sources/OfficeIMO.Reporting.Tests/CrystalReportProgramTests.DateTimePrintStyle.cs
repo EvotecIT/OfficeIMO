@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         string cultureName, string renderedDate, string excelFormat, bool includeClock, bool hiddenClock = false) {
         using var source = DateTimeShortStyleReport(dateTimeOrder: includeClock || hiddenClock ? (byte)0 : (byte)2,
             storeClockOptions: true, hiddenSeconds: hiddenClock ? (byte)2 : null);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -31,9 +31,9 @@ public sealed partial class CrystalReportProgramTests {
         var timestamp = new DateTime(2026, 3, 6, 17, 18, 19);
         rows.Rows.Add((short)7, "With date", timestamp);
         rows.Rows.Add((short)8, "Missing date", DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = new CultureInfo(cultureName, useUserOverride: false) };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = new CultureInfo(cultureName, useUserOverride: false) };
         options.Parameters.Set("LanguageCode", 11d);
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Collection(Assert.Single(output.Pages).Items.OfType<PlacedReportText>(),
             date => {
                 Assert.Equal(renderedDate, date.Value);
@@ -56,7 +56,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("17:18", pdfText);
 
         using var xlsx = new MemoryStream();
-        output.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        output.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var book = new ZipArchive(xlsx, ZipArchiveMode.Read);
         XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -77,7 +77,7 @@ public sealed partial class CrystalReportProgramTests {
             (string?)item.Attribute("formatCode") == excelFormat);
 
         using var rdl = new MemoryStream();
-        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var export = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         XNamespace ns = report.Root!.Name.Namespace;
         var box = Assert.Single(report.Descendants(ns + "Textbox"));
@@ -97,17 +97,17 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeDateTimeSystemShortDateRequiresAQualifiedClockForCombinedDisplay() {
         using var source = DateTimeShortStyleReport(dateTimeOrder: 0);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Combined date and time", failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     [Fact]
     public void NativeDateTimeWithVisibleSecondsCannotBeReducedToDateOnly() {
         using var source = DateTimeShortStyleReport(0, hiddenSeconds: 0);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Contains("Combined date and time clock style", failure.Message);
     }

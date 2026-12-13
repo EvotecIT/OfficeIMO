@@ -11,7 +11,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeAdjacentRecordFormulasFollowSelectedSortedDetailsAcrossPages() {
         using var source = AdjacentRecordReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -21,9 +21,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(10, "", "Use");
         rows.Rows.Add(30, "A", "Use");
         rows.Rows.Add(5, "Z", "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options);
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options);
         string[] labels = ["Start|End:20", "A|:10", "Start|Z:5", "|End:Last"];
         var result = prepared.Run();
         foreach (var run in new[] { result, prepared.Run() }) {
@@ -32,7 +32,7 @@ public sealed partial class CrystalReportProgramTests {
                 Assert.IsType<PlacedReportText>(Assert.Single(band.Items)).Value));
             Assert.Equal(new[] { 30, 20, 10, 5 }, Assert.Single(run.Tables).Rows.Cast<DataRow>().Select(row => (int)row[0]));
         }
-        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Equal(labels, Assert.Single(flowOnly.FlowSections).Body.Select(band =>
             Assert.IsType<PlacedReportText>(Assert.Single(band.Items)).Value));
 
@@ -44,7 +44,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION" &&
             item.Message.IndexOf("@Previous label", StringComparison.Ordinal) >= 0);
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
         string code, string diagnostic) {
         using var source = AdjacentRecordReport(printPhase, header);
         var failure = Assert.Throws<ReportException>(() =>
-            CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition.Compile(ReportOutputs.Pdf));
+            CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition.Compile(ReportOutputs.Pdf));
         Assert.Equal(code, failure.Code);
         Assert.Contains(diagnostic, failure.Message);
     }

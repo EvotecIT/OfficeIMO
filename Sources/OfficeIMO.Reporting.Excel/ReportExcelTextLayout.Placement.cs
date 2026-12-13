@@ -8,10 +8,10 @@ internal sealed partial class ReportExcelTextLayout {
         authoredRuleEdges = null;
         if (_page.Items.Any(item => item is PlacedReportText { ContentPadding: > 0, Value.Length: > 0 })) {
             const string message = "Worksheet cells use Excel padding in place of the report's authored text padding.";
-            if (_policy != OfficeConversionLossPolicy.Allow) throw ReportExcelExtensions.LayoutError(_name, message);
+            if (_policy != OfficeLossPolicy.Report) throw ReportExcelExtensions.LayoutError(_name, message);
             Approximation("REPORT_XLSX_TEXT_PADDING", _name, message);
         }
-        if (_policy != OfficeConversionLossPolicy.Allow) return _page;
+        if (_policy != OfficeLossPolicy.Report) return _page;
         var numericRulePositions = new Dictionary<int, double>();
         var sourceClearance = ReportExcelPaintOrder.Validate(_page, _name, permitRuleClearance: true, ref remainingWork, token,
             numericRulePositions: numericRulePositions);

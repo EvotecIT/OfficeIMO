@@ -26,15 +26,15 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeRepositoryPicturesKeepTheirEmbeddedBitmapsAndIndependentClickTargets() {
         using var native = NativeRepositoryPictures();
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "First shipment");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.FixedHtml
-            | ReportOutputs.Docx | ReportOutputs.Rtf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.HtmlPages
+            | ReportOutputs.Word | ReportOutputs.Rtf | ReportOutputs.ExcelPages).Prepare(options).Run();
         var images = Assert.Single(result.Pages).Items.OfType<PlacedReportImage>().ToArray();
         Assert.Collection(images,
             header => { Assert.Equal(new ReportRectangle(30, 12, 30, 12), header.Rectangle); Assert.Equal(EmbeddedBitmap(), header.Bytes); },
@@ -62,10 +62,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, fixedLinks.Select(a => a.Element("img")?.Attribute("alt")?.Value));
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, CancellationToken.None);
+        result.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report, CancellationToken.None);
         AssertDrawingLinks(workbook, "xl/drawings/drawing1.xml", "xl/drawings/_rels/drawing1.xml.rels");
         using var docx = new MemoryStream();
-        result.SaveAsDocx(docx, OfficeConversionLossPolicy.Allow);
+        result.SaveAsDocx(docx, OfficeLossPolicy.Report);
         docx.Position = 0;
         using (var word = OfficeIMO.Word.WordDocument.Load(docx)) {
             var pictureLinks = word.HyperLinks;
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.All(pictureLinks, link => Assert.NotNull(Assert.Single(link.Runs).Image));
         }
         using var rtf = new MemoryStream();
-        result.SaveAsRtf(rtf, OfficeConversionLossPolicy.Allow);
+        result.SaveAsRtf(rtf, OfficeLossPolicy.Report);
         rtf.Position = 0;
         var fields = RtfDocument.Load(rtf).Document.Blocks.OfType<RtfParagraph>().SelectMany(paragraph => paragraph.Inlines)
             .OfType<RtfField>().ToArray();
@@ -83,15 +83,15 @@ public sealed partial class CrystalReportProgramTests {
         Assert.All(fields, field => Assert.Single(field.Result.Inlines.OfType<RtfImage>()));
 
         using var editable = new MemoryStream();
-        var strict = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, editable));
+        var strict = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, editable));
         Assert.Equal(2, strict.Report.Diagnostics.Count(issue => issue.Code == "RDL_EXPORT_CRYSTAL_REPOSITORY_IMAGE"));
         Assert.Equal(0, editable.Length);
-        RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, editable, OfficeLossPolicy.Report);
         var xml = XDocument.Load(editable);
         var ns = xml.Root!.Name.Namespace;
         Assert.Equal(new[] { "=\"" + HeaderPictureLink + "\"", "=\"" + FooterPictureLink + "\"" },
             xml.Descendants(ns + "Image").Select(picture => Assert.Single(picture.Descendants(ns + "Hyperlink")).Value));
-        Assert.Equal("REPORT_PNG_HYPERLINK", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Png)).Code);
+        Assert.Equal("REPORT_PNG_HYPERLINK", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Images)).Code);
     }
 
     [Theory]
@@ -101,11 +101,11 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeRepositoryPicturesRequireTheCorrectReferenceAndAnEmbeddedBitmap(
         bool wrongHeaderFlag, bool missingFooterImage, bool truncateFooterImage, string diagnostic) {
         using var native = NativeRepositoryPictures(wrongHeaderFlag, missingFooterImage, truncateFooterImage);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(diagnostic, failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static void AssertDrawingLinks(Stream artifact, string drawingPart, string relationshipPart) {

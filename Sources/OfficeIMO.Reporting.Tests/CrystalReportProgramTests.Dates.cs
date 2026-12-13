@@ -42,17 +42,17 @@ public sealed partial class CrystalReportProgramTests {
         var columns = new[] { 7, 8, 9, 10 }.Select((ordinal, index) => new ReportTextItem(new(index * 64, 0, 62, 16),
             [native.ComputedFields[ordinal].Expression!], 9)).ToArray();
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 20), columns, detailDataset: "Records");
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [native.Dataset], [
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [native.Dataset], [
             new ReportSection(300, 450, 15, 15, 15, 15, 20, [detail], new ReportPageBands([], [], []), UseStandardFontMetrics: true)
         ], CultureInfo.GetCultureInfo("en-US"), parameters: native.Parameters);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(new object?[] { 2d, 12.875d, -12d, "-12", 2d, 7.5d, 7d, "7", 0d, null, null, null, null, .5d, 0d, "0" },
             page.Items.OfType<PlacedReportText>().Select(text => text.ScalarValue));
 
         using var exported = new MemoryStream();
-        RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, exported, OfficeLossPolicy.Report);
         XNamespace rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
         var document = XDocument.Load(exported);
         var filtered = Assert.Single(document.Descendants(rdl + "FilterExpression"));
@@ -76,7 +76,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(extraFields: Field("DisplayDate", CrystalSavedFieldType.Date)),
             .. ConditionalDetailLayout(-1, -1, displayedField: ("Items.DisplayDate", 0, 2), dateStyle: dateStyle, dateTimeOrder: 0)]);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var table = new DataTable();
         table.Columns.Add("Items.Code", typeof(short));
         table.Columns.Add("Items.Label", typeof(string));
@@ -85,7 +85,7 @@ public sealed partial class CrystalReportProgramTests {
         table.Rows.Add((short)7, "Item", date);
         var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
-        var options = new ReportRunOptions { Culture = culture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = table } };
+        var options = new ReportData { Culture = culture, Tables = { ["Records"] = table } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         var text = Assert.Single(page.Items.OfType<PlacedReportText>());
@@ -181,14 +181,14 @@ public sealed partial class CrystalReportProgramTests {
             [compiled.ComputedFields[ordinal].Expression!], 10)).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 40), items, detailDataset: "Records");
         var section = new ReportSection(300, 450, 15, 15, 15, 15, 40, [band], UseStandardFontMetrics: true);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [compiled.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [compiled.Dataset], [section],
             CultureInfo.InvariantCulture, parameters: compiled.Parameters);
         var plan = definition.Compile(ReportOutputs.Pdf);
-        var run = new ReportRunOptions {
+        var run = new ReportData {
             PrintDate = new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero),
             TimeZone = TimeZoneInfo.CreateCustomTimeZone("Test +02", TimeSpan.FromHours(2), "Test +02", "Test +02")
         };
-        run.SetData("Records", rows);
+        run.Tables["Records"] = rows;
         run.Parameters.Set("LanguageCode", 11d);
         var sentinel = new DateTime(9999, 12, 31);
         run.Parameters.Set("Cutoff", sentinel);
@@ -215,12 +215,12 @@ public sealed partial class CrystalReportProgramTests {
         var dateText = new ReportTextItem(new ReportRectangle(0, 0, 150, 16), [compiled.ComputedFields[8].Expression!],
             10, numberFormat: "yyyy-MM-dd HH:mm:ss");
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [dateText], detailDataset: "Records");
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [compiled.Dataset], [
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [compiled.Dataset], [
             new ReportSection(300, 450, 15, 15, 15, 15, 20, [detail],
                 new ReportPageBands([], [], []), UseStandardFontMetrics: true)
         ], CultureInfo.GetCultureInfo("en-US"), parameters: compiled.Parameters);
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
 
         XNamespace rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
         var rdlReport = XDocument.Load(output);

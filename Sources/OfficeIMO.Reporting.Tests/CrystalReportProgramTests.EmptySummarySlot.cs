@@ -11,12 +11,12 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeXiEmptySummarySlotPreservesTheFollowingFormulaOrdinal() {
         using var native = XiSummarySlotReport(Formula(EmptySummarySlotName, 17));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add("Dispatch");
-        var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Equal("Dispatch", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
         Assert.Equal("Dispatch", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
     }
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
             _ => Formula(EmptySummarySlotName, 17)
         };
         using var native = XiSummarySlotReport(placeholder, minor: variant == 5 ? 1 : 0);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains("summary formula slot", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -46,11 +46,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeXiEmptySummarySlotCannotBeUsedAsACalculatedField() {
         using var native = XiSummarySlotReport(Formula(EmptySummarySlotName, 17), showPlaceholder: true);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Unqualified calculated field or scope", failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static MemoryStream XiSummarySlotReport(byte[] placeholder, int minor = 0, bool showPlaceholder = false) {

@@ -25,9 +25,9 @@ public sealed partial class CrystalReportProgramTests {
         var text = new ReportTextItem(new ReportRectangle(0, 0, 50, 14), [new CrystalStaticExpression("Code", "Items.Code")], 10);
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [text], "Records");
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 20, [detail], new ReportPageBands([], [], []), UseStandardFontMetrics: true);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
-        var plan = definition.Compile(ReportOutputs.DataJson | ReportOutputs.Pdf);
+        var plan = definition.Compile(ReportOutputs.Json | ReportOutputs.Pdf);
         using var rows = new DataTable();
         foreach (var field in program.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
         var morning = new DateTime(2026, 12, 4, 8, 0, 0);
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "C-Gate", morning, "Use", 1d);
         rows.Rows.Add(6, "A", DBNull.Value, "Use", 0d);
         rows.Rows.Add(7, "Z", DBNull.Value, "Exclude", double.NaN);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = plan.Prepare(options);
         var result = prepared.Run();
@@ -51,7 +51,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(expected, Ids(Assert.Single(prepared.Run().Tables)));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SORT_ORDER");
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
@@ -75,7 +75,7 @@ public sealed partial class CrystalReportProgramTests {
         var item = new ReportTextItem(new ReportRectangle(0, 0, 75, 14), [running], 10, numberFormat: "F2");
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [item], "Records");
         var section = new ReportSection(200, 100, 5, 5, 5, 5, 20, [band]);
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section], CultureInfo.InvariantCulture,
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section], CultureInfo.InvariantCulture,
             parameters: program.Parameters);
         using var rows = new DataTable();
         foreach (var field in program.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(500d, "Ignore", 10d, 0d);
         rows.Rows.Add(3d, "Use", 2d, 0d);
         rows.Rows.Add(5d, "Use", 2d, 0d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var printed = report.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages.SelectMany(page => page.Items).OfType<PlacedReportText>();
         Assert.Equal(new object[] { 1d, 4d, 12d }, printed.Select(item => item.ScalarValue));
@@ -92,7 +92,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeRecordSortOrdersDetailsInsideEachAuthoredGroup() {
         var program = Compile([.. Definition(PrinterSettings()), .. Field("Code", CrystalSavedFieldType.Int32), .. Sort("Accounts.Code", 1, 1)]);
-        var definition = new ReportDefinition("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture);
+        var definition = new ReportDocument("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture);
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Columns.Add("Accounts.Code", typeof(int));
@@ -100,8 +100,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", 1);
         rows.Rows.Add("West", 5);
         rows.Rows.Add("East", 2);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
-        var result = definition.Compile(ReportOutputs.DataJson).Prepare(options).Run();
+        var options = new ReportData { Tables = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Json).Prepare(options).Run();
         Assert.Equal(new[] { ("East", 2), ("East", 1), ("West", 5), ("West", 3) },
             Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => ((string)row[GroupField], (int)row["Accounts.Code"])));
     }
@@ -110,14 +110,14 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeSingleCharacterSortUsesCrystalCaseAndPunctuationOrder() {
         byte[] character = Record(0x0073, Record(0x0072, Record(0x0071, Name("Symbol"), [11, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 4])));
         var program = Compile([.. DeclarativeDefinition(extraFields: character), .. Sort("Items.Symbol", 2)], promptLength: 16);
-        var definition = new ReportDefinition("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture,
+        var definition = new ReportDocument("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture,
             parameters: program.Parameters);
         using var rows = new DataTable();
         foreach (var field in program.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
         foreach (string? value in new[] { "b", "B", ":", "1", "a", "A", "_", " ", "", null }) rows.Rows.Add((short)0, "", value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.DataJson).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Json).Prepare(options).Run();
         Assert.Equal(new[] { null, "", " ", ":", "_", "1", "A", "B", "a", "b" },
             Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => row["Items.Symbol"] as string));
     }

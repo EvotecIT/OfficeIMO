@@ -23,8 +23,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", 10.00m, "Live");
         rows.Rows.Add("Filtered", 100.00m, "Skip");
 
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.Xml)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var page = Assert.Single(result.Pages);
         Assert.Equal(new[] { "Regional register", "A", "B" }, page.Items.OfType<PlacedReportText>().Select(text => text.Value));
         bool hasFooter = groupFooterAreaVisible == true;
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "22.50", "8.00" }, table.Descendants("Group").Select(g => g.Descendants("Summary").First().Value));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         Assert.Single(xml.Descendants(ns + "Group"));
@@ -55,14 +55,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Hidden detail");
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(options).Run();
         var title = Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(result.Pages).Items));
         Assert.Equal("Title only", title.Value);
         Assert.Single(result.Tables.Single().Rows.Cast<DataRow>());
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         Assert.Empty(xml.Descendants(ns + "Tablix"));
@@ -73,8 +73,8 @@ public sealed partial class CrystalReportProgramTests {
     public void RdlPackageKeepsContextForABlankChildWithSuppressedDetails() {
         using var source = CreateLinkedParentReport("LanguageCode", childLayout:
             SuppressedSectionLayout(grouped: false, suppressDetailArea: false, boxEndSection: null, blankTitle: true)).Report;
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
-        var package = RdlWriter.BuildPackage(definition, OfficeConversionLossPolicy.Allow, default);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 240);
+        var package = RdlWriter.BuildPackage(definition, OfficeLossPolicy.Report, default);
         using var manifestStream = new MemoryStream(package.Manifest);
         var manifest = Assert.Single(XDocument.Load(manifestStream).Root!.Elements("Subreport"));
         string context = (string)manifest.Attribute("contextDataset")!;
@@ -97,7 +97,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("In-band drawing section reference", failure.Message);
     }
 
-    private static (ReportDefinition Definition, ReportRunOptions Options) ReadSummaryReport(bool grouped,
+    private static (ReportDocument Definition, ReportData Options) ReadSummaryReport(bool grouped,
         bool suppressDetailArea = false, int? boxEndSection = null, bool? groupFooterAreaVisible = null) {
         byte[] source = grouped ? RankedGroupProgram() : DeclarativeDefinition(extraFormulas:
             Calculated("Title", "'Title only'", CrystalSavedFieldType.String, false, false, [], textBytes: 22));
@@ -106,7 +106,7 @@ public sealed partial class CrystalReportProgramTests {
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);
         var program = CrystalReportProgram.Read([.. source, .. SuppressedSectionChart()], fields, grouped ? 0 : 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default, subreport: true);
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         if (!grouped) options.Parameters.Set("LanguageCode", 11d);
         return (definition, options);
     }

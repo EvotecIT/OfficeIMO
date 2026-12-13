@@ -10,21 +10,21 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeVersionElevenShortSectionsPreservePositionedAndEditableOutput() {
         using var native = LegacyShortSectionReport(11);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "First label");
         rows.Rows.Add(2, "Second label");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { ("Labels", 10d), ("First label", 30d), ("Second label", 55d) },
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(item => (item.Value, item.Rectangle.Top)));
         Assert.Equal(new short[] { 1, 2 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT");
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
@@ -39,11 +39,11 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeUnknownShortSectionSettingsKeepTheTabularProfile(int version, bool unfamiliarTail,
         bool conditionalSection, string diagnostic, string reason) {
         using var native = LegacyShortSectionReport(version, unfamiliarTail, conditionalSection);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal(diagnostic, failure.Code);
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     [Theory]
@@ -52,13 +52,13 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeVersionElevenUsesCallerPaperWhenTheDefinitionLeavesSizeImplicit(bool hasPaperRectangle,
         double width, double height) {
         using var native = LegacyShortSectionReport(11, pageRecords: VersionElevenPaperSetup(hasPaperRectangle));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200,
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200,
             defaultPaperTwips: (11906, 16838));
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "One line");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal((width, height), (page.Width, page.Height));
@@ -71,12 +71,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, "page setup options")]
     public void NativeVersionElevenRequiresSuppliedPaperAndQualifiedSetupWhenPaperIsImplicit(bool unfamiliarOption, string reason) {
         using var native = LegacyShortSectionReport(11, pageRecords: VersionElevenPaperSetup(false, unfamiliarOption));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200,
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200,
             defaultPaperTwips: unfamiliarOption ? (11906, 16838) : null);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static byte[] VersionElevenPaperSetup(bool hasPaperRectangle, bool unfamiliarOption = false) => [

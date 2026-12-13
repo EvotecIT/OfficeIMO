@@ -33,9 +33,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(99, "Omitted", "Skip");
         rows.Rows.Add(30, "First selected", "Use");
         rows.Rows.Add(20, "Middle selected", "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, MaxPages = 1 };
+        var options = new ReportData { Tables = { ["Records"] = rows }, MaxPages = 1 };
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf);
+        var plan = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf);
         var prepared = plan.Prepare(options);
         var result = prepared.Run();
         Assert.Equal(new[] { 30, 20, 10 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => (int)row[0]));
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Invalid band height", elementAtZeroHeight.Message);
 
         using var rdl = new MemoryStream();
-        var conversion = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var conversion = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Equal(0, rdl.Length);
 

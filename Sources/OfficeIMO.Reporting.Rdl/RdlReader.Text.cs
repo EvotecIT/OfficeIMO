@@ -1,7 +1,6 @@
 using System.Data;
 using System.Globalization;
 using System.Numerics;
-using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Serialization;
@@ -10,16 +9,10 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlReader {
-    private static readonly Regex FieldPattern = new(@"^Fields!([a-zA-Z_][a-zA-Z0-9_]*)\.Value$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly Regex AggregatePattern = new(
-        @"^(?<operation>Sum|Avg|Count|CountDistinct|First|Last|Min|Max)\(\s*Fields!(?<field>[a-zA-Z_][a-zA-Z0-9_]*)\.Value\s*(?:,\s*""(?<scope>[^""]+)""\s*)?\)$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly Regex CountRowsPattern = new(@"^CountRows\(\s*(?:""(?<scope>[^""]+)""\s*)?\)$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
     private ReportTextItem ReadTextbox(XElement element, double? cellWidth, double? cellHeight,
-        string? dataset, IReadOnlyList<string> scopes, bool allowField) {
-        Only(element, "Paragraphs", "Left", "Top", "Width", "Height", "CanGrow", "CanShrink", "Style");
+        string? dataset, IReadOnlyList<string> scopes, bool allowField, bool allowPage = false) {
+        // A textbox is always placed whole, so KeepTogether has nothing to change.
+        Only(element, "KeepTogether", "Paragraphs", "Left", "Top", "Width", "Height", "CanGrow", "CanShrink", "Style");
         CheckEmptyStyle(element);
         bool grows = HasTrueValue(element, "CanGrow");
         if (HasTrueValue(element, "CanShrink")) {
@@ -51,11 +44,11 @@ internal sealed partial class RdlReader {
             }
 
             fontSize = currentSize;
-            values.Add(ReadValue(Required(run, "Value"), dataset, scopes, allowField, allowAggregate: true));
+            values.Add(ReadValue(Required(run, "Value"), dataset, scopes, allowField, allowAggregate: true, allowPage));
         }
 
         return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight,
-            name: element.Attribute("Name")?.Value) { Grows = grows };
+            name: element.Attribute("Name")?.Value) { Grows = grows, KeepsTogether = HasTrueValue(element, "KeepTogether") };
     }
 
     private bool HasTrueValue(XElement element, string property) {
@@ -71,7 +64,7 @@ internal sealed partial class RdlReader {
     }
 
     private ReportExpression ReadValue(XElement element, string? dataset, IReadOnlyList<string> scopes,
-        bool allowField, bool allowAggregate) {
+        bool allowField, bool allowAggregate, bool allowPage = false) {
         bool textboxValue = element.Name == _ns + "Value";
         string? mode = (string?)element.Attribute("EvaluationMode");
         string? dataType = (string?)element.Attribute("DataType");
@@ -82,18 +75,23 @@ internal sealed partial class RdlReader {
             throw Unsupported(element);
         }
         bool constant = textboxValue && mode == "Constant";
-        return ReadExpression(element.Value, new ReportExpressionScope(_datasets, dataset, scopes, allowField, allowAggregate), constant,
+        var scope = new ReportExpressionScope(_datasets, dataset, scopes, allowField, allowAggregate) {
+            Parameters = _parameters, AllowPage = allowPage
+        };
+        var expression = ReadExpression(element.Value, scope, constant,
             (code, message) => code == "RDL_UNSUPPORTED" ? Unsupported(element) : Error(element, code, message));
+        _usedParameters.UnionWith(expression.ParameterNames);
+        return expression;
     }
 
-    internal static string ExpressionLanguage(ReportExpression expression) => expression is RdlExpression
+    internal static string ExpressionLanguage(ReportExpression expression) => expression is RdlSourceExpression
         ? "RDL"
         : throw ReportSerializationJson.Invalid("Expression", "The definition contains an expression outside the RDL profile.");
 
     internal static bool TryGetExportExpression(ReportExpression expression, out bool constant) {
         constant = expression is RdlExpression { IsLiteral: true } &&
             (expression.ForceLiteralSource || expression.Source.TrimStart().StartsWith("=", StringComparison.Ordinal));
-        return expression is RdlExpression;
+        return expression is RdlSourceExpression;
     }
 
     internal static ReportExpression ReadExchangeExpression(string language, string source, ReportExpressionScope scope, bool constant) {
@@ -101,48 +99,13 @@ internal sealed partial class RdlReader {
         return ReadExpression(source, scope, constant, ReportSerializationJson.Invalid);
     }
 
-    private static ReportExpression ReadExpression(string source, ReportExpressionScope context, bool constant,
+    private static RdlSourceExpression ReadExpression(string source, ReportExpressionScope context, bool constant,
         Func<string, string, ReportException> error) {
         if (constant || !source.StartsWith("=", StringComparison.Ordinal)) {
             return new RdlExpression(source, ExpressionKind.Literal, constant: constant);
         }
 
-        string? dataset = context.Dataset;
-        string expression = source.Substring(1).Trim();
-        Match field = FieldPattern.Match(expression);
-        if (field.Success && context.AllowField) {
-            string name = field.Groups[1].Value;
-            ValidateField(context.Datasets, dataset, name, error);
-            return new RdlExpression(source, ExpressionKind.Field, name);
-        }
-
-        Match aggregate = AggregatePattern.Match(expression);
-        if (!aggregate.Success) aggregate = CountRowsPattern.Match(expression);
-        if (aggregate.Success && context.AllowAggregate) {
-            var operation = aggregate.Groups["operation"].Value.ToUpperInvariant() switch {
-                "SUM" => ExpressionKind.Sum,
-                "AVG" => ExpressionKind.Average,
-                "COUNT" => ExpressionKind.Count,
-                "COUNTDISTINCT" => ExpressionKind.CountDistinct,
-                "MIN" => ExpressionKind.Minimum,
-                "MAX" => ExpressionKind.Maximum,
-                "FIRST" => ExpressionKind.First,
-                "LAST" => ExpressionKind.Last,
-                _ => ExpressionKind.CountRows
-            };
-            string name = aggregate.Groups["field"].Value;
-            string? scopeName = aggregate.Groups["scope"].Success ? aggregate.Groups["scope"].Value : null;
-            if (scopeName is not null && context.Datasets.ContainsKey(scopeName)) {
-                dataset = scopeName;
-            } else if (scopeName is not null && !context.ContainingScopes.Contains(scopeName, StringComparer.Ordinal)) {
-                throw error("RDL_SCOPE_UNKNOWN", $"Aggregate scope '{scopeName}' is not in scope.");
-            }
-            if (operation != ExpressionKind.CountRows) ValidateField(context.Datasets, dataset, name, error);
-            else if (dataset is null) throw error("RDL_SCOPE_UNKNOWN", "CountRows requires a dataset or containing scope.");
-            return new RdlExpression(source, operation, name, scopeName);
-        }
-
-        throw error("RDL_UNSUPPORTED", "The expression is outside the supported RDL profile.");
+        return new ExpressionParser(source, context, error).Parse();
     }
 
     private static void ValidateField(IReadOnlyDictionary<string, ReportDataset> datasets, string? dataset, string field,
@@ -157,7 +120,7 @@ internal sealed partial class RdlReader {
 
     private sealed class RdlExpression(
         string source, ExpressionKind kind, string? field = null, string? scopeName = null, bool constant = false)
-        : ReportExpression(source) {
+        : RdlSourceExpression(source) {
         internal override ReportExpressionDefinition? Definition => kind == ExpressionKind.Field
             ? new ReportExpressionDefinition.Field(@field!) : null;
         internal bool IsLiteral => kind == ExpressionKind.Literal;

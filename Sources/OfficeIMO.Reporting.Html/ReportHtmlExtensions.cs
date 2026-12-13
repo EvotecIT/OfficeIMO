@@ -1,32 +1,46 @@
 namespace OfficeIMO.Reporting.Html;
 
-/// <summary>Writes prepared report output as HTML.</summary>
-public static partial class ReportHtmlExtensions {
-    /// <summary>Writes the prepared pages as fixed-page HTML to a caller-owned stream, leaving it open.</summary>
-    /// <remarks>
-    /// Each page keeps its printed size. Text is positioned HTML that browsers draw with their own fonts, so line breaks
-    /// and glyph widths can differ slightly from PDF. Rules, boxes, frames and shadows are inline SVG; pictures are embedded.
-    /// </remarks>
-    public static OfficeConversionReport SaveAsFixedHtml(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
-        WriteFixedHtml(report, destination, null, cancellationToken);
-
-    /// <summary>Writes fixed-page HTML and replaces the destination only after a successful export.</summary>
-    public static OfficeConversionReport SaveAsFixedHtml(this ReportResult report, string path, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string destination = Path.GetFullPath(path);
-        OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.FixedHtml,
-            stream => conversion = WriteFixedHtml(report, stream, destination, cancellationToken), cancellationToken);
-        return conversion!;
+/// <summary>Saves reports as HTML.</summary>
+public static class ReportHtmlExtensions {
+    /// <summary>Saves the report as one self-contained HTML file.</summary>
+    /// <param name="report">The loaded report.</param>
+    /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
+    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
+    /// <param name="options">Output settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>What was written and every difference from the report's layout.</returns>
+    /// <remarks>Pictures and styles are embedded. <see cref="ReportHtmlExportOptions.Layout"/> picks printed pages or a reading view.</remarks>
+    public static OfficeConversionReport SaveAsHtml(this ReportDocument report, string path, ReportData? data = null,
+        ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportHtmlExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, path, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
     }
 
-    private static OfficeConversionReport WriteFixedHtml(ReportResult report, Stream destination, string? path, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        report.Require(ReportOutputs.FixedHtml);
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        ReportFixedHtmlWriter.Write(report, destination, token);
-        return new OfficeConversionReport("Prepared report", "Fixed HTML", path, report.PageCount, timer.Elapsed);
+    /// <summary>Writes the report as one self-contained HTML file to a stream and leaves the stream open.</summary>
+    /// <remarks>Pictures and styles are embedded. <see cref="ReportHtmlExportOptions.Layout"/> picks printed pages or a reading view.</remarks>
+    public static OfficeConversionReport SaveAsHtml(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportHtmlExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, destination, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
     }
+
+    /// <summary>Asynchronously saves the report as one self-contained HTML file.</summary>
+    public static Task<OfficeConversionReport> SaveAsHtmlAsync(this ReportDocument report, string path, ReportData? data = null,
+        ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportHtmlExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, path, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
+    }
+
+    /// <summary>Asynchronously writes the report as one self-contained HTML file to a stream and leaves the stream open.</summary>
+    public static Task<OfficeConversionReport> SaveAsHtmlAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportHtmlExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, destination, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
+    }
+
+    private static ReportOutputs OutputFor(ReportHtmlExportOptions options) =>
+        options.Layout == ReportHtmlLayout.Pages ? ReportOutputs.HtmlPages : ReportOutputs.HtmlResponsive;
+
+    private static Func<ReportResult, Stream, CancellationToken, ReportWritten> WriterFor(ReportHtmlExportOptions options) =>
+        options.Layout == ReportHtmlLayout.Pages ? ReportFixedHtmlWriter.Write : ReportFlowHtmlWriter.Write;
 }

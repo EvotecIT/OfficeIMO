@@ -20,16 +20,16 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, "en-US", "Base (Mængde)", "Second")]
     public void NativeDisplayFormulaRendersRecordTextAndPreservesTabularValues(bool numeric, string culture, string first, string second) {
         using var source = NativeDisplayReport(numeric);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add(numeric ? "Items.Foreign" : "Items.LineKind", numeric ? typeof(double) : typeof(string));
         rows.Rows.Add(42d, "Base", numeric ? (object)1234.5d : "A");
         rows.Rows.Add(10d, "Second", numeric ? (object)0d : "N");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx)
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelPages | ReportOutputs.ExcelData)
             .Prepare(options).Run();
 
         var text = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -66,7 +66,7 @@ public sealed partial class CrystalReportProgramTests {
         var blocked = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(workbook));
         Assert.Contains("original typed value", blocked.Message);
         Assert.Equal(0, workbook.Length);
-        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_DISPLAY_STRING"
             && item.LossKind == OfficeConversionLossKind.Omission);
         workbook.Position = 0;
@@ -75,7 +75,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { first, second }, XDocument.Load(strings).Descendants(ns + "t").Select(item => item.Value));
 
         using var rdl = new MemoryStream();
-        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var export = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DISPLAY_STRING_VALUE" &&
             item.LossKind == OfficeConversionLossKind.Omission);
         var document = XDocument.Load(rdl);
@@ -90,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlBlankDetailUsesTheDisplayedAmountAndVisibilityUsesTheRawAmount() {
         using var source = NativeDisplayReport(numeric: true, suppressBlankDetail: true, suppressRawZero: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -99,7 +99,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0d, "Hidden raw zero", 500d);
         rows.Rows.Add(DBNull.Value, "Display despite missing raw value", 1234.5d);
         rows.Rows.Add(10d, "Ordinary amount", 0d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -109,7 +109,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(25d, items[1].Rectangle.Top - items[0].Rectangle.Top);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         XNamespace ns = document.Root!.Name.Namespace;
         string row = Assert.Single(document.Descendants(ns + "TablixMember").Elements(ns + "Visibility").Elements(ns + "Hidden")).Value;
@@ -122,7 +122,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeDisplayFormulaRejectsAnUnqualifiedAttachment() {
         using var source = NativeDisplayReport(numeric: true, conditionSlot: 11);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
     }
@@ -130,15 +130,15 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeDisplayFormulaReportsWhenLayoutXlsxReplacesANullValue() {
         using var source = NativeDisplayReport(numeric: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Foreign", typeof(double));
         rows.Rows.Add(DBNull.Value, "Missing amount", 1234.5d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.ExcelPages | ReportOutputs.ExcelData).Prepare(options).Run();
 
         Assert.True(Assert.Single(result.Tables).Rows[0].IsNull("Items.Code"));
         Assert.Equal("1,234.50", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
@@ -146,7 +146,7 @@ public sealed partial class CrystalReportProgramTests {
         var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
         Assert.Contains("original typed value", error.Message);
         Assert.Equal(0, output.Length);
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Single(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_DISPLAY_STRING"
             && item.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -157,16 +157,16 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("ToText(CurrentFieldValue, 2, ' ')", "1 234.50 EUR")]
     public void NumericDisplayFormatsCurrentValueWithoutChangingTheDataset(string format, string display) {
         using var source = NativeDisplayReport(numeric: true, currentNumber: format);
-        var definition = CrystalReportImport.Load(source);
+        var definition = CrystalReport.Load(source);
         using var rows = definition.CreateDataTable("Records");
         var data = rows.NewRow();
         data["Items.Code"] = 1234.5d;
         data["Items.Label"] = "EUR";
         rows.Rows.Add(data);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
-        options.SetData("Records", rows);
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         var text = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
         Assert.Equal(display, text.Value);
         Assert.Equal(1234.5d, text.ScalarValue);
@@ -180,7 +180,7 @@ public sealed partial class CrystalReportProgramTests {
     public void ReportFooterDisplayUsesTheSumAndLastRowAndSuppressesZeroBeforeFormatting(int first, int last, string? expected) {
         using var source = NativeDisplayReport(numeric: true, suppressRawZero: true,
             currentNumber: "ToText(CurrentFieldValue, 2)", summary: true);
-        var definition = CrystalReportImport.Load(source);
+        var definition = CrystalReport.Load(source);
         using var rows = definition.CreateDataTable("Records");
         foreach (var item in new[] { (first, "USD"), (last, "CAD") }) {
             var row = rows.NewRow();
@@ -188,10 +188,10 @@ public sealed partial class CrystalReportProgramTests {
             row["Items.Label"] = item.Item2;
             rows.Rows.Add(row);
         }
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
-        options.SetData("Records", rows);
+        var options = new ReportData { Culture = CultureInfo.InvariantCulture };
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         var values = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
             .Where(item => item.HasDisplayOverride).ToArray();
         if (expected is null) Assert.Empty(values);

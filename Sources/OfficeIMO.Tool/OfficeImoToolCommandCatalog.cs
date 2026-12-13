@@ -11,7 +11,7 @@ internal static class OfficeImoToolCommandCatalog {
     internal const string Schema = "officeimo.tool.commands.v1";
 
     private static readonly Regex OptionPattern = new(
-        @"(?<![\w-])(?<name>--[a-z0-9][a-z0-9-]*)(?:\s+(?<value><[^>]+>|[^\s\[\]<>|-][^\s\[\]]*))?",
+        @"(?<![\w-])(?<name>--[a-z0-9][a-z0-9-]*)(?:\s+(?<value><[^>]+>(?:=<[^>]+>)?|[^\s\[\]<>|-][^\s\[\]]*))?",
         RegexOptions.CultureInvariant);
 
     // A bracketed note with a semicolon, such as "[print-plan options; --paper defaults to ...]", is prose rather than syntax.

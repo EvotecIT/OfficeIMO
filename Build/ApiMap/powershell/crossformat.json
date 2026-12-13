@@ -2370,54 +2370,9 @@
       "name": "Export-OfficeReport",
       "alias": null,
       "status": "new",
-      "synopsis": "Render a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.",
-      "outputType": "OfficeReportExportResult",
+      "synopsis": "Save Crystal, RDL and RDLC reports as PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.",
+      "outputType": "OfficeConversionReport",
       "shouldProcess": true,
-      "parameterSets": [
-        {
-          "name": "LiteralPath",
-          "default": true,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "DataPath",
-              "type": "string",
-              "mandatory": true,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
-              "name": "OutputPath",
-              "type": "string",
-              "mandatory": true,
-              "position": 2,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "No queries are run. The JSON file supplies named datasets. Existing destinations are refused.",
-      "examples": [
-        {
-          "title": "Save a paginated report",
-          "description": "Render local sales data into a PDF.",
-          "code": "Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf"
-        }
-      ]
-    },
-    {
-      "name": "Get-OfficeReportInfo",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Check RPT, RDL and RDLC definition readiness by output without running the report.",
-      "outputType": "OfficeReportInspection",
-      "shouldProcess": false,
       "parameterSets": [
         {
           "name": "Path",
@@ -2430,6 +2385,94 @@
               "position": 0,
               "pipeline": "value",
               "wildcards": true
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none",
+              "note": "The extension selects the format."
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Format",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Format written to OutputDirectory. Defaults to pdf."
+            },
+            {
+              "name": "Data",
+              "type": "object",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Parameter",
+              "type": "hashtable",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UseSavedData",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FormatKey",
+              "type": "byte[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "16 bytes. The module does not include the key."
+            },
+            {
+              "name": "DatasetName",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ExcelLayout",
+              "type": "ReportExcelLayout",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "HtmlLayout",
+              "type": "ReportHtmlLayout",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             },
             {
               "name": "ThrottleLimit",
@@ -2456,6 +2499,94 @@
               ]
             },
             {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "position": 1,
+              "pipeline": "none",
+              "note": "The extension selects the format."
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Format",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Format written to OutputDirectory. Defaults to pdf."
+            },
+            {
+              "name": "Data",
+              "type": "object",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Parameter",
+              "type": "hashtable",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UseSavedData",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FormatKey",
+              "type": "byte[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "16 bytes. The module does not include the key."
+            },
+            {
+              "name": "DatasetName",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ExcelLayout",
+              "type": "ReportExcelLayout",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "HtmlLayout",
+              "type": "ReportHtmlLayout",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -2465,7 +2596,89 @@
           ]
         }
       ],
-      "notes": "Each inspection includes its source Path. Protected Crystal definitions return a blocked finding.",
+      "notes": "No queries are run. Choose OutputPath for one report or OutputDirectory for several.",
+      "examples": [
+        {
+          "title": "Save a PDF from objects",
+          "description": "Pass rows for a report with one dataset.",
+          "code": "$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }\nExport-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales"
+        },
+        {
+          "title": "Export a folder of Crystal reports",
+          "description": "Use the rows saved in each report.",
+          "code": "$key = [IO.File]::ReadAllBytes('./crystal-format.key')\nGet-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeReportInfo",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Check which outputs Crystal, RDL and RDLC reports support without running them.",
+      "outputType": "OfficeReportInspection",
+      "shouldProcess": false,
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value",
+              "wildcards": true
+            },
+            {
+              "name": "FormatKey",
+              "type": "byte[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "16 bytes. The module does not include the key."
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Maximum simultaneous file operations."
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "FormatKey",
+              "type": "byte[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "16 bytes. The module does not include the key."
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Maximum simultaneous file operations."
+            }
+          ]
+        }
+      ],
+      "notes": "Each result includes its source Path. An encrypted Crystal report without FormatKey returns a blocked finding.",
       "examples": [
         {
           "title": "Check report definitions",

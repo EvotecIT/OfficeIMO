@@ -21,10 +21,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= detailCount; i++) rows.Rows.Add(i, $"Shipment {i}");
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Culture = CultureInfo.InvariantCulture, Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
-        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Equal(finalPage, result.Pages.Count);
         Assert.All(result.Pages.Take(finalPage - 1), page => Assert.DoesNotContain(page.Items.OfType<PlacedReportText>(), x => x.DependsOnPage));
         var number = Assert.Single(result.Pages[finalPage - 1].Items.OfType<PlacedReportText>(), item => item.DependsOnPage);
@@ -37,7 +37,7 @@ public sealed partial class CrystalReportProgramTests {
         using var pdf = PdfDocument.Load(output.ToArray());
         Assert.Contains(number.Value, pdf.Pages[finalPage - 1].ExtractText().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
 
-        foreach (var flowResult in new[] { result, report.Compile(ReportOutputs.FlowHtml).Prepare(options).Run() }) {
+        foreach (var flowResult in new[] { result, report.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run() }) {
             using var html = new MemoryStream();
             flowResult.SaveAsFlowHtml(html);
             html.Position = 0;
@@ -52,11 +52,11 @@ public sealed partial class CrystalReportProgramTests {
         var report = ReadReportFooterPageNumber(breakBefore: true);
         using var target = new MemoryStream();
         target.WriteByte(42);
-        var strict = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, target));
+        var strict = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, target));
         Assert.Contains(strict.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_REPORT_FOOTER_PAGE_NUMBER");
         Assert.Equal(new byte[] { 42 }, target.ToArray());
         target.SetLength(0);
-        var conversion = RdlReport.Save(report, target, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, target, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_REPORT_FOOTER_PAGE_NUMBER"
             && issue.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(target);
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, pageHeight: 1640,
                 pageFooterObject: NativePageNumberObject(9, clipped: true))
         ]);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         if (!versionEleven) {
             var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
             Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
@@ -91,13 +91,13 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "First page");
         rows.Rows.Add((short)2, "Second page");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var output = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow).Prepare(options).Run();
+        var output = definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report).Prepare(options).Run();
         Assert.Collection(output.Pages, page => Check(page, 1, "First page"), page => Check(page, 2, "Second page"));
 
         using var editable = new MemoryStream();
-        RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, editable, OfficeLossPolicy.Report);
         var rdl = XDocument.Load(editable);
         var ns = rdl.Root!.Name.Namespace;
         var footer = Assert.Single(rdl.Descendants(ns + "PageFooter"));
@@ -115,11 +115,11 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
-    private static ReportDefinition ReadReportFooterPageNumber(bool breakBefore) {
+    private static ReportDocument ReadReportFooterPageNumber(bool breakBefore) {
         byte[] source = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, pageHeight: 1800,
             reportFooterHeight: 500, reportFooterObject: NativePageNumberObject(17), reportFooterAreaBreak: breakBefore)];
         using var native = BlankSectionReport(source);
-        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
     private static byte[] NativePageNumberObject(int ordinal, bool clipped = false) {

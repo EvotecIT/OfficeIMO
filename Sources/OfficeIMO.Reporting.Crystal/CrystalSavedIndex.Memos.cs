@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal static partial class CrystalSavedIndex {
     private static object[] ReadMemos(Stream rows, Stream? values, CrystalSavedIndexCatalog.MemoLayout layout,
-        IReadOnlyList<CrystalSavedIndexCatalog.Field> fields, byte[] formatKey, ref int remainingBytes, int maximumBytes,
+        IReadOnlyList<CrystalSavedIndexCatalog.Field> fields, byte[]? formatKey, ref int remainingBytes, int maximumBytes,
         ref int remainingCharacters, int characterLimit, int maximumPixels, CancellationToken token) {
         if (values is null || values.Length != layout.CompressedBytes) {
             throw new InvalidDataException("The Crystal memo stream length disagrees with its directory.");

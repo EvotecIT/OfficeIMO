@@ -72,7 +72,7 @@ internal sealed partial class CrystalLayoutReader {
         string font = ReadString(presentation);
         for (int i = 1; i < 8; i++) Require(ReadString(presentation) == font, "Mixed cross-tab chart fonts");
         Require(font == "Arial" && presentation.Remaining == 264
-            && CrystalReportImport.GetSha256(presentation.ReadBytes(264)) == CrossTabColumnChartStyle,
+            && CrystalReport.GetSha256(presentation.ReadBytes(264)) == CrossTabColumnChartStyle,
             "Cross-tab column chart presentation");
         Require(binding.Definition.IsSimpleSum, "Grouped cross-tab chart");
         return new ReportCrossTabChartItem(bounds, binding.Definition, title, categoryTitle, valueTitle, font);
@@ -165,7 +165,7 @@ internal sealed partial class CrystalLayoutReader {
         for (int i = 0; i < 8; i++) Require(ReadString(presentation) == "MS Shell Dlg", $"{chartType} chart font");
         // Admit the complete observed style until its remaining flags can be projected individually.
         Require(presentation.Remaining == optionsLength
-            && CrystalReportImport.GetSha256(presentation.ReadBytes(optionsLength)) == optionsHash,
+            && CrystalReport.GetSha256(presentation.ReadBytes(optionsLength)) == optionsHash,
             $"{chartType} chart presentation");
         return titles;
     }
@@ -191,7 +191,7 @@ internal sealed partial class CrystalLayoutReader {
         }
         // The observed versions share the same presentation except for one unqualified byte.
         // Accept the complete observed profiles while the renderer reports differences in appearance.
-        Require(presentation.Remaining == 264 && CrystalReportImport.GetSha256(presentation.ReadBytes(264)) is
+        Require(presentation.Remaining == 264 && CrystalReport.GetSha256(presentation.ReadBytes(264)) is
             "f0b90d1a99f28500c6969d6fe09cecd1c1fedf887490af0e9ead811731b7a24b" or
             "f0d474ac99cc1e01ed81a74c911cbc1ed4c297089cc117421fbb8566a30ab76e" or
             "15df97e1ed0876d6e68d505c37be9f9f801cf5ad19bd68ccd8c1b17a7cea58ab" or

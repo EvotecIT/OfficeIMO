@@ -199,7 +199,7 @@ public sealed class McpProtocolTests {
         Assert.False(inspection.IsError);
         Assert.NotNull(inspection.StructuredContent);
         var report = inspection.StructuredContent.Value;
-        Assert.Equal("REPORT_ESTATE_DEFINITION_COMPILED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
+        Assert.Equal("REPORT_DEFINITION_SUPPORTED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
         Assert.Equal(2, report.GetProperty("features").GetProperty("Tablix").GetInt32());
         Assert.DoesNotContain("RegionalSales", report.GetRawText(), StringComparison.Ordinal);
 
@@ -218,6 +218,11 @@ public sealed class McpProtocolTests {
             Assert.True(File.ReadAllBytes(pdf).AsSpan().StartsWith("%PDF-"u8));
             var duplicate = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
             Assert.True(duplicate.IsError);
+            File.WriteAllText(bindings, """{"datasets":{"Sales":[{"Region":"East"}]}}""");
+            arguments["overwrite"] = true;
+            var incomplete = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
+            Assert.True(incomplete.IsError);
+            Assert.Contains("Amount", Assert.IsType<TextContentBlock>(Assert.Single(incomplete.Content)).Text, StringComparison.Ordinal);
         } finally {
             Directory.Delete(root, recursive: true);
         }

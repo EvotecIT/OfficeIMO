@@ -40,9 +40,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30, "C", "Use");
         rows.Rows.Add(50, "E", "Use");
         rows.Rows.Add(40, "D", "Use");
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US"), Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(options);
+        var prepared = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(options);
         var result = prepared.Run();
         Assert.Equal(new[] { 50, 40, 30, 20, 10 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => (int)row[0]));
         Assert.Collection(result.Pages,
@@ -61,7 +61,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("Omitted", text);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         var ns = report.Root!.Name.Namespace;
         var counter = Assert.Single(report.Descendants(ns + "TextRun"),

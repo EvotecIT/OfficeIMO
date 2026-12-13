@@ -1,5 +1,4 @@
 #:project ../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj
-#:project ../../Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj
 #:property TargetFramework=net10.0
 #:property Nullable=enable
 #:property ImplicitUsings=enable
@@ -16,8 +15,6 @@ using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
-using OfficeIMO.Reporting.Html;
-using OfficeIMO.Reporting.Pdf;
 
 bool sales = args.Length == 4 && args[3] == "--sales";
 string? rebound = args.Length == 5 && args[3] == "--rebound" ? Path.GetFullPath(args[4]) : null;
@@ -100,16 +97,17 @@ void RenderInventory(JsonElement entry) {
 
 string Export(string name, AccessReportPage[] pages, int limit, string source, string? report = null) {
     string html = Path.Combine(output, name + ".html");
-    var result = AccessReportWorkflow.Prepare(pages, font, maxPages: limit);
-    result.SaveAsFixedHtml(html);
+    File.WriteAllText(html, AccessReportWorkflow.ToFixedHtml(pages, limit));
     string content = File.ReadAllText(html);
     string target = Path.Combine(output, name + ".pdf");
-    result.SaveAsPdf(target);
+    using (var pdf = AccessReportWorkflow.CreatePdf(pages, font, limit)) pdf.Save(target);
     var images = new List<object>();
     foreach (int dpi in new[] { 96, 144, 192 }) {
         string directory = Directory.CreateDirectory(Path.Combine(output, $"png-{dpi}")).FullName;
         int number = 0;
-        foreach (var image in result.ToPagePngs(dpi)) {
+        var options = new AccessReportImageOptions { Scale = dpi / 96d, MaxOutputs = limit };
+        options.Fonts.Add(font.FamilyName, font.Regular);
+        foreach (var image in AccessReportWorkflow.ToImages(pages, options)) {
             if (image.Diagnostics.Count != 0 || Math.Abs(image.DpiX - dpi) > 0.02 || Math.Abs(image.DpiY - dpi) > 0.02)
                 throw new InvalidDataException($"Unexpected image resolution or diagnostics for {name} at {dpi} dpi.");
             string file = Path.Combine(directory, $"{name}-page-{++number}.png");
@@ -271,9 +269,6 @@ if (results.Count == 0) throw new InvalidDataException("Missing report reference
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {
     access = Hash(typeof(AccessDocument).Assembly.Location),
     workflows = Hash(typeof(AccessReportWorkflow).Assembly.Location),
-    reporting = Hash(typeof(OfficeIMO.Reporting.ReportResult).Assembly.Location),
-    reportingPdf = Hash(typeof(ReportPdfExtensions).Assembly.Location),
-    reportingHtml = Hash(typeof(ReportHtmlExtensions).Assembly.Location),
     pdf = Hash(typeof(PdfDocument).Assembly.Location),
     font = Hash(args[2]), culture = culture.Name, results
 }, new JsonSerializerOptions { WriteIndented = true }));

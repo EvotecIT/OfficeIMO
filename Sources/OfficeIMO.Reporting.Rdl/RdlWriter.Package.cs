@@ -29,9 +29,9 @@ internal sealed partial class RdlWriter {
     private XElement? _packageManifest;
     private readonly HashSet<ReportSubreportSite> _packagedSitesWritten = new();
 
-    internal static Package BuildPackage(ReportDefinition definition, OfficeConversionLossPolicy lossPolicy, CancellationToken token) {
+    internal static Package BuildPackage(ReportDocument definition, OfficeLossPolicy lossPolicy, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(definition);
-        if (lossPolicy is not (OfficeConversionLossPolicy.Allow or OfficeConversionLossPolicy.Block)) {
+        if (lossPolicy is not (OfficeLossPolicy.Report or OfficeLossPolicy.Fail)) {
             throw new ArgumentOutOfRangeException(nameof(lossPolicy));
         }
         token.ThrowIfCancellationRequested();
@@ -103,7 +103,7 @@ internal sealed partial class RdlWriter {
         report.Diagnostics.Select(finding => new OfficeDiagnostic(finding.Code, finding.Severity, finding.Message,
             finding.Location is null ? file : file + "/" + finding.Location, finding.Format, finding.LossKind));
 
-    private static ReportDefinition InlineDefinition(ReportDefinition source, ReportSubreportItem item, double parentWidth) {
+    private static ReportDocument InlineDefinition(ReportDocument source, ReportSubreportItem item, double parentWidth) {
         if (source.PositionedSubreports is not null || source.Sections.Count != 1 ||
             source.Sections[0] is not { PageBands: { Header.Count: 0, Footer.Count: 0, HeaderRecordDataset: null } } section ||
             section.HasAnchoredDrawings || section.Items.OfType<ReportPositionedBandItem>().Any(band => band.PrintAtPageBottom)) {
@@ -115,7 +115,7 @@ internal sealed partial class RdlWriter {
             Width = item.PrintableWidth(parentWidth), LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0,
             RightMarginOverlap = 0
         };
-        return new ReportDefinition(source.Profile, source.Datasets, [inline], source.DefaultCulture, source.PrintDiagnostic, source.Parameters);
+        return new ReportDocument(source.Profile, source.Datasets, [inline], source.DefaultCulture, source.PrintDiagnostic, source.Parameters);
     }
 
     private static XElement ManifestChild(PackagedChild child) {

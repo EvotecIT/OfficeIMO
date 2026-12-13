@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -6,89 +7,73 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Pdf;
 
 public static partial class ReportPdfExtensions {
-    /// <summary>Renders all prepared report pages as separate PNG images in page order.</summary>
-    /// <remarks>Standard-metrics reports use an installed metric-compatible Helvetica substitute.</remarks>
-    public static IReadOnlyList<OfficeImageExportResult> ToPagePngs(this ReportResult report, double dpi = 96d,
-        CancellationToken cancellationToken = default) {
+    /// <summary>Renders the report pages as images, in page order.</summary>
+    /// <remarks>
+    /// Differences known from the layout, such as links an image cannot hold, are listed by
+    /// <see cref="SaveAsImages(ReportDocument, string, ReportData?, ReportImageExportOptions?, CancellationToken)"/>;
+    /// <see cref="OfficeLossPolicy.Fail"/> stops this method on them too.
+    /// </remarks>
+    public static IReadOnlyList<OfficeImageExportResult> ToImages(this ReportDocument report, ReportData? data = null,
+        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        report.Require(ReportOutputs.Png);
-        return RenderPages(report, report.Pages, dpi, "Report", cancellationToken);
+        var effective = ReportImageExportOptions.CreateEffective(options);
+        var result = ReportExporter.Evaluate(report, data, effective, ReportOutputs.Images, "Images", cancellationToken);
+        return RenderPages(result, effective, (pdf, pdfOptions) => pdf.ToImages(pdfOptions, cancellationToken), out _, cancellationToken);
     }
 
-    /// <summary>Writes the specified one-based prepared page as a PNG to a caller-owned stream.</summary>
-    public static OfficeConversionReport SavePageAsPng(this ReportResult report, int pageNumber, Stream destination, double dpi = 96d,
-        CancellationToken cancellationToken = default) =>
-        WritePagePng(report, pageNumber, destination, dpi, null, cancellationToken);
+    /// <summary>Asynchronously renders the report pages as images, in page order.</summary>
+    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this ReportDocument report, ReportData? data = null,
+        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => report.ToImages(data, options, cancellationToken), cancellationToken);
 
-    private static OfficeConversionReport WritePagePng(ReportResult report, int pageNumber, Stream destination, double dpi, string? path,
-        CancellationToken cancellationToken) {
+    /// <summary>Saves one image per page in a folder, which is created when missing.</summary>
+    /// <returns>The folder, the number of images and every difference from the report's layout.</returns>
+    public static OfficeConversionReport SaveAsImages(this ReportDocument report, string folderPath, ReportData? data = null,
+        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        report.Require(ReportOutputs.Png);
-        if (pageNumber < 1 || pageNumber > report.PageCount) {
-            throw new ArgumentOutOfRangeException(nameof(pageNumber), "The page number must identify a prepared page.");
-        }
-        string location = "Page " + pageNumber.ToString(CultureInfo.InvariantCulture);
-        var image = RenderPages(report, new[] { report.Pages[pageNumber - 1] }, dpi, location, cancellationToken).Single();
-        cancellationToken.ThrowIfCancellationRequested();
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        image.Save(destination);
-        return new OfficeConversionReport("Prepared report", "PNG", path, 1, timer.Elapsed);
+        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
+        var effective = ReportImageExportOptions.CreateEffective(options);
+        var timer = Stopwatch.StartNew();
+        var result = ReportExporter.Evaluate(report, data, effective, ReportOutputs.Images, "Images", cancellationToken);
+        var saved = RenderPages(result, effective, (pdf, pdfOptions) => pdf.SaveAsImages(folderPath, pdfOptions, cancellationToken),
+            out var fitted, cancellationToken);
+        return new OfficeConversionReport("Report", effective.Format.ToString().ToUpperInvariant(), Path.GetFullPath(folderPath), saved.ItemsWritten,
+            timer.Elapsed, ReportExporter.Merge(result, ReportOutputs.Images, fitted.Concat(saved.Diagnostics)));
     }
 
-    /// <summary>Writes the specified one-based prepared page as a PNG and replaces the destination after a successful export.</summary>
-    public static OfficeConversionReport SavePageAsPng(this ReportResult report, int pageNumber, string path, double dpi = 96d,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string destination = Path.GetFullPath(path);
-        OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.Png,
-            stream => conversion = WritePagePng(report, pageNumber, stream, dpi, destination, cancellationToken), cancellationToken);
-        return conversion!;
-    }
+    /// <summary>Asynchronously saves one image per page in a folder, which is created when missing.</summary>
+    public static Task<OfficeConversionReport> SaveAsImagesAsync(this ReportDocument report, string folderPath, ReportData? data = null,
+        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => report.SaveAsImages(folderPath, data, options, cancellationToken), cancellationToken);
 
-    private static IReadOnlyList<OfficeImageExportResult> RenderPages(ReportResult report, IReadOnlyList<ReportPage> pages,
-        double dpi, string location, CancellationToken token) {
+    internal static T RenderPages<T>(ReportResult report, ReportImageExportOptions source, Func<PdfDocument, PdfImageExportOptions, T> render,
+        out List<OfficeDiagnostic> fitted, CancellationToken token) {
+        report.Require(ReportOutputs.Images);
         token.ThrowIfCancellationRequested();
-        if (double.IsNaN(dpi) || double.IsInfinity(dpi) || dpi <= 0) throw new ArgumentOutOfRangeException(nameof(dpi));
-        if (pages.Count == 0) return Array.Empty<OfficeImageExportResult>();
-
-        var options = new PdfImageExportOptions {
-            Format = OfficeImageExportFormat.Png,
-            Scale = dpi / 96d,
-            LossPolicy = OfficeLossPolicy.Fail,
-            RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
-            MaxOutputs = OfficeImageExportOptions.DefaultMaxOutputs
-        };
+        var options = source.ToPdfOptions();
+        var pages = report.Pages;
+        if (source.PageSelector is { } selector) {
+            // Pages that are not exported stay in place but empty, so the selected ones keep their numbers.
+            var selected = new HashSet<int>(selector.Resolve(pages.Count, source.MaxOutputs));
+            pages = pages.Select((page, index) => selected.Contains(index + 1) ? page
+                : page with { Items = Array.Empty<PlacedReportItem>() }).ToArray();
+        }
         bool useStandardFonts = UsesStandardFonts(report, token);
         if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))
             && !TryConfigureStandardSans(options, pages, token)) {
             if (pages.Any(page => !page.UseRdlTextMetrics)) {
-                throw new ReportException("REPORT_PAGE_RENDER_FONT", location,
+                throw new ReportException("REPORT_PAGE_RENDER_FONT", "Report",
                     "Rendering this page requires Arial, Liberation Sans or Arimo with the styles used in the report.");
             }
             // RDL can still render through the document font on a host without a standard face.
             useStandardFonts = false;
         }
-        try {
-            if (report.FixedFont is { } font) {
-                if (pages.Count > options.MaxOutputs)
-                    throw new ReportException("REPORT_PAGE_RENDER", location, "The report exceeds the image output limit.");
-                options.Fonts.Add(font.FamilyName, font.Data);
-                return ReportFixedDrawing.RenderPages(pages, options, token);
-            }
-            using var pdf = CreateDocument(pages, useStandardFonts, token);
-            return pdf.ToImages(options, token);
-        } catch (OfficeImageExportPolicyException ex) {
-            var first = ex.Diagnostics[0];
-            throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Source ?? location,
-                first.Code + ": " + first.Message, ex);
-        } catch (OfficeConversionException ex) when (ex.Report?.Diagnostics.FirstOrDefault(diagnostic =>
-                     diagnostic.LossKind != OfficeConversionLossKind.None) is { } first) {
-            throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Location ?? location,
-                first.Code + ": " + first.Message, ex);
+        fitted = new List<OfficeDiagnostic>();
+        using var pdf = CreateDocument(pages, useStandardFonts, token, fitted, report.WorkLimit);
+        if (source.LossPolicy == OfficeLossPolicy.Fail) {
+            new OfficeConversionReport("Report", "Images", diagnostics: fitted).ThrowIfLoss();
         }
+        return render(pdf, options);
     }
 
     private static bool TryConfigureStandardSans(PdfImageExportOptions options, IReadOnlyList<ReportPage> pages,
@@ -98,6 +83,8 @@ public static partial class ReportPdfExtensions {
         bool needsItalic = text.Any(item => !item.Bold && item.Appearance.Italic);
         bool needsBoldItalic = text.Any(item => item.Bold && item.Appearance.Italic);
 
+        // Faces the caller registered for this family win over the installed ones.
+        if (options.Fonts.Faces.Any(face => string.Equals(face.FamilyName, "Helvetica", StringComparison.OrdinalIgnoreCase))) return true;
         foreach (string name in new[] { "Arial", "Liberation Sans", "Arimo" }) {
             token.ThrowIfCancellationRequested();
             if (!PdfEmbeddedFontFamily.TryFromSystem(name, out var family) || family is null) continue;

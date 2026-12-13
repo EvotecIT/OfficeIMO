@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeFieldSelectionKeepsTheSameRowsInDataPrintAndRdl(bool withTextClause, string labels) {
         string predicate = "{Items.Code} = {Items.Other}" + (withTextClause ? " and {Items.Status} = \"STD\"" : "");
         using var source = NativeFieldSelectionReport(predicate, withTextClause);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -27,10 +27,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2, "Blank label", 2, DBNull.Value);
         rows.Rows.Add(DBNull.Value, "Null pair", DBNull.Value, "STD");
         rows.Rows.Add(0, "Null right", DBNull.Value, "STD");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9d);
 
-        var prepared = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(options);
+        var prepared = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(options);
         var result = prepared.Run();
         string[] expected = labels.Split(',');
         Assert.Equal(expected, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<string>(row["Items.Label"])));
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(7, rows.Rows.Count);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
         var filter = Assert.Single(xml.Descendants(ns + "Filter"));
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("{Items.Code} = {Items.Other}", false, 11, "Unresolved selection parameter")]
     public void NativeFieldSelectionRejectsUnqualifiedRowBindings(string predicate, bool withTextClause, int producer, string reason) {
         using var source = NativeFieldSelectionReport(predicate, withTextClause, producer);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains(reason, error.Message);
     }

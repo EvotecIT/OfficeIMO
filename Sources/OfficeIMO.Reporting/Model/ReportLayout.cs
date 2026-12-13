@@ -36,7 +36,6 @@ internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
     internal bool UseRdlTextMetrics { get; init; }
     internal int LeadingAnchoredDrawings { get; init; }
-    internal OfficeDrawing? FixedDrawing { get; init; }
 }
 
 internal enum ReportLineStyle { None, Single, Double }

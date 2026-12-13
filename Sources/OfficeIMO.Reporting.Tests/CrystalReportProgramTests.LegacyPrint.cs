@@ -11,16 +11,16 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(0)]
     public void NativeCrystalTenPrintsLegacyFieldsAndRulesOnlyWithinPhysicalPaper(int marginTwips) {
         using var source = LegacyPrintReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, marginTwips, defaultPaperTwips: (12240, 15840));
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, marginTwips, defaultPaperTwips: (12240, 15840));
         Assert.Equal("CRYSTAL_PRINT_NUMERIC_CLIPPING", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
-        Assert.Empty(definition.Compile(ReportOutputs.TabularXlsx).Diagnostics);
+        Assert.Empty(definition.Compile(ReportOutputs.ExcelData).Diagnostics);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1234, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx, OfficeConversionLossPolicy.Allow).Prepare(options);
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData, OfficeLossPolicy.Report).Prepare(options);
         if (marginTwips == 0) {
             var failure = Assert.Throws<ReportException>(() => prepared.Run());
             Assert.Equal("REPORT_BAND_OVERFLOW", failure.Code);
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal((short)1234, Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Code"]);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT");
     }
 
@@ -47,12 +47,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, true)]
     public void NativeCrystalTenRequiresExplicitPaperAndAQualifiedDefaultPrinterSetup(bool supplyPaper, bool unknownOptions) {
         using var source = LegacyPrintReport(unknownOptions);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 200,
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 200,
             defaultPaperTwips: supplyPaper ? (12240, 15840) : null);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(unknownOptions ? "page setup options" : "paper size", failure.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static MemoryStream LegacyPrintReport(bool unknownPaperOptions = false) {

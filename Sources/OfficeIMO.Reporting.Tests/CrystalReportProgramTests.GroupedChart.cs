@@ -55,10 +55,10 @@ public sealed partial class CrystalReportProgramTests {
         var footer = new ReportPositionedBandItem(new(0, 0, 0, 16), outputs);
         var body = new ReportPositionedGroupItem(data.Name, [], detail, [footer]);
         var section = new ReportSection(300, 240, 8, 8, 8, 8, body.Rectangle.Height, [body], new ReportPageBands([header], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var document = XDocument.Load(rdl);
         var ns = document.Root!.Name.Namespace;
         var category = Assert.Single(document.Descendants(ns + "ChartCategoryHierarchy").Descendants(ns + "ChartMember"));
@@ -84,9 +84,9 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source))
         ]));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
-        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
+        _ = definition.Compile(ReportOutputs.ExcelData);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(message, failure.Message);
     }
@@ -109,7 +109,7 @@ public sealed partial class CrystalReportProgramTests {
         var body = new ReportPositionedGroupItem(program.Dataset.Name, [], detail, []);
         var section = new ReportSection(300, 200, 8, 8, 8, 8, body.Rectangle.Height, [body],
             new ReportPageBands([header], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.GetCultureInfo("en-US"));
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
@@ -123,9 +123,9 @@ public sealed partial class CrystalReportProgramTests {
 
         var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
-        Assert.Empty(report.Compile(ReportOutputs.TabularXlsx).Diagnostics);
-        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run();
+        Assert.Empty(report.Compile(ReportOutputs.ExcelData).Diagnostics);
+        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive, OfficeLossPolicy.Report)
+            .Prepare(new ReportData { Tables = { [program.Dataset.Name] = rows } }).Run();
         Assert.Equal(2, output.PageCount);
         var image = Assert.Single(output.Pages.SelectMany(page => page.Items).OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(12, 12, 270, 130), image.Rectangle);
@@ -146,13 +146,13 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Same(image.Bytes, flowImage.Bytes);
 
         using var rdl = new MemoryStream(new byte[] { 42 });
-        var rejection = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl));
+        var rejection = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl));
         Assert.Contains(rejection.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"
             && item.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
 
         using var editable = new MemoryStream();
-        var conversion = RdlReport.Save(report, editable, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, editable, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES");
         var xml = XDocument.Load(editable);
         var ns = xml.Root!.Name.Namespace;
@@ -171,14 +171,14 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(chartGroup.Descendants(ns + "FilterExpression").Single().Value, element.Descendants(ns + "Y").Single().Value);
 
         var lead = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 65), []);
-        var oversized = new ReportDefinition(report.Profile, report.Datasets,
+        var oversized = new ReportDocument(report.Profile, report.Datasets,
             [section with { PageBands = new ReportPageBands([lead, header], [], []) }], report.DefaultCulture);
-        var overflow = Assert.Throws<ReportException>(() => oversized.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run());
+        var overflow = Assert.Throws<ReportException>(() => oversized.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report)
+            .Prepare(new ReportData { Tables = { [program.Dataset.Name] = rows } }).Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", overflow.Code);
         using var prior = new MemoryStream();
         prior.WriteByte(42);
-        var refused = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(oversized, prior, OfficeConversionLossPolicy.Allow));
+        var refused = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(oversized, prior, OfficeLossPolicy.Report));
         Assert.Contains(refused.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CHART_SIZE");
         Assert.Equal(new byte[] { 42 }, prior.ToArray());
     }

@@ -572,7 +572,7 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         if (kind == 1 && dependencies.Any(reference => reference.Pool == 5 && (uint)reference.Index < (uint)_parameters.Count
-            && _parameters[reference.Index].IsOptional)) {
+            && _parameters[reference.Index].AllowsNull)) {
             ReadOptionalSelection(source, dependencies);
             return;
         }

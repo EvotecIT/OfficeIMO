@@ -106,7 +106,7 @@ internal static class CrystalSavedReportParameters {
     }
 
     internal static bool IsDisplayPair(IReadOnlyList<ReportParameter> parameters) =>
-        parameters.Count == 2 && parameters.All(item => !item.IsOptional && !item.AllowsRange && !item.AllowsMultipleValues)
+        parameters.Count == 2 && parameters.All(item => !item.AllowsNull && !item.AllowsRange && !item.AllowsMultipleValues)
             && parameters.Any(item => item.ValueType == typeof(double)) && parameters.Any(item => item.ValueType == typeof(string));
 
     // The first source holds copies of the parent prompt values in one linked

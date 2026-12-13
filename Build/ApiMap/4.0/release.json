@@ -25,6 +25,7 @@
     "yaml-toml",
     "email",
     "project",
+    "reporting",
     "other-formats",
     "chartforgex",
     "pswriteoffice"

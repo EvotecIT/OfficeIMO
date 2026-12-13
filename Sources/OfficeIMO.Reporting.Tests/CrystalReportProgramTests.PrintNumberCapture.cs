@@ -12,7 +12,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void NativePrintNumberCaptureReturnsTheRecordPassValueAcrossBothResetSites(bool fieldEvaluation) {
         using var source = PrintNumberCaptureReport(fieldEvaluation);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -25,9 +25,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0d, "Flag", 0d, 5d);
         rows.Rows.Add(0d, "", 0d, 8d);
         rows.Rows.Add(0d, "Product", 0d, 7d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options);
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options);
 
         object?[] values = [null, 2d, 10d, 6d, 5d, 30d, 7d];
         foreach (var run in new[] { prepared.Run(), prepared.Run() }) {
@@ -40,7 +40,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION");
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
     }
@@ -50,7 +50,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Running", "iF", "A reserved word cannot be declared as a variable")]
     public void NativePrintNumberCaptureRejectsOtherResetTargetsAndReservedNames(string reset, string temporary, string diagnostic) {
         using var source = PrintNumberCaptureReport(false, reset, temporary);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.StartsWith("Displayed amount", failure.Location);
         Assert.Contains(diagnostic, failure.Message);

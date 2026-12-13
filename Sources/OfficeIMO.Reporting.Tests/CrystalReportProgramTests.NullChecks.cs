@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -35,10 +35,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(44d, "Missing foreign amount", DBNull.Value);
         rows.Rows.Add(DBNull.Value, "Missing fallback", 0d);
         rows.Rows.Add(DBNull.Value, "Unused fallback", 12d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
 
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { "-11.50", "43.00", "44.00", "", "12.00" },
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
         Assert.True(Assert.Single(result.Tables).Rows[2].IsNull("Items.Foreign"));

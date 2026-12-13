@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Xml;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -62,7 +63,7 @@ public static partial class AccessReportWorkflow {
                 .Append("}#").Append(name).Append("{page:").Append(name).Append(";width:").Append(width)
                 .Append(";height:").Append(height).Append('}');
             body.Append("<section id=\"").Append(name).Append("\">")
-                .Append(OfficeIMO.Reporting.ReportFixedDrawing.ToSvg(drawing, index, name + "-", cancellationToken))
+                .Append(ToSvg(drawing, index, name + "-", cancellationToken))
                 .Append("</section>");
         }
         var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\">" +
@@ -73,7 +74,7 @@ public static partial class AccessReportWorkflow {
     }
 
     private static IEnumerable<OfficeDrawing> CheckedDrawings(IEnumerable<AccessReportPage> pages, string? family,
-        int? maxPages, CancellationToken cancellationToken, Action<AccessReportPage>? validate = null) {
+        int? maxPages, CancellationToken cancellationToken) {
         int count = 0;
         int remaining = 64 * 1024 * 1024;
         foreach (var page in pages) {
@@ -81,7 +82,6 @@ public static partial class AccessReportWorkflow {
             if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
             if (count == maxPages) throw new InvalidOperationException("The Access report exceeds the page limit.");
             count++;
-            validate?.Invoke(page);
             var drawing = page.CreateDrawing(family == null ? null : page.DefaultFont.WithFamilyName(family), cancellationToken);
             foreach (var image in drawing.Images) {
                 remaining -= image.EncodedBytes.Length;
@@ -92,5 +92,27 @@ public static partial class AccessReportWorkflow {
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (count == 0) throw new ArgumentException("Supply at least one report page.", nameof(pages));
+    }
+
+    private static string ToSvg(OfficeDrawing drawing, int pageNumber, string prefix, CancellationToken token) {
+        ValidateText(drawing, "Page " + pageNumber.ToString(CultureInfo.InvariantCulture), token);
+        return OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point, null, prefix, token);
+    }
+
+    // Report text sits inside clipped child drawings. Check it before the SVG encoder drops characters XML cannot represent.
+    private static void ValidateText(OfficeDrawing drawing, string location, CancellationToken token) {
+        foreach (var element in drawing.Elements) {
+            token.ThrowIfCancellationRequested();
+            if (element is OfficeDrawingGroup group) {
+                ValidateText(group.InnerDrawing, location, token);
+            } else if (element is OfficeDrawingText text) {
+                try {
+                    XmlConvert.VerifyXmlChars(text.Text);
+                    XmlConvert.VerifyXmlChars(text.Font.FamilyName);
+                } catch (XmlException error) {
+                    throw new InvalidOperationException(location + " contains text that cannot be represented in HTML.", error);
+                }
+            }
+        }
     }
 }

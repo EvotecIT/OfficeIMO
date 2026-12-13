@@ -48,7 +48,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand ReadCurrentDate() {
             _usesCurrentDate = true;
             return new Operand(CrystalSavedFieldType.Date, false, (scope, _) => scope.PrintDate?.Date
-                ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportRunOptions.PrintDate),
+                ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportData.PrintDate),
                     "Supply the print date to evaluate Crystal CurrentDate."), Definition: new ReportExpressionDefinition.CurrentDate());
         }
 

@@ -1,4 +1,11 @@
 #nullable enable
+OfficeIMO.Reporting.Csv.ReportCsvExportOptions
+OfficeIMO.Reporting.Csv.ReportCsvExportOptions.Clone() -> OfficeIMO.Reporting.Csv.ReportCsvExportOptions!
+OfficeIMO.Reporting.Csv.ReportCsvExportOptions.DatasetName.get -> string?
+OfficeIMO.Reporting.Csv.ReportCsvExportOptions.DatasetName.set -> void
+OfficeIMO.Reporting.Csv.ReportCsvExportOptions.ReportCsvExportOptions() -> void
 OfficeIMO.Reporting.Csv.ReportCsvExtensions
-static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportResult! report, string! datasetName, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportResult! report, string! datasetName, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Csv.ReportCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsv(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Csv.ReportCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsvAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Csv.ReportCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Reporting.Csv.ReportCsvExtensions.SaveAsCsvAsync(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Csv.ReportCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

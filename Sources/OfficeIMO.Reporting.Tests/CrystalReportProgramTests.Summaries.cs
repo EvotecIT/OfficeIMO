@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         ], detailDataset: "Records");
         var group = new ReportPositionedGroupItem("Records", [], detail, [footer]);
         var section = new ReportSection(200, 200, 8, 8, 8, 8, group.Rectangle.Height, [group], new ReportPageBands([], [], []));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.GetCultureInfo("en-US"));
         const decimal tiedTotal = 900719925474099.0001m;
         using var rows = new DataTable();
@@ -36,8 +36,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Alpha", .5m, "Live");
         rows.Rows.Add("Excluded", tiedTotal + 1m, "Skip");
 
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }
         }).Run();
 
         Assert.Equal(new[] { "Winner", "33.33%", "Alpha", "Alpha", "33.33%" },
@@ -54,11 +54,11 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES");
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
         rdl.SetLength(0);
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES" && item.LossKind == OfficeConversionLossKind.Omission);
         rdl.Position = 0;
         var xml = XDocument.Load(rdl);
@@ -115,7 +115,7 @@ public sealed partial class CrystalReportProgramTests {
         ], detailDataset: "Records");
         var group = new ReportPositionedGroupItem("Records", [], detail, [footer]);
         var section = new ReportSection(200, 200, 8, 8, 8, 8, group.Rectangle.Height, [group], new ReportPageBands([], [], []));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.GetCultureInfo("en-US"));
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
@@ -125,9 +125,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("South", 1000m, "Skip");
         rows.Rows.Add("South", 70m, "Live");
         rows.Rows.Add("North", -15.25m, "Live");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
 
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(options).Run();
 
         var percentages = Assert.Single(output.Pages).Items.OfType<PlacedReportText>()
             .Where(item => item.Value.EndsWith("%", StringComparison.Ordinal)).ToArray();
@@ -138,7 +138,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "30", "70", "100.00" }, summaries.Select(x => x.Value));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
@@ -149,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("/ CDbl(total)", expression.Value);
 
         rows.Rows[2][amount] = -30m;
-        var zero = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var zero = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         Assert.Equal(new[] { "null", "null", "decimal" }, ReadSummaries(zero).Select(x => (string?)x.Attribute("type")));
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(options).Run());
         Assert.Equal("REPORT_PERCENTAGE_ZERO_TOTAL", failure.Code);
@@ -175,7 +175,7 @@ public sealed partial class CrystalReportProgramTests {
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataJson);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Json);
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1000d, "Ignore", 800d);
@@ -208,7 +208,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new object?[] { null, null }, Scalars(Assert.Single(Prepare(filtered).Run().Pages)));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE");
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CALCULATED_SUM_ORDER"
             && item.LossKind == OfficeConversionLossKind.Approximation);
@@ -224,9 +224,9 @@ public sealed partial class CrystalReportProgramTests {
             parameter => (string?)parameter.Attribute("Name") == "PrintDate").Element(ns + "DataType")?.Value);
 
         PreparedReport Prepare(DataTable input, int day = 4) {
-            var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero) };
+            var options = new ReportData { PrintDate = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero) };
             options.Parameters.Set("LanguageCode", 11d);
-            options.SetData("Records", input);
+            options.Tables["Records"] = input;
             return plan.Prepare(options);
         }
 
@@ -257,7 +257,7 @@ public sealed partial class CrystalReportProgramTests {
             new ReportTextItem(new ReportRectangle(60 * index, 0, 58, 14), [sum], 10, numberFormat: "F2")).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), items);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 20, [band]);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
         using var rows = new DataTable();
         foreach (var field in dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
@@ -266,10 +266,10 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2d, "B", 1d, 2m);
         rows.Rows.Add(-2e16, "A", -1e16, 0m);
         if (ranked) rows.Rows.Add(140d, "Z", 70d, 0m);
-        var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero) };
+        var options = new ReportData { PrintDate = new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero) };
         options.Parameters.Set("LanguageCode", 11d);
-        options.SetData(dataset.Name, rows);
-        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+        options.Tables[dataset.Name] = rows;
+        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml).Prepare(options).Run();
         var scalars = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue);
         Assert.Equal(ranked ? new object[] { 71d, 71d, 71d } : new object[] { 1d, 1d, 0d }, scalars);
         if (ranked) {

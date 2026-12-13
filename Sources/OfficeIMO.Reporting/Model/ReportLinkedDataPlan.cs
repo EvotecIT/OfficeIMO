@@ -71,7 +71,7 @@ internal sealed class ReportLinkedDataPlan {
     internal ReportDataset? ParentDataset { get; }
     internal ReportBandKind Band { get; }
 
-    internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportRunOptions options, int pageNumber,
+    internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportData options, int pageNumber,
         Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -81,7 +81,7 @@ internal sealed class ReportLinkedDataPlan {
         return Resolve(options, resolver, token, pageNumber, null);
     }
 
-    internal IReadOnlyList<ReportSubreportData> ResolveDetailRows(ReportRunOptions options,
+    internal IReadOnlyList<ReportSubreportData> ResolveDetailRows(ReportData options,
         Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -91,7 +91,7 @@ internal sealed class ReportLinkedDataPlan {
     }
 
     /// <summary>Resolves each visible report-footer child once using the last row in the supplied report order.</summary>
-    internal IReadOnlyList<ReportSubreportData> ResolveReportFooters(ReportRunOptions options,
+    internal IReadOnlyList<ReportSubreportData> ResolveReportFooters(ReportData options,
         Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -100,7 +100,7 @@ internal sealed class ReportLinkedDataPlan {
         return Resolve(options, resolver, token, null, ParentDataset is null ? null : ParentInput(options));
     }
 
-    internal IReadOnlyList<ReportSubreportData> ResolveEvaluated(ReportRunOptions options, ReportScope scope,
+    internal IReadOnlyList<ReportSubreportData> ResolveEvaluated(ReportData options, ReportScope scope,
         IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> placements,
         Action<ReportSubreportSite> validateLayout, Func<ReportSubreportRequest, CancellationToken, DataTable?> resolver,
         long rowCount, long cellCount,
@@ -127,23 +127,23 @@ internal sealed class ReportLinkedDataPlan {
             token.ThrowIfCancellationRequested();
             if (validated.Add(request.Request.Site)) validateLayout(request.Request.Site);
         }
-        return ResolveRequests(requests, resolver, token, scope, options.MaxRows, options.MaxDataCells,
+        return ResolveRequests(requests, resolver, token, scope, options.MaxRows, options.MaxCells,
             rowCount, cellCount);
     }
 
-    private DataTable ParentInput(ReportRunOptions options) {
+    private DataTable ParentInput(ReportData options) {
         if (ParentDataset is not { } dataset) throw ScopeMismatch("Report");
-        if (!options.Data.TryGetValue(dataset.Name, out var input) || input is null) {
+        if (options.Find(dataset.Name, 1) is not { } input) {
             throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", dataset.Name, "Supply the parent dataset.");
         }
         return input;
     }
 
-    private IReadOnlyList<ReportSubreportData> Resolve(ReportRunOptions options,
+    private IReadOnlyList<ReportSubreportData> Resolve(ReportData options,
         Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token,
         int? pageNumber, DataTable? parentInput) {
         int maxRows = options.MaxRows;
-        int maxCells = options.MaxDataCells;
+        int maxCells = options.MaxCells;
         int maxWork = options.MaxWork;
         if (maxRows <= 0 || maxCells <= 0 || maxWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Report limits must be positive.");
@@ -213,7 +213,7 @@ internal sealed class ReportLinkedDataPlan {
                 token.ThrowIfCancellationRequested();
                 var table = resolver(request, token)
                     ?? throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", request.ChildId,
-                        "Supply the child rows through ReportRunOptions.SubreportResolver.");
+                        "Supply the child rows through ReportData.SubreportResolver.");
                 token.ThrowIfCancellationRequested();
                 rowCount += table.Rows.Count;
                 long childCells = (long)table.Rows.Count * dataset.Fields.Count;

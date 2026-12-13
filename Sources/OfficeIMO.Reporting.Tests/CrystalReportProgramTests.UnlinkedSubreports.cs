@@ -12,18 +12,18 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, "on-demand subreport 'ChildPlacement'")]
     public void UnlinkedNativeChildLeavesSelectedParentRowsAvailable(bool onDemand, string printReason) {
         using var report = UnlinkedParentReport(onDemand);
-        var (definition, _) = CrystalReportImport.LoadReport(report, [], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(report, [], false, 240);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(42.25d, "Keep");
         rows.Rows.Add(900d, "Omit");
-        var options = new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows },
+        var options = new ReportData {
+            Tables = { ["Records"] = rows },
             SubreportResolver = (_, _) => throw new InvalidOperationException("Parent data ran the child report.")
         };
         options.Parameters.Set("LanguageCode", 9);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         var record = Assert.Single(result.Tables.Single().Rows.Cast<DataRow>());
         Assert.Equal(42.25d, Assert.IsType<double>(record["Items.Code"]));
         Assert.Equal("Keep", record["Items.Label"]);
@@ -35,18 +35,18 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(42.25d, sheet.Cell(2, 1).GetValue<double>());
         Assert.Equal("Keep", sheet.Cell(2, 2).GetValue<string>());
 
-        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx));
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(printReason, failure.Message);
 
         report.Position = 0;
-        var inspected = CrystalReportImport.InspectReport(report, [], 240);
+        var inspected = CrystalReport.InspectReport(report, [], 240);
         Assert.Null(inspected.DataDiagnostic);
         Assert.Equal(1, inspected.Features[CrystalReportFeature.SubreportObject]);
         Assert.Equal(failure.Message, inspected.PrintDiagnostic?.Message);
 
         report.Position = 0;
-        var exchange = Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataPlan(report, []));
+        var exchange = Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataPlan(report, []));
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", exchange.Code);
     }
 
@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, "Print-time counter declaration")]
     public void UnlinkedNativeChildDoesNotHideDetachedLinksOrSharedParentState(bool detachedLink, string reason) {
         using var report = UnlinkedParentReport(onDemand: false, detachedLink: detachedLink, sharedFormula: !detachedLink);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(report, [], false, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(report, [], false, 240));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -65,7 +65,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, "Subreport placements exceed the section object count")]
     public void UnlinkedNativeChildRejectsNestedOrUndeclaredObjects(bool nestedChild, string reason) {
         using var report = UnlinkedParentReport(onDemand: false, nestedChild: nestedChild, sectionObjectCount: nestedChild ? 1 : 0);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(report, [], false, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(report, [], false, 240));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message);
     }

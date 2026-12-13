@@ -29,16 +29,16 @@ public sealed class LinkedDetailTests {
         var exchange = ReportLinkedDataSerializer.Write(plan);
         var unconditional = exchange.Replace("{Parent.Count}=0", "False");
         Assert.NotEqual(exchange, unconditional);
-        CrystalReportImport.ReadLinkedDataExchange(unconditional);
-        var restored = CrystalReportImport.ReadLinkedDataExchange(exchange);
+        CrystalReport.ReadLinkedDataExchange(unconditional);
+        var restored = CrystalReport.ReadLinkedDataExchange(exchange);
         string wrongChoiceType = exchange.Replace("\"value\":\"Due\"", "\"value\":7");
         Assert.NotEqual(exchange, wrongChoiceType);
-        Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataExchange(wrongChoiceType)).Code);
+        Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataExchange(wrongChoiceType)).Code);
         const string countField = "\"name\":\"Parent.Count\",\"column\":\"Parent.Count\",\"type\":";
         string wrongVisibilityType = exchange.Replace(countField + "\"int32\"", countField + "\"string\"");
         Assert.NotEqual(exchange, wrongVisibilityType);
         Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() =>
-            CrystalReportImport.ReadLinkedDataExchange(wrongVisibilityType)).Code);
+            CrystalReport.ReadLinkedDataExchange(wrongVisibilityType)).Code);
         using var rows = new DataTable();
         rows.Columns.Add("Parent.Line", typeof(int));
         rows.Columns.Add("Parent.Language", typeof(int));
@@ -46,7 +46,7 @@ public sealed class LinkedDetailTests {
         rows.Rows.Add(10, 3, 1);
         rows.Rows.Add(11, 9, 0);
         rows.Rows.Add(12, 9, 2);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Entries"] = rows } };
+        var options = new ReportData { Tables = { ["Entries"] = rows } };
         options.Parameters.Set("Basis", "Due");
         using var childRows = new DataTable();
         childRows.Columns.Add("Serial", typeof(string));
