@@ -59,15 +59,20 @@ public sealed class RdlPageAndParameterTests {
     public void ACultureChangedBetweenSavesFormatsTheNextOne() {
         var report = Load(body: Textbox("Text", "=1.5 & \"\"")).WithData(Data(1));
         var culture = new CultureInfo("en-US");
-        string Html() {
+        string Html(CultureInfo culture) {
             using var stream = new MemoryStream();
             report.SaveAsHtml(stream, options: new ReportHtmlExportOptions { Culture = culture });
             return System.Text.Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        Assert.Contains("1.5", Html(), StringComparison.Ordinal);
+        Assert.Contains("1.5", Html(culture), StringComparison.Ordinal);
+        var original = CultureInfo.ReadOnly((CultureInfo)culture.Clone());
         culture.NumberFormat.NumberDecimalSeparator = "~";
-        Assert.Contains("1~5", Html(), StringComparison.Ordinal);
+        Assert.Contains("1~5", Html(culture), StringComparison.Ordinal);
+
+        // Read-only cultures with one name compare as equal even when their formats differ.
+        Assert.Contains("1.5", Html(original), StringComparison.Ordinal);
+        Assert.Contains("1~5", Html(CultureInfo.ReadOnly(culture)), StringComparison.Ordinal);
     }
 
     [Fact]

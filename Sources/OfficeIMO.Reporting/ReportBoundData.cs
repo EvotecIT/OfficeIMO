@@ -18,7 +18,7 @@ internal sealed class ReportBoundData(ReportData data) {
             : (output & ReportDocument.FlowOutputs) != 0 ? ReportDocument.FlowOutputs : inputs;
         lock (_gate) {
             token.ThrowIfCancellationRequested();
-            if (!Equals(culture, _culture)) {
+            if (!SameFormats(culture, _culture)) {
                 _prepared.Clear();
                 _results.Clear();
                 _culture = culture;
@@ -37,8 +37,7 @@ internal sealed class ReportBoundData(ReportData data) {
     private const ReportOutputs TableOutputs = ReportOutputs.ExcelData | ReportOutputs.Csv;
     private const ReportOutputs StructuredOutputs = ReportOutputs.Json | ReportOutputs.Xml;
 
-    // The caller can change the formats of a culture that isn't read-only between two saves, so its evaluations are never reused.
-    private static bool Equals(CultureInfo? left, CultureInfo? right) =>
-        left is null ? right is null : left.IsReadOnly && right is { IsReadOnly: true } &&
-            (ReferenceEquals(left, right) || left.Equals(right) && left.UseUserOverride == right.UseUserOverride);
+    // Only the same read-only culture is certain to format values the same way. Two cultures with one name can use different formats.
+    private static bool SameFormats(CultureInfo? left, CultureInfo? right) =>
+        ReferenceEquals(left, right) && left is not { IsReadOnly: false };
 }
