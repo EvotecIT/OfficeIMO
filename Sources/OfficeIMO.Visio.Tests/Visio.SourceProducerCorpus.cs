@@ -58,7 +58,7 @@ public sealed class VisioSourceProducerCorpusTests {
                 .AddVisioHandler().Build();
             Assert.Single(reader.ReadDocument(source).Pages);
 
-            loaded.Save(roundTrip, packageType);
+            loaded.Save(roundTrip, new VisioSaveOptions { PackageType = packageType });
             Assert.Empty(VisioValidator.Validate(roundTrip));
             VisioDocument reopened = VisioDocument.Load(roundTrip);
             Assert.Equal(packageType, reopened.PackageType);
@@ -206,7 +206,7 @@ public sealed class VisioSourceProducerCorpusTests {
                 VisioPackageType packageType = (VisioPackageType)Enum.Parse(
                     typeof(VisioPackageType), artifact.PackageType,
                     ignoreCase: false);
-                officeImoDocument.Save(officeImoRoundTrip, packageType);
+                officeImoDocument.Save(officeImoRoundTrip, new VisioSaveOptions { PackageType = packageType });
                 var options = new VisioDesktopValidationOptions {
                     SaveCopy = true,
                     SaveCopyPath = Path.Combine(output,

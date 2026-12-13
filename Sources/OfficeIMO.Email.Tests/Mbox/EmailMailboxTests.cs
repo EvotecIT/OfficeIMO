@@ -41,7 +41,7 @@ public sealed class EmailMailboxTests {
         EmailWriteResult result = new EmailMailboxWriter().Write(mailbox, output);
         string serialized = Encoding.ASCII.GetString(output.ToArray());
 
-        Assert.Contains(result.Diagnostics, diagnostic =>
+        Assert.Contains(result.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MBOX_RAW_ENVELOPE_INVALID" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Warning);
         Assert.StartsWith("From sender@example.test Fri Jul 17 09:00:00 2026\n",
@@ -178,7 +178,7 @@ public sealed class EmailMailboxTests {
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailMailboxWriter().Write(mailbox, output);
 
-        Assert.Contains(result.Diagnostics,
+        Assert.Contains(result.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
         Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
     }
@@ -195,7 +195,7 @@ public sealed class EmailMailboxTests {
         EmailWriteResult result = new EmailMailboxWriter(
             new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(mailbox, output);
 
-        EmailDiagnostic diagnostic = Assert.Single(result.Diagnostics,
+        EmailDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics,
             item => item.Code == "EMAIL_OUTLOOK_ITEM_EML_REPRESENTATION_MISSING");
         Assert.Equal("artifact-conversion", diagnostic.Operation);
         Assert.Equal(EmailDataLossRisk.Confirmed, diagnostic.DataLossRisk);

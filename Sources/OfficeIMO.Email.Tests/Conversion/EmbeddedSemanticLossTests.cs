@@ -38,7 +38,7 @@ public sealed class EmbeddedSemanticLossTests {
                     result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                 }
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                Assert.Contains(result.Diagnostics, item => item.Code == code && item.Location?.StartsWith("attachment/0/attachment/0/", StringComparison.Ordinal) == true);
+                Assert.Contains(result.NativeDiagnostics, item => item.Code == code && item.Location?.StartsWith("attachment/0/attachment/0/", StringComparison.Ordinal) == true);
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);
             }

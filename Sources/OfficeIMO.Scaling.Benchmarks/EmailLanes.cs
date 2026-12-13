@@ -39,7 +39,7 @@ internal abstract class EmailAttachmentReadLane : ScalingLane {
     private byte[] _bytes = [];
     protected abstract EmailFileFormat Format { get; }
     public override string Unit => "attachment";
-    protected override void Prepare(int units) => _bytes = EmailFixtures.WithAttachments(units).ToBytes(Format);
+    protected override void Prepare(int units) => _bytes = EmailFixtures.WithAttachments(units).ToBytes(new EmailSaveOptions { Format = Format });
     public override object? Run() => EmailDocument.Load(_bytes).Attachments.Count;
     public override void Validate(object? result) => Require((int)result! == Units, "attachment count");
 }

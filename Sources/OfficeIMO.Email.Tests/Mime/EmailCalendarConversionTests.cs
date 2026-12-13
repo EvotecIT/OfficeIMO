@@ -328,7 +328,7 @@ public sealed class EmailCalendarConversionTests {
         byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
 
         Assert.Empty(eml);
-        Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+        Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
             diagnostic.Location == "recipients/0");
 
         var warn = new EmailDocumentWriter(new EmailSaveOptions {

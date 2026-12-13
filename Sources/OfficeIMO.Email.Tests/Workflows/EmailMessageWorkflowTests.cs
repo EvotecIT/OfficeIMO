@@ -154,7 +154,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
             "<div style=\"background-image:url(cid:logo)\">Inline background</div>" +
             "<img srcset=\"cid:logo 1x, cid:logo 2x\"><p>Résumé \U0001f642</p>";
         using var stream = new MemoryStream();
-        Assert.False(source.Save(stream, format).HasErrors);
+        Assert.False(source.Save(stream, new EmailSaveOptions { Format = format }).HasErrors);
         stream.Position = 0;
         EmailDocument document = EmailDocument.Load(stream);
         string? authoredHtml = document.Body.Html;

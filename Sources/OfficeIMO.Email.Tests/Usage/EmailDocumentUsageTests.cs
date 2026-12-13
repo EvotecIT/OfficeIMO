@@ -21,7 +21,7 @@ public sealed class EmailDocumentUsageTests {
             Assert.Equal(EmailFileFormat.OutlookMsg, converted.Format);
             Assert.Equal("Simple API", converted.Subject);
             Assert.True(write.BytesWritten > 0);
-            Assert.DoesNotContain(write.Diagnostics,
+            Assert.DoesNotContain(write.NativeDiagnostics,
                 diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
         } finally {
             Directory.Delete(directory, true);
@@ -96,32 +96,6 @@ public sealed class EmailDocumentUsageTests {
                 document.Save(outputPath, new EmailSaveOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
 
             Assert.False(File.Exists(outputPath));
-        } finally {
-            Directory.Delete(directory, true);
-        }
-    }
-
-    [Fact]
-    public async Task ExistingDefaultLiteralSaveCallsRemainSourceCompatible() {
-        string directory = CreateTempDirectory();
-        try {
-            var document = new EmailDocument { Subject = "Source compatibility" };
-            var options = new EmailSaveOptions();
-            CancellationToken cancellationToken = default;
-
-            Assert.Throws<NotSupportedException>(() =>
-                document.Save(Path.Combine(directory, "sync-all-defaults.bin"), default, default));
-            Assert.Throws<NotSupportedException>(() =>
-                document.Save(Path.Combine(directory, "sync-default-format.bin"), default, options));
-            document.Save(Path.Combine(directory, "sync-default-options.bin"), EmailFileFormat.Eml, default);
-            await Assert.ThrowsAsync<NotSupportedException>(() =>
-                document.SaveAsync(Path.Combine(directory, "async-all-defaults.bin"),
-                    default, default, default));
-            await Assert.ThrowsAsync<NotSupportedException>(() =>
-                document.SaveAsync(Path.Combine(directory, "async-default-format.bin"),
-                    default, options, cancellationToken));
-            await document.SaveAsync(Path.Combine(directory, "async-default-options.bin"),
-                EmailFileFormat.Eml, default, cancellationToken);
         } finally {
             Directory.Delete(directory, true);
         }

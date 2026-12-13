@@ -51,7 +51,7 @@ public sealed partial class NativeAppleExportTests {
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED");
         using var output = new MemoryStream();
         EmailWriteResult conversion = new EmailDocumentWriter().Write(read.Document, output, EmailFileFormat.OutlookMsg);
-        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE" &&
+        Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Error);
         Assert.Equal(0, output.Length);
     }

@@ -35,7 +35,7 @@ public sealed class OpenDocumentFlatXmlImageTests {
             new XAttribute(OdfNamespaces.Draw + "name", "Background"), new XAttribute(OdfNamespaces.XLink + "href", path)));
         document.MarkPartDirty("styles.xml"); string before = document.GetXml("styles.xml").ToString();
         using var flat = new MemoryStream(); var saved = document.SaveFlatXml(flat);
-        Assert.DoesNotContain(path, saved.Report.LossyEntries); Assert.Equal(before, document.GetXml("styles.xml").ToString());
+        Assert.DoesNotContain(path, saved.LossyEntries); Assert.Equal(before, document.GetXml("styles.xml").ToString());
         flat.Position = 0; var xml = XDocument.Load(flat); var definition = xml.Descendants(OdfNamespaces.Draw + "fill-image").Single();
         Assert.Equal(TinyPng, Convert.FromBase64String(definition.Element(OdfNamespaces.Office + "binary-data")!.Value));
         Assert.Null(definition.Attribute(OdfNamespaces.Draw + "mime-type")); Assert.Null(definition.Attribute(OdfNamespaces.XLink + "href"));

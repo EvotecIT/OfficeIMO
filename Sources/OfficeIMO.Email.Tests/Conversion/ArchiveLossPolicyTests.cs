@@ -47,7 +47,7 @@ public sealed class ArchiveLossPolicyTests {
                         result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                     }
                     Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                    Assert.Contains(result.Diagnostics, item => item.Location?.Contains("attachment/0/attachment/0") == true);
+                    Assert.Contains(result.NativeDiagnostics, item => item.Location?.Contains("attachment/0/attachment/0") == true);
                     if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                     else Assert.True(output.Length > 1);
                 }
@@ -70,7 +70,7 @@ public sealed class ArchiveLossPolicyTests {
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailDocumentWriter().Write(root, output);
         Assert.False(result.HasErrors);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
+        Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
         Assert.Contains(System.Text.Encoding.ASCII.GetString(payload), System.Text.Encoding.ASCII.GetString(output.ToArray()));
     }
 
@@ -93,7 +93,7 @@ public sealed class ArchiveLossPolicyTests {
                 output.WriteByte(123);
                 EmailWriteResult result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                Assert.Contains(result.Diagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
+                Assert.Contains(result.NativeDiagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
                     policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);

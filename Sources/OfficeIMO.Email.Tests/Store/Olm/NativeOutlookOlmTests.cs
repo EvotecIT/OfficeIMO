@@ -65,7 +65,7 @@ public sealed class NativeOutlookOlmTests {
         EmailWriteResult conversion = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(document, output, EmailFileFormat.Eml);
-        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE" &&
+        Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE" &&
             diagnostic.Message.IndexOf("picture", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
@@ -98,7 +98,7 @@ public sealed class NativeOutlookOlmTests {
         EmailWriteResult conversion = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(document, output, EmailFileFormat.Eml);
-        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
+        Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
     }
 
     [Theory]
@@ -115,7 +115,7 @@ public sealed class NativeOutlookOlmTests {
             (contact ? OutlookItemKind.Contact : OutlookItemKind.Appointment));
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).Write(document, output);
-        EmailDiagnostic loss = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
+        EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
         Assert.Equal(policy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error :
             policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information, loss.Severity);
         Assert.Equal(policy == OfficeLossPolicy.Fail, result.HasErrors);

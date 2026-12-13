@@ -229,16 +229,16 @@ public class OpenDocumentPackageKernelTests {
     }
 
     [Fact]
-    public async Task SaveAsyncReturnsExactBytesAndOperationReport() {
+    public async Task SaveAsyncWritesTheDocumentAndReportsItsEntries() {
         OdtDocument document = OdtDocument.Create();
         document.Properties.Title = "Async save result";
         using var destination = new MemoryStream();
 
-        OdfSaveResult result = await document.SaveAsync(destination);
+        OdfSaveReport result = await document.SaveAsync(destination);
 
-        Assert.Equal(result.Value, destination.ToArray());
+        Assert.Equal("Async save result", OdtDocument.Load(destination).Properties.Title);
         result.ThrowIfLoss();
-        Assert.Contains("meta.xml", result.Report.RewrittenEntries);
+        Assert.Contains("meta.xml", result.RewrittenEntries);
     }
 
     [Fact]

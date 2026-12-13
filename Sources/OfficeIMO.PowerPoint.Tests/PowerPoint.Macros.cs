@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             presentation.Save(inferredStream);
             AssertMacroFreeBytes(inferredStream.ToArray());
             using var stream = new MemoryStream();
-            presentation.Save(stream, PowerPointFileFormat.Pptm);
+            presentation.Save(stream, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
             AssertMacroEnabledBytes(stream.ToArray(), project);
             byte[] encrypted = presentation.ToEncryptedBytes(
                 "macro-stream-pass", PowerPointFileFormat.Pptm);

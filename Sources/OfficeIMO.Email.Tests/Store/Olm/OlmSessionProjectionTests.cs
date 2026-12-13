@@ -50,7 +50,7 @@ public sealed class OlmSessionProjectionTests {
         EmailWriteResult conversion = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(document, destination, EmailFileFormat.Eml);
-        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
+        Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
         Assert.Equal("Żółć 日本語", new EmailDocumentReader().ReadDocument(new MemoryStream(destination.ToArray())).Document.Subject);
     }
 

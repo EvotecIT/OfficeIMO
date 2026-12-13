@@ -338,7 +338,7 @@ public sealed class EmailTnefTests {
         byte[] rewrittenMsg = new EmailDocumentWriter().ToBytes(
             limited.Document, EmailFileFormat.OutlookMsg, out EmailWriteResult msgWriteResult);
         EmailAttachment msgRoundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(rewrittenMsg).Document.Attachments);
-        Assert.DoesNotContain(msgWriteResult.Diagnostics,
+        Assert.DoesNotContain(msgWriteResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
         Assert.Equal("opaque TNEF child", msgRoundTrip.EmbeddedDocument!.Subject);
     }
@@ -356,7 +356,7 @@ public sealed class EmailTnefTests {
             source, EmailFileFormat.Tnef, out EmailWriteResult writeResult);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes).Document;
 
-        Assert.Contains(writeResult.Diagnostics,
+        Assert.Contains(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_TNEF_STRING8_CHARACTER_UNENCODABLE");
         Assert.Contains("?", roundTrip.Subject, StringComparison.Ordinal);
         Assert.NotEmpty(bytes);
@@ -376,7 +376,7 @@ public sealed class EmailTnefTests {
         MapiProperty property = new EmailDocumentReader().ReadDocument(bytes).Document.MapiProperties
             .Single(item => item.PropertyId == 0x66AB);
 
-        Assert.Contains(writeResult.Diagnostics,
+        Assert.Contains(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_TNEF_MAPI_STRING8_CHARACTER_UNENCODABLE");
         Assert.Contains("?", Assert.IsType<string>(property.Value), StringComparison.Ordinal);
     }
@@ -464,7 +464,7 @@ public sealed class EmailTnefTests {
         EmailReadResult readResult = new EmailDocumentReader().ReadDocument(bytes);
 
         Assert.True(writeResult.HasErrors);
-        Assert.Contains(writeResult.Diagnostics,
+        Assert.Contains(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_TNEF_NAMED_PROPERTY_DESCRIPTOR_MISSING");
         Assert.DoesNotContain(readResult.Document.MapiProperties, property => property.PropertyId == 0x8001);
         Assert.Equal(42, readResult.Document.MapiProperties

@@ -64,7 +64,7 @@ public sealed class EmailMimeEditingTests {
         });
         EmailWriteResult accepted = permissive.Write(document, output);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
-        Assert.Contains(accepted.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
+        Assert.Contains(accepted.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
         output.Position = 0;
         using MimeMessage regenerated = MimeMessage.Load(output);
         Assert.Equal("New parent content", Assert.IsType<string>(regenerated.TextBody).Trim());
@@ -83,7 +83,7 @@ public sealed class EmailMimeEditingTests {
 
         Assert.Empty(data);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-        Assert.Contains(result.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
             item.Location == "attachment/0/message/part[1]");
     }
 

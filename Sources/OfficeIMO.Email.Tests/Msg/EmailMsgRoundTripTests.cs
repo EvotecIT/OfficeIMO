@@ -258,10 +258,10 @@ public sealed class EmailMsgRoundTripTests {
         EmailAttachment roundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(bytes).Document.Attachments);
 
         Assert.Equal(opaque, roundTrip.StructuredStorageStreams["CONTENTS"]);
-        Assert.Contains(writeResult.Diagnostics, diagnostic =>
+        Assert.Contains(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_OPAQUE_STRUCTURED_CONTENT_WRAPPED" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Warning);
-        Assert.DoesNotContain(writeResult.Diagnostics, diagnostic =>
+        Assert.DoesNotContain(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
     }
 
@@ -283,13 +283,13 @@ public sealed class EmailMsgRoundTripTests {
 
         Assert.Null(roundTrip.EmbeddedDocument);
         Assert.Equal(opaque, roundTrip.StructuredStorageStreams["CONTENTS"]);
-        Assert.Contains(writeResult.Diagnostics, diagnostic =>
+        Assert.Contains(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_OPAQUE_EMBEDDED_CONTENT_WRAPPED" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Warning);
         Assert.Contains(readResult.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_EMBEDDED_STORAGE_INVALID" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Warning);
-        Assert.DoesNotContain(writeResult.Diagnostics, diagnostic =>
+        Assert.DoesNotContain(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
     }
 
@@ -318,7 +318,7 @@ public sealed class EmailMsgRoundTripTests {
         writer.ToBytes(source, EmailFileFormat.OutlookMsg, out EmailWriteResult result);
 
         Assert.True(result.HasErrors);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
+        Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
     }
 
     [Fact]
@@ -333,7 +333,7 @@ public sealed class EmailMsgRoundTripTests {
             source, EmailFileFormat.OutlookMsg, out EmailWriteResult result);
 
         Assert.True(result.HasErrors);
-        Assert.Contains(result.Diagnostics, diagnostic =>
+        Assert.Contains(result.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE" &&
             diagnostic.Message.Contains("embedded MSG", StringComparison.Ordinal));
     }
@@ -372,7 +372,7 @@ public sealed class EmailMsgRoundTripTests {
             limited.Document, EmailFileFormat.OutlookMsg, out EmailWriteResult writeResult);
         EmailAttachment roundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(rewritten).Document.Attachments);
 
-        Assert.DoesNotContain(writeResult.Diagnostics,
+        Assert.DoesNotContain(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
         Assert.Equal("depth-limited child", roundTrip.EmbeddedDocument!.Subject);
         Assert.Equal("inside", roundTrip.EmbeddedDocument.Body.Text);

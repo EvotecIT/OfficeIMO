@@ -24,7 +24,7 @@ public sealed class EmlxMetadataPreservationTests {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(original, portable);
         Assert.Equal(EmailConversionLossDisposition.Accepted, portableResult.LossDisposition);
-        Assert.Contains(portableResult.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
+        Assert.Contains(portableResult.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
         Assert.Throws<InvalidDataException>(() => portableResult.ThrowIfLoss());
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailStoreEmlxWriter().Write(original, output);
@@ -79,7 +79,7 @@ public sealed class EmlxMetadataPreservationTests {
         output.WriteByte(123);
         EmailWriteResult result = writer.Write(document, output);
 
-        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
         Assert.Throws<InvalidDataException>(() => result.ThrowIfLoss());
         if (policy == OfficeLossPolicy.Fail) {
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);

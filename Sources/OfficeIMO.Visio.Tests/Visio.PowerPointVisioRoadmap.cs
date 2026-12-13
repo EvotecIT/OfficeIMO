@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                     .AddVisioHandler().Build();
                 Assert.Single(reader.ReadDocument(source).Pages);
-                loaded.Save(roundTrip, type);
+                loaded.Save(roundTrip, new VisioSaveOptions { PackageType = type });
                 Assert.Equal(type, VisioDocument.Load(roundTrip).PackageType);
                 loaded.SaveAsPdf(pdf);
                 Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(File.ReadAllBytes(pdf), 0, 5));

@@ -19,7 +19,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         string path = AddResource(document, bytes, format);
         AddFill(document, path); string source = document.GetXml("styles.xml").ToString();
         using var flat = new MemoryStream(); var saved = document.SaveFlatXml(flat);
-        Assert.DoesNotContain(path, saved.Report.LossyEntries); Assert.Equal(source, document.GetXml("styles.xml").ToString());
+        Assert.DoesNotContain(path, saved.LossyEntries); Assert.Equal(source, document.GetXml("styles.xml").ToString());
         flat.Position = 0; var reopened = OdgDocument.LoadFlatXml(flat);
         using var packaged = new MemoryStream(reopened.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }));
         foreach (var read in new[] { reopened, OdgDocument.Load(packaged) }) {

@@ -37,7 +37,7 @@ public sealed class SynthesizedTaskPayloadTests {
                     output.WriteByte(123);
                     EmailWriteResult result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                     Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                    Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Location?.StartsWith("task/embedded/attachment/0/", StringComparison.Ordinal) == true);
+                    Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == code && diagnostic.Location?.StartsWith("task/embedded/attachment/0/", StringComparison.Ordinal) == true);
                     if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 }
             }
@@ -56,7 +56,7 @@ public sealed class SynthesizedTaskPayloadTests {
         output.WriteByte(123);
         EmailWriteResult result = writer.Write(root, output, format);
         Assert.True(result.HasErrors);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+        Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
         Assert.Equal(new byte[] { 123 }, output.ToArray());
     }
 

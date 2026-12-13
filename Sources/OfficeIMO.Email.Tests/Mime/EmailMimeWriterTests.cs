@@ -72,7 +72,7 @@ public sealed class EmailMimeWriterTests {
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(result).Document;
 
         Assert.False(writeResult.UsedPreservedSource);
-        Assert.Contains(writeResult.Diagnostics,
+        Assert.Contains(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_RAW_SOURCE_SKIPPED_MODEL_CHANGED");
         Assert.Equal("edited", roundTrip.Subject);
         Assert.Equal("edited body", roundTrip.Body.Text!.Trim());

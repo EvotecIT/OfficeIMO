@@ -1126,8 +1126,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
                 presentation.Slides[0].AddTextBox("Saved back as binary");
                 Assert.Throws<NotSupportedException>(() => presentation.Save());
-                presentation.Save(stream, presentation.SourceFormat,
-                    new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                presentation.Save(stream,
+                    new PowerPointSaveOptions { Format = presentation.SourceFormat, LossPolicy = OfficeLossPolicy.Report });
             }
 
             LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());
@@ -1165,7 +1165,7 @@ namespace OfficeIMO.Tests {
                     shape => shape.Text == "Async binary");
 
                 using var stream = new MemoryStream();
-                await presentation.SaveAsync(stream, PowerPointFileFormat.Pps);
+                await presentation.SaveAsync(stream, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pps });
                 Assert.Contains(LegacyPptDocument.Load(stream.ToArray()).Slides[0].Shapes,
                     shape => shape.Text == "Async binary");
             } finally {

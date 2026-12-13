@@ -69,7 +69,7 @@ public sealed class EmailMimeReaderTests {
         byte[] rewritten = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml,
             out EmailWriteResult writeResult);
         EmailAttachment rewrittenAttachment = Assert.Single(new EmailDocumentReader().ReadDocument(rewritten).Document.Attachments);
-        Assert.DoesNotContain(writeResult.Diagnostics,
+        Assert.DoesNotContain(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_MULTIPART_ATTACHMENT_WRITTEN_OPAQUE");
         Assert.Equal("multipart/report", rewrittenAttachment.ContentType);
         Assert.Equal("report", rewrittenAttachment.ContentTypeParameters["boundary"]);

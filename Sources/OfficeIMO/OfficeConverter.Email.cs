@@ -49,10 +49,10 @@ public static partial class OfficeConverter {
         } catch (EmailLimitExceededException error) {
             throw OfficeConversionFailures.Output(readReport, error);
         }
-        diagnostics.AddRange(write.Diagnostics.Select(ToOfficeEmailDiagnostic));
-        bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.Diagnostics.Any(IsEmailLoss);
+        diagnostics.AddRange(write.NativeDiagnostics.Select(ToOfficeEmailDiagnostic));
+        bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.NativeDiagnostics.Any(IsEmailLoss);
         bool completed = write.SourceSelection != EmailArtifactSourceSelection.None && !write.HasErrors &&
-            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.Diagnostics));
+            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.NativeDiagnostics));
         var report = new OfficeConversionReport(settings.SourceName!, target.ToString(),
             itemsWritten: completed ? 1 : 0, diagnostics: diagnostics);
         if (!completed)
