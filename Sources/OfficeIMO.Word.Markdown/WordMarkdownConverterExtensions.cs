@@ -11,7 +11,9 @@ namespace OfficeIMO.Word.Markdown {
             string markdownFolder = Path.GetDirectoryName(Path.GetFullPath(markdownPath)) ?? Directory.GetCurrentDirectory();
             // A saved Markdown file has a folder next to it, so images are written as files there instead of
             // inflating the text with base64 data URIs. In-memory conversion keeps data URIs.
-            if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Auto) effectiveOptions.ImageExportMode = OfficeImageExportMode.Files;
+            // Rename numbers the Markdown file only, so images written beside it could replace another document's.
+            if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Auto)
+                effectiveOptions.ImageExportMode = effectiveOptions.FileConflict == OfficeFileConflictPolicy.Rename ? OfficeImageExportMode.Embedded : OfficeImageExportMode.Files;
             if (effectiveOptions.ImageExportMode == OfficeImageExportMode.Files) {
                 if (string.IsNullOrEmpty(effectiveOptions.ImageDirectory)) effectiveOptions.ImageDirectory = markdownFolder;
                 else effectiveOptions.ImagePathPrefix = MakeMarkdownRelativePath(markdownFolder, effectiveOptions.ImageDirectory!);
