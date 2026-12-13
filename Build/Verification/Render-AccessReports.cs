@@ -96,7 +96,7 @@ string Export(string name, AccessReportPage[] pages, int limit, string source, s
     if (report == null)
         results.Add(new { database = name, settingsSha256 = Hash(source), pdfSha256 = Hash(target), htmlSha256 = Hash(html), images });
     else
-        results.Add(new { database = Path.GetFileName(source), databaseSha256 = Hash(source), report, pdfSha256 = Hash(target), htmlSha256 = Hash(html), images });
+        results.Add(new { database = Path.GetFileName(source), databaseSha256 = Hash(source), report, outputName = name, pdfSha256 = Hash(target), htmlSha256 = Hash(html), images });
     return content;
 }
 
@@ -119,6 +119,12 @@ void RenderSales() {
             line.Remove("ProductId");
         }
         Render("Invoice", lines);
+        var byOrder = lines.ToLookup(row => (int)row["OrderId"]!);
+        if (byOrder.Count != 3) throw new InvalidDataException("Expected three invoices.");
+        foreach (int id in new[] { 1, 2, 3 }) {
+            if (!byOrder.Contains(id)) throw new InvalidDataException($"Missing invoice {id}.");
+            Render("Invoice", byOrder[id].ToArray(), $"-{id}");
+        }
         Render("MonthlySales", Read("Orders", 3, "SalesMonth", "Amount"));
         Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));
 
@@ -134,10 +140,10 @@ void RenderSales() {
             return records;
         }
 
-        void Render(string report, AccessRowValues[] rows) {
+        void Render(string report, AccessRowValues[] rows, string suffix = "") {
             var plan = database.Reports[report].PrepareReport();
             var page = plan.Paginate(plan.RecordSource, rows, culture, new DateTime(2026, 1, 1), paper).Single();
-            string name = file + "-" + report;
+            string name = file + "-" + report + suffix;
             string reference = Path.Combine(references, "applications", name + ".svg");
             var html = Export(name, new[] { page }, 1, path, report);
             var expected = XDocument.Load(reference).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();

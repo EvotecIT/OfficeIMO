@@ -127,11 +127,19 @@ internal static class SalesApplicationProbe {
             .TextBox("Quantity", lines["Units"], 1600, 100, 1400, 360)
             .TextBox("PriceText", lines["UnitPrice"], 3100, 100, 1400, 360).TabOrder("ProductKey", "Quantity", "PriceText"));
         app.Reports.Add("Invoice", new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
-            .GroupBy(lines["OrderId"], 420, 420, AccessGroupKeepTogether.WholeGroup)
-            .TextBox("InvoiceNumber", lines["OrderId"], 100, 0, 1800, 360, AccessSection.GroupHeader)
-            .TextBox("ItemCode", products["Sku"], 100, 0, 1800, 360)
-            .CalculatedTextBox("LineTotal", AccessExpression.Parse("=[Units]*[UnitPrice]"), 2200, 0, 1800, 360)
-            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Sum([Units]*[UnitPrice])"), 2200, 0, 1800, 360, AccessSection.GroupFooter));
+            .GroupBy(lines["OrderId"], 900, 600, AccessGroupKeepTogether.WholeGroup)
+            .Label("InvoiceTitle", "Invoice", 100, 0, 1200, 360, AccessSection.GroupHeader)
+            .TextBox("InvoiceNumber", lines["OrderId"], 1500, 0, 1800, 360, AccessSection.GroupHeader)
+            .Label("CodeHeading", "SKU", 100, 450, 1200, 360, AccessSection.GroupHeader)
+            .Label("UnitsHeading", "Units", 1500, 450, 1000, 360, AccessSection.GroupHeader)
+            .Label("PriceHeading", "Unit price", 2700, 450, 2000, 360, AccessSection.GroupHeader)
+            .Label("AmountHeading", "Amount", 5000, 450, 2000, 360, AccessSection.GroupHeader)
+            .TextBox("ItemCode", products["Sku"], 100, 0, 1200, 360)
+            .TextBox("ItemUnits", lines["Units"], 1500, 0, 1000, 360)
+            .TextBox("ItemPrice", lines["UnitPrice"], 2700, 0, 2000, 360)
+            .CalculatedTextBox("LineTotal", AccessExpression.Parse("=[Units]*[UnitPrice]"), 5000, 0, 2000, 360)
+            .Label("TotalLabel", "Total", 2700, 0, 2000, 360, AccessSection.GroupFooter)
+            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Sum([Units]*[UnitPrice])"), 5000, 0, 2000, 360, AccessSection.GroupFooter));
         app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500)
             .GroupBy(orders["SalesMonth"], 420, 420)
             .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
@@ -225,7 +233,7 @@ internal static class SalesApplicationProbe {
 
         var culture = CultureInfo.GetCultureInfo("pl-PL");
         string Money(decimal amount) => amount.ToString("C", culture);
-        void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, params object?[] expected) {
+        void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
             var plan = app.Reports[report].PrepareReport();
             var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
             var page = plan.Paginate(source, rows, culture, new DateTime(2026, 1, 1), paper).Single();
@@ -240,14 +248,26 @@ internal static class SalesApplicationProbe {
             var labels = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             if (!labels.SequenceEqual(text))
                 throw new InvalidDataException($"Unexpected text in {report}: {string.Join(", ", labels)}");
-            File.WriteAllText($"{path}-{report}.svg", svg);
+            File.WriteAllText($"{path}-{report}{suffix}.svg", svg);
         }
-        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal",
-            new[] { "1", "P01", "5", "P02", "7", "12", "2", "P01", "5", "5", "3", "P02", "21", "21" }, 12m, 5m, 21m);
+        var invoices = new[] {
+            (Order: 1, Total: 12m, Items: new[] { "P01", "2", Money(2.50m), "5", "P02", "1", Money(7), "7" }),
+            (Order: 2, Total: 5m, Items: new[] { "P01", "2", Money(2.50m), "5" }),
+            (Order: 3, Total: 21m, Items: new[] { "P02", "3", Money(7), "21" })
+        };
+        var combined = new List<string>();
+        foreach (var invoice in invoices) {
+            var labels = new[] { "Invoice", invoice.Order.ToString(culture), "SKU", "Units", "Unit price", "Amount" }
+                .Concat(invoice.Items).Concat(new[] { "Total", invoice.Total.ToString(culture) }).ToArray();
+            combined.AddRange(labels);
+            Render("Invoice", "InvoiceLines", lines.Where(row => Equals(row["OrderId"], invoice.Order)).ToArray(),
+                "InvoiceTotal", labels, new object[] { invoice.Total }, $"-{invoice.Order}");
+        }
+        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), new object[] { 12m, 5m, 21m });
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",
-            new[] { "202601", Money(12), Money(5), "17", "202602", Money(21), "21" }, 17m, 21m);
+            new[] { "202601", Money(12), Money(5), "17", "202602", Money(21), "21" }, new object[] { 17m, 21m });
         Render("CustomerDirectory", "Customers", customers, "Location",
-            new[] { "Atelier", "Łódź", "Bakery" }, "Łódź", null);
+            new[] { "Atelier", "Łódź", "Bakery" }, new object?[] { "Łódź", null });
         Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.GetVbaProject().Modules.Count} modules");
     }
 }
