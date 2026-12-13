@@ -149,7 +149,7 @@ internal static class EventMetadataProbe {
             (e.Kind == AccessEventKind.Error ? "    Response = 1 ' Display the error\r\n" : "") +
             "End Sub\r\n")));
         foreach (var e in events)
-            host.SetEventBinding(e.Kind, Procedure, e.Receiver is "Form" or "Report" ? null : e.Receiver);
+            host.BindProcedure(e.Kind, e.Receiver is "Form" or "Report" ? null : e.Receiver);
     }
 
     private static void Check(AccessDesigner host, Binding[] events) {

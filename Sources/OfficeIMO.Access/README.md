@@ -757,13 +757,15 @@ contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "Group
 database.Save("contacts-with-binding.mdb");
 ```
 
-To associate an existing control with a form procedure, attach the class first. The operation validates the native class identity and stores the binding. The caller supplies the matching VBA declaration. To edit captions or dimensions with a class attached, bind every procedure, use only procedure bindings and keep the handlers empty or limited to apostrophe comments. The declaration must match the event signature, including parameter names and types. OfficeIMO never compiles or runs it.
+Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
+
+For other VBA source, `SetEventBinding` accepts the raw marker `"[Event Procedure]"` when the designer has code-behind. That operation leaves declaration matching to the caller. Pass `null` instead of the marker to clear an event without removing its procedure.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");
 var form = database.Forms["BoundForm1"];
 form.CodeBehind("Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n");
-form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice1");
+form.BindProcedure(AccessEventKind.AfterUpdate, "GroupChoice1");
 form.SetCaption("Contacts");
 database.Save("contacts-with-class.mdb");
 ```

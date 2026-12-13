@@ -1180,13 +1180,52 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("Accepted As Long = 65", document.GetVbaProject().GetModule("Form_BoundForm1").Source);
         }
 
+        [Theory]
+        [InlineData("designer-jet4.mdb")]
+        [InlineData("designer-ace12.accdb")]
+        public void BindProcedureChecksTheCurrentClassBeforeReplacingAnEvent(string file) {
+            using var db = AccessDocument.Load(Fixture(file));
+            var form = db.Forms["BoundForm1"];
+            form.SetEventBinding(AccessEventKind.Open, "=Len(\"Keep\")");
+            form.CodeBehind("Private Sub Form_Open(Cancel As Long)\r\nEnd Sub\r\n");
+            var before = Save(db);
+            Assert.Throws<InvalidOperationException>(() => form.BindProcedure(AccessEventKind.Open));
+            Assert.Throws<InvalidOperationException>(() => form.BindProcedure(AccessEventKind.Click, "Title1"));
+            Assert.Equal(before, Save(db));
+
+            const string open = "Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n";
+            form.CodeBehind(open + "Private Sub FORM_Open()\r\nEnd Sub\r\n");
+            var duplicate = Save(db);
+            Assert.Throws<NotSupportedException>(() => form.BindProcedure(AccessEventKind.Open));
+            Assert.Equal(duplicate, Save(db));
+
+            using (db.BeginUpdate()) {
+                form.CodeBehind(open);
+                form.BindProcedure(AccessEventKind.Open);
+                Assert.Contains(form.Definition!.EventBindings, e => e.Expression == "[Event Procedure]");
+            }
+            Assert.Equal(duplicate, Save(db));
+            Assert.Throws<NotSupportedException>(() => form.BindProcedure(AccessEventKind.Open));
+
+            form.CodeBehind(open + "Private Sub Title1_Click()\r\nEnd Sub\r\n");
+            var source = db.GetVbaProject().GetModule("Form_BoundForm1").Source;
+            form.BindProcedure(AccessEventKind.Open);
+            form.BindProcedure(AccessEventKind.Click, "title1");
+            using var copy = AccessDocument.Load(new MemoryStream(Save(db)));
+            var root = copy.Forms["BoundForm1"].Definition!;
+            Assert.Equal("[Event Procedure]", Assert.Single(root.EventBindings, e => e.Name == "Open").Expression);
+            var label = Nodes(root).Single(n => n.Name == "Title1");
+            Assert.Equal("[Event Procedure]", Assert.Single(label.EventBindings, e => e.Name == "Click").Expression);
+            Assert.Equal(source, copy.GetVbaProject().GetModule("Form_BoundForm1").Source);
+        }
+
         [Fact]
         public void EventInsertReplaceAndClearPreservesOtherDesignerPropertiesAndVbaBytes() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb"));
             document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
             var vba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.GetBytes());
             AccessDesignerNode original = document.Forms["BoundForm1"].Definition!;
-            document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            document.Forms["BoundForm1"].BindProcedure(AccessEventKind.Open);
             document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"inert\")", "GroupChoice1");
             document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Click, "=Len(\"replace\")", "Title1");
             byte[] set = Save(document); long revision = document.Revision;

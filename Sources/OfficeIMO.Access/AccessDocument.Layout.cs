@@ -105,6 +105,7 @@ namespace OfficeIMO.Access {
             var expected = OfficeVbaProject.Create("Database", project.CodePage)
                 .AddDocumentModuleWithIdentity(name, "", OfficeVbaText.GetBaseIdentity(module.Source)!, documentClass: true);
             var handlers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             const string prefix = "Private Sub ";
             string? declaration = null;
             bool assigned = false, compareDatabase = false, explicitNames = false;
@@ -145,8 +146,10 @@ namespace OfficeIMO.Access {
                 // one supported binding. Unmatched declarations block the edit.
                 declaration = line.Substring(prefix.Length);
                 assigned = false;
-                if (!handlers.Add(declaration))
-                    throw new NotSupportedException("Duplicate event procedure.");
+                int open = declaration.IndexOf('(');
+                if (open <= 0 || !names.Add(declaration.Substring(0, open).TrimEnd()))
+                    throw new NotSupportedException("Invalid or duplicate event procedure name.");
+                handlers.Add(declaration);
             }
             if (declaration != null || handlers.Count == 0)
                 throw new NotSupportedException("A complete bound event procedure is required.");

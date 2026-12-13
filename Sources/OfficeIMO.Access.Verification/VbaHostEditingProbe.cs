@@ -12,14 +12,14 @@ namespace OfficeIMO.Access.Verification {
                 document.Forms["BoundForm1"].CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\n 'Synthetic marker 61\r\nEnd Sub\r\n");
                 document.Reports["BoundReport"].CodeBehind("Option Explicit\r\nPrivate Sub Report_Open(Cancel As Integer)\r\n 'Synthetic marker 62\r\nEnd Sub\r\n");
                 if (name.EndsWith(".accdb", StringComparison.OrdinalIgnoreCase)) {
-                    document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+                    document.Forms["BoundForm1"].BindProcedure(AccessEventKind.Open);
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"proof\")", "GroupChoice1");
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Click, "=Len(\"click\")", "Title1");
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Click, "=Len(\"text-click\")", "DisplayName1");
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"text-update\")", "DisplayName1");
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Click, "=Len(\"combo-click\")", "GroupChoice1");
                     document.Forms["BoundForm2"].SetEventBinding(AccessEventKind.Click, "=Len(\"new\")", "Title2");
-                    document.Reports["BoundReport"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+                    document.Reports["BoundReport"].BindProcedure(AccessEventKind.Open);
                     document.Reports["BoundReport"].SetEventBinding(AccessEventKind.Click, "=Len(\"report-click\")", "Label0");
                     unchanged.Remove("Forms/0/Blob"); unchanged.Remove("Forms/1/Blob"); unchanged.Remove("Reports/0/Blob");
                 }
@@ -38,7 +38,7 @@ namespace OfficeIMO.Access.Verification {
             host.SetEventBinding(AccessEventKind.Click, null, "EventLabel");
             empty.Save(Path.Combine(outputRoot, "cleared.accdb"));
             host.CodeBehind("Option Explicit\r\nPrivate Sub EventLabel_Click()\r\n 'Synthetic marker 71\r\nEnd Sub\r\n");
-            host.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "EventLabel");
+            host.BindProcedure(AccessEventKind.Click, "EventLabel");
             string first = Path.Combine(outputRoot, "first-code-behind.accdb"); empty.Save(first);
             Expected(first + ".form.expected.txt", empty.GetVbaProject().GetModule("Form_EventForm").Source);
         }

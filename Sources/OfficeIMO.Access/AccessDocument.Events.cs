@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
         }
 
         internal void SetEventBinding(AccessDesigner host, AccessEventKind eventKind, string? expression, string? controlName,
-            OfficeVbaWriteOptions? options, CancellationToken cancellation) {
+            OfficeVbaWriteOptions? options, CancellationToken cancellation, bool verifyProcedure = false) {
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested(); ValidateVbaHost(host); ValidateSourceIdentity(cancellation);
             if (expression != null && (expression.IndexOf('\0') >= 0 || expression.Length > 4096))
                 throw new ArgumentException("An event binding must be a bounded non-null expression.", nameof(expression));
@@ -29,13 +29,18 @@ namespace OfficeIMO.Access {
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
             options ??= new OfficeVbaWriteOptions();
-            EditDesignerString(host, native, controlName, code, expression, "event.set", options, cancellation);
+            string? requiredHandler = null;
+            if (verifyProcedure) {
+                var root = host.Definition ?? throw new NotSupportedException("A decoded designer is required.");
+                requiredHandler = AccessNativeDesigner.LayoutProcedure(AccessNativeDesigner.ResolveTarget(root, controlName), code);
+            }
+            EditDesignerString(host, native, controlName, code, expression, "event.set", options, cancellation, requiredHandler: requiredHandler);
         }
 
         private byte[] GetDesignerBlob(AccessDesigner host, AccessNativeDatabase native,
-            AccessNativeDatabase.CompactEdit edit, OfficeVbaWriteOptions options, CancellationToken cancellation) {
+            AccessNativeDatabase.CompactEdit edit, OfficeVbaWriteOptions options, CancellationToken cancellation, string? requiredHandler = null) {
             var blob = native.GetApplicationBlob(host, edit);
-            if (host.Definition is { ExtendedCompact: true } && host.CompactHasModule == true) {
+            if (requiredHandler != null || (host.Definition is { ExtendedCompact: true } && host.CompactHasModule == true)) {
                 // Check the existing document class and its native identity. Event edits
                 // only change designer records and never rewrite the source or compile it.
                 var project = GetVbaProject(new OfficeVbaReadOptions {
@@ -43,9 +48,14 @@ namespace OfficeIMO.Access {
                     MaximumExpandedBytes = options.MaximumExpandedBytes
                 }, cancellation);
                 if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
-                    throw new NotSupportedException("The compact designer has no matching document class.");
-                if (edit == AccessNativeDatabase.CompactEdit.Property)
+                    throw new NotSupportedException("The designer has no matching document class.");
+                if (requiredHandler != null) {
+                    var handlers = ReadLayoutHandlers(project, host.VbaClassName, cancellation);
+                    if (!handlers.Contains(requiredHandler))
+                        throw new InvalidOperationException($"Expected Private Sub {requiredHandler} in {host.VbaClassName}.");
+                } else if (edit == AccessNativeDatabase.CompactEdit.Property) {
                     AccessDesignReader.ValidateCompactHandlers(host, ReadLayoutHandlers(project, host.VbaClassName, cancellation));
+                }
             }
             return blob;
         }
@@ -188,12 +198,13 @@ namespace OfficeIMO.Access {
         }
 
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
-            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
+            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null,
+            string? requiredHandler = null) {
             ValidateNativeApplicationMutation(options);
             var edit = code == 17 && host.CanEditAdditiveBaseProperties ? AccessNativeDatabase.CompactEdit.AdditiveCaption :
                 code is 17 or 27 or 91 ? AccessNativeDatabase.CompactEdit.Property :
                 AccessNativeDesigner.IsEventCode(code) ? AccessNativeDatabase.CompactEdit.Event : AccessNativeDatabase.CompactEdit.None;
-            byte[] blob = GetDesignerBlob(host, native, edit, options, cancellation);
+            byte[] blob = GetDesignerBlob(host, native, edit, options, cancellation, requiredHandler);
             if (code == 27 && host.Definition is { ExtendedCompact: true } root) {
                 AccessNativeDesigner.RequireDesktopTextSource(root);
                 var layout = AccessNativeDesigner.ReadDesktopLayout(host);

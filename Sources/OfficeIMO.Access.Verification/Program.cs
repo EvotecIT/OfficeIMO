@@ -479,10 +479,10 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader));
     }
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
-    form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
+    form.BindProcedure(AccessEventKind.Click, "Title");
     if (args[0] == "--new-application") {
         summary.CodeBehind("Private Sub Heading_Click()\r\n    ' Inert report fixture\r\nEnd Sub\r\n");
-        summary.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Heading");
+        summary.BindProcedure(AccessEventKind.Click, "Heading");
         form.EditLayout(formDesign => formDesign.RemoveFormSections().RemoveControl("TemporaryLabel")
             .FormSections(480, 540)
             .Label("FormTitle", "Inventory", 120, 60, 3000, 360, AccessSection.FormHeader)

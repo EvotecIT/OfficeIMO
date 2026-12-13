@@ -281,7 +281,9 @@ Run `Test-ReportPdfComparison.ps1` from the Access verification project with `-R
 
 `BindMacro` accepts an attached, decoded, non-startup standalone macro from the same document. Simple names use ASCII letters, digits and underscores. `Dependencies` exposes each simple event name as an `event-macro` reference and resolves the target identity when qualified. The audit identifies the macro at the event member and leaves expressions, procedures and missing targets unresolved. DAO extraction of synthetic Jet 4 and ACE 12 files showed that binding a label Click and a report Open changed only their two designer Blobs. Clearing the bindings restored all 12 nonempty streams per format.
 
-A class can mix supported named macro bindings and private event procedures. Each procedure needs exactly one binding and each procedure binding needs a matching declaration. Use `Form` or `Report` as the host prefix, or the control name for a control event. Control prefixes must start with a letter and cannot be `Form` or `Report`. The match ignores case and requires the declared argument list.
+`BindProcedure` checks the selected handler against the attached native document class. It requires the class prologue and handler bodies supported by layout editing and rejects duplicate procedure names regardless of case or arguments. Other handlers can remain unbound while the caller attaches events. DAO extraction of synthetic Jet 4 and ACE 12 databases showed that attaching form and report Error handlers changed only the two designer Blobs. Clearing those events restored all 17 nonempty streams per format, including the original VBA streams.
+
+For structural edits, a class can mix supported named macro bindings and private event procedures. Each procedure needs exactly one binding and each procedure binding needs a matching declaration. Use `Form` or `Report` as the host prefix, or the control name for a control event. Control prefixes must start with a letter and cannot be `Form` or `Report`. The match ignores case and requires the declared argument list.
 
 | Target | Procedure suffix after the receiver and underscore |
 | --- | --- |

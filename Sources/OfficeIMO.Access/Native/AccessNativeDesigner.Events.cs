@@ -153,15 +153,19 @@ namespace OfficeIMO.Access {
             throw new NotSupportedException("This property is unsupported on the selected form, report or control.");
         }
 
+        internal static AccessDesignerNode ResolveTarget(AccessDesignerNode root, string? controlName) {
+            if (controlName == null) return root;
+            var targets = root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
+            return targets[0];
+        }
+
         /// <summary>Changes one qualified compact or expanded designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
             int maximumNodes, int maximumBytes, CancellationToken cancellation, byte[]? clickMacro = null) {
             AccessDesignerNode root = Read(bytes, maximumNodes, cancellation)
                 ?? throw new NotSupportedException("Designer editing requires a qualified compact or expanded designer.");
-            AccessDesignerNode[] targets = controlName == null ? new[] { root }
-                : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
-            AccessDesignerNode target = targets[0];
+            AccessDesignerNode target = ResolveTarget(root, controlName);
             if (root.ExtendedCompact && !IsEventCode(code) &&
                 !(code == 17 && (target == root || target.NativeKind == 100)) &&
                 !(code == 27 && target.NativeKind == 109) &&

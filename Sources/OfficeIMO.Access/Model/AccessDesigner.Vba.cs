@@ -27,8 +27,17 @@ namespace OfficeIMO.Access {
             SetEventBinding(eventKind, macro.Name, controlName, cancellationToken: cancellationToken);
         }
 
+        /// <summary>Bind an event to a matching private procedure in this designer's existing class.</summary>
+        /// <remarks>Requires the supported layout-editing subset of VBA. Checks the receiver and full declaration
+        /// without compiling, rewriting or running the class. Use SetEventBinding with null to remove a binding.</remarks>
+        public void BindProcedure(AccessEventKind eventKind, string? controlName = null,
+            OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
+            EnsureAttached();
+            Document.SetEventBinding(this, eventKind, "[Event Procedure]", controlName, options, cancellationToken, verifyProcedure: true);
+        }
+
         /// <summary>Sets or clears an inert event binding on this existing native form, report or named control.</summary>
-        /// <remarks>Null or empty clears the binding. Use [Event Procedure] for existing code-behind; expressions and macro names remain inert. Replacing Click removes its associated embedded macro. New embedded macro definitions are outside this operation.</remarks>
+        /// <remarks>Null or empty clears the binding. Use BindProcedure to verify a declaration. The raw [Event Procedure] marker only requires existing code-behind; expressions and macro names remain inert. Replacing Click removes its associated embedded macro. New embedded macro definitions are outside this operation.</remarks>
         public void SetEventBinding(AccessEventKind eventKind, string? expression, string? controlName = null,
             OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureAttached(); Document.SetEventBinding(this, eventKind, expression, controlName, options, cancellationToken);
