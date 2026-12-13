@@ -103,6 +103,14 @@ VBA inspection shares one expansion allowance across the directory and module so
 
 `GoToPage` stores a page from 1 to 32767 and optional right and down offsets from 0 to 32767 twips. A down offset requires an explicit right offset. Omitted offsets remain distinct from zero. `Hourglass` accepts explicit Yes or No. Other layouts, including calculated page arguments, stay opaque. These are storage limits. The caller must choose a page that exists in the target form.
 
+### Sales Management application
+
+Run `Sources/OfficeIMO.Access.Verification/Test-SalesApplication.ps1` on Windows with DAO, a fresh `-OutputDirectory` and a separate `-ArtifactsDirectory` for the build. The verification consumer creates Jet 4 and ACE 12 databases from scratch, reloads each, changes captions on two hosts with VBA classes and saves a second copy. The output includes all four databases, three SVG pages per database and `sales.json` with SHA-256 hashes and the DAO version.
+
+The five tables contain twelve rows linked by four relationships. DAO checks the relationship keys, parameterized search and update definitions, invoice join, monthly crosstab and catalog entries for three forms, four reports, a standalone macro and two independent modules. Read-only SQL over local tables checks Unicode and null cities, invoice totals (12, 5, 21) and monthly totals (17, 21). Each database must retain its hash.
+
+OfficeIMO checks four VBA modules including the form and report classes, three resolved event bindings, grouped totals and the ordered SVG text of Invoice, MonthlySales and CustomerDirectory. The report inputs come from reopened rows, with the invoice join assembled in memory. SalesCover carries the report event and stays outside static evaluation. The probe never launches desktop Access or runs saved queries, macros or VBA. Its scope excludes desktop designer resave and native print comparison.
+
 ## Static form preview
 
 `CreateFormPreview` returns an `OfficeDrawing` for a simple Jet 4 or ACE 12 form with one Detail section and an optional header and footer. Each point represents 20 twips. The preview clips text to the stored control rectangles. Labels align left, buttons center their captions and numeric text aligns right. Null values leave the field blank. The default Core font can be replaced with a caller-supplied `OfficeFontInfo`. A preview accepts at most one million UTF-16 code units of display text.

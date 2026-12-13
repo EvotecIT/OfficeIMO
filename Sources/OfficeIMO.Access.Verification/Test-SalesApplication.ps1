@@ -1,0 +1,97 @@
+﻿param(
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [Parameter(Mandatory)][string] $ArtifactsDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
+if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
+$root = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
+New-Item -ItemType Directory -Path $root | Out-Null
+$build = [IO.Path]::GetFullPath($ArtifactsDirectory)
+dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
+if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
+$probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+
+$directory = Join-Path $root 'applications'
+dotnet $probe --write-sales-application $directory
+if ($LASTEXITCODE) { throw 'Sales application authoring or reopen failed.' }
+
+function Test-SalesTotals($Database, $Sql, $ExpectedKeys, $ExpectedAmounts) {
+    $rows = $Database.OpenRecordset($Sql, 4)
+    try {
+        for ($i = 0; $i -lt $ExpectedKeys.Count; $i++) {
+            if ($rows.EOF -or $rows.Fields.Item(0).Value -ne $ExpectedKeys[$i] -or
+                $rows.Fields.Item(1).Value -ne $ExpectedAmounts[$i]) {
+                throw "Incorrect sales group $i for $Sql"
+            }
+            $rows.MoveNext()
+        }
+        if (!$rows.EOF) { throw "Extra sales groups for $Sql" }
+    } finally { $rows.Close() }
+}
+
+function Test-SalesCatalog($Database) {
+    $objects = @{
+        Forms = 'CustomerEditor','OrderEditor','LineEditor'
+        Reports = 'Invoice','MonthlySales','CustomerDirectory','SalesCover'
+        Scripts = @('ReviewOrder')
+        Modules = 'SalesConstants','SalesItem'
+    }
+    foreach ($kind in $objects.Keys) {
+        $items = $Database.Containers.Item($kind).Documents
+        if ($items.Count -ne $objects[$kind].Count) { throw "Unexpected number of $kind." }
+        foreach ($name in $objects[$kind]) {
+            if ($items.Item($name).Name -cne $name) { throw "Missing $kind object $name." }
+        }
+    }
+    foreach ($link in 'Customers Orders CustomerId','Employees Orders EmployeeId','Orders OrderLines OrderId','Products OrderLines ProductId') {
+        $parent, $child, $key = $link.Split(' ')
+        $relation = $Database.Relations.Item($parent + $child)
+        if ($relation.Table -cne $parent -or $relation.ForeignTable -cne $child -or
+            $relation.Fields.Count -ne 1 -or $relation.Fields.Item(0).Name -cne $key -or
+            $relation.Fields.Item(0).ForeignName -cne $key -or ($relation.Attributes -band 2)) {
+            throw "Unexpected relationship $link."
+        }
+    }
+    # Read QueryDef metadata only, including the parameterized UPDATE.
+    $queries = $Database.QueryDefs
+    $search = $queries.Item('OrderSearch')
+    $join = $queries.Item('InvoiceLines')
+    $pivot = $queries.Item('OrdersByMonth')
+    $change = $queries.Item('ChangeStatus')
+    $join.Fields.Refresh()
+    if ($search.Type -ne 0 -or $search.Parameters.Count -ne 1 -or $search.Parameters.Item('CustomerKey').Type -ne 4 -or
+        $search.SQL -notlike '*ORDER BY*OrderId*' -or $join.Type -ne 0 -or $join.Fields.Count -ne 4 -or
+        $join.Fields.Item('Sku').Type -ne 10 -or $join.SQL -notlike '*INNER JOIN Products*' -or
+        $pivot.Type -ne 16 -or $pivot.SQL -notlike '*TRANSFORM Count*GROUP BY*SalesMonth*PIVOT*OrderStatus*' -or
+        $change.Type -ne 48 -or $change.Parameters.Count -ne 2 -or $change.Parameters.Item('OrderKey').Type -ne 4 -or
+        $change.Parameters.Item('NewStatus').Type -ne 10 -or $change.SQL -notlike '*UPDATE Orders SET OrderStatus*') {
+        throw 'Unexpected sales query metadata.'
+    }
+}
+
+$engine = New-Object -ComObject DAO.DBEngine.120
+try {
+    $results = foreach ($file in 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb') {
+        $path = Join-Path $directory $file
+        $before = (Get-FileHash -LiteralPath $path).Hash
+        $db = Open-AccessFixture $engine $path
+        try {
+            Test-SalesCatalog $db
+            Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
+            Test-SalesTotals $db 'SELECT [SalesMonth], Sum([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]' @(202601,202602) @(17,21)
+            $rows = $db.OpenRecordset('SELECT [City] FROM [Customers] ORDER BY [CustomerId]', 4)
+            try {
+                if ($rows.Fields.Item(0).Value -cne 'Łódź') { throw 'Unexpected Unicode city.' }
+                $rows.MoveNext()
+                if (![Convert]::IsDBNull($rows.Fields.Item(0).Value)) { throw 'Expected a null city.' }
+            } finally { $rows.Close() }
+        } finally { $db.Close() }
+        if ($before -ne (Get-FileHash -LiteralPath $path).Hash) { throw "DAO changed $file." }
+        [pscustomobject]@{ File = $file; Sha256 = $before; DaoVersion = $engine.Version }
+    }
+    $results | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'sales.json') -Encoding UTF8
+    $results
+} finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }

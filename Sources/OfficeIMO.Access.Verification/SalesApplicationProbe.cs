@@ -1,0 +1,202 @@
+using System.Globalization;
+using OfficeIMO.Drawing;
+using System.Xml.Linq;
+
+namespace OfficeIMO.Access.Verification;
+
+// Exercise the public authoring surface as one application. All data is synthetic.
+// No saved query, macro, handler or startup action runs during verification.
+internal static class SalesApplicationProbe {
+    internal static void Write(string directory) {
+        if (Directory.Exists(directory)) throw new IOException("Supply a fresh sales application directory.");
+        Directory.CreateDirectory(directory);
+        foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+            string path = Path.Combine(directory, format == AccessFileFormat.Mdb ? "Sales.mdb" : "Sales.accdb");
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Sales Management" });
+            DefineData(model);
+            DefineQueries(model);
+            using var app = model.BuildApplication();
+            DefineDesigners(app);
+            app.Save(path);
+            using var loaded = AccessDocument.Load(path);
+            Verify(loaded, path);
+            loaded.Forms["CustomerEditor"].SetCaption("Customer details");
+            loaded.Reports["SalesCover"].SetCaption("Sales summary");
+            string edited = Path.Combine(directory, "Edited" + Path.GetFileName(path));
+            loaded.Save(edited);
+            using var reopened = AccessDocument.Load(edited);
+            if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
+                reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
+                throw new InvalidDataException("Edited host captions did not persist.");
+            Verify(reopened, edited);
+        }
+    }
+
+    private static void DefineData(AccessDocument model) {
+        AccessTable Table(string name, string key) {
+            var table = model.Tables.Add(name);
+            table.Columns.AddAutoNumber(key);
+            table.Indexes.AddPrimaryKey("PK_" + name, key);
+            return table;
+        }
+        var customers = Table("Customers", "CustomerId");
+        customers.Columns.Add("Company", AccessDataType.ShortText, 80);
+        customers.Columns.Add("City", AccessDataType.ShortText, 40);
+        var products = Table("Products", "ProductId");
+        products.Columns.Add("Sku", AccessDataType.ShortText, 20);
+        products.Indexes.AddUnique("ProductCode", "Sku");
+        products.Columns.Add("Price", AccessDataType.Currency);
+        products.Columns.AddDecimal("WeightKg", 10, 3);
+        products.Columns.Add("Stock", AccessDataType.Int32);
+        var employees = Table("Employees", "EmployeeId");
+        employees.Columns.Add("FullName", AccessDataType.ShortText, 80);
+        var orders = Table("Orders", "OrderId");
+        orders.Columns.Add("CustomerId", AccessDataType.Int32);
+        orders.Columns.Add("EmployeeId", AccessDataType.Int32);
+        orders.Columns.Add("OrderedOn", AccessDataType.DateTime);
+        orders.Columns.Add("SalesMonth", AccessDataType.Int32);
+        orders.Columns.Add("OrderStatus", AccessDataType.ShortText, 20);
+        orders.Columns.Add("Amount", AccessDataType.Currency);
+        var lines = Table("OrderLines", "LineId");
+        lines.Columns.Add("OrderId", AccessDataType.Int32);
+        lines.Columns.Add("ProductId", AccessDataType.Int32);
+        lines.Columns.Add("Units", AccessDataType.Int32);
+        lines.Columns.Add("UnitPrice", AccessDataType.Currency);
+        void Link(AccessTable parent, AccessTable child, string key) =>
+            model.Relationships.Add(parent.Name + child.Name, parent.Columns[key], child.Columns[key]);
+        Link(customers, orders, "CustomerId");
+        Link(employees, orders, "EmployeeId");
+        Link(orders, lines, "OrderId");
+        Link(products, lines, "ProductId");
+
+        customers.AppendRow(new AccessRowValues { ["Company"] = "Atelier", ["City"] = "Łódź" });
+        customers.AppendRow(new AccessRowValues { ["Company"] = "Bakery", ["City"] = null });
+        employees.AppendRow(new AccessRowValues { ["FullName"] = "Anna Nowak" });
+        products.AppendRow(new AccessRowValues { ["Sku"] = "P01", ["Price"] = 2.50m, ["WeightKg"] = 0.125m, ["Stock"] = 40 });
+        products.AppendRow(new AccessRowValues { ["Sku"] = "P02", ["Price"] = 7m, ["WeightKg"] = 1.250m, ["Stock"] = 16 });
+        foreach (var (month, customer, amount) in new[] { (1, 1, 12m), (1, 2, 5m), (2, 1, 21m) })
+            orders.AppendRow(new AccessRowValues { ["CustomerId"] = customer, ["EmployeeId"] = 1,
+                ["OrderedOn"] = new DateTime(2026, month, 10), ["SalesMonth"] = 202600 + month,
+                ["OrderStatus"] = "Open", ["Amount"] = amount });
+        foreach (var (order, product, units) in new[] { (1, 1, 2), (1, 2, 1), (2, 1, 2), (3, 2, 3) })
+            lines.AppendRow(new AccessRowValues { ["OrderId"] = order, ["ProductId"] = product,
+                ["Units"] = units, ["UnitPrice"] = product == 1 ? 2.50m : 7m });
+    }
+
+    private static void DefineQueries(AccessDocument model) {
+        var orders = model.Tables["Orders"].Columns;
+        var lines = model.Tables["OrderLines"].Columns;
+        var products = model.Tables["Products"].Columns;
+        model.Queries.Add("OrderSearch", new AccessSelect(orders["OrderId"], orders["OrderedOn"], orders["Amount"])
+            .WhereEqual(orders["CustomerId"], "CustomerKey").OrderBy(orders["OrderId"]));
+        model.Queries.Add("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
+            lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
+        model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
+        model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
+    }
+
+    private static void DefineDesigners(AccessDocument app) {
+        var customers = app.Tables["Customers"].Columns;
+        var orders = app.Tables["Orders"].Columns;
+        var lines = app.Tables["OrderLines"].Columns;
+        var products = app.Tables["Products"].Columns;
+        var review = app.Macros.Add("ReviewOrder", AccessMacroAction.MessageBox("Check the order details."), AccessMacroAction.StopMacro);
+        var customer = app.Forms.Add("CustomerEditor", new AccessDesign("Customer")
+            .TextBox("CompanyText", customers["Company"], 100, 100, 3000, 360)
+            .TextBox("CityText", customers["City"], 100, 560, 3000, 360)
+            .TabOrder("CompanyText", "CityText"));
+        var order = app.Forms.Add("OrderEditor", new AccessDesign("Order")
+            .TextBox("CustomerKey", orders["CustomerId"], 100, 100, 2000, 360)
+            .TextBox("StatusText", orders["OrderStatus"], 100, 560, 2000, 360)
+            .Button("Review", "Review", 100, 1020, 1800, 360).TabOrder("CustomerKey", "StatusText", "Review"));
+        order.BindMacro(AccessEventKind.Click, review, "Review");
+        app.Forms.Add("LineEditor", new AccessDesign("Order lines", 7200, 600).FormView(AccessFormView.Continuous)
+            .TextBox("ProductKey", lines["ProductId"], 100, 100, 1400, 360)
+            .TextBox("Quantity", lines["Units"], 1600, 100, 1400, 360)
+            .TextBox("PriceText", lines["UnitPrice"], 3100, 100, 1400, 360).TabOrder("ProductKey", "Quantity", "PriceText"));
+        app.Reports.Add("Invoice", new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
+            .GroupBy(lines["OrderId"], 420, 420, AccessGroupKeepTogether.WholeGroup)
+            .TextBox("InvoiceNumber", lines["OrderId"], 100, 0, 1800, 360, AccessSection.GroupHeader)
+            .TextBox("ItemCode", products["Sku"], 100, 0, 1800, 360)
+            .CalculatedTextBox("LineTotal", AccessExpression.Parse("=[Units]*[UnitPrice]"), 2200, 0, 1800, 360)
+            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Sum([Units]*[UnitPrice])"), 2200, 0, 1800, 360, AccessSection.GroupFooter));
+        app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500)
+            .GroupBy(orders["SalesMonth"], 420, 420)
+            .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
+            .TextBox("Sale", orders["Amount"], 100, 0, 1800, 360)
+            .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Sum([Amount])"), 100, 0, 1800, 360, AccessSection.GroupFooter));
+        app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500)
+            .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
+            .TextBox("Location", customers["City"], 3200, 0, 2600, 360));
+        customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
+        customer.BindProcedure(AccessEventKind.Open);
+        // Keep eventful report hosts separate from the three static previews.
+        var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
+            .Label("TitleText", "Sales Management", 100, 0, 3600, 360));
+        cover.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+        cover.BindProcedure(AccessEventKind.Open);
+        var project = app.GetVbaProject();
+        project.AddModule("SalesConstants", "Public Const VersionNumber As Long = 1\r\n");
+        project.AddModule("SalesItem", "Option Explicit\r\n", OfficeVbaModuleKind.Class);
+        app.SetVbaProject(project);
+    }
+
+    private static void Verify(AccessDocument app, string path) {
+        if (app.Relationships.Count != 4 || app.Queries.Count != 4 || app.Forms.Count != 3 ||
+            app.Reports.Count != 4 || app.Macros.Count != 1 || app.GetVbaProject().Modules.Count != 4)
+            throw new InvalidDataException("Incomplete sales application.");
+        var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();
+        if (events.Length != 3 || events.Any(r => r.Status != "resolved") ||
+            !events.Select(r => r.TargetName).OrderBy(n => n, StringComparer.Ordinal)
+                .SequenceEqual(new[] { "Form_CustomerEditor", "Report_SalesCover", "ReviewOrder" }))
+            throw new InvalidDataException("Unexpected sales event targets: " + string.Join(", ", events.Select(r => r.TargetName)));
+
+        AccessRowValues[] Read(string table, params string[] fields) {
+            using var reader = app.Tables[table].OpenDataReader();
+            var rows = new List<AccessRowValues>();
+            while (reader.Read()) {
+                var row = new AccessRowValues();
+                foreach (string field in fields) row[field] = reader[field] is DBNull ? null : reader[field];
+                rows.Add(row);
+            }
+            return rows.ToArray();
+        }
+
+        // Assemble explicit input rows without running the saved join or any action query.
+        var products = Read("Products", "ProductId", "Sku").ToDictionary(r => (int)r["ProductId"]!);
+        var lines = Read("OrderLines", "OrderId", "ProductId", "Units", "UnitPrice");
+        foreach (var line in lines) {
+            line["Sku"] = products[(int)line["ProductId"]!]["Sku"];
+            line.Remove("ProductId");
+        }
+        var orders = Read("Orders", "SalesMonth", "Amount");
+        var customers = Read("Customers", "Company", "City");
+        if (Read("Employees", "FullName").Single()["FullName"] as string != "Anna Nowak" ||
+            products.Count != 2 || lines.Length != 4 || orders.Length != 3 || customers.Length != 2)
+            throw new InvalidDataException("Unexpected sales rows.");
+
+        var culture = CultureInfo.GetCultureInfo("pl-PL");
+        string Money(decimal amount) => amount.ToString("C", culture);
+        void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, params object?[] expected) {
+            var plan = app.Reports[report].PrepareReport();
+            var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+            var page = plan.Paginate(source, rows, culture, new DateTime(2026, 1, 1), paper).Single();
+            var values = page.Sections.Where(s => s.Content.Values.ContainsKey(control))
+                .Select(s => s.Content.Values[control]).ToArray();
+            if (!values.SequenceEqual(expected))
+                throw new InvalidDataException($"Unexpected {control}: {string.Join(", ", values)}");
+            string svg = OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing(), 1, OfficeSvgSizeUnit.Point);
+            var labels = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            if (!labels.SequenceEqual(text))
+                throw new InvalidDataException($"Unexpected text in {report}: {string.Join(", ", labels)}");
+            File.WriteAllText($"{path}-{report}.svg", svg);
+        }
+        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal",
+            new[] { "1", "P01", "5", "P02", "7", "12", "2", "P01", "5", "5", "3", "P02", "21", "21" }, 12m, 5m, 21m);
+        Render("MonthlySales", "Orders", orders, "MonthlyTotal",
+            new[] { "202601", Money(12), Money(5), "17", "202602", Money(21), "21" }, 17m, 21m);
+        Render("CustomerDirectory", "Customers", customers, "Location",
+            new[] { "Atelier", "Łódź", "Bakery" }, "Łódź", null);
+        Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.GetVbaProject().Modules.Count} modules");
+    }
+}

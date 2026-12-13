@@ -4,6 +4,11 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--write-sales-application") {
+    OfficeIMO.Access.Verification.SalesApplicationProbe.Write(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] is "--write-query-parameters" or "--verify-query-parameters") {
     OfficeIMO.Access.Verification.QueryParameterProbe.Run(args[1], args[0] == "--verify-query-parameters");
     return;
