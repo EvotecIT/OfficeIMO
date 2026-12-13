@@ -177,7 +177,7 @@ namespace OfficeIMO.Word {
                 deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : stories.Boxes.KeptCells.TryGetValue(sourceParagraph, out var cell) ? cell : default;
-            var rowControls = new List<(OfficeXmlNode Row, OfficeXmlNode Cell, Action Insert)>();
+            var rowControls = new List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)>();
             var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
             if (insertedBoxRuns.Count != 0) {
                 foreach (var entry in sourceParagraphs) {
@@ -284,7 +284,7 @@ namespace OfficeIMO.Word {
             }
             stories.Boxes.TrackStandaloneHolders(BodyOf(source.Main), TargetForSourceParagraph, options);
             foreach (var item in rowControls) {
-                if (!trackedRows.Contains(item.Row) && !stories.RestoredCellText.Contains(item.Cell)) item.Insert();
+                if (!trackedRows.Contains(item.Row) && !stories.RestoredControls.Contains(item.Control)) item.Insert();
             }
             // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
             stories.FillDeletedBlockControls();
@@ -479,7 +479,6 @@ namespace OfficeIMO.Word {
 
                             OfficeXmlNode sourceCell = cellIndex >= 0 && cellIndex < sourceCells.Count ? sourceCells[cellIndex] : default;
                             InsertDeletedCell(targetRow, targetCells, targetCellIndex, sourceCell, finding.SourceText!, options);
-                            if (sourceCell.Exists) RedlineStories.Active?.RestoredCellText.Add(sourceCell);
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
                             placedCells[targetRow] = placed + 1;
                             rewrittenCells.Add(deletedCellKey);
@@ -577,12 +576,12 @@ namespace OfficeIMO.Word {
                 int shared = Math.Min(original.Count, edited.Count);
                 for (int i = 0; i < shared; i++) {
                     if (GetParagraphText(original[i]) != GetParagraphText(edited[i])) {
+                        RedlineStories.SplitPictureRuns(edited[i]);
                         RewriteParagraphWithTrackedContent(original[i], edited[i], options);
                     }
                 }
                 for (int i = shared; i < original.Count; i++) {
-                    var copy = CreateDeletedParagraph(target, original[i], GetParagraphText(original[i]), options);
-                    target.InsertBefore(copy, before);
+                    RedlineStories.Active!.RestoreCellParagraph(target, original[i], before);
                 }
                 for (int i = shared; i < edited.Count; i++) TrackInsertedParagraph(edited[i], GetParagraphText(edited[i]), options);
             }
@@ -807,9 +806,7 @@ namespace OfficeIMO.Word {
             var cells = RowCells(rows[rowIndex]);
             if (cellIndex < 0 || cellIndex >= cells.Count) return false;
             if (TrackNestedCellParagraphs(cells[cellIndex], target, options)) return true;
-            if (HasDescendant(cells[cellIndex], W, "sdt") && finding.SourceText == GetCellText(cells[cellIndex])) {
-                RedlineStories.Active?.RestoredCellText.Add(cells[cellIndex]);
-            }
+            if (RestoreCellControls(cells[cellIndex], target, options)) return true;
             return !string.IsNullOrEmpty(finding.SourceText) && !string.IsNullOrEmpty(finding.TargetText) && finding.SourceText != finding.TargetText &&
                 PlainParagraph(target, finding.TargetText!, out OfficeXmlNode edited) &&
                 PlainParagraph(cells[cellIndex], finding.SourceText!, out OfficeXmlNode original) &&
@@ -927,6 +924,25 @@ namespace OfficeIMO.Word {
             return copy;
         }
 
+        private static bool RestoreCellControls(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+            if (RedlineStories.Active is not { } stories || source.IsNone || !HasDescendant(source, W, "sdt") ||
+                HasDescendant(target, W, "sdt") || source.Children().ToList().Any(child =>
+                    child.NamespaceId != W || child.LocalName is not ("tcPr" or "p" or "sdt"))) return false;
+            var edited = ChildrenW(target, "p");
+            foreach (var block in source.Children()) {
+                if (block.Is(W, "sdt")) stories.RestoreCellControl(target, block);
+                if (!block.Is(W, "p")) continue;
+                stories.RestoreCellParagraph(target, block);
+            }
+            foreach (var paragraph in edited) {
+                // Keep the removed blocks before their replacement.
+                target.Tree!.MoveWithLeadingMarkup(paragraph.Node, target.Node, OfficeXmlTree.NoNode);
+                RedlineStories.SplitPictureRuns(paragraph);
+                TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
+            }
+            return true;
+        }
+
         private static void InsertDeletedCell(OfficeXmlNode row, IReadOnlyList<OfficeXmlNode> existingCells, int cellIndex, OfficeXmlNode sourceCell, string sourceText, WordComparisonOptions options) {
             OfficeXmlNode deletedCell = row.CreateElement(W, "tc");
             OfficeXmlNode properties = sourceCell.IsNone ? default : sourceCell.Child(W, "tcPr");
@@ -934,13 +950,19 @@ namespace OfficeIMO.Word {
                 InsertRedlineCopy(deletedCell, properties.Clone(preserveMarkup: true));
             }
 
-            AppendCellTrackedParagraphs(deletedCell, sourceText, null, options);
-            EnsureCellHasParagraph(deletedCell);
-
-            if (cellIndex >= 0 && cellIndex < existingCells.Count) {
-                existingCells[cellIndex].Parent.InsertBefore(deletedCell, existingCells[cellIndex]);
+            var placed = cellIndex >= 0 && cellIndex < existingCells.Count
+                ? existingCells[cellIndex].Parent.InsertBefore(deletedCell, existingCells[cellIndex])
+                : row.Append(deletedCell);
+            if (RestoreCellControls(sourceCell, placed, options)) {
+                // Removing the control alone would leave an extra empty cell.
+                var cellProperties = placed.Child(W, "tcPr");
+                if (cellProperties.IsNone) cellProperties = placed.InsertBefore(placed.CreateElement(W, "tcPr"), placed.FirstChild);
+                foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) cellProperties.RemoveChildren(W, name);
+                var deletion = cellProperties.Append(placed.CreateElement(W, "cellDel"));
+                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             } else {
-                row.Append(deletedCell);
+                AppendCellTrackedParagraphs(placed, sourceText, null, options);
+                EnsureCellHasParagraph(placed);
             }
         }
 
@@ -971,7 +993,6 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, targetPart);
-                foreach (var cell in RowCells(sourceRow)) RedlineStories.Active?.RestoredCellText.Add(cell);
             }
 
             List<OfficeXmlNode> targetRows = TableRows(targetTable);

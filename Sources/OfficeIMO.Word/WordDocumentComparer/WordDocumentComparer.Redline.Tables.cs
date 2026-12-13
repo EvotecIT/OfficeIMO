@@ -158,9 +158,6 @@ namespace OfficeIMO.Word {
                     insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
             }
             if (rebuild && placed.Exists) RebuildDeletedRows(targetDocument, TableRows(placed), TableRows(sourceEntry.Table), options);
-            if (!rebuild && placed.Exists) {
-                foreach (var cell in TableRows(sourceEntry.Table).SelectMany(RowCells)) RedlineStories.Active?.RestoredCellText.Add(cell);
-            }
             return placed;
         }
 
@@ -225,7 +222,7 @@ namespace OfficeIMO.Word {
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
             row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
             RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p" or "bookmarkStart" or "bookmarkEnd") ||
-                (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
+                content.Is(W, "sdt") || (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 
         /// <summary>
         /// Fills placed copies of deleted source rows as Word's compare writes them: each row is marked deleted, and each
@@ -250,6 +247,10 @@ namespace OfficeIMO.Word {
                                 if (CarryDeletedBookmark(marker, WordPackageView.OwnedPartContaining(block), WordPackageView.OwnedPartContaining(cell))) {
                                     cell.Append(marker);
                                 }
+                                continue;
+                            }
+                            if (block.Is(W, "sdt") && RedlineStories.Active is { } stories) {
+                                stories.RestoreCellControl(cell, block);
                                 continue;
                             }
                             if (block.Is(W, "tbl")) {
@@ -280,7 +281,7 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlNode nested in ChildrenW(cell, "tbl")) {
                         TrackInsertedRows(TableRows(nested), options);
                     }
-                    foreach (OfficeXmlNode paragraph in ChildrenW(cell, "p")) {
+                    foreach (OfficeXmlNode paragraph in BlocksIn(cell, "p").ToList()) {
                         TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
                     }
                 }
@@ -462,8 +463,9 @@ namespace OfficeIMO.Word {
             var targetCell = targetCells[targetCellIndex];
             var sourceCell = sourceCells[placement.CellIndex];
             int preceding = sourceCell.Children().ToList().TakeWhile(child => child != sourceEntry.Table).Count(child => child.Is(W, "p"));
-            var before = targetCell.Children(W, "p").ToList().Where(p => !p.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists)
-                .Skip(preceding).FirstOrDefault();
+            // TrackGroup pairs by position. The last inserted paragraph may
+            // borrow its predecessor's mark, so marks cannot identify the pair.
+            var before = ChildrenW(targetCell, "p").ElementAtOrDefault(preceding);
             return before.Exists ? InsertRedlineCopy(targetCell, deletedTable, before) : InsertNestedTableIntoCell(targetCell, deletedTable);
         }
 

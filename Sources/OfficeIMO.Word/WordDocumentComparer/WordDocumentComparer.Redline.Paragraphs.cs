@@ -527,9 +527,14 @@ namespace OfficeIMO.Word {
                         run.Append(drawing.Clone(preserveMarkup: true));
                         removed = run;
                     }
+                    // A retained box may follow the removed group in the same paragraph.
+                    var before = sourceHolder.DescendantElements(W, "txbxContent").SkipWhile(item => item != box).Skip(1).Any()
+                        ? ChildrenW(target, "r").FirstOrDefault(run => HasDescendant(run, W, "txbxContent")) : default;
                     foreach (OfficeXmlNode copy in CreateDeletedCopies(new[] { removed }, sourceHolder, target, options,
                         options.RevisionDate ?? DateTime.Now, "del", keepPictures: true)) {
-                        target.Append(copy);
+                        if (before.Exists) target.InsertBefore(copy, before);
+                        else target.Append(copy);
+                        RedlineStories.Active?.Boxes.RestoredDrawings.Add(drawing);
                     }
                 }
                 return true;

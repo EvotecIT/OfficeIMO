@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
             HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
-            List<(OfficeXmlNode Row, OfficeXmlNode Cell, Action Insert)> rowControls) {
+            List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)> rowControls) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
             List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word {
             WordPackageView targetDocument,
             List<OfficeXmlNode> copiedControls,
             Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
-            List<(OfficeXmlNode Row, OfficeXmlNode Cell, Action Insert)> rowControls,
+            List<(OfficeXmlNode Row, OfficeXmlNode Control, Action Insert)> rowControls,
             SortedDictionary<int, OfficeXmlNode> appendedControls) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
@@ -155,9 +155,7 @@ namespace OfficeIMO.Word {
             // when its text box contains a separately tracked control.
             bool omittedDrawing = !RedlineStories.TracksImages(options) && HasAncestorW(sourceControls[sourceIndex].ContentControl, "txbxContent");
             var control = sourceControls[sourceIndex].ContentControl;
-            var cell = deletedKind == SdtKind.Cell ? control.Child(W, "sdtContent").Child(W, "tc") :
-                AncestorW(control, "tc");
-            if (row.Exists && !omittedDrawing) rowControls.Add((row, cell, Insert));
+            if (row.Exists && !omittedDrawing) rowControls.Add((row, control, Insert));
             else Insert();
             return true;
 

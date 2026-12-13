@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
                     .Where(deletedParagraphCopies.ContainsKey).ToList();
                 if (captions.Count == 0) return false;
                 var copies = captions.Select(caption => deletedParagraphCopies[caption]).ToList();
-                if (copies.Any(copy => !copy.IsAttached || HasPictures(copy) || HasDescendant(copy, W, "ins"))) return false;
+                if (copies.Any(copy => !copy.IsAttached || HasAncestorW(copy, "txbxContent") || HasPictures(copy) || HasDescendant(copy, W, "ins"))) return false;
                 var anchor = copies[0];
                 var container = GetTargetImageContainer(image, targetContainers);
                 var run = CloneImageRunForPart(anchor, image, container.Part, targetDocument);
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word {
                     var original = sourceImages[pair.SourceIndex];
                     var edited = targetImages[pair.TargetIndex];
                     var holder = InsertedBoxHolder(edited.Run, moves.Runs);
-                    if (!holder.Exists || moves.Restores(original.Run)) continue;
+                    if (!holder.Exists || moves.Restores(original.ImageElement)) continue;
                     var source = AncestorW(original.Run, "p");
                     var paragraph = targetForSourceParagraph(source);
                     bool retained = paragraph.Exists && paragraph.IsAttached && (moves.KeptCells.ContainsKey(source) ||
@@ -127,7 +127,7 @@ namespace OfficeIMO.Word {
                         // the new one is only inserted.
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
                         if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
-                            (moves.Restores(sourceImages[modifiedSourceIndex].Run) ||
+                            (moves.Restores(sourceImages[modifiedSourceIndex].ImageElement) ||
                              RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true ||
                              RestoreCaptionedPicture(sourceImages[modifiedSourceIndex]))) {
                             if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
@@ -151,6 +151,25 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            // Defer a deleted picture until the cell has been rebuilt. A whole
+            // deleted block can carry it in place. When a picture survives in
+            // the edit, the image pass owns the pictures of that block.
+            var deletedIndexes = new HashSet<int>(imageFindings.Where(f => f.ChangeKind == WordComparisonChangeKind.Deleted)
+                .Select(GetSourceImageIndex));
+            static OfficeXmlNode CellPictureOwner(RedlineImageEntry picture) {
+                var paragraph = AncestorW(picture.Run, "p");
+                for (var node = paragraph.Parent; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "sdt") && node.Parent.Is(W, "tc")) return node;
+                }
+                var cell = paragraph.Parent;
+                return cell.Is(W, "tc") && (cell.Child(W, "tbl").Exists || HasDescendant(cell, W, "sdt")) ? paragraph : default;
+            }
+            for (int i = 0; i < sourceImages.Count; i++) {
+                if (!deletedIndexes.Contains(i) && CellPictureOwner(sourceImages[i]) is { Exists: true } owner) {
+                    RedlineStories.Active?.BlocksWithPairedPictures.Add(owner);
+                }
+            }
+
             foreach (WordComparisonFinding finding in imageFindings
                 .Where(finding => finding.ChangeKind == WordComparisonChangeKind.Deleted)
                 .OrderBy(finding => GetSourceImageIndex(finding))) {
@@ -158,12 +177,15 @@ namespace OfficeIMO.Word {
                 if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
-                if (moves.Restores(deletedImage.Run)) continue;
+                if (moves.Restores(deletedImage.ImageElement)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
                 bool InsertDeleted() => RestoreCaptionedPicture(deletedImage) || InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
                 if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
                     stories.DeferDeletedImage(deletedImage.Run, () => InsertDeleted());
+                } else if (RedlineStories.Active is { } active && CellPictureOwner(deletedImage) is { Exists: true } block &&
+                    !active.BlocksWithPairedPictures.Contains(block)) {
+                    active.DeferDeletedImage(block, () => InsertDeleted());
                 } else if (deletedImage.ImageElement.Is(W, "object") && AncestorW(deletedImage.Run, "tr") is { Exists: true } row) {
                     rowObjects.Add((row, InsertDeleted));
                 } else if (InsertDeleted()) {
@@ -189,6 +211,12 @@ namespace OfficeIMO.Word {
             return TopLevelChild(target, next.InlineNode);
         }
 
+        private static void TrackDeletedControlMarkup(OfficeXmlNode outer, WordComparisonOptions options) {
+            foreach (var control in outer.DescendantElements(W, "sdt").Prepend(outer).ToList()) {
+                TrackDeletedMarkup(control, options);
+            }
+        }
+
         private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
             var start = control.Parent.InsertBefore(control.CreateElement(W, "customXmlDelRangeStart"), control);
             SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
@@ -206,10 +234,7 @@ namespace OfficeIMO.Word {
                 } else if (child.Is(W, "sdt")) {
                     // The run revisions remove the control's value. Track its
                     // markup too, so acceptance leaves no empty control.
-                    var outer = holder.Append(child);
-                    foreach (var control in outer.DescendantElements(W, "sdt").Prepend(outer).ToList()) {
-                        TrackDeletedMarkup(control, options);
-                    }
+                    TrackDeletedControlMarkup(holder.Append(child), options);
                     shape = default;
                 } else {
                     holder.Append(child);

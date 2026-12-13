@@ -32,6 +32,7 @@ namespace OfficeIMO.Word {
         // are restored, including the cell paragraphs that the text matcher skips.
         private sealed class BoxMoves {
             internal HashSet<OfficeXmlNode> Runs { get; } = new();
+            internal HashSet<OfficeXmlNode> RestoredDrawings { get; } = new();
             // Source paragraphs restored whole, including pending cell copies.
             // The placement map alone only knows about copies already in the document.
             private readonly HashSet<OfficeXmlNode> _paragraphs = new();
@@ -41,7 +42,7 @@ namespace OfficeIMO.Word {
             internal bool Restores(OfficeXmlNode node) {
                 if (node.Is(W, "sdt") && Wrappers.Contains(node)) return true;
                 for (; node.Exists; node = node.Parent) {
-                    if (node.Is(W, "p") && _paragraphs.Contains(node)) return true;
+                    if (RestoredDrawings.Contains(node) || (node.Is(W, "p") && _paragraphs.Contains(node))) return true;
                 }
                 return false;
             }

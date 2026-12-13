@@ -137,7 +137,33 @@ namespace OfficeIMO.Word {
 
             /// <summary>The redline being written.</summary>
             internal WordPackageView Target => _target;
-            internal HashSet<OfficeXmlNode> RestoredCellText { get; } = new();
+            internal HashSet<OfficeXmlNode> RestoredControls { get; } = new();
+            internal HashSet<OfficeXmlNode> BlocksWithPairedPictures { get; } = new();
+
+            // Copy an entire control, including its fields and relationships,
+            // before suppressing the control pass's separate deleted copy.
+            internal void RestoreCellControl(OfficeXmlNode cell, OfficeXmlNode control) {
+                var content = AppendStoryWrapper(cell, control, deleted: true);
+                bool pictures = _tracksImages && !BlocksWithPairedPictures.Contains(control);
+                AppendDeletedStoryContent(content, control.Child(W, "sdtContent"), keepPictures: pictures);
+                if (pictures) _copiedSources.Add(control);
+                TrackDeletedControlMarkup(content.Parent, _options);
+                RestoredControls.Add(control);
+            }
+
+            internal void RestoreCellParagraph(OfficeXmlNode cell, OfficeXmlNode paragraph, OfficeXmlNode before = default) {
+                bool pictures = _tracksImages && !BlocksWithPairedPictures.Contains(paragraph);
+                var copy = cell.InsertBefore(CreateDeletedStoryParagraph(cell, paragraph, pictures), before);
+                if (pictures) _copiedSources.Add(paragraph);
+                var controls = copy.DescendantElements(W, "sdt").ToList();
+                foreach (var control in paragraph.DescendantElements(W, "sdt")) {
+                    int match = controls.FindIndex(candidate => IsCopyOfContentControl(candidate, control));
+                    if (match < 0) continue;
+                    TrackDeletedMarkup(controls[match], _options);
+                    controls.RemoveAt(match);
+                    RestoredControls.Add(control);
+                }
+            }
 
             public void Dispose() => ActiveStories.Value = _previous;
 
@@ -579,6 +605,7 @@ namespace OfficeIMO.Word {
                 for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                     if (ancestor.Is(W, "txbxContent")) inTextBox = true;
                     if (ancestor.Is(W, "tc") && inTextBox) textBoxInCell = true;
+                    if (RestoredControls.Contains(ancestor)) return true;
                     if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) {
                         return !inTextBox || textBoxInCell && RestoresTablePictures(ancestor);
                     }
@@ -696,7 +723,7 @@ namespace OfficeIMO.Word {
             /// Splits each run of <paramref name="content"/> holding both pictures and other content into runs of one
             /// kind each, in order and with the run's properties, so a picture is tracked without the text beside it.
             /// </summary>
-            private static void SplitPictureRuns(OfficeXmlNode content) {
+            internal static void SplitPictureRuns(OfficeXmlNode content) {
                 foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
                     List<OfficeXmlNode> children = run.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
                     if (!children.Any(child => IsPictureContent(child)) || children.All(child => IsPictureContent(child))) continue;

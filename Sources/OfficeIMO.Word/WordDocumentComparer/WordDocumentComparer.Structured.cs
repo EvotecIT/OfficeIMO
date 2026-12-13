@@ -910,8 +910,7 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<OfficeXmlNode> CellParagraphs(OfficeXmlNode cell) =>
-            DescendantsW(cell, "p").Where(paragraph => AncestorW(paragraph, "tc") == cell &&
-                paragraph.AncestorOrSelf(Mc, "Fallback").IsNone);
+            EnumerateComparableDescendants(cell).Where(node => node.Is(W, "p") && AncestorW(node, "tc") == cell);
 
         private static string GetCellText(OfficeXmlNode cell) {
             return string.Join(CellParagraphSeparator, CellParagraphs(cell).Select(GetParagraphText).ToArray());

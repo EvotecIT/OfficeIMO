@@ -13,8 +13,26 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("drawings")]
         [InlineData("groupPicture")]
+        [InlineData("groupBesideBox")]
         [InlineData("cellDrawing")]
         [InlineData("block")]
+        [InlineData("nestedPicture")]
+        [InlineData("nestedLast")]
+        [InlineData("fallbackTable")]
+        [InlineData("mixedPicture")]
+        [InlineData("cellPicture")]
+        [InlineData("keptPicture")]
+        [InlineData("inlineBesidePicture")]
+        [InlineData("cellMarkers")]
+        [InlineData("cellNotes")]
+        [InlineData("cellMath")]
+        [InlineData("cellCaption")]
+        [InlineData("cellLink")]
+        [InlineData("nestedCellLink")]
+        [InlineData("cellField")]
+        [InlineData("removedControlCell")]
+        [InlineData("removedControlRow")]
+        [InlineData("removedControlTable")]
         [InlineData("cellBlock")]
         [InlineData("removedTable")]
         [InlineData("equation")]
@@ -46,9 +64,9 @@ namespace OfficeIMO.Tests {
                         if (edited) body.Append(Line("Replacement"));
                         else body.Append(Label("North"), Label("South"));
                         break;
+                    case "groupBesideBox":
                     case "groupPicture":
-                        if (edited) body.Append(Line("End"));
-                        else {
+                        if (!edited) {
                             var main = package.MainDocumentPart!;
                             var part = main.AddImagePart(ImagePartType.Png);
                             using (var stream = File.OpenRead(Path.Combine(_directoryWithImages, "EvotecLogo.png"))) part.FeedData(stream);
@@ -56,8 +74,15 @@ namespace OfficeIMO.Tests {
                             var link = main.AddHyperlinkRelationship(new System.Uri("https://example.org/credit"), true);
                             var label = new Paragraph(new Hyperlink(new Run(new Text("Photo"))) { Id = link.Id }, new Run(new Text(" credit")));
                             var credit = new V.Shape(new V.TextBox(new TextBoxContent(label))) { Id = "Credit", Style = "top:40;width:100;height:20" };
-                            body.Append(new Paragraph(new Run(new Picture(new V.Group(image, credit) { Style = "width:100pt;height:60pt", CoordinateSize = "100,60" }))), Line("End"));
+                            body.Append(new Paragraph(new Run(new Picture(new V.Group(image, credit) { Style = "width:100pt;height:60pt", CoordinateSize = "100,60" }))));
                         }
+                        var end = Line("End");
+                        if (scenario == "groupBesideBox") {
+                            end = Label("End");
+                            end.Elements<Run>().Last().Remove();
+                        }
+                        if (!edited && scenario == "groupBesideBox") body.Elements<Paragraph>().Single().Append(end.FirstChild!.CloneNode(true));
+                        else body.Append(end);
                         break;
                     case "cellDrawing":
                         using (var seed = WordDocument.Create(prefix + "_seed.docx")) {
@@ -76,6 +101,91 @@ namespace OfficeIMO.Tests {
                     case "block":
                         if (edited) body.Append(Line("New title"), Line("New value"));
                         else body.Append(Group(Line("Old title"), Line("Old value")));
+                        break;
+                    case "fallbackTable":
+                        var choice = new DocumentFormat.OpenXml.AlternateContentChoice(Grid(Row(Line("Unavailable")))) { Requires = "future" };
+                        choice.AddNamespaceDeclaration("future", "urn:example:future");
+                        body.Append(new DocumentFormat.OpenXml.AlternateContent(choice,
+                            new DocumentFormat.OpenXml.AlternateContentFallback(Grid(Row(Line(edited ? "Updated" : "Original"))))));
+                        break;
+                    case "nestedLast":
+                        body.Append(Grid(edited ? Row(Line("Start"), Line("Extra"), Line("Finish")) :
+                            Row(Line("Start"), Grid(Row(Line("Phone"))), Line("Finish"))));
+                        break;
+                    case "nestedPicture":
+                    case "cellPicture":
+                    case "inlineBesidePicture":
+                    case "keptPicture":
+                    case "mixedPicture":
+                        if (scenario == "nestedPicture" && edited) {
+                            body.Append(Grid(Row(Line("Start"), Grid(Row(Line("Phone"))), Line("Address"))));
+                            break;
+                        }
+                        if (scenario == "cellPicture" && edited) {
+                            body.Append(Grid(Row(Line("Updated"))));
+                            break;
+                        }
+                        var picturePart = package.MainDocumentPart!.AddImagePart(ImagePartType.Png);
+                        using (var stream = File.OpenRead(Path.Combine(_directoryWithImages, "EvotecLogo.png"))) picturePart.FeedData(stream);
+                        var picture = new Picture(new V.Shape(new V.ImageData { RelationshipId = package.MainDocumentPart.GetIdOfPart(picturePart) })
+                            { Id = "OfficeLogo", Style = "width:100pt;height:40pt" });
+                        var logo = new Paragraph(new Run(picture, new Text(edited ? "Updated" : "Original")));
+                        if (scenario == "mixedPicture") body.Append(Grid(Row(logo, Grid(Row(Line("Phone"))), Line("Email"))));
+                        else if (scenario == "nestedPicture") body.Append(Grid(Row(Line("Start"), Grid(Row(Line("Phone"))),
+                            Line("Address"), Line("Website"), logo, Line("Email"))));
+                        else if (scenario == "inlineBesidePicture" && !edited) {
+                            logo.Append(new SdtRun(new SdtProperties(new Tag { Val = "Contact" }), new SdtContentRun(new Run(new Text("Website")))));
+                            body.Append(Grid(Row(logo)));
+                        } else body.Append(Grid(Row(edited ? logo : Group(logo))));
+                        break;
+                    case "cellMarkers":
+                    case "cellNotes":
+                    case "cellMath":
+                    case "cellCaption":
+                        if (edited) body.Append(Grid(Row(Line("Updated"))));
+                        else {
+                            var owner = package.MainDocumentPart!;
+                            var content = Line("Original");
+                            if (scenario == "cellMarkers") {
+                                owner.AddNewPart<WordprocessingCommentsPart>().Comments = new Comments(new Comment(Line("Review")) { Id = "2", Author = "Editor" });
+                                content.PrependChild(new CommentRangeStart { Id = "2" });
+                                content.PrependChild(new BookmarkStart { Name = "Contact", Id = "1" });
+                                content.Append(new CommentRangeEnd { Id = "2" }, new Run(new CommentReference { Id = "2" }), new BookmarkEnd { Id = "1" });
+                            } else if (scenario == "cellNotes") {
+                                owner.AddNewPart<FootnotesPart>().Footnotes = new Footnotes(new Footnote(Line("First note")) { Id = 1 });
+                                owner.AddNewPart<EndnotesPart>().Endnotes = new Endnotes(new Endnote(Line("Last note")) { Id = 1 });
+                                content.Append(new Run(new FootnoteReference { Id = 1 }), new Run(new EndnoteReference { Id = 1 }));
+                            } else if (scenario == "cellMath") {
+                                content.Append(new M.OfficeMath(new M.Run(new M.Text("x+y"))));
+                            } else content = Label("North");
+                            body.Append(Grid(Row(Group(content))));
+                        }
+                        break;
+                    case "removedControlCell":
+                        var kept = Row(Line("Keep"));
+                        if (!edited) kept.Append(new TableCell(Group(Line("Original"))));
+                        var changed = Grid(kept);
+                        if (!edited) changed.GetFirstChild<TableGrid>()!.Append(new GridColumn { Width = "4000" });
+                        body.Append(changed);
+                        break;
+                    case "nestedCellLink":
+                    case "cellLink":
+                    case "cellField":
+                    case "removedControlRow":
+                    case "removedControlTable":
+                        var records = Grid();
+                        if (scenario == "removedControlRow") records.Append(Row(Line("Keep")));
+                        if (!edited) {
+                            var address = package.MainDocumentPart!.AddHyperlinkRelationship(new System.Uri("https://example.org/contact"), true);
+                            var value = scenario == "cellField" ? new Paragraph(
+                                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), new Run(new FieldCode(" AUTHOR ")),
+                                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), new Run(new Text("Original")),
+                                new Run(new FieldChar { FieldCharType = FieldCharValues.End })) :
+                                new Paragraph(new Hyperlink(new Run(new Text("Original"))) { Id = address.Id });
+                            records.Append(Row(scenario == "nestedCellLink" ? Group(Group(value)) : Group(value)));
+                        } else if (scenario is "cellLink" or "nestedCellLink" or "cellField") records.Append(Row(Line("Updated")));
+                        if (scenario == "removedControlTable" && edited) body.Append(Line("Outside"));
+                        else body.Append(records);
                         break;
                     case "cellBlock":
                     case "removedTable":
@@ -132,10 +242,75 @@ namespace OfficeIMO.Tests {
                     .Where(e => !e.Ancestors<DocumentFormat.OpenXml.AlternateContentFallback>().Any()).Select(e => e.InnerText));
                 var original = expected.MainDocumentPart!.Document.Body!;
                 var actual = resolved.MainDocumentPart!.Document.Body!;
+                if (accept && scenario is "cellMarkers" or "cellNotes" or "cellMath" or "cellCaption" or "cellPicture" or "keptPicture") {
+                    Assert.Empty(actual.Descendants<SdtBlock>());
+                }
+                if (!accept && scenario is "cellMarkers" or "cellNotes" or "cellMath" or "cellCaption") {
+                    var restored = Assert.Single(actual.Descendants<SdtBlock>());
+                    var owner = resolved.MainDocumentPart;
+                    if (scenario == "cellMarkers") {
+                        var mark = restored.Descendants<BookmarkStart>().Single();
+                        Assert.Equal("Contact", mark.Name!.Value);
+                        Assert.Equal(mark.Id!.Value, restored.Descendants<BookmarkEnd>().Single().Id!.Value);
+                        var id = restored.Descendants<CommentReference>().Single().Id!.Value;
+                        Assert.Equal(id, restored.Descendants<CommentRangeStart>().Single().Id!.Value);
+                        Assert.Equal(id, restored.Descendants<CommentRangeEnd>().Single().Id!.Value);
+                        Assert.Equal("Review", owner.WordprocessingCommentsPart!.Comments!.Elements<Comment>().Single(c => c.Id!.Value == id).InnerText);
+                    } else if (scenario == "cellNotes") {
+                        var first = restored.Descendants<FootnoteReference>().Single().Id!.Value;
+                        var last = restored.Descendants<EndnoteReference>().Single().Id!.Value;
+                        Assert.Contains("First note", owner.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(n => n.Id!.Value == first).InnerText);
+                        Assert.Contains("Last note", owner.EndnotesPart!.Endnotes!.Elements<Endnote>().Single(n => n.Id!.Value == last).InnerText);
+                    } else if (scenario == "cellMath") Assert.Equal("x+y", restored.Descendants<M.OfficeMath>().Single().InnerText);
+                    else Assert.Equal("North", restored.Descendants<TextBoxContent>().Single().InnerText);
+                }
+                if (scenario == "fallbackTable") {
+                    Assert.Equal(original.Descendants<DocumentFormat.OpenXml.AlternateContentFallback>().Single().InnerText,
+                        actual.Descendants<DocumentFormat.OpenXml.AlternateContentFallback>().Single().InnerText);
+                }
+                if (scenario == "inlineBesidePicture") {
+                    if (accept) Assert.Empty(actual.Descendants<SdtRun>());
+                    else Assert.Equal("Website", actual.Descendants<SdtRun>().Single().InnerText);
+                }
+                if (scenario is "mixedPicture" or "nestedPicture" or "cellPicture" or "keptPicture" or "inlineBesidePicture") {
+                    static byte[] Logo(MainDocumentPart main) {
+                        var id = main.Document.Descendants<V.ImageData>().Single().RelationshipId!.Value!;
+                        using var data = main.GetPartById(id).GetStream();
+                        using var bytes = new MemoryStream();
+                        data.CopyTo(bytes);
+                        return bytes.ToArray();
+                    }
+                    if (accept && scenario is "cellPicture" or "nestedPicture") Assert.Empty(actual.Descendants<V.ImageData>());
+                    else {
+                        Assert.Equal(Logo(expected.MainDocumentPart), Logo(resolved.MainDocumentPart));
+                        var image = actual.Descendants<V.ImageData>().Single();
+                        Assert.NotEmpty(image.Ancestors<TableCell>());
+                        if (scenario == "cellPicture") Assert.NotEmpty(image.Ancestors<SdtBlock>());
+                    }
+                }
+                if (scenario is "cellLink" or "nestedCellLink" or "cellField" or "removedControlRow" or "removedControlTable") {
+                    if (accept) Assert.Empty(actual.Descendants<SdtBlock>());
+                    else {
+                        var restored = Assert.Single(actual.Descendants<TableCell>().SelectMany(c => c.Elements<SdtBlock>()));
+                        Assert.Equal("Section", restored.SdtProperties!.GetFirstChild<Tag>()!.Val!.Value);
+                        if (scenario == "nestedCellLink") Assert.Single(restored.Descendants<SdtBlock>());
+                        if (scenario == "cellField") Assert.Equal(" AUTHOR ", restored.Descendants<FieldCode>().Single().InnerText);
+                        else {
+                            var id = restored.Descendants<Hyperlink>().Single().Id!.Value;
+                            Assert.Equal("https://example.org/contact", resolved.MainDocumentPart.HyperlinkRelationships.Single(r => r.Id == id).Uri.AbsoluteUri);
+                        }
+                        Assert.Equal("Original", restored.Ancestors<TableCell>().Single().InnerText.Replace(" AUTHOR ", ""));
+                    }
+                }
+                if (scenario == "removedControlCell") {
+                    Assert.Equal(original.Descendants<TableCell>().Select(c => c.InnerText), actual.Descendants<TableCell>().Select(c => c.InnerText));
+                    if (!accept) Assert.Equal("Original", actual.Descendants<TableCell>().Last().Elements<SdtBlock>().Single().InnerText);
+                }
                 Assert.Equal(Visible(original), Visible(actual));
                 if (scenario == "headerControl") Assert.Equal(expected.MainDocumentPart.HeaderParts.Single().Header!.InnerText,
                     resolved.MainDocumentPart.HeaderParts.Single().Header!.InnerText);
-                if (scenario == "groupPicture") {
+                if (scenario is "groupPicture" or "groupBesideBox") {
+                    Assert.Empty(actual.Descendants<TextBoxContent>().SelectMany(box => box.Descendants<V.ImageData>()));
                     Assert.Equal(original.Descendants<V.ImageData>().Any(), actual.Descendants<V.ImageData>().Any());
                     if (!accept) {
                         var id = actual.Descendants<Hyperlink>().Single().Id!.Value;
