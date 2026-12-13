@@ -533,6 +533,7 @@ namespace OfficeIMO.Excel {
                 VerticalTextAlignment = style.VerticalTextAlignment,
                 FontName = string.IsNullOrWhiteSpace(format.FontName) ? style.FontName : format.FontName,
                 IsFontFamilyExplicit = !string.IsNullOrWhiteSpace(format.FontName) || style.IsFontFamilyExplicit,
+                OverridesTableFontColor = !string.IsNullOrWhiteSpace(format.FontColorArgb) || style.OverridesTableFontColor,
                 FontSize = format.FontSize ?? style.FontSize,
                 TextRotation = style.TextRotation,
                 FontColorArgb = string.IsNullOrWhiteSpace(format.FontColorArgb) ? style.FontColorArgb : format.FontColorArgb,

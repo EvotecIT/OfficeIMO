@@ -4478,7 +4478,7 @@
       "id": "access-csv-import-example.accdb",
       "path": "/downloads/showcase/workflows/access-csv-import/example.accdb",
       "bytes": 131072,
-      "sha256": "0d319695cbeea0802ac1df1af97b27981085e1b43bcbd5d8c6427ed1a3c34124",
+      "sha256": "c195d31d4ac576ea0df5af0cb3fe8b73dbe3070733ec9b0d0f49213b4488956f",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
       "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
     },
@@ -4494,7 +4494,7 @@
       "id": "access-csv-import-products.xlsx",
       "path": "/downloads/showcase/workflows/access-csv-import/products.xlsx",
       "bytes": 6878,
-      "sha256": "f61b15197843226c52da9751c1ad5ab66c11f10831a70aea9620d5e672cf4c56",
+      "sha256": "32c18001d5e30c02cf03db366e2990d68ec71c65ba8bbbef6495ac0578b0bb54",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example access-csv-import",
       "evidence": "The example reads the CSV, writes the database, opens it again and saves the table as a workbook. The runner checks the table, its rows and the workbook."
     },
@@ -4517,16 +4517,16 @@
     {
       "id": "access-csv-import-powershell.xlsx",
       "path": "/downloads/showcase/workflows/access-csv-import/powershell.xlsx",
-      "bytes": 7221,
-      "sha256": "ac166a9c4e76c3db8045d4505758010638653eeca1eeb37aae39313a72d6f418",
+      "bytes": 7222,
+      "sha256": "41488d467e19c27464f21490319b441c7cbe38f9a8bb11bf56d44641e7ca9b9d",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId access-csv-import",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
     {
       "id": "access-csv-import-powershell.webp",
       "path": "/downloads/showcase/workflows/access-csv-import/powershell.webp",
-      "bytes": 9578,
-      "sha256": "df2a109d2683837aeb4c77e881762f6102ab3ec701e406db7fd245c1212847f0",
+      "bytes": 10128,
+      "sha256": "3f615b5df4d2ab1f812211d9c456a3777730f15256c607fc768288dec6223cff",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId access-csv-import",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
     },
@@ -4542,7 +4542,7 @@
       "id": "reporting-monthly-sales-report.xlsx",
       "path": "/downloads/showcase/workflows/reporting-monthly-sales/report.xlsx",
       "bytes": 6848,
-      "sha256": "ef988d0522e6349fd7a0d81e8305b3e9caf83ee6a29b5468ab14774999541567",
+      "sha256": "ab4370587bf5eed8b53031d296468ec82e120e4dacc0ac1c04ef8d6edcd0f52e",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example reporting-monthly-sales",
       "evidence": "The example loads the report definition, supplies the rows and the month, and writes both files. The runner checks that the PDF is one page and validates the workbook."
     },

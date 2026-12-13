@@ -9378,7 +9378,7 @@
         "image_height": 180,
         "image_alt": "Products read back from the Access table, listed in Excel by the PowerShell version of the example",
         "guide_url": "/docs/access/",
-        "source_sha256": "783ba4497bcf0057c64fc5826f914e9f98468d69cf049f893b2d967a78affee0"
+        "source_sha256": "74c1e56591825d645c3814be4766b65c6dfc0a46b38da9e3789848ee25fa3f3c"
       },
       "languages": [
         "csharp",

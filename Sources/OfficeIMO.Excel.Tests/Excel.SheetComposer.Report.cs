@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests
             Assert.True(headerElementStart >= 0);
             string headerTextElement = svg.Substring(headerElementStart, headerTextIndex - headerElementStart);
             Assert.Contains("fill=\"#FFFF00\"", headerTextElement, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("font-weight=\"700\"", headerTextElement, StringComparison.Ordinal);
+            Assert.Contains("font-weight=\"700\"", headerTextElement, StringComparison.Ordinal);
             Assert.Contains("fill=\"#C00000\"", svg, StringComparison.OrdinalIgnoreCase);
         }
 

@@ -31,5 +31,5 @@ New-OfficeAccess -Path .\products.accdb -Title 'Products' {
 # Read the table back and list it in Excel.
 Open-OfficeAccess -Path .\products.accdb {
     Get-OfficeAccessRow -TableName Products |
-        Export-OfficeExcel -Path .\products.xlsx -Sheet Products -TableStyle TableStyleLight2 -ColumnFormat @{ Price = '#,##0.00'; Checked = 'yyyy-mm-dd' }
+        Export-OfficeExcel -Path .\products.xlsx -Sheet Products -TableStyle TableStyleMedium2 -ColumnFormat @{ Price = '#,##0.00'; Checked = 'yyyy-mm-dd' }
 }

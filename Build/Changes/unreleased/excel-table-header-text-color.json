@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Worksheet pictures and PDFs keep the table style's text colour in header cells that are only bold, and in workbooks whose default font has a colour. These headers were black on a dark fill."
+}
