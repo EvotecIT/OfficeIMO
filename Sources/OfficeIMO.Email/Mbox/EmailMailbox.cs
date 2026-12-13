@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Supported Unix mailbox escaping conventions.</summary>
@@ -34,9 +36,12 @@ public sealed class EmailMailbox {
     /// <summary>Ordered mailbox messages.</summary>
     public IList<EmailMailboxEntry> Messages => _messages;
 
+    /// <summary>Gets the file this mailbox was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
+
     /// <summary>Loads an mbox mailbox from a file.</summary>
     public static EmailMailbox Load(string path, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).Read(path, cancellationToken));
+        RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).Read(path, cancellationToken), path);
 
     /// <summary>Loads an mbox mailbox from memory.</summary>
     public static EmailMailbox Load(byte[] bytes, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -48,42 +53,111 @@ public sealed class EmailMailbox {
 
     /// <summary>Asynchronously loads an mbox mailbox from a file.</summary>
     public static async Task<EmailMailbox> LoadAsync(string path, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).ReadAsync(path, cancellationToken).ConfigureAwait(false));
+        RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).ReadAsync(path, cancellationToken).ConfigureAwait(false), path);
 
     /// <summary>Asynchronously loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
     public static async Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxReaderOptions? options = null, CancellationToken cancellationToken = default) =>
         RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxReaderOptions.Default).ReadAsync(stream, cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Serializes this mailbox to mbox bytes.</summary>
-    public byte[] ToBytes(EmailMailboxSaveOptions? options = null) =>
-        new EmailMailboxWriter(options ?? new EmailMailboxSaveOptions()).ToBytes(this);
+    /// <summary>Saves the mailbox back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Serializes the mailbox to a new writable memory stream positioned at the beginning.</summary>
-    public MemoryStream ToStream(EmailMailboxSaveOptions? options = null) =>
-        new MemoryStream(ToBytes(options));
+    /// <summary>Saves the mailbox to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
+        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        OfficeFileCommit.WriteAllBytes(path, bytes, conflict);
+        FilePath = Path.GetFullPath(path);
+        return writer.Completed(result, Messages.Count, FilePath);
+    }
 
-    /// <summary>Saves this mailbox to a file.</summary>
-    public EmailWriteResult Save(string path, EmailMailboxSaveOptions? options = null) =>
-        new EmailMailboxWriter(options ?? new EmailMailboxSaveOptions()).Write(this, path);
+    /// <summary>Saves the mailbox to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        return writer.Completed(result, Messages.Count);
+    }
 
-    /// <summary>Saves this mailbox to a caller-owned stream without closing it.</summary>
-    public EmailWriteResult Save(Stream stream, EmailMailboxSaveOptions? options = null) =>
-        new EmailMailboxWriter(options ?? new EmailMailboxSaveOptions()).Write(this, stream);
+    /// <summary>Asynchronously saves the mailbox back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<EmailWriteResult> SaveAsync(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Asynchronously saves this mailbox to a file.</summary>
-    public Task<EmailWriteResult> SaveAsync(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        new EmailMailboxWriter(options ?? new EmailMailboxSaveOptions()).WriteAsync(this, path, cancellationToken);
+    /// <summary>Asynchronously saves the mailbox to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<EmailWriteResult> SaveAsync(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
+        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        await OfficeFileCommit.WriteAllBytesAsync(path, bytes, conflict, cancellationToken).ConfigureAwait(false);
+        FilePath = Path.GetFullPath(path);
+        return writer.Completed(result, Messages.Count, FilePath);
+    }
 
-    /// <summary>Asynchronously saves this mailbox to a caller-owned stream without closing it.</summary>
-    public Task<EmailWriteResult> SaveAsync(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        new EmailMailboxWriter(options ?? new EmailMailboxSaveOptions()).WriteAsync(this, stream, cancellationToken);
+    /// <summary>Asynchronously saves the mailbox to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        return writer.Completed(result, Messages.Count);
+    }
 
-    private static EmailMailbox RequireMailbox(EmailMailboxReadResult result) {
+    /// <summary>Returns the mailbox as mbox bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        writer.Completed(result, Messages.Count);
+        return bytes;
+    }
+
+    /// <summary>Returns the mailbox as a new stream positioned at the beginning.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public MemoryStream ToStream(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) => new(ToBytes(options, cancellationToken));
+
+    private byte[] Encode(EmailMailboxSaveOptions options, CancellationToken cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result) {
+        writer = new EmailMailboxWriter(options);
+        byte[] bytes = writer.ToBytes(this, out result, cancellationToken);
+        result.ThrowIfFailed("The mailbox could not be saved");
+        cancellationToken.ThrowIfCancellationRequested();
+        return bytes;
+    }
+
+    private static EmailMailbox RequireMailbox(EmailMailboxReadResult result, string? path = null) {
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(static diagnostic =>
             diagnostic.Severity == EmailDiagnosticSeverity.Error);
         if (error != null) {
             throw new InvalidDataException("The mailbox could not be loaded: " + error.Code + ": " + error.Message);
         }
+        if (path != null) result.Mailbox.FilePath = Path.GetFullPath(path);
         return result.Mailbox;
     }
 }

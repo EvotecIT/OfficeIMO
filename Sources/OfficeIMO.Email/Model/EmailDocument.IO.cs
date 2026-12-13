@@ -2,6 +2,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 public sealed partial class EmailDocument {
+    /// <summary>Gets the file this message was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
+
     /// <summary>
     /// Loads one EML, MSG, OFT, or TNEF artifact with the default bounded policy.
     /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
@@ -9,7 +12,7 @@ public sealed partial class EmailDocument {
     public static EmailDocument Load(string filePath, EmailReaderOptions? options = null,
         CancellationToken cancellationToken = default) =>
         GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailReaderOptions.Default)
-            .ReadDocument(filePath, cancellationToken));
+            .ReadDocument(filePath, cancellationToken), filePath);
 
     /// <summary>
     /// Loads one EML, MSG, or TNEF artifact from memory. Use a source-name reader overload when bytes represent OFT.
@@ -35,7 +38,7 @@ public sealed partial class EmailDocument {
         CancellationToken cancellationToken = default) {
         EmailReadResult result = await new EmailDocumentReader(options ?? EmailReaderOptions.Default)
             .ReadDocumentAsync(filePath, cancellationToken).ConfigureAwait(false);
-        return GetDocumentOrThrow(result);
+        return GetDocumentOrThrow(result, filePath);
     }
 
     /// <summary>
@@ -49,108 +52,149 @@ public sealed partial class EmailDocument {
         return GetDocumentOrThrow(result);
     }
 
-    /// <summary>
-    /// Saves the document as EML, MSG, OFT, or TNEF, inferred from the destination filename. The file is replaced only after the
-    /// message was written completely; <see cref="OfficeOutputOptions.FileConflict"/> refuses to replace an existing file.
-    /// </summary>
-    public EmailWriteResult Save(string filePath, EmailSaveOptions? options = null) =>
-        Save(filePath, InferOutputFormat(filePath), options);
+    /// <summary>Saves the message back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Saves the document in the explicitly selected artifact format.</summary>
-    public EmailWriteResult Save(string filePath, EmailFileFormat format, EmailSaveOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(filePath);
+    /// <summary>
+    /// Saves the message to a file, which becomes the associated file. The extension selects the format unless
+    /// <see cref="EmailSaveOptions.Format"/> names one.
+    /// </summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
         string stagingPath = string.Empty;
         try {
             EmailWriteResult result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
-                       filePath, FileOptions.SequentialScan, out stagingPath)) {
+                       path, FileOptions.SequentialScan, out stagingPath)) {
                 result = new EmailDocumentWriter(effective).Write(this, staging, format);
-                EnsureWriteSucceeded(result);
+                result.ThrowIfFailed("The email artifact could not be saved");
             }
-            OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, conflict);
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
             stagingPath = string.Empty;
-            return Completed(result, progress, Path.GetFullPath(filePath));
+            FilePath = Path.GetFullPath(path);
+            return Completed(result, progress, FilePath);
         } finally {
             DeleteStagedFile(stagingPath);
         }
     }
 
-    /// <summary>Saves the document to a stream without closing it.</summary>
-    public EmailWriteResult Save(Stream stream, EmailFileFormat format = EmailFileFormat.Eml,
-        EmailSaveOptions? options = null) {
+    /// <summary>
+    /// Saves the message to a stream, which stays open, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.
+    /// The associated file does not change.
+    /// </summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public EmailWriteResult Save(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        EmailFileFormat format = options?.Format ?? EmailFileFormat.Eml;
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
         EmailWriteResult result = new EmailDocumentWriter(effective).Write(this, staging, format);
-        EnsureWriteSucceeded(result);
+        result.ThrowIfFailed("The email artifact could not be saved");
+        cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.Write(stream, output => CopyStagedOutput(staging, output));
         return Completed(result, progress);
     }
 
-    /// <summary>Asynchronously saves the document, inferring the format from the destination filename.</summary>
-    public Task<EmailWriteResult> SaveAsync(string filePath, EmailSaveOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        SaveAsync(filePath, InferOutputFormat(filePath), options, cancellationToken);
+    /// <summary>Asynchronously saves the message back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<EmailWriteResult> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Asynchronously saves the document in the explicitly selected artifact format.</summary>
-    public async Task<EmailWriteResult> SaveAsync(string filePath, EmailFileFormat format,
-        EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
+    /// <summary>
+    /// Asynchronously saves the message to a file, which becomes the associated file. The extension selects the format unless
+    /// <see cref="EmailSaveOptions.Format"/> names one.
+    /// </summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<EmailWriteResult> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
         cancellationToken.ThrowIfCancellationRequested();
+        EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
+        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
         string stagingPath = string.Empty;
         try {
             EmailWriteResult result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
-                       filePath, FileOptions.Asynchronous | FileOptions.SequentialScan, out stagingPath)) {
+                       path, FileOptions.Asynchronous | FileOptions.SequentialScan, out stagingPath)) {
                 result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
                     .ConfigureAwait(false);
-                EnsureWriteSucceeded(result);
+                result.ThrowIfFailed("The email artifact could not be saved");
             }
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, conflict);
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
             stagingPath = string.Empty;
-            return Completed(result, progress, Path.GetFullPath(filePath));
+            FilePath = Path.GetFullPath(path);
+            return Completed(result, progress, FilePath);
         } finally {
             DeleteStagedFile(stagingPath);
         }
     }
 
-    /// <summary>Asynchronously saves the document to a stream without closing it.</summary>
-    public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailFileFormat format = EmailFileFormat.Eml,
-        EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>
+    /// Asynchronously saves the message to a stream, which stays open, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.
+    /// The associated file does not change.
+    /// </summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        EmailFileFormat format = options?.Format ?? EmailFileFormat.Eml;
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
-        cancellationToken.ThrowIfCancellationRequested();
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
         EmailWriteResult result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
             .ConfigureAwait(false);
-        EnsureWriteSucceeded(result);
+        result.ThrowIfFailed("The email artifact could not be saved");
         await OfficeStreamWriter.WriteAsync(stream,
             (output, token) => CopyStagedOutputAsync(staging, output, token), cancellationToken)
             .ConfigureAwait(false);
         return Completed(result, progress);
     }
 
-    /// <summary>Serializes the document to memory.</summary>
-    public byte[] ToBytes(EmailFileFormat format = EmailFileFormat.Eml, EmailSaveOptions? options = null) {
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? new EmailSaveOptions());
-        byte[] data = writer.ToBytes(this, format, out EmailWriteResult result);
-        EnsureWriteSucceeded(result);
+    /// <summary>Returns the message as bytes, as EML unless <see cref="EmailSaveOptions.Format"/> names another format.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);
+        byte[] data = new EmailDocumentWriter(effective).ToBytes(this, effective.Format ?? EmailFileFormat.Eml, out EmailWriteResult result);
+        result.ThrowIfFailed("The email artifact could not be saved");
         return data;
     }
 
-    /// <summary>Serializes the document to a new writable memory stream positioned at the beginning.</summary>
-    public MemoryStream ToStream(EmailFileFormat format = EmailFileFormat.Eml, EmailSaveOptions? options = null) =>
-        new MemoryStream(ToBytes(format, options));
+    /// <summary>Returns the message as a new stream positioned at the beginning.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public MemoryStream ToStream(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) => new(ToBytes(options, cancellationToken));
 
     // The writer fills a staging file here, so the save reports completion itself once the destination holds the message.
     private static EmailSaveOptions PrepareSave(EmailSaveOptions? options, out IProgress<OfficeProgress>? progress) {
@@ -162,18 +206,15 @@ public sealed partial class EmailDocument {
 
     private static EmailWriteResult Completed(EmailWriteResult result, IProgress<OfficeProgress>? progress, string? path = null) {
         progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path, completedBytes: result.BytesWritten));
-        return result;
+        return result.At(path);
     }
 
-    private static EmailDocument GetDocumentOrThrow(EmailReadResult result) {
-        if (!result.HasErrors) return result.Document;
-        throw CreateDiagnosticException("The email artifact could not be loaded", result.Diagnostics);
-    }
-
-    private static void EnsureWriteSucceeded(EmailWriteResult result) {
-        if (result.HasErrors) {
-            throw CreateDiagnosticException("The email artifact could not be saved", result.Diagnostics);
+    private static EmailDocument GetDocumentOrThrow(EmailReadResult result, string? filePath = null) {
+        if (!result.HasErrors) {
+            if (filePath != null) result.Document.FilePath = Path.GetFullPath(filePath);
+            return result.Document;
         }
+        throw CreateDiagnosticException("The email artifact could not be loaded", result.Diagnostics);
     }
 
     private static InvalidDataException CreateDiagnosticException(string message,
@@ -230,6 +271,6 @@ public sealed partial class EmailDocument {
             return EmailFileFormat.Tnef;
         }
         throw new NotSupportedException(
-            "Cannot infer the email format from the destination filename. Use .eml, .msg, .oft, .tnef, or winmail.dat, or call Save with an explicit EmailFileFormat.");
+            "Cannot infer the email format from the destination filename. Use .eml, .msg, .oft, .tnef, or winmail.dat, or set EmailSaveOptions.Format.");
     }
 }

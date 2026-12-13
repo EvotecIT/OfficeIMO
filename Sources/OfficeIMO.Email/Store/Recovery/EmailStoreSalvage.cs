@@ -155,7 +155,7 @@ internal sealed class EmailStoreSalvageWriter {
                 result = _writer.Write(document, stream, format);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 // Disposition and loss risk travel with the diagnostic so the report can classify conversion loss.
                 diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
                     diagnostic.Severity == EmailDiagnosticSeverity.Error ? EmailStoreDiagnosticSeverity.Error

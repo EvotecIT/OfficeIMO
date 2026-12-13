@@ -8,6 +8,13 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownCssDelivery.Inline = 0 -> OfficeIMO.Markdown.MarkdownCssDelivery
 *REMOVED*OfficeIMO.Markdown.MarkdownCssDelivery.LinkHref = 2 -> OfficeIMO.Markdown.MarkdownCssDelivery
 *REMOVED*OfficeIMO.Markdown.MarkdownCssDelivery.None = 3 -> OfficeIMO.Markdown.MarkdownCssDelivery
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save() -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(OfficeIMO.Markdown.MarkdownSaveOptions! options) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.ApplyDefaultTheme.get -> bool
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.ApplyDefaultTheme.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.BodyClass.get -> string?
@@ -109,3 +116,9 @@ static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.MaxOutputBytes(this Of
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Prism(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownPrismOptions! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ReaderOptions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+OfficeIMO.Markdown.MarkdownDocument.Save(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.Save(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.Save(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsync(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

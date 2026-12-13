@@ -42,12 +42,7 @@ public sealed class EmailMailboxWriter {
     /// <summary>Writes a mailbox to memory.</summary>
     public byte[] ToBytes(EmailMailbox mailbox) {
         byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
-        if (result.HasErrors) {
-            EmailDiagnostic error = result.Diagnostics.First(diagnostic =>
-                diagnostic.Severity == EmailDiagnosticSeverity.Error);
-            throw new InvalidDataException(string.Concat("The mailbox could not be serialized: ", error.Code,
-                ": ", error.Message));
-        }
+        result.ThrowIfFailed("The mailbox could not be serialized");
         Completed(result, mailbox.Messages.Count);
         return bytes;
     }
@@ -82,7 +77,7 @@ public sealed class EmailMailboxWriter {
             index++;
             ReportMessage(index, null, bytesWritten);
         }
-        return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss), index);
+        return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss, index), index);
     }
 
     internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
@@ -135,13 +130,13 @@ public sealed class EmailMailboxWriter {
     private void ReportMessage(int count, int? total, long bytes) =>
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, total, completedBytes: bytes));
 
-    private EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
+    internal EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, count, count, destinationPath: path,
             completedBytes: result.BytesWritten));
-        return result;
+        return result.At(path);
     }
 
-    private byte[] ToBytes(EmailMailbox mailbox, out EmailWriteResult result, CancellationToken cancellationToken) {
+    internal byte[] ToBytes(EmailMailbox mailbox, out EmailWriteResult result, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(mailbox);
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new List<EmailDiagnostic>();
@@ -165,13 +160,13 @@ public sealed class EmailMailboxWriter {
             byte[] bytes = output.ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             result = CreateMailboxResult(bytes.LongLength, diagnostics, blocked: false,
-                hasAcceptedLoss);
+                hasAcceptedLoss, mailbox.Messages.Count);
             return bytes;
         }
     }
 
     private static EmailWriteResult CreateMailboxResult(long bytesWritten,
-        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss) => new EmailWriteResult(
+        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss, long messages = 1) => new EmailWriteResult(
             bytesWritten, EmailFileFormat.Mbox, EmailFileFormat.Mbox, diagnostics.AsReadOnly(),
             blocked ? EmailArtifactSourceSelection.None : EmailArtifactSourceSelection.Regenerated,
             blocked
@@ -181,7 +176,7 @@ public sealed class EmailMailboxWriter {
                     item.Severity == EmailDiagnosticSeverity.Error)
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
-            EmailAttachmentContentLifetime.OperationScoped);
+            EmailAttachmentContentLifetime.OperationScoped, messages);
 
     private byte[] SerializeEntry(EmailMailboxEntry entry, int index, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, ref bool hasAcceptedLoss,
@@ -193,7 +188,7 @@ public sealed class EmailMailboxWriter {
             messageResult = messageWriter.Write(entry.Document, messageOutput, EmailFileFormat.Eml);
             eml = messageOutput.ToArray();
         }
-        foreach (EmailDiagnostic diagnostic in messageResult.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
             diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
                     diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),

@@ -238,7 +238,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream, format);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
@@ -288,7 +288,7 @@ public sealed partial class EmailStoreSession {
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailWriteResult result = writer.WriteEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors) {

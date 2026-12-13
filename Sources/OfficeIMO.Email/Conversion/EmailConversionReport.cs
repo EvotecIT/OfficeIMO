@@ -9,16 +9,7 @@ public sealed class EmailConversionReport : OfficeConversionReport {
         SourceFormat = sourceFormat;
         TargetFormat = targetFormat;
         NativeDiagnostics = Array.AsReadOnly((diagnostics ?? throw new ArgumentNullException(nameof(diagnostics))).ToArray());
-        _fidelityDiagnostics = Array.AsReadOnly(NativeDiagnostics.Select(static diagnostic =>
-            new global::OfficeIMO.OfficeDiagnostic(
-                diagnostic.Code,
-                diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
-                string.IsNullOrWhiteSpace(diagnostic.Message)
-                    ? diagnostic.Code + " was reported without a diagnostic message."
-                    : diagnostic.Message,
-                diagnostic.Location,
-                "OfficeIMO.Email",
-                diagnostic.LossKind)).ToArray());
+        _fidelityDiagnostics = Project(NativeDiagnostics);
     }
 
     /// <summary>Format from which the in-memory document was read or created.</summary>
@@ -45,4 +36,15 @@ public sealed class EmailConversionReport : OfficeConversionReport {
     public bool CanWrite => !NativeDiagnostics.Any(diagnostic =>
         diagnostic.Severity == EmailDiagnosticSeverity.Error || diagnostic.Disposition == EmailDiagnosticDisposition.Stopped);
 
+    internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailDiagnostic> diagnostics) =>
+        Array.AsReadOnly(diagnostics.Select(static diagnostic =>
+            new global::OfficeIMO.OfficeDiagnostic(
+                diagnostic.Code,
+                diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                string.IsNullOrWhiteSpace(diagnostic.Message)
+                    ? diagnostic.Code + " was reported without a diagnostic message."
+                    : diagnostic.Message,
+                diagnostic.Location,
+                "OfficeIMO.Email",
+                diagnostic.LossKind)).ToArray());
 }

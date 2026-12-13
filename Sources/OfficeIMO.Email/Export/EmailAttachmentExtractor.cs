@@ -126,7 +126,7 @@ public static class EmailAttachmentExtractor {
                                         consumed += count; written += count;
                                     }, hash);
                                     EmailWriteResult result = writer.Write(attachment.EmbeddedDocument, observed);
-                                    itemDiagnostics.AddRange(result.Diagnostics);
+                                    itemDiagnostics.AddRange(result.NativeDiagnostics);
                                     if (result.HasErrors) throw new InvalidDataException("Embedded message serialization was blocked; see its diagnostics.");
                                     cancellationToken.ThrowIfCancellationRequested();
                                 } else {

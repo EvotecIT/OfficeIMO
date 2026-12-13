@@ -144,7 +144,7 @@ public sealed partial class MhtmlDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
             .ReadDocument(path, cancellationToken);
-        return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions);
+        return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
     }
 
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
@@ -161,7 +161,7 @@ public sealed partial class MhtmlDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = await new EmailDocumentReader(mimeOptions ?? EmailReaderOptions.Default)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
-        return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions);
+        return new MhtmlDocument(result, CreateFileBaseUri(path), htmlOptions) { FilePath = Path.GetFullPath(path) };
     }
 
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
@@ -282,29 +282,80 @@ public sealed partial class MhtmlDocument {
         }
     }
 
-    /// <summary>Serializes the archive to deterministic MHTML bytes.</summary>
-    public byte[] ToBytes(EmailSaveOptions? options = null) =>
-        new EmailDocumentWriter(options ?? new EmailSaveOptions()).ToBytes(_mimeDocument, EmailFileFormat.Eml);
+    /// <summary>Gets the file this archive was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
 
-    /// <summary>Saves the archive to a file.</summary>
-    public void Save(string path, EmailSaveOptions? options = null) {
+    /// <summary>Saves the archive back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The archive has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the archive to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _mimeDocument.Save(path, EmailFileFormat.Eml, options);
+        EmailWriteResult written = _mimeDocument.Save(path, MimeOptions(options), cancellationToken);
+        FilePath = written.OutputPath;
+        return Describe(written);
     }
 
-    /// <summary>Saves the archive to a caller-owned stream.</summary>
-    public void Save(Stream stream, EmailSaveOptions? options = null) =>
-        _mimeDocument.Save(stream, EmailFileFormat.Eml, options);
+    /// <summary>Saves the archive to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Describe(_mimeDocument.Save(stream, MimeOptions(options), cancellationToken));
 
-    /// <summary>Asynchronously saves the archive to a file.</summary>
-    public Task<EmailWriteResult> SaveAsync(string path, EmailSaveOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        _mimeDocument.SaveAsync(path, EmailFileFormat.Eml, options, cancellationToken);
+    /// <summary>Asynchronously saves the archive back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The archive has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Asynchronously saves the archive to a caller-owned stream.</summary>
-    public Task<EmailWriteResult> SaveAsync(Stream stream, EmailSaveOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        _mimeDocument.SaveAsync(stream, EmailFileFormat.Eml, options, cancellationToken);
+    /// <summary>Asynchronously saves the archive to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        EmailWriteResult written = await _mimeDocument.SaveAsync(path, MimeOptions(options), cancellationToken).ConfigureAwait(false);
+        FilePath = written.OutputPath;
+        return Describe(written);
+    }
+
+    /// <summary>Asynchronously saves the archive to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Describe(await _mimeDocument.SaveAsync(stream, MimeOptions(options), cancellationToken).ConfigureAwait(false));
+
+    /// <summary>Returns the archive as deterministic MHTML bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        _mimeDocument.ToBytes(MimeOptions(options), cancellationToken);
+
+    // An archive is always one MIME message, whatever the file extension says.
+    private static EmailSaveOptions MimeOptions(EmailSaveOptions? options) {
+        EmailSaveOptions effective = options?.Clone() ?? new EmailSaveOptions();
+        if (effective.Format is not null and not EmailFileFormat.Eml)
+            throw new ArgumentException("An MHTML archive is saved as MIME, so Format must stay null.", nameof(options));
+        effective.Format = EmailFileFormat.Eml;
+        return effective;
+    }
+
+    private static OfficeConversionReport Describe(EmailWriteResult written) =>
+        new("MHTML", "MHTML", written.OutputPath, 1, written.Elapsed, written.Diagnostics);
 
     private Task<HtmlResolvedResource?> ResolveResourceAsync(HtmlRenderResourceRequest request,
         CancellationToken cancellationToken) {

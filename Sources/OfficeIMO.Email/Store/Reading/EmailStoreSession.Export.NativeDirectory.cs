@@ -129,7 +129,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream, EmailFileFormat.Eml);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
@@ -215,7 +215,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);

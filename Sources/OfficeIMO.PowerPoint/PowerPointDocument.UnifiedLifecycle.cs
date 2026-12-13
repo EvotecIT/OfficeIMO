@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 

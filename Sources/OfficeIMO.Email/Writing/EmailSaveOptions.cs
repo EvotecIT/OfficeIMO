@@ -11,6 +11,12 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// <summary>Creates writer options with the defaults.</summary>
     public EmailSaveOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
+    /// <summary>
+    /// Gets or sets the format to write, or null to take it from the file extension and write EML to streams and bytes.
+    /// <see cref="EmailDocumentWriter"/> takes the format as an argument and ignores this value.
+    /// </summary>
+    public EmailFileFormat? Format { get; set; }
+
     /// <summary>Whether to reuse the preserved source for unchanged artifacts and eligible EML subject-only edits.</summary>
     public bool PreserveRawSource { get; set; }
 
@@ -38,6 +44,7 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new EmailSaveOptions {
+            Format = Format,
             PreserveRawSource = PreserveRawSource,
             IncludeBccHeader = IncludeBccHeader,
             Base64LineLength = Base64LineLength,
@@ -52,6 +59,8 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override void ValidateCore() {
         RejectCulture("Email");
+        if (Format is not null and not (EmailFileFormat.Eml or EmailFileFormat.OutlookMsg or EmailFileFormat.OutlookTemplate or EmailFileFormat.Tnef))
+            throw new ArgumentOutOfRangeException(nameof(Format), Format, "A message can be saved as EML, MSG, OFT or TNEF.");
         if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy))
             throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
         if (Base64LineLength < 4 || Base64LineLength > 996 || Base64LineLength % 4 != 0)

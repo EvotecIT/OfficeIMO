@@ -47,7 +47,7 @@ public sealed class EmailDocumentWriter {
     /// <summary>Writes an artifact to memory.</summary>
     public byte[] ToBytes(EmailDocument document, EmailFileFormat format = EmailFileFormat.Eml) {
         byte[] data = ToBytes(document, format, out EmailWriteResult result);
-        ThrowIfBlocked(result);
+        result.ThrowIfFailed("The email artifact could not be serialized");
         return data;
     }
 
@@ -122,7 +122,7 @@ public sealed class EmailDocumentWriter {
     private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
             completedBytes: result.BytesWritten));
-        return result;
+        return result.At(path);
     }
 
     private WritePreparation Prepare(EmailDocument document, EmailFileFormat format) {
@@ -225,13 +225,6 @@ public sealed class EmailDocumentWriter {
             throw new NotSupportedException("The requested email artifact format cannot be serialized.");
         }
         return EmailConversionAnalyzer.Analyze(document, format, _options, _preservesAppleMailMetadata);
-    }
-
-    private static void ThrowIfBlocked(EmailWriteResult result) {
-        if (!result.HasErrors) return;
-        EmailDiagnostic diagnostic = result.Diagnostics.First(item => item.Severity == EmailDiagnosticSeverity.Error);
-        throw new InvalidDataException(string.Concat("The email artifact could not be serialized: ",
-            diagnostic.Code, ": ", diagnostic.Message));
     }
 
     private sealed class WritePreparation {

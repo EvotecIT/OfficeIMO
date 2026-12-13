@@ -139,10 +139,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
                 exception.Message);
         }
-        string[] lossCodes = write.Diagnostics
+        string[] lossCodes = write.NativeDiagnostics
             .Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
-        foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
             EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? EmailStoreDiagnosticSeverity.Warning : EmailStoreDiagnosticSeverity.Warning;
             if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
             string location = "item/" + reference.Id;

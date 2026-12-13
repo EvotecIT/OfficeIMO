@@ -107,9 +107,10 @@ public sealed class EpubSaveOptions : OfficeOutputOptions {
 
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>
 public sealed class EpubWriteReport : OfficeConversionReport {
-    internal EpubWriteReport(bool usedOriginal, IEnumerable<string> preserved, IEnumerable<string> regenerated, IEnumerable<string> removed,
+    internal EpubWriteReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
         IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null,
-        EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null) {
+        EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null)
+        : base("EPUB", "EPUB", preserved.Count + regenerated.Count, TimeSpan.Zero) {
         ReaderProfile = readerProfile;
         ReaderPreflight = readerPreflight;
         UsedOriginalPackage = usedOriginal;

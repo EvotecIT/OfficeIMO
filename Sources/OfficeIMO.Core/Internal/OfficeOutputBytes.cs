@@ -105,7 +105,9 @@ internal static class OfficeOutputBytes {
     internal static OfficeConversionReport SaveToPath(string format, string path, OfficeOutputOptions options, int itemsWritten,
         Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken, bool requireAtomicReplacement = false) {
         OfficeSaveReport saved = Begin(format, path, cancellationToken);
-        ToPath(path, encode(saved), options, cancellationToken, requireAtomicReplacement);
+        byte[] bytes = encode(saved);
+        ToPath(path, bytes, options, cancellationToken, requireAtomicReplacement);
+        ReportCompleted(options, itemsWritten, bytes, path);
         return saved.ToPath(path, itemsWritten);
     }
 
@@ -113,7 +115,9 @@ internal static class OfficeOutputBytes {
     internal static async Task<OfficeConversionReport> SaveToPathAsync(string format, string path, OfficeOutputOptions options, int itemsWritten,
         Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken, bool requireAtomicReplacement = false) {
         OfficeSaveReport saved = Begin(format, path, cancellationToken);
-        await ToPathAsync(path, encode(saved), options, cancellationToken, requireAtomicReplacement).ConfigureAwait(false);
+        byte[] bytes = encode(saved);
+        await ToPathAsync(path, bytes, options, cancellationToken, requireAtomicReplacement).ConfigureAwait(false);
+        ReportCompleted(options, itemsWritten, bytes, path);
         return saved.ToPath(path, itemsWritten);
     }
 
@@ -124,6 +128,7 @@ internal static class OfficeOutputBytes {
         byte[] bytes = encode(saved);
         cancellationToken.ThrowIfCancellationRequested();
         ToStream(stream, bytes, options);
+        ReportCompleted(options, itemsWritten, bytes);
         return saved.ToStream(format, itemsWritten);
     }
 
@@ -131,9 +136,15 @@ internal static class OfficeOutputBytes {
     internal static async Task<OfficeConversionReport> SaveToStreamAsync(string format, Stream stream, OfficeOutputOptions options, int itemsWritten,
         Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken) {
         OfficeSaveReport saved = Begin(format, stream, cancellationToken);
-        await ToStreamAsync(stream, encode(saved), options, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = encode(saved);
+        await ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        ReportCompleted(options, itemsWritten, bytes);
         return saved.ToStream(format, itemsWritten);
     }
+
+    private static void ReportCompleted(OfficeOutputOptions options, int items, byte[] bytes, string? path = null) =>
+        options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, items, items,
+            destinationPath: path == null ? null : Path.GetFullPath(path), completedBytes: bytes.LongLength));
 
     private static OfficeSaveReport Begin(string format, string path, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

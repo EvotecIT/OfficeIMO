@@ -28,7 +28,7 @@ public sealed class EmailStoreEmlxWriter {
     public byte[] ToBytes(EmailDocument document) {
         using EmlxArtifact artifact = Stage(document);
         if (artifact.Result.HasErrors) {
-            EmailDiagnostic error = artifact.Result.Diagnostics.First(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            EmailDiagnostic error = artifact.Result.NativeDiagnostics.First(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
             throw new InvalidDataException("The EMLX artifact could not be serialized: " + error.Code + ": " + error.Message);
         }
         using var output = new EmailBoundedMemoryStream(Math.Min(_options.MaxOutputBytes, int.MaxValue));
@@ -131,7 +131,7 @@ public sealed class EmailStoreEmlxWriter {
 
     private EmlxArtifact Complete(EmailDocument document, FileStream message, byte[] metadata, bool addSeparator,
         List<EmailDiagnostic> diagnostics, EmailWriteResult messageResult) {
-        diagnostics.AddRange(messageResult.Diagnostics);
+        diagnostics.AddRange(messageResult.NativeDiagnostics);
         if (messageResult.HasErrors) {
             message.Dispose();
             return Blocked(document, diagnostics);

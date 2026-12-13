@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Supported vCard syntax versions.</summary>
@@ -86,7 +88,9 @@ public sealed partial class VCardDocument {
     public static VCardDocument Load(string filePath, ContentLineReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
-        return Load(ContentLineDocumentIO.Read(filePath, effective, cancellationToken), effective);
+        VCardDocument document = Load(ContentLineDocumentIO.Read(filePath, effective, cancellationToken), effective);
+        document.FilePath = Path.GetFullPath(filePath);
+        return document;
     }
 
     /// <summary>Loads from a caller-owned stream without closing it.</summary>
@@ -100,8 +104,10 @@ public sealed partial class VCardDocument {
     public static async Task<VCardDocument> LoadAsync(string filePath, ContentLineReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineReaderOptions effective = options ?? ContentLineReaderOptions.Default;
-        return Load(await ContentLineDocumentIO.ReadAsync(filePath, effective, cancellationToken)
+        VCardDocument document = Load(await ContentLineDocumentIO.ReadAsync(filePath, effective, cancellationToken)
             .ConfigureAwait(false), effective);
+        document.FilePath = Path.GetFullPath(filePath);
+        return document;
     }
 
     /// <summary>Asynchronously loads from a caller-owned stream without closing it.</summary>
@@ -112,32 +118,81 @@ public sealed partial class VCardDocument {
             .ConfigureAwait(false), effective);
     }
 
-    /// <summary>Serializes this document to bytes.</summary>
-    public byte[] ToBytes(ContentLineSaveOptions? options = null) => SerializeCore(ContentLineSaveOptions.Snapshot(options));
-
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
     public string Serialize(ContentLineSaveOptions? options = null) {
         ContentLineSaveOptions effective = ContentLineSaveOptions.Snapshot(options);
         return effective.Encoding.GetString(SerializeCore(effective));
     }
 
-    /// <summary>Atomically saves this document to a file.</summary>
-    public void Save(string filePath, ContentLineSaveOptions? options = null) =>
-        ContentLineDocumentIO.Write(filePath, SerializeCore, ContentLineSaveOptions.Snapshot(options));
+    /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
 
-    /// <summary>Saves this document to a caller-owned stream without closing it.</summary>
-    public void Save(Stream stream, ContentLineSaveOptions? options = null) =>
-        ContentLineDocumentIO.Write(stream, SerializeCore, ContentLineSaveOptions.Snapshot(options));
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Asynchronously atomically saves this document to a file.</summary>
-    public Task SaveAsync(string filePath, ContentLineSaveOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        ContentLineDocumentIO.WriteAsync(filePath, SerializeCore, ContentLineSaveOptions.Snapshot(options), cancellationToken);
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = ContentLineSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("vCard", path, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+        FilePath = report.OutputPath;
+        return report;
+    }
 
-    /// <summary>Asynchronously saves to a caller-owned stream without closing it.</summary>
-    public Task SaveAsync(Stream stream, ContentLineSaveOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        ContentLineDocumentIO.WriteAsync(stream, SerializeCore, ContentLineSaveOptions.Snapshot(options), cancellationToken);
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = ContentLineSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("vCard", stream, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = ContentLineSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("vCard", path, options, Cards.Count, saved => SerializeCore(options), cancellationToken).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = ContentLineSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("vCard", stream, options, Cards.Count, saved => SerializeCore(options), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        options = ContentLineSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(SerializeCore(options), options);
+    }
 
     private byte[] SerializeCore(ContentLineSaveOptions options) {
         ValidateCards(_cards);
