@@ -2116,17 +2116,24 @@ OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.RedactionPaddingPixels.get 
 OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.RedactionPaddingPixels.set -> void
 OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent
 OfficeIMO.Workflows.OfficeReportExport
-OfficeIMO.Workflows.OfficeReportExportResult
-OfficeIMO.Workflows.OfficeReportExportResult.<Clone>$() -> OfficeIMO.Workflows.OfficeReportExportResult!
-OfficeIMO.Workflows.OfficeReportExportResult.Deconstruct(out string! Format, out int PageCount, out long LengthBytes) -> void
-OfficeIMO.Workflows.OfficeReportExportResult.Equals(OfficeIMO.Workflows.OfficeReportExportResult? other) -> bool
-OfficeIMO.Workflows.OfficeReportExportResult.Format.get -> string!
-OfficeIMO.Workflows.OfficeReportExportResult.Format.init -> void
-OfficeIMO.Workflows.OfficeReportExportResult.LengthBytes.get -> long
-OfficeIMO.Workflows.OfficeReportExportResult.LengthBytes.init -> void
-OfficeIMO.Workflows.OfficeReportExportResult.OfficeReportExportResult(string! Format, int PageCount, long LengthBytes) -> void
-OfficeIMO.Workflows.OfficeReportExportResult.PageCount.get -> int
-OfficeIMO.Workflows.OfficeReportExportResult.PageCount.init -> void
+OfficeIMO.Workflows.OfficeReportExportOptions
+OfficeIMO.Workflows.OfficeReportExportOptions.Clone() -> OfficeIMO.Workflows.OfficeReportExportOptions!
+OfficeIMO.Workflows.OfficeReportExportOptions.Crystal.get -> OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions!
+OfficeIMO.Workflows.OfficeReportExportOptions.Data.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!>?
+OfficeIMO.Workflows.OfficeReportExportOptions.Data.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.DataPath.get -> string?
+OfficeIMO.Workflows.OfficeReportExportOptions.DataPath.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.DatasetName.get -> string?
+OfficeIMO.Workflows.OfficeReportExportOptions.DatasetName.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.ExcelLayout.get -> OfficeIMO.Reporting.Excel.ReportExcelLayout
+OfficeIMO.Workflows.OfficeReportExportOptions.ExcelLayout.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.HtmlLayout.get -> OfficeIMO.Reporting.Html.ReportHtmlLayout
+OfficeIMO.Workflows.OfficeReportExportOptions.HtmlLayout.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.OfficeReportExportOptions() -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>?
+OfficeIMO.Workflows.OfficeReportExportOptions.Parameters.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.PublicationGuard.get -> OfficeIMO.IOfficePublicationGuard?
+OfficeIMO.Workflows.OfficeReportExportOptions.PublicationGuard.set -> void
 OfficeIMO.Workflows.OfficeReportInspection
 OfficeIMO.Workflows.OfficeReportInspection.<Clone>$() -> OfficeIMO.Workflows.OfficeReportInspection!
 OfficeIMO.Workflows.OfficeReportInspection.DatasetCount.get -> int
@@ -3488,9 +3495,6 @@ override OfficeIMO.Workflows.OfficeProvenanceReportDocument.VerificationSummary.
 override OfficeIMO.Workflows.OfficeProvenanceWorkflowChecks.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.OfficeProvenanceWorkflowChecks.GetHashCode() -> int
 override OfficeIMO.Workflows.OfficeProvenanceWorkflowChecks.ToString() -> string!
-override OfficeIMO.Workflows.OfficeReportExportResult.Equals(object? obj) -> bool
-override OfficeIMO.Workflows.OfficeReportExportResult.GetHashCode() -> int
-override OfficeIMO.Workflows.OfficeReportExportResult.ToString() -> string!
 override OfficeIMO.Workflows.OfficeReportInspection.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.OfficeReportInspection.GetHashCode() -> int
 override OfficeIMO.Workflows.OfficeReportInspection.ToString() -> string!
@@ -3522,7 +3526,6 @@ override OfficeIMO.Workflows.WebArticleSource.ToString() -> string!
 static OfficeIMO.Workflows.AccessDataWorkflow.ExportAttachments(OfficeIMO.Access.AccessDocument! document, string! tableName, string! columnName, string! outputDirectory, long maxRows = 1000000, long maxAttachmentBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAttachmentExportReport!
 static OfficeIMO.Workflows.AccessDataWorkflow.ExportTable(OfficeIMO.Access.AccessDocument! document, string! tableName, string! destination, long maxRows = 1000000, long maxCsvBytes = 1073741824, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.AccessTableExportReport!
 static OfficeIMO.Workflows.AccessReportWorkflow.CreatePdf(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Pdf.PdfEmbeddedFontFamily! font, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Workflows.AccessReportWorkflow.Prepare(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Pdf.PdfEmbeddedFontFamily! font, int maxPages = 1000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportResult!
 static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.Workflows.AccessReportWorkflow.ToFixedHtml(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
@@ -3827,13 +3830,13 @@ static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MinimumOcrConf
 static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.OcrTimeout(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, System.TimeSpan value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
 static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.RedactionColor(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
 static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.RedactionPaddingPixels(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, int value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
-static OfficeIMO.Workflows.OfficeReportExport.Export(string! definition, string! bindings, string! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.OfficeReportExportResult!
-static OfficeIMO.Workflows.OfficeReportExport.ExportAsync(string! definition, string! bindings, string! destination, OfficeIMO.IOfficePublicationGuard? publicationGuard, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Workflows.OfficeReportExportResult!>!
-static OfficeIMO.Workflows.OfficeReportExport.Prepare(string! definition, string! bindings, OfficeIMO.Reporting.ReportOutputs output, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportResult!
-static OfficeIMO.Workflows.OfficeReportExport.SaveAsync(OfficeIMO.Reporting.ReportResult! result, string! destination, OfficeIMO.IOfficePublicationGuard? publicationGuard = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Workflows.OfficeReportExportResult!>!
-static OfficeIMO.Workflows.OfficeReportExportResult.operator !=(OfficeIMO.Workflows.OfficeReportExportResult? left, OfficeIMO.Workflows.OfficeReportExportResult? right) -> bool
-static OfficeIMO.Workflows.OfficeReportExportResult.operator ==(OfficeIMO.Workflows.OfficeReportExportResult? left, OfficeIMO.Workflows.OfficeReportExportResult? right) -> bool
-static OfficeIMO.Workflows.OfficeReportInspection.Inspect(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.OfficeReportInspection!
+static OfficeIMO.Workflows.OfficeReportExport.ExportAsync(string! reportPath, string! destination, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.OfficeReportExport.Load(string! reportPath, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+static OfficeIMO.Workflows.OfficeReportExport.OutputFormats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.Workflows.OfficeReportExport.SaveAsync(OfficeIMO.Reporting.ReportDocument! report, string! destination, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.OfficeReportExport.SupportsOutput(string! path) -> bool
+static OfficeIMO.Workflows.OfficeReportExportOptions.UntrustedDefaults.get -> OfficeIMO.Workflows.OfficeReportExportOptions!
+static OfficeIMO.Workflows.OfficeReportInspection.Inspect(string! path, byte[]? crystalFormatKey = null, bool useUntrustedLimits = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.OfficeReportInspection!
 static OfficeIMO.Workflows.OfficeReportInspection.Supports(string! path) -> bool
 static OfficeIMO.Workflows.OfficeReportInspection.operator !=(OfficeIMO.Workflows.OfficeReportInspection? left, OfficeIMO.Workflows.OfficeReportInspection? right) -> bool
 static OfficeIMO.Workflows.OfficeReportInspection.operator ==(OfficeIMO.Workflows.OfficeReportInspection? left, OfficeIMO.Workflows.OfficeReportInspection? right) -> bool
