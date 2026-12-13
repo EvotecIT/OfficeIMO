@@ -10,7 +10,7 @@ public sealed class BookOnixResourceContributorTests {
         BookOnixContributorIdentifierType.Orcid => new(type, "0000000218250097"),
         _ => new(type, "author-1", "Publisher people")
     };
-    private static BookOnixExportOptions Options(BookOnixContributorIdentifier identity) => BookOnixTests.Options() with {
+    private static BookOnixProductMetadata Options(BookOnixContributorIdentifier identity) => BookOnixTests.Options() with {
         Contributors = [new("Writer", BookOnixContributorRole.Author) { Identifiers = [identity] }],
         SupportingResources = [new() {
             Type = BookOnixResourceContentType.FrontCover, Mode = BookOnixResourceMode.Image,

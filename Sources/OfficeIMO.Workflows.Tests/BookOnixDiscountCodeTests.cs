@@ -7,7 +7,7 @@ public sealed class BookOnixDiscountCodeTests {
     private static readonly XNamespace Ns = BookProject.OnixNamespace;
     private static BookOnixDiscountCode Code() => new() { Scheme = BookOnixDiscountScheme.ProprietaryDiscount,
         SchemeName = "Example & partners", Code = "trade-A" };
-    private static BookOnixExportOptions Options(params BookOnixDiscountCode[] codes) {
+    private static BookOnixProductMetadata Options(params BookOnixDiscountCode[] codes) {
         var territory = new BookOnixTerritory { Countries = ["GB"] };
         return BookOnixTests.Options() with { Commercial = new() {
             SalesRights = [new(BookOnixSalesRightsKind.Exclusive, territory)], Supplies = [new() {

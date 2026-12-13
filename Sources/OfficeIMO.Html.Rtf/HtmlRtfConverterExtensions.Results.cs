@@ -3,8 +3,8 @@ namespace OfficeIMO.Html;
 public static partial class HtmlRtfConverterExtensions {
     internal static HtmlToRtfResult ConvertToRtfWithEvidence(this HtmlConversionDocument document, HtmlRtfExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        HtmlRtfExportOptions resolved = (options ?? new HtmlRtfExportOptions()).Clone();
-        HtmlUrlPolicy requestedHyperlinkPolicy = resolved.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
+        HtmlRtfExportOptions resolved = HtmlRtfExportOptions.CreateEffective(options);
+        HtmlUrlPolicy requestedHyperlinkPolicy = resolved.UrlPolicy;
         HtmlUrlPolicy requestedResourcePolicy = resolved.ResourceUrlPolicy ?? requestedHyperlinkPolicy;
         resolved.UrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, requestedHyperlinkPolicy);
         resolved.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy, requestedResourcePolicy);
@@ -282,7 +282,7 @@ public static partial class HtmlRtfConverterExtensions {
 
     internal static RtfToHtmlResult ConvertToHtmlWithEvidence(this RtfDocument document, RtfHtmlExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfHtmlExportOptions resolved = (options ?? new RtfHtmlExportOptions()).Clone();
+        RtfHtmlExportOptions resolved = RtfHtmlExportOptions.CreateEffective(options);
         string html = ToHtmlCore(document, resolved);
         return new RtfToHtmlResult(html, resolved.HtmlDiagnostics, resolved.Diagnostics.AsReadOnly(), resolved.ConversionReport);
     }

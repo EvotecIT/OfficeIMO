@@ -5,10 +5,10 @@ namespace OfficeIMO.Html;
 internal static partial class RtfHtmlWriter {
     internal static string Write(RtfDocument document, RtfHtmlExportOptions options) {
         RtfTableTraversalGuard.ValidateDocument(document);
-        string newline = options.GetNewLine();
+        string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
 
-        if (!options.FragmentOnly) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             AppendDocumentStart(builder, document, options, newline);
         }
 
@@ -18,7 +18,7 @@ internal static partial class RtfHtmlWriter {
             AppendBlocks(builder, document.Blocks, options, document, newline);
         }
 
-        if (!options.FragmentOnly) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             builder.Append(newline);
             builder.Append("</body>");
             builder.Append(newline);
@@ -53,11 +53,11 @@ internal static partial class RtfHtmlWriter {
         builder.Append("<!doctype html>");
         builder.Append(newline);
         builder.Append("<html");
-        if (options.Language == null) {
+        if (options.DocumentOutput.Language == null) {
             AppendLanguageDirectionAttributes(builder, document.Settings.DefaultLanguageId, document.Settings.Direction);
         } else {
             builder.Append(" lang=\"");
-            builder.Append(EncodeAttribute(options.Language));
+            builder.Append(EncodeAttribute(options.DocumentOutput.Language));
             builder.Append('"');
             AppendLanguageDirectionAttributes(builder, null, document.Settings.Direction);
         }
@@ -70,7 +70,9 @@ internal static partial class RtfHtmlWriter {
         builder.Append(newline);
         builder.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
         if (options.IncludeMetadata) {
-            string? title = options.Title ?? document.Properties.Title;
+            string? title = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.Title
+                : !string.IsNullOrWhiteSpace(document.Properties.Title) ? document.Properties.Title
+                : options.DocumentOutput.TitleFallback;
             if (!string.IsNullOrWhiteSpace(title)) {
                 builder.Append(newline);
                 builder.Append("<title>");
@@ -94,14 +96,10 @@ internal static partial class RtfHtmlWriter {
             AppendFileReferencesMetadata(builder, document, newline);
             AppendXmlNamespacesMetadata(builder, document, newline);
         }
-        if (options.IncludeDefaultStyles) {
-            builder.Append(newline);
-            builder.Append("<style>");
-            builder.Append(newline);
-            builder.Append(OfficeHtmlDocumentShell.GetThemeCss(options.Theme, newline));
-            builder.Append(newline);
-            builder.Append("</style>");
-        }
+        string styles = OfficeHtmlDocumentShell.GetStylesheetMarkup(options.DocumentOutput, () => options.Theme == null
+            ? OfficeHtmlDocumentShell.GetThemeCss(options.Style, newline)
+            : OfficeHtmlDocumentShell.GetThemeCss(options.Theme, newline));
+        if (styles.Length > 0) builder.Append(newline).Append(styles);
         builder.Append(newline);
         builder.Append("</head>");
         builder.Append(newline);
@@ -110,7 +108,7 @@ internal static partial class RtfHtmlWriter {
             "officeimo-html officeimo-rtf-html",
             options.DocumentOutput.BodyClass)));
         builder.Append("\" data-officeimo-profile=\"");
-        builder.Append(EncodeAttribute(options.Profile.ToString()));
+        builder.Append(EncodeAttribute(GetProfileName(options)));
         builder.Append("\">");
         builder.Append(newline);
     }
@@ -398,6 +396,13 @@ internal static partial class RtfHtmlWriter {
         builder.Append('>');
     }
 
+    /// <summary>The profile name written to the body; HTML importers recognize it.</summary>
+    private static string GetProfileName(RtfHtmlExportOptions options) => (options.ExportProfile switch {
+        RtfHtmlExportProfile.DocumentRoundTrip => OfficeHtmlConversionProfile.RtfDocumentRoundTrip,
+        RtfHtmlExportProfile.PrintReview => OfficeHtmlConversionProfile.RtfPrintReview,
+        _ => OfficeHtmlConversionProfile.RtfSemanticDocument
+    }).ToString();
+
     private static void AppendImage(StringBuilder builder, RtfImage image, RtfHtmlExportOptions options) {
         string? source = ResolveImageSource(image, options);
         if (source == null) {
@@ -459,7 +464,7 @@ internal static partial class RtfHtmlWriter {
             }
         }
 
-        if (!options.EmbedImagesAsDataUri) {
+        if (options.ImageExportMode == OfficeImageExportMode.None) {
             options.AddDiagnostic(
                 "RtfHtmlImageEmbeddingDisabled",
                 "RTF image was skipped because no accepted image source was returned and data URI embedding is disabled.",
@@ -475,7 +480,7 @@ internal static partial class RtfHtmlWriter {
             return null;
         }
 
-        if (options.MaxEmbeddedImageBytes < 0 || image.Data.Length > options.MaxEmbeddedImageBytes) {
+        if (image.Data.Length > options.MaxEmbeddedImageBytes) {
             options.AddDiagnostic(
                 "RtfHtmlImageEmbeddingLimitExceeded",
                 "RTF image was skipped because it exceeds the configured data URI embedding limit.",
@@ -716,7 +721,7 @@ internal static partial class RtfHtmlWriter {
             return null;
         }
 
-        string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(rawUrl, null, options.GetUrlPolicy());
+        string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(rawUrl, null, options.UrlPolicy);
         if (resolved.Length > 0) {
             return resolved;
         }

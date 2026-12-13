@@ -20,35 +20,19 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Cancellation observed at page and export-summary boundaries.</summary>
     internal System.Threading.CancellationToken CancellationToken { get; set; }
 
-    private OfficeHtmlDocumentOptions _documentOutput = new() {
-        Title = "OfficeIMO PDF Export",
-        Language = null,
-        Theme = OfficeVisualThemeKind.Report,
-        BodyClass = "officeimo-html officeimo-pdf-html"
-    };
-
-    /// <summary>Creates polished semantic PDF review HTML using the shared OfficeIMO document shell.</summary>
-    public static PdfHtmlExportOptions CreateSemanticProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.Report) {
-        var options = new PdfHtmlExportOptions { Profile = PdfHtmlProfile.Semantic };
-        options.DocumentOutput.Theme = theme;
-        options.DocumentOutput.IncludeDefaultStyles = true;
-        return options;
-    }
+    private OfficeHtmlDocumentOptions _documentOutput = new() { TitleFallback = "OfficeIMO PDF Export" };
 
     /// <summary>
     /// Creates positioned PDF review HTML with page geometry, images, links, and form widgets enabled.
     /// The output remains inert review HTML and never executes PDF actions or JavaScript.
     /// </summary>
-    public static PdfHtmlExportOptions CreatePositionedReviewProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.Report) {
-        var options = new PdfHtmlExportOptions {
+    public static PdfHtmlExportOptions CreatePositionedReviewProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.Report) =>
+        new() {
             Profile = PdfHtmlProfile.PositionedReview,
+            Style = style,
             IncludeLinkAnnotations = true,
             IncludeFormWidgets = true
         };
-        options.DocumentOutput.Theme = theme;
-        options.DocumentOutput.IncludeDefaultStyles = true;
-        return options;
-    }
 
     /// <summary>
     /// HTML export profile. Defaults to semantic HTML.
@@ -70,14 +54,20 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>
-    /// Document-versus-fragment shell, theme, default styles, fallback title, language and newline settings.
-    /// The title is used when PDF metadata does not provide one. Positioned output always retains the minimum structural
-    /// CSS required to preserve source geometry, even without default styles.
+    /// The HTML document around the content: shell, title, language, stylesheet delivery, body class and line ending. Without a
+    /// title the PDF's own title is used, then <see cref="OfficeHtmlDocumentOptions.TitleFallback"/>; without a language, the PDF's
+    /// language. Positioned output always writes the CSS that places its content, whatever the stylesheet delivery.
     /// </summary>
     public OfficeHtmlDocumentOptions DocumentOutput {
         get => _documentOutput;
         set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
     }
+
+    /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
+    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.Report;
+
+    /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
+    public OfficeTheme? Theme { get; set; }
 
     /// <summary>
     /// Optional selected source page ranges. When omitted, all pages are exported.
@@ -109,14 +99,12 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     public bool IncludePageContainers { get; set; } = true;
 
     /// <summary>
-    /// Emit readable image output for image XObjects discovered in the logical model.
+    /// How images are written. <see cref="OfficeImageExportMode.Auto"/>, the default, and <see cref="OfficeImageExportMode.Embedded"/>
+    /// write extracted images into the HTML and report an image that cannot be embedded;
+    /// <see cref="OfficeImageExportMode.Placeholder"/> writes placeholders only and <see cref="OfficeImageExportMode.None"/> leaves
+    /// images out. <see cref="OfficeImageExportMode.Files"/> is rejected.
     /// </summary>
-    public bool IncludeImagePlaceholders { get; set; } = true;
-
-    /// <summary>
-    /// Controls whether images are emitted as placeholders or embedded data URI image elements when extracted bytes are available.
-    /// </summary>
-    public PdfHtmlImageExportMode ImageExportMode { get; set; } = PdfHtmlImageExportMode.EmbeddedDataUri;
+    public OfficeImageExportMode ImageExportMode { get; set; }
 
     /// <summary>
     /// Maximum extracted image byte length that may be embedded into generated HTML. Set to null to disable this guard.
@@ -145,9 +133,6 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Include PDF text that is invisible in the rendered page in the searchable appearance overlay. Defaults to false.</summary>
     public bool IncludeInvisibleTextInAppearanceOverlay { get; set; }
 
-    // HTML document title used when PDF metadata does not provide one.
-    internal string DocumentTitleFallback => DocumentOutput.Title ?? "OfficeIMO PDF Export";
-
     internal PdfCore.PdfConversionReport Report { get; } = new PdfCore.PdfConversionReport();
     internal PdfCore.PdfDocument? VisualSource { get; set; }
     // In-process consumers can collect screened image bytes separately from the semantic markup.
@@ -173,13 +158,14 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         Profile = Profile,
         ReadOptions = ReadOptions.Clone(),
         DocumentOutput = DocumentOutput.Clone(),
+        Style = Style,
+        Theme = Theme,
         PageRanges = PageRanges?.ToArray(),
         SharedPageReadingOrder = SharedPageReadingOrder,
         IncludeRunningContent = IncludeRunningContent,
         IncludeMetadata = IncludeMetadata,
         IncludeOutlines = IncludeOutlines,
         IncludePageContainers = IncludePageContainers,
-        IncludeImagePlaceholders = IncludeImagePlaceholders,
         ImageExportMode = ImageExportMode,
         MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
         MaxOutputCharacters = MaxOutputCharacters,
@@ -197,6 +183,9 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(PdfHtmlProfile), Profile)) {
             throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "PDF HTML profile is not supported.");
         }
+        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeImageExportMode), ImageExportMode) || ImageExportMode == OfficeImageExportMode.Files)
+            throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "PDF to HTML writes images as Auto, Embedded, Placeholder or None.");
         DocumentOutput.Validate();
         if (MaxEmbeddedImageBytes.HasValue && MaxEmbeddedImageBytes.Value < 0L) {
             throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes), "Maximum embedded image bytes cannot be negative.");

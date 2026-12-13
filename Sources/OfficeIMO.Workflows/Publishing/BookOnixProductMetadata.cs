@@ -40,7 +40,7 @@ public sealed record BookOnixContributor(string Name, BookOnixContributorRole Ro
 /// Only the selected title (the first by default) and selected ISBN are taken from the EPUB. Other EPUB metadata is not projected.
 /// Commercial metadata is explicit and optional. This profile does not perform retailer submission.
 /// </summary>
-public sealed record BookOnixExportOptions {
+public sealed record BookOnixProductMetadata {
     /// <summary>Organization sending the ONIX message.</summary>
     public required string SenderName { get; init; }
     /// <summary>Stable sender-owned record reference, independent of transmission time.</summary>

@@ -35,7 +35,7 @@ public sealed class BookOnixTranslationLanguageTests {
         Assert.Equal(before, project.ToProjectBytes());
     }
 
-    private static BookOnixExportOptions Options(string field, bool repeated, bool complete) {
+    private static BookOnixProductMetadata Options(string field, bool repeated, bool complete) {
         string? firstLanguage = repeated ? "eng" : null;
         string? secondLanguage = complete ? "pol" : null;
         var options = BookOnixTests.Options();

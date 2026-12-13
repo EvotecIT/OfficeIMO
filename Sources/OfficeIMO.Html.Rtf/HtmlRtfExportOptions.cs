@@ -3,13 +3,14 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Controls semantic HTML to RTF conversion.
 /// </summary>
+/// <remarks>
+/// HTML to RTF reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed partial class HtmlRtfExportOptions {
-    /// <summary>
-    /// Creates the default OfficeIMO HTML to RTF import profile.
-    /// </summary>
-    /// <returns>A new <see cref="HtmlRtfExportOptions"/> instance using the default semantic bridge behavior.</returns>
-    public static HtmlRtfExportOptions CreateOfficeIMOProfile() => new HtmlRtfExportOptions();
+public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
+    private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
+    private OfficeIMO.Rtf.RtfSaveOptions _saveOptions = new();
 
     /// <summary>
     /// Creates a bounded offline profile for untrusted HTML ingestion.
@@ -31,7 +32,10 @@ public sealed partial class HtmlRtfExportOptions {
     public Uri? BaseUri { get; set; }
 
     /// <summary>URL policy used before hyperlinks are materialized into RTF content.</summary>
-    public HtmlUrlPolicy UrlPolicy { get; set; } = HtmlUrlPolicy.CreateOfficeIMOProfile();
+    public HtmlUrlPolicy UrlPolicy {
+        get => _urlPolicy;
+        set => _urlPolicy = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Optional separate policy for image sources. When omitted, <see cref="UrlPolicy"/> is used.</summary>
     public HtmlUrlPolicy? ResourceUrlPolicy { get; set; }
@@ -68,31 +72,55 @@ public sealed partial class HtmlRtfExportOptions {
     internal HtmlDiagnosticReport HtmlDiagnostics { get; } = new HtmlDiagnosticReport();
 
     /// <summary>RTF writer settings used when the converted document is saved.</summary>
-    public OfficeIMO.Rtf.RtfSaveOptions? SaveOptions { get; set; }
+    public OfficeIMO.Rtf.RtfSaveOptions SaveOptions {
+        get => _saveOptions;
+        set => _saveOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Encoding used when the RTF is saved. Null uses the RTF writer default.</summary>
     public System.Text.Encoding? Encoding { get; set; }
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy without runtime diagnostics.</summary>
+    public HtmlRtfExportOptions Clone() => (HtmlRtfExportOptions)CloneCore();
 
-    /// <summary>
-    /// Creates a reusable copy of the current options without carrying runtime diagnostics into the clone.
-    /// </summary>
-    /// <returns>A new <see cref="HtmlRtfExportOptions"/> with the same configuration values.</returns>
-    public HtmlRtfExportOptions Clone() => new HtmlRtfExportOptions {
-        BaseUri = BaseUri,
-        UrlPolicy = (UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),
-        ResourceUrlPolicy = ResourceUrlPolicy?.Clone(),
-        PreserveUnknownTagsAsText = PreserveUnknownTagsAsText,
-        IgnoreInsignificantWhitespace = IgnoreInsignificantWhitespace,
-        ImportEditableLayoutRegions = ImportEditableLayoutRegions,
-        MaxHtmlNodes = MaxHtmlNodes,
-        MaxHtmlDepth = MaxHtmlDepth,
-        SaveOptions = SaveOptions,
-        Encoding = Encoding,
-        FailOnLoss = FailOnLoss
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new HtmlRtfExportOptions {
+            BaseUri = BaseUri,
+            UrlPolicy = UrlPolicy.Clone(),
+            ResourceUrlPolicy = ResourceUrlPolicy?.Clone(),
+            PreserveUnknownTagsAsText = PreserveUnknownTagsAsText,
+            IgnoreInsignificantWhitespace = IgnoreInsignificantWhitespace,
+            ImportEditableLayoutRegions = ImportEditableLayoutRegions,
+            MaxHtmlNodes = MaxHtmlNodes,
+            MaxHtmlDepth = MaxHtmlDepth,
+            SaveOptions = new OfficeIMO.Rtf.RtfSaveOptions {
+                IncludeGenerator = SaveOptions.IncludeGenerator,
+                IncludeHtmlEncapsulation = SaveOptions.IncludeHtmlEncapsulation,
+                MaterializeStyleFormatting = SaveOptions.MaterializeStyleFormatting,
+                DefaultFontName = SaveOptions.DefaultFontName,
+                MaximumCharacters = SaveOptions.MaximumCharacters
+            },
+            Encoding = Encoding
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
 
-    internal HtmlUrlPolicy GetResourceUrlPolicy() => ResourceUrlPolicy ?? UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("HTML to RTF");
+        if (Progress != null) throw new ArgumentException("HTML to RTF reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxHtmlNodes < 1) throw new ArgumentOutOfRangeException(nameof(MaxHtmlNodes));
+        if (MaxHtmlDepth < 1) throw new ArgumentOutOfRangeException(nameof(MaxHtmlDepth));
+    }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static HtmlRtfExportOptions CreateEffective(HtmlRtfExportOptions? options) {
+        HtmlRtfExportOptions effective = options?.Clone() ?? new HtmlRtfExportOptions();
+        effective.Validate();
+        return effective;
+    }
+
+    internal HtmlUrlPolicy GetResourceUrlPolicy() => ResourceUrlPolicy ?? UrlPolicy;
 }

@@ -39,8 +39,7 @@ public static partial class PdfHtmlConverterExtensions {
         bool hasImportableImages = page.Images.Any(image => image.Placements.Any(placement =>
             PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement).CanImport));
         if (hasImportableImages &&
-            (!options.IncludeImagePlaceholders ||
-             options.ImageExportMode != PdfHtmlImageExportMode.EmbeddedDataUri)) return false;
+            !EmbedsImages(options)) return false;
         long pixelBudget = 100_000;
         foreach (var image in page.Images) {
             if (!image.Placements.Any(placement =>

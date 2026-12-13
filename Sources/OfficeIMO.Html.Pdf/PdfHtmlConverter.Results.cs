@@ -93,7 +93,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeConversionLossKind.Omission);
         }
 
-        if (!options.IncludeImagePlaceholders && imageCount > 0) {
+        if (options.ImageExportMode == OfficeImageExportMode.None && imageCount > 0) {
             AddWarning(
                 options,
                 OfficeDiagnosticCodes.PdfImagesOmitted,
@@ -101,8 +101,7 @@ public static partial class PdfHtmlConverterExtensions {
                 " PDF images were omitted because image output is disabled.",
                 PdfCore.PdfConversionWarningSeverity.Warning,
                 OfficeConversionLossKind.Omission);
-        } else if (options.IncludeImagePlaceholders &&
-                   options.ImageExportMode == PdfHtmlImageExportMode.PlaceholderOnly &&
+        } else if (options.ImageExportMode == OfficeImageExportMode.Placeholder &&
                    imageCount > 0) {
             AddWarning(
                 options,
@@ -246,9 +245,9 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions options) {
         // The semantic body section retains all four fields even without a document shell.
         bool hasMetadataSection = options.Profile == PdfHtmlProfile.Semantic && options.IncludeMetadata;
-        bool hasMetadataHead = options.DocumentOutput.EmitDocumentShell && options.IncludeMetadata;
+        bool hasMetadataHead = options.DocumentOutput.Shell == OfficeHtmlShell.Document && options.IncludeMetadata;
         int omittedCount = 0;
-        if (!hasMetadataSection && !options.DocumentOutput.EmitDocumentShell && !string.IsNullOrWhiteSpace(metadata.Title)) omittedCount++;
+        if (!hasMetadataSection && options.DocumentOutput.Shell == OfficeHtmlShell.Fragment && !string.IsNullOrWhiteSpace(metadata.Title)) omittedCount++;
         if (!hasMetadataSection && !hasMetadataHead) {
             if (!string.IsNullOrWhiteSpace(metadata.Author)) omittedCount++;
             if (!string.IsNullOrWhiteSpace(metadata.Subject)) omittedCount++;
@@ -374,9 +373,9 @@ public static partial class PdfHtmlConverterExtensions {
             actionSummary.AnnotationActionCount,
             actionSummary.SelectedAnnotationActionCount,
             options.Report.Warnings.Count,
-            options.DocumentOutput.EmitDocumentShell,
-            options.DocumentOutput.EmitDocumentShell && options.DocumentOutput.IncludeDefaultStyles,
-            options.DocumentOutput.Theme,
+            options.DocumentOutput.Shell == OfficeHtmlShell.Document,
+            options.DocumentOutput.Shell == OfficeHtmlShell.Document && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None,
+            options.Style,
             options.ImageExportMode,
             contract.FidelityContract,
             contract.UnsupportedScope);

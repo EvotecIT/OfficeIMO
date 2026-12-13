@@ -103,7 +103,7 @@ internal static partial class RtfHtmlWriter {
             return null;
         }
 
-        string newline = options.GetNewLine();
+        string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
         for (int index = 0; index < shape.TextBoxParagraphs.Count; index++) {
             if (index > 0) {

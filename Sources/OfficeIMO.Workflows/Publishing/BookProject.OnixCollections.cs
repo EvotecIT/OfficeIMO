@@ -4,14 +4,14 @@ using System.Xml.Linq;
 namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
-    private static IReadOnlyList<XElement> BuildOnixCollections(BookOnixExportOptions options, CancellationToken cancellationToken) {
-        if (options.Collections == null) throw new ArgumentNullException("options.Collections");
-        if (options.Collections.Count > 32 || (options.NoCollection && options.Collections.Count != 0))
-            throw new ArgumentException("Supply at most 32 collections, or explicitly assert NoCollection.", nameof(options));
+    private static IReadOnlyList<XElement> BuildOnixCollections(BookOnixProductMetadata metadata, CancellationToken cancellationToken) {
+        if (metadata.Collections == null) throw new ArgumentNullException("metadata.Collections");
+        if (metadata.Collections.Count > 32 || (metadata.NoCollection && metadata.Collections.Count != 0))
+            throw new ArgumentException("Supply at most 32 collections, or explicitly assert NoCollection.", nameof(metadata));
         XNamespace ns = OnixNamespace;
-        if (options.NoCollection) return [new XElement(ns + "NoCollection")];
+        if (metadata.NoCollection) return [new XElement(ns + "NoCollection")];
         var result = new List<XElement>();
-        foreach (var collection in options.Collections) {
+        foreach (var collection in metadata.Collections) {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(collection);
             var title = BuildOnixCollectionTitle(collection, cancellationToken, out var titleLevels);

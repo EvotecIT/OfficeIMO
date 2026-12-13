@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class BookOnixDiscountTests {
     private static readonly XNamespace Ns = BookProject.OnixNamespace;
     private static BookOnixDiscount Discount() => new() { Kind = BookOnixDiscountKind.Rising, Percent = 10.00m, Amount = 1.000m };
-    private static BookOnixExportOptions Options(params BookOnixDiscount[] discounts) {
+    private static BookOnixProductMetadata Options(params BookOnixDiscount[] discounts) {
         var territory = new BookOnixTerritory { Countries = ["GB"] };
         return BookOnixTests.Options() with { Commercial = new() {
             SalesRights = [new(BookOnixSalesRightsKind.Exclusive, territory)], Supplies = [new() {

@@ -56,7 +56,7 @@ internal static partial class RtfHtmlWriter {
             return string.Empty;
         }
 
-        string newline = options.GetNewLine();
+        string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
         for (int index = 0; index < headerFooter.Paragraphs.Count; index++) {
             if (index > 0) {
