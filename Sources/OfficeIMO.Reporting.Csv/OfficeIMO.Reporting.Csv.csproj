@@ -5,12 +5,25 @@
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IsPackable>false</IsPackable>
+    <VersionPrefix>4.0.0</VersionPrefix>
+    <IsPackable>true</IsPackable>
+    <Authors>Przemyslaw Klys</Authors>
+    <Company>Evotec</Company>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
+    <PackageTags>reporting;rdl;rdlc;crystal;reports</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>OfficeIMO.png</PackageIcon>
       <!-- Path and stream overloads share optional loss-policy and cancellation parameters; the destination type keeps calls unambiguous. -->
     <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
     <ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" Link="OfficeIMO.png" />
   </ItemGroup>
 </Project>

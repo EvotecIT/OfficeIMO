@@ -28,7 +28,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
     private readonly Func<int, Task<bool>> _confirmPageDeletion;
     private readonly Func<string, bool, CancellationToken, Task<string?>> _promptPdfPassword;
     private readonly Func<string, bool> _canSaveAsPath;
-    private readonly OfficeIMO.IOfficePublicationGuard? _publicationGuard;
+    private readonly OfficeIMO.IOfficePublicationGuard _publicationGuard;
     private readonly Func<string, CancellationToken, Task>? _openDocumentInTab;
     private readonly IRecentDocumentStore? _recentDocumentStore;
     private PdfWorkspace? _workspace;
@@ -481,7 +481,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
             try {
                 return await PdfWorkspace.OpenAsync(path, cancellationToken,
                     recoveryStore: _services.Recovery, password: password, storage: _services.Storage,
-                    canPublishOutput: _publicationGuard is null ? null : (destination, token) => new ValueTask<bool>(_publicationGuard.CanPublishAsync(destination, false, token))).ConfigureAwait(true);
+                    canPublishOutput: (destination, token) => new ValueTask<bool>(_publicationGuard.CanPublishAsync(destination, false, token))).ConfigureAwait(true);
             } catch (PdfPasswordRequiredException) {
                 invalidPassword = false;
             } catch (PdfInvalidPasswordException) {

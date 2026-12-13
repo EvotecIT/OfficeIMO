@@ -264,7 +264,7 @@ public sealed class BibliographyReviewRegressionTests {
         for (int index = 0; index < 100_000; index++) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "field-" + index.ToString(CultureInfo.InvariantCulture), "true", "true"));
         document.Items.Add(item);
         BibliographyCancellationTest.AssertObserved(token =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, token), delayMilliseconds: 10);
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, token));
     }
 
     [Theory]
@@ -530,7 +530,7 @@ public sealed class BibliographyReviewRegressionTests {
         string source = "@comment{" + new string('x', 8 * 1024 * 1024);
         var options = new BibliographyReadOptions { MaxValueLength = 16 * 1024 * 1024 };
         BibliographyCancellationTest.AssertObserved(token =>
-            BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, options, token), delayMilliseconds: 10);
+            BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, options, token));
     }
 
     [Fact]

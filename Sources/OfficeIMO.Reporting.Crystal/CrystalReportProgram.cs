@@ -13,6 +13,7 @@ internal sealed partial class CrystalReportProgram {
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private HashSet<string>? _sqlCurrencyFields;
+    private readonly Dictionary<int, CrystalStaticExpression> _sqlDayDifferences = new();
     private readonly long? _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
@@ -42,6 +43,7 @@ internal sealed partial class CrystalReportProgram {
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
+    private bool _modernIntegerSelection;
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
@@ -72,8 +74,21 @@ internal sealed partial class CrystalReportProgram {
 
     private CrystalCompiledDefinition Compile(byte[] definition, CancellationToken token,
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations) {
+        // Raw snapshots follow storage order. Every executable binding below indexes
+        // the field list by the declaration ordinal from Contents.
+        for (int i = 0; i < _fields.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            Require(_fields[i] is not CrystalSavedIndexCatalog.Field saved || saved.DeclarationIndex == i,
+                "Nonsequential saved field bindings");
+        }
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
+        byte[]? savedOptions = null;
+        bool tabularOnlyOptions = false;
+        bool thumbnail = false;
+        bool monthOptions = false;
+        bool xiSelectionOptions = false;
+        bool isVersionTwelve = false;
         int compactXiOptionsEnd = -1;
         bool promptOptions = false;
         bool isLegacyTen = false;
@@ -82,6 +97,7 @@ internal sealed partial class CrystalReportProgram {
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
+        int sqlOrdinal = 0;
         Dictionary<int, CrystalSubreportInvocation>? rootInvocations = null;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
@@ -96,19 +112,30 @@ internal sealed partial class CrystalReportProgram {
                     bool ordinaryRelease = record.Consume([0]);
                     isLegacyTen = ordinaryRelease && (major, minor) == (10, 2);
                     isVersionEleven = ordinaryRelease && (major, minor) == (11, 0);
+                    isVersionTwelve = ordinaryRelease && (major, minor) == (12, 0);
                     isVersionFourteen = ordinaryRelease && (major, minor) == (14, 0);
                     break;
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
                     break;
+                case 0x0003:
                 case 0x0005:
                     Require(!printerSettings, "Duplicate printer settings");
-                    CrystalPrinterSettings.Read(record, records, Require, value => ReadString(value));
+                    CrystalPrinterSettings.Read(record, records, Require, value => ReadString(value), namedPrinter: tag == 0x0003);
                     printerSettings = true;
                     break;
                 case 0x00e5:
-                    Require(_group is null, "Multiple groups");
-                    _group = ReadGroup(record, records, token, isVersionFourteen);
+                    if (_group is null) _group = ReadGroup(record, records, token, isVersionFourteen, isVersionEleven);
+                    else ReadNestedGroup(record, isVersionEleven, isVersionFourteen);
+                    break;
+                case 0x00b1 when isVersionFourteen && !_isChild:
+                    record.ReadRecord(0x00ae, Schema);
+                    var picture = record.ReadPictureBinding(_limits.MaxTextCharacters, ref _remainingCharacters, allowThumbnail: true);
+                    thumbnail = picture.Thumbnail;
+                    Require(Resolve((picture.Name, 0, picture.Index)).IsApplicationPicture, "Application picture reference");
+                    break;
+                case 0x00b2 when isVersionFourteen && !_isChild:
+                    Require(record.Remaining == 0, "Application picture end");
                     break;
                 case 0x0077:
                     ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven, isVersionFourteen);
@@ -117,26 +144,50 @@ internal sealed partial class CrystalReportProgram {
                     ReadSummary(record, summaryOrdinal++, isVersionEleven, isVersionFourteen);
                     break;
                 case 0x0080:
-                    ReadRunningSum(record);
+                    ReadRunningSum(record, isVersionFourteen);
                     break;
                 case CrystalSqlExpressionDeclaration.Tag:
-                    ReadSqlExpressionDeclaration(record);
+                    ReadSqlExpressionDeclaration(record, sqlOrdinal++, isVersionFourteen);
                     break;
                 case 0x0079:
-                    ReadGroupName(record, ref groupName, isVersionFourteen);
+                    ReadGroupName(record, ref groupName, isVersionFourteen, isVersionEleven);
                     break;
                 case CrystalCrossTabRecords.OpeningTag:
                     ReadCrossTabAxes(record, records, token, isVersionEleven, isVersionFourteen);
                     break;
+                case 0x00b6 when isVersionEleven && !_isChild:
+                    ReadMapGrid(record, records);
+                    break;
                 case CrystalChartRecords.OpeningTag:
-                    ReadProgramChart(record, records, isVersionFourteen);
+                    ReadProgramChart(record, records, isVersionTwelve, isVersionFourteen);
                     break;
                 case 0x018b:
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");
                     break;
                 case 0x0160: // ReportOptions
                     bool compactXiOptions = isVersionEleven && record.Remaining == 39;
-                    Require(!reportOptions && ReadReportOptions(record, isLegacyTen, compactXiOptions), "Unqualified report options");
+                    if (reportOptions) {
+                        // Version 12 can repeat a print layout after the saved-data selection.
+                        // Validate both copies of the options and the second empty slot.
+                        // The data model is shared. Choosing a print layout remains unsupported.
+                        Require(savedOptions is not null && record.Matches(savedOptions) && _formulaSlots.Contains(23)
+                            && records.Remaining != 0, "Duplicate report options");
+                        ReadRepeatedEmptySelection(records.ReadRecord(0x0077, Schema));
+                        _formulaOrdinal++;
+                        savedOptions = null;
+                        tabularOnlyOptions = true;
+                        break;
+                    }
+                    if (!_isChild && isVersionTwelve && record.Remaining == 43 && record.PeekByte(4) == 0 && record.PeekByte(6) == 1) {
+                        savedOptions = record.ReadBytes(43);
+                        record = new CrystalRecordReader(savedOptions);
+                    }
+                    var tabularProfile = _isChild ? null : TabularOnlyOptions(record, compactXiOptions, isVersionTwelve, isVersionFourteen);
+                    tabularOnlyOptions = tabularProfile is not null;
+                    monthOptions = isVersionFourteen && tabularProfile is not null && tabularProfile[6] == 0;
+                    xiSelectionOptions = compactXiOptions && tabularProfile is not null && tabularProfile[2] == 1;
+                    Require(tabularProfile is not null ? record.Matches(tabularProfile) : ReadReportOptions(record, isLegacyTen, compactXiOptions),
+                        "Unqualified report options");
                     reportOptions = true;
                     if (compactXiOptions) compactXiOptionsEnd = records.Position;
                     break;
@@ -149,7 +200,8 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x016d:
                     Require(!promptOptions, "Duplicate prompt metadata");
-                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength, isVersionEleven);
+                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength, isVersionEleven,
+                        allowSharedText: isVersionFourteen && !_isChild);
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
@@ -165,6 +217,12 @@ internal sealed partial class CrystalReportProgram {
                 case 0x00a3 when loadRootInvocations is not null:
                     rootInvocations ??= loadRootInvocations().ToDictionary(item => item.RecordSpan.Offset);
                     if (!rootInvocations.TryGetValue(recordOffset, out var linked)) throw Unsupported("Unvalidated subreport object");
+                    foreach (var link in linked.Links) {
+                        if (link.SourceKind == CrystalLinkSourceKind.Field) {
+                            Require(Resolve((link.SourceReference, 0, link.SourceOrdinal)).Type == link.SourceType,
+                                "Linked parent field type");
+                        }
+                    }
                     int openingLength = definition.Length - records.Remaining - recordOffset;
                     int bodyLength = linked.RecordSpan.Length - openingLength;
                     Require(bodyLength > 0 && bodyLength <= records.Remaining, "Unvalidated subreport object boundary");
@@ -197,7 +255,16 @@ internal sealed partial class CrystalReportProgram {
         Require((_parameters.Count != 0) == (_promptStreamLength is > 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
-        Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null),
+        Require(!monthOptions || _monthGridLabels.Count != 0, "Unmatched monthly report options");
+        tabularOnlyOptions |= _mapAxes.Count != 0 || _monthGridLabels.Count != 0;
+        bool procedureGroups = _parameters.Any(input => input.Name.StartsWith("@", StringComparison.Ordinal));
+        Require(procedureGroups == _hasProcedureMaximum, "Procedure group and running maximum declarations");
+        if (procedureGroups) ValidateProcedureGroups(isVersionFourteen, rootInvocations is not null, tabularOnlyOptions);
+        BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions, procedureGroups);
+        Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
+        bool textRegister = isVersionFourteen && tabularOnlyOptions && !monthOptions && IsSingleTextGroup(rootInvocations is not null);
+        Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
+            || _compactRootGroup || textRegister),
             "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
                 && !_calculatedSummaries.Any(item => item.Summary.InGroup)
@@ -205,17 +272,54 @@ internal sealed partial class CrystalReportProgram {
         Require(_numericGroupSource == _numericGroupOrderSource, "Unmatched calculated group direction operand");
         BindNamedGroupOrder();
         BindTopGroups();
-        var runningSums = BindDeclarativeFormulas(token);
+        var runningSums = BindDeclarativeFormulas(token, isVersionFourteen);
+        if (isVersionFourteen && _groupSelection is { } distinct) BindDistinctSelection(distinct);
+        else BindCurrencySelection(xiSelectionOptions);
+        Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
+            && _topGroupCount == 0
+            && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
+        Require(thumbnail || (!_usesThumbnailVisibility && !_sums.Any(item => item.GroupLevel > 1
+            && item.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Count)),
+            "Thumbnail report conditions and summaries");
+        if (thumbnail) {
+            Require(tabularOnlyOptions && _group?.Child?.Child is { Child: null } && _group.ParentIdField is null
+                && _fields.Count == 13 && _fields[11].IsApplicationPicture && _group.Child.IsCalendarWeek == false
+                && _parameters.Count == 0 && _selection is null && _include is null && !_isChild && rootInvocations is null
+                && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && _mapAxes.Count == 0, "Tabular picture groups");
+        } else {
+            Require(!_fields.Any(item => item.IsApplicationPicture) || _group?.ParentIdField is not null, "Application picture group");
+        }
+        if (_group?.ParentIdField is not null) {
+            Require(!_isChild && rootInvocations is null && _group.Child is null && _sorts.Count == 0
+                && _parameters.Count == 0 && _include is null && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
+                && _calculatedSummaries.Count == 0 && _sums.All(item => !item.InGroup && item.Operation == ReportSummaryOperation.Count
+                    && item.Field == _group.Field) && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && !tabularOnlyOptions,
+                "Hierarchy record operations");
+        }
+        bool onDemandLink = rootInvocations?.Values.Any(item => item.IsOnDemand && item.Links.Count != 0) == true;
+        if (onDemandLink) {
+            Require(isVersionFourteen && rootInvocations!.Count == 1 && _sharedNumber is null && _modernIntegerSelection
+                && _parameters.Count == 0 && _group is null && _selection is ReportRecordSelection.RowPredicate predicate
+                && predicate.Field == rootInvocations.Values.Single().Links[0].SourceReference, "On-demand detail link scope");
+        }
+        Require(!_modernIntegerSelection || onDemandLink || _sharedNumber is not null, "Integer selection without a qualified link");
+        ValidateSharedNumber(rootInvocations);
         ValidateVariableDirectory();
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
+        var crossTabs = BindCrossTabs();
+        bool integerMatrix = isVersionFourteen && !monthOptions && _monthGridLabels.Count == 0 && _mapAxes.Count == 0
+            && _group is null && crossTabs.Count == 1 && crossTabs[0].IsIntegerRowSum;
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
-            BindCrossTabs(), _chartGrids) {
+            crossTabs, _chartGrids) {
+                SharedNumber = _sharedNumber, LinkedSumField = _linkedSumField,
+                SqlDayDifferences = _sqlDayDifferences, HasProcedureGroups = procedureGroups,
+                HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
-                IsVersionEleven = isVersionEleven, IsVersionFourteen = isVersionFourteen
+                IsVersionEleven = isVersionEleven, IsVersionTwelve = isVersionTwelve, IsVersionFourteen = isVersionFourteen
             };
     }
 
@@ -242,28 +346,49 @@ internal sealed partial class CrystalReportProgram {
         _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey, IsCalendarDate: field.Type == CrystalSavedFieldType.Date));
     }
 
+    // The version 14 deferred label uses the full text key. Qualify page output only
+    // for the plain, unfiltered register with no dependent calculations or summaries.
+    private bool IsSingleTextGroup(bool hasInvocations) =>
+        !_isChild && !hasInvocations && _deferredReportGroupName && _groupNameOrdinal == 1
+        && _fields.Count == 1 && _fields[0].Type == CrystalSavedFieldType.String && _group?.Field == _fields[0].Name
+        && _numericGroupSource is null && _nestedGroups.Count == 0 && _sorts.Count == 0 && _parameters.Count == 0
+        && _sums.Count == 0 && _calculatedSummaries.Count == 0 && _runningSumSources.Count == 0
+        && _printConditions.Count == 0 && _declarativeFormulas.Count == 0 && !HasReportVariables
+        && _formulaOrdinal == 4 && _computedFields.Count == 0 && _crossTabAxes.Count == 0
+        && _chartGridSources.Count == 0 && _mapAxes.Count == 0 && _monthGridLabels.Count == 0;
+
     private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token,
-        bool isVersionFourteen) {
+        bool isVersionFourteen, bool isVersionEleven) {
         var source = ReadReference(record);
         bool calculated = isVersionFourteen && source.Pool == 1 && source.Name.StartsWith("@", StringComparison.Ordinal);
         var field = calculated ? null : Resolve(source);
         if (field?.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
         int interval = record.ReadNarrow();
-        bool calendarMonth = isVersionFourteen && field?.Type == CrystalSavedFieldType.Date && interval == 4;
-        Require(calendarMonth || ((calculated || field?.Type == CrystalSavedFieldType.String) && interval == 0),
+        bool calendarMonth = isVersionFourteen && interval == 4 && (field?.Type == CrystalSavedFieldType.Date
+            || (field?.Type == CrystalSavedFieldType.DateTime && _monthGridLabels.Count != 0));
+        bool integer = (isVersionEleven || isVersionFourteen) && !_isChild && field?.Type == CrystalSavedFieldType.Int32;
+        Require(calendarMonth || ((calculated || integer || field?.Type == CrystalSavedFieldType.String) && interval == 0),
             "Unqualified group key type or group intervals");
         int direction = record.ReadNarrow();
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
         ReadString(record); // The catch-all label is serialized even when other groups are discarded.
         _topGroupCount = record.ReadUInt16();
-        Require(record.ReadUInt16() == 1 && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
+        int topMode = record.ReadUInt16();
+        _compactSelectionGroup = topMode == 0 && _topGroupCount == 0 && isVersionEleven && !_isChild
+            && field?.Type == CrystalSavedFieldType.String && !_deferredReportGroupName;
+        Require((topMode == 1 || _compactSelectionGroup) && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
-        ReadGroupOptions(record, _topGroupCount);
+        _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer || _mapAxes.Count != 0) && _topGroupCount == 0;
+        Require(!integer || _compactRootGroup || (isVersionFourteen && _topGroupCount == 0 && _nestedNameCount == 0),
+            "Integer group options");
+        string? parent = ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup || _compactSelectionGroup,
+            instance: isVersionFourteen && integer && _topGroupCount == 0 ? field : null);
         if (calculated) {
             _numericGroupSource = source;
             return new ReportRecordGroup(source.Name, StringComparer.Ordinal);
         }
+        if (integer) return IntegerGroup(source.Name) with { ParentIdField = parent };
         if (calendarMonth) return new ReportRecordGroup(source.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
@@ -293,13 +418,23 @@ internal sealed partial class CrystalReportProgram {
         _group = _group! with { TopGroups = new ReportTopGroups(summary!.Field, _topGroupCount) };
     }
 
-    private void ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false) {
+    private string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false,
+        CrystalDatabaseField? instance = null) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
-        Require(record.ReadUInt16() == 0, "Hierarchical groups");
-        ReadUnset(record);
-        ReadUnset(record);
+        string? parent = null;
+        int hierarchy = record.ReadUInt16();
+        if (hierarchy == 1 && instance is not null) {
+            var parentId = Resolve(ReadReference(record));
+            Require(parentId.Type == CrystalSavedFieldType.Int32 && parentId != instance
+                && Resolve(ReadReference(record)) == instance, "Hierarchy parent and instance IDs");
+            parent = parentId.Name;
+        } else {
+            Require(hierarchy == 0, "Hierarchical groups");
+            ReadUnset(record);
+            ReadUnset(record);
+        }
         Require(record.ReadNarrow() == 0 && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadUInt16() == 0 && record.ReadUInt16() == 0, "Custom group ordering");
         ReadUnset(record);
@@ -308,13 +443,15 @@ internal sealed partial class CrystalReportProgram {
         record.Skip(2); // Reserved producer word.
         if (compactAxis) {
             Require(record.Remaining == 0, "Compact cross-tab axis options");
-            return;
+            return null;
         }
         Require(record.ReadUInt16() == topGroupCount && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
+        return parent;
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
+    private (CrystalRecordReader Formula, CrystalRecordReader Metadata, string Name,
+        (string Name, int Pool, int Index)[] Dependencies, string Source, int Kind) ReadFormulaHeader(CrystalRecordReader wrapper) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -323,8 +460,20 @@ internal sealed partial class CrystalReportProgram {
         var dependencies = new (string Name, int Pool, int Index)[references];
         for (int i = 0; i < references; i++) dependencies[i] = ReadReference(formula);
         string originalSource = ReadString(formula, allowWhitespace: true);
+        return (formula, metadata, name, dependencies, originalSource, formula.ReadNarrow());
+    }
+
+    private void ReadRepeatedEmptySelection(CrystalRecordReader wrapper) {
+        var (formula, metadata, name, dependencies, source, kind) = ReadFormulaHeader(wrapper);
+        Require(kind == 23 && name == "Saved Data Selection" && dependencies.Length == 0 && source.Length == 0
+            && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) && formula.Matches(new byte[19])
+            && wrapper.Matches(new byte[4]), "Repeated saved-data selection");
+    }
+
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
+        var (formula, metadata, name, dependencies, originalSource, kind) = ReadFormulaHeader(wrapper);
+        int references = dependencies.Length;
         string source = originalSource;
-        int kind = formula.ReadNarrow();
         if (kind == 6) {
             ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven, isVersionFourteen);
             return;
@@ -338,6 +487,15 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
+            if (isVersionEleven && !_isChild && source == "GroupSelection" && references == 0) {
+                Require(name.Length != 0 && _computedNames.Add(name)
+                    && metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                    && formula.Matches(new byte[19]) && wrapper.Matches(new byte[4]), "GroupSelection display slot");
+                _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null,
+                    "GroupSelection requires the print context."));
+                return;
+            }
+            if (isVersionFourteen && TryReadSharedNumber(ordinal, name, source, dependencies, metadata, formula, wrapper)) return;
             try {
                 ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper, isVersionFourteen);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
@@ -353,8 +511,10 @@ internal sealed partial class CrystalReportProgram {
             _ => string.Empty
         };
         bool crossTabOrder = kind == 5 && name != expectedName && IsCrossTabOrderName(name);
-        bool chartGridOrder = isVersionFourteen && kind == 5 && IsChartGridOrderName(name);
-        Require(crossTabOrder || chartGridOrder || (expectedName.Length != 0
+        bool chartGridOrder = (isVersionFourteen || isVersionEleven) && kind == 5 && IsChartGridOrderName(name);
+        int nestedLevel = kind == 5 ? NestedOrderLevel(name, isVersionEleven, isVersionFourteen) : 0;
+        bool nestedOrder = nestedLevel != 0;
+        Require(nestedOrder || crossTabOrder || chartGridOrder || (expectedName.Length != 0
             && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
             && _formulaSlots.Add(kind)), "Formula name or slot");
         Require(kind == 5
@@ -369,6 +529,19 @@ internal sealed partial class CrystalReportProgram {
         }
         Require(formula.Consume([0, 0]), "Formula attributes");
         int sourceFlag = formula.ReadNarrow();
+        if (isVersionEleven && !_isChild && kind == 1 && emptySelection && sourceFlag == 1) {
+            // XI can retain both selection flags when clearing the expression. No source
+            // bytes or dependency may remain, and the rest of the record must be empty.
+            Require(attributeLength == 19 && formula.Matches([.. new byte[7], 1, .. new byte[8]])
+                && wrapper.Matches(new byte[4]), "Formula attributes");
+            return;
+        }
+        if (kind == 2 && (isVersionEleven || isVersionFourteen) && !_isChild && sourceFlag == 1 && hasSource == 1 && references == 1) {
+            Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches(new byte[4])
+                && dependencies[0].Pool == 2, "Group selection attributes");
+            _groupSelection = (source, dependencies[0].Name, dependencies[0].Index);
+            return;
+        }
         if (kind == 2 && emptySelection && sourceFlag == 1) {
             // This producer retains the two group-selection markers even after clearing its source.
             Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
@@ -388,12 +561,14 @@ internal sealed partial class CrystalReportProgram {
         bool selectsPresentDate = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
             && Resolve(dependencies[0]) is { Type: CrystalSavedFieldType.Date } date
             && SelectionMatches(source, @"not\s+IsNull\s*\(\s*" + Regex.Escape("{" + date.Name + "}") + @"\s*\)");
-        Require((selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
+        bool integerSelection = (isVersionEleven || isVersionFourteen) && !_isChild && kind == 1 && references == 1 && dependencies[0].Pool == 0
+            && Resolve(dependencies[0]).Type == CrystalSavedFieldType.Int32 && selectionFlag == 0;
+        Require((integerSelection || selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
                 || (selectsPresentDate && selectionFlag == 0))
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
-            Require(!crossTabOrder && !chartGridOrder && references == 0, "Empty formula with dependencies");
+            Require(!nestedOrder && !crossTabOrder && !chartGridOrder && references == 0, "Empty formula with dependencies");
             return;
         }
         if (kind == 1 && dependencies.Any(reference => reference.Pool == 5 && (uint)reference.Index < (uint)_parameters.Count
@@ -401,8 +576,11 @@ internal sealed partial class CrystalReportProgram {
             ReadOptionalSelection(source, dependencies);
             return;
         }
-        if (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0)) {
-            ReadFieldSelection(source, dependencies);
+        if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
+            && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
+        _modernIntegerSelection |= integerSelection && isVersionFourteen;
+        if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
+            ReadFieldSelection(source, dependencies, isVersionFourteen);
             return;
         }
         if (kind == 1 && references == 2) {
@@ -412,8 +590,18 @@ internal sealed partial class CrystalReportProgram {
 
         Require(references == 1, "Formula dependencies");
         var operand = dependencies[0];
+        if (nestedOrder) {
+            var key = Resolve(operand);
+            int level = nestedLevel;
+            Require((key.Type == CrystalSavedFieldType.String || (isVersionEleven && key.Type == CrystalSavedFieldType.Int32)
+                    || (isVersionFourteen && level == 2 && key.Type == CrystalSavedFieldType.DateTime))
+                && IsAscendingNullGuard(source, key.Name)
+                && !_nestedOrders.ContainsKey(level), "Unqualified nested group order");
+            _nestedOrders.Add(level, (key.Name, ordinal));
+            return;
+        }
         if (chartGridOrder) {
-            Require(operand.Pool == 1 && IsAscendingNullGuard(source, operand.Name)
+            Require((operand.Pool == 0 || (isVersionFourteen && operand.Pool == 1)) && IsAscendingNullGuard(source, operand.Name)
                 && !_chartGridOrder.ContainsKey(name), "Detail value grid order formula");
             _chartGridOrder.Add(name, (operand, ordinal));
             return;
@@ -470,9 +658,16 @@ internal sealed partial class CrystalReportProgram {
         Require(parameterReference.Name == "?" + parameter.Name && _include is null, "Conflicting selection parameter");
         string fieldToken = Regex.Escape("{" + field.Name + "}");
         string parameterToken = Regex.Escape("{?" + parameter.Name + "}");
-        if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
+        if (_linkedSumField is not null && _parameterLinks is { Count: 1 }
+            && _parameterLinks.Values.Single().SelectionField == fieldReference.Index
+            && field.Type == CrystalSavedFieldType.Int32 && parameter.ValueType == typeof(double)
+            && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
+            _include = (row, scope, _) => row[field.Name] is int key && key == scope.Parameter<double>(parameter.Name);
+            _selection = new ReportRecordSelection.LinkedIntegerEquals(field.Name, parameter.Name);
+        } else if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
             && SelectionMatches(source, fieldToken + @"\s*>=\s*" + parameterToken)) {
-            _include = (row, scope, _) => row[field.Name] is double number && number >= scope.Parameter<double>(parameter.Name);
+            _include = (row, scope, _) => row[field.Name] is double number
+                && CrystalDeclarativeFormula.Finite(number, field.Name) >= scope.Parameter<double>(parameter.Name);
             _selection = new ReportRecordSelection.NumberAtLeastParameter(field.Name, parameter.Name);
         } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
             && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
@@ -516,9 +711,12 @@ internal sealed partial class CrystalReportProgram {
         CrystalRecordReader formula, CrystalRecordReader wrapper, bool isVersionFourteen) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
         if (references.Length == 0 && originalSource.Length == 0) {
-            Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+            // The empty expression retains its last type tag but has no executable value.
+            var placeholder = (CrystalSavedFieldType)metadata.PeekByte(0);
+            Require(placeholder is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime
+                && metadata.Matches([(byte)placeholder, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
                 && formula.Matches(new byte[19]), "Empty calculated field attributes");
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            _computedFields.Add(ordinal, new CrystalComputedField(name, placeholder, null));
             return;
         }
         if (formula.Remaining == 19 && formula.PeekByte(15) == 1) {
@@ -574,35 +772,50 @@ internal sealed partial class CrystalReportProgram {
             3 when isVersionFourteen => ReportSummaryOperation.SampleStandardDeviation,
             4 when isVersionFourteen => ReportSummaryOperation.Maximum,
             5 when isVersionFourteen => ReportSummaryOperation.Minimum,
-            6 when isVersionFourteen => ReportSummaryOperation.Count,
+            6 when isVersionFourteen || isVersionEleven => ReportSummaryOperation.Count,
             9 when isVersionFourteen => ReportSummaryOperation.DistinctCount,
             _ => throw Unsupported("Summary operation")
         };
         var field = reference.Pool == 1 ? null : Resolve(reference);
-        var type = field?.Type ?? CrystalSavedFieldType.Number;
+        bool xiCurrencySum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && field is null
+            && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Currency;
+        var type = field?.Type ?? (xiCurrencySum ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number);
+        bool xiCurrencyAggregate = isVersionEleven && kind == 1 && level == 1 && type == CrystalSavedFieldType.Currency
+            && operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.Average;
         bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
-        bool isRecordScope = kind == 1 && level is 0 or 1;
+        bool nestedSummary = isVersionFourteen && kind == 1 && level is >= 2 and <= MaxTextGroupLevels
+            && (operationKind is ReportSummaryOperation.Sum or ReportSummaryOperation.Average && field?.Type == CrystalSavedFieldType.Number
+                || operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount && field?.Type == CrystalSavedFieldType.Int32);
+        bool xiIntegerSum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && type == CrystalSavedFieldType.Int32
+            && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number;
+        bool isRecordScope = nestedSummary || xiIntegerSum || xiCurrencySum || (kind == 1 && level is 0 or 1);
         bool isCount = operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
         Require(operationKind switch {
             ReportSummaryOperation.Sum => type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
-            ReportSummaryOperation.Average when isVersionEleven => field is not null && type == CrystalSavedFieldType.Currency && isCrossTab,
+            ReportSummaryOperation.Average when isVersionEleven =>
+                xiCurrencyAggregate || (field is not null && type == CrystalSavedFieldType.Currency && isCrossTab),
+            ReportSummaryOperation.Count when isVersionEleven => xiCurrencyAggregate,
             ReportSummaryOperation.Average => type == CrystalSavedFieldType.Number && isRecordScope,
-            ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount =>
-                field is not null && type == CrystalSavedFieldType.Int32 && isRecordScope,
+            ReportSummaryOperation.Count =>
+                field is not null && type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.String && isRecordScope,
+            ReportSummaryOperation.DistinctCount => field is not null && type == CrystalSavedFieldType.Int32 && isRecordScope,
             _ => field is not null && type == CrystalSavedFieldType.Number && isRecordScope
         }, "Summary operand type or scope");
-        Require(!asPercentage || (type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
+        Require(!asPercentage || (operationKind == ReportSummaryOperation.Sum && !xiCurrencySum
+            && type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
             "Percentage summary field or scope");
-        bool sumIntegerAsNumber = isVersionFourteen && isRecordScope && operationKind == ReportSummaryOperation.Sum
-            && type == CrystalSavedFieldType.Int32 && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number;
-        var resultType = asPercentage || sumIntegerAsNumber ? CrystalSavedFieldType.Number : type;
+        bool sumIntegerAsNumber = xiIntegerSum || (isVersionFourteen && isRecordScope && operationKind == ReportSummaryOperation.Sum
+            && type == CrystalSavedFieldType.Int32 && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number);
+        var resultType = isCount ? CrystalSavedFieldType.Int32
+            : asPercentage || sumIntegerAsNumber ? CrystalSavedFieldType.Number : type;
         byte resultWidth = isCount ? (byte)4 : (byte)8;
         ReadSummaryType(metadata, resultType, resultWidth);
         var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) {
-            AsPercentageOfReport = asPercentage, SumIntegerAsNumber = sumIntegerAsNumber
+            SumCalculatedCurrency = xiCurrencySum, GroupLevel = level, AsPercentageOfReport = asPercentage,
+            SumIntegerAsNumber = sumIntegerAsNumber, CurrencyAggregate = xiCurrencyAggregate
         };
         if (field is null) {
-            Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0
+            Require(isRecordScope && (xiCurrencySum || operationKind == ReportSummaryOperation.Average || level == 0
                 || (isVersionFourteen && operationKind == ReportSummaryOperation.Sum)),
                 "Calculated summary scope");
             _calculatedSummaries.Add((definition, reference.Index));
@@ -643,32 +856,39 @@ internal sealed partial class CrystalReportProgram {
     private static void ReadSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
         Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]), "Summary type metadata");
 
-    private void ReadSqlExpressionDeclaration(CrystalRecordReader record) {
-        // A declaration can be present without an expression reference. Only the observed direct projection is inert here.
-        // A formula or field that uses a SQL expression still requires an executable binding.
-        string? fieldName = CrystalSqlExpressionDeclaration.ReadProjection(record, _limits.MaxTextCharacters, ref _remainingCharacters);
-        if (fieldName is null) return;
+    private void ReadSqlExpressionDeclaration(CrystalRecordReader record, int ordinal, bool isVersionFourteen) {
+        var declaration = CrystalSqlExpressionDeclaration.Read(record, _limits.MaxTextCharacters, ref _remainingCharacters,
+            isVersionFourteen && !_isChild ? _fields : null);
+        if (declaration.DayDifference is { } difference) _sqlDayDifferences.Add(ordinal, difference);
+        if (declaration.ProjectedCurrency is not { } fieldName) return;
         _sqlCurrencyFields ??= new HashSet<string>(
             _fields.Where(field => field.Type == CrystalSavedFieldType.Currency).Select(field => field.Name), StringComparer.Ordinal);
         Require(_sqlCurrencyFields.Contains(fieldName), "SQL expression projection");
     }
 
-    private void ReadRunningSum(CrystalRecordReader wrapper) {
+    private void ReadRunningSum(CrystalRecordReader wrapper, bool isVersionFourteen) {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         string name = "#" + ReadString(metadata);
         var type = (CrystalSavedFieldType)metadata.ReadNarrow();
-        Require(name.Length > 1 && type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
-            && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+        bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
+        Require(name.Length > 1 && (text ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
+            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])),
             "Running sum type metadata");
-        Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
+        int operation = summary.ReadNarrow();
+        bool maximum = isVersionFourteen && operation == 4 && (text || type == CrystalSavedFieldType.Number);
+        Require((!text && operation == 0 || maximum) && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
             "Running total operation");
         var value = ReadReference(summary);
         ReadUnset(summary);
         Require(summary.Matches([0, 0, 0, 0]), "Running sum summary options");
         int evaluationMode = wrapper.ReadUInt16();
         string? changeField = null;
-        if (type == CrystalSavedFieldType.Currency) {
+        if (maximum) {
+            Require(evaluationMode == 0 && Resolve(value).Type == type,
+                "Running maximum evaluation mode or operand");
+        } else if (type == CrystalSavedFieldType.Currency) {
             Require(evaluationMode == 1 && Resolve(value).Type == type, "Currency running sum evaluation mode or operand");
             var change = Resolve(ReadReference(wrapper));
             Require(change.Type == CrystalSavedFieldType.Int32, "Running sum change field");
@@ -678,11 +898,18 @@ internal sealed partial class CrystalReportProgram {
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running sum reset mode");
         Require(_runningSumNames.Add(name), "Duplicate running sum name");
-        _runningSumSources.Add(new RunningSumSource(name, type, value, changeField));
+        // This declaration is unused in the qualified procedure layout. Leave
+        // the expression table empty so every reference to it fails binding.
+        if (text) {
+            Require(!_hasProcedureMaximum && value.Index == 0, "Procedure group maximum source");
+            _hasProcedureMaximum = true;
+        } else {
+            _runningSumSources.Add(new RunningSumSource(name, type, value, changeField, maximum));
+        }
     }
 
     private sealed record RunningSumSource(string Name, CrystalSavedFieldType Type,
-        (string Name, int Pool, int Index) Value, string? ChangeField);
+        (string Name, int Pool, int Index) Value, string? ChangeField, bool Maximum);
 
     private CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {
         Require(reference.Pool == 0 && (uint)reference.Index < (uint)_fields.Count
@@ -698,6 +925,28 @@ internal sealed partial class CrystalReportProgram {
 
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
+
+    // These option sets qualify only for data output. Check record and group
+    // selection separately and never infer rendering defaults from these bytes.
+    private static byte[]? TabularOnlyOptions(CrystalRecordReader record, bool compactXi, bool versionTwelve, bool versionFourteen) {
+        if (compactXi && record.PeekByte(20) == 1) {
+            return [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5], 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1,
+                .. new byte[9], 1, 0, 1];
+        }
+        if (compactXi && record.PeekByte(2) == 1) {
+            return [0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1];
+        }
+        if (versionTwelve && record.Remaining == 43 && record.PeekByte(4) == 1) {
+            return [0, 1, 2, 0, 1, 0, 1, 0, 1, 0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1,
+                .. new byte[9], 1, 0, 1, .. new byte[4]];
+        }
+        if (versionFourteen && record.Remaining == 45 && record.PeekByte(10) == 1 && record.PeekByte(6) == 0) {
+            return [0, 1, 2, .. new byte[7], 1, .. new byte[5], 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]];
+        }
+        return versionFourteen && record.Remaining == 45 && record.PeekByte(10) == 1
+            ? [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 1, .. new byte[5], 1, .. new byte[7], 1,
+                .. new byte[11], 1, 0, 1, .. new byte[6]] : null;
+    }
 
     private static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen, bool compactXiOptions) {
         bool shortOptions = isLegacyTen && record.Remaining == 35;

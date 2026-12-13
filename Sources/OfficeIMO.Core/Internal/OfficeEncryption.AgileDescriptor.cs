@@ -49,16 +49,16 @@ namespace OfficeIMO.Core.Internal {
                     KeyDataKeyBits = ReadRequiredInt(keyData, "keyBits"),
                     KeyDataHashAlgorithm = ReadRequiredString(keyData, "hashAlgorithm"),
                     KeyDataSaltValue = ReadSalt(keyData),
-                    EncryptedHmacKey = Convert.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacKey")),
-                    EncryptedHmacValue = Convert.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacValue")),
+                    EncryptedHmacKey = OfficeBase64.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacKey")),
+                    EncryptedHmacValue = OfficeBase64.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacValue")),
                     SpinCount = ReadRequiredInt(encryptedKey, "spinCount"),
                     PasswordKeyBits = ReadRequiredInt(encryptedKey, "keyBits"),
                     PasswordHashSize = ReadRequiredInt(encryptedKey, "hashSize"),
                     PasswordHashAlgorithm = ReadRequiredString(encryptedKey, "hashAlgorithm"),
                     PasswordSaltValue = ReadSalt(encryptedKey),
-                    EncryptedVerifierHashInput = Convert.FromBase64String(ReadRequiredString(encryptedKey, "encryptedVerifierHashInput")),
-                    EncryptedVerifierHashValue = Convert.FromBase64String(ReadRequiredString(encryptedKey, "encryptedVerifierHashValue")),
-                    EncryptedKeyValue = Convert.FromBase64String(ReadRequiredString(encryptedKey, "encryptedKeyValue"))
+                    EncryptedVerifierHashInput = OfficeBase64.FromBase64String(ReadRequiredString(encryptedKey, "encryptedVerifierHashInput")),
+                    EncryptedVerifierHashValue = OfficeBase64.FromBase64String(ReadRequiredString(encryptedKey, "encryptedVerifierHashValue")),
+                    EncryptedKeyValue = OfficeBase64.FromBase64String(ReadRequiredString(encryptedKey, "encryptedKeyValue"))
                 };
             }
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Core.Internal {
                     throw new InvalidDataException("EncryptionInfo saltSize is outside the supported range.");
                 }
 
-                byte[] salt = Convert.FromBase64String(ReadRequiredString(element, "saltValue"));
+                byte[] salt = OfficeBase64.FromBase64String(ReadRequiredString(element, "saltValue"));
                 if (salt.Length != size) {
                     throw new InvalidDataException("EncryptionInfo saltValue length does not match saltSize.");
                 }

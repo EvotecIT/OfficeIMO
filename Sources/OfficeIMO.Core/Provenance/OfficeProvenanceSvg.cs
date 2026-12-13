@@ -4,6 +4,7 @@ using System.Buffers;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Provenance;
 
@@ -158,7 +159,7 @@ internal static class OfficeProvenanceSvg {
             throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
         }
         try {
-            byte[] manifest = Convert.FromBase64String(value);
+            byte[] manifest = OfficeBase64.FromBase64String(value);
             manifestLength = manifest.Length;
             if (manifest.LongLength > maximumBytes) {
                 throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
@@ -191,7 +192,7 @@ internal static class OfficeProvenanceSvg {
         int maximumDecodedLength = checked((value.Length / 4) * 3 + 3);
         byte[] manifest = ArrayPool<byte>.Shared.Rent(maximumDecodedLength);
         try {
-            if (!Convert.TryFromBase64Chars(value, manifest, out manifestLength)) return false;
+            if (!OfficeBase64.TryFromBase64Chars(value, manifest, out manifestLength)) return false;
             if (manifestLength > maximumBytes) {
                 throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
             }
@@ -503,27 +504,8 @@ internal static class OfficeProvenanceSvg {
             IgnoreWhitespace = false
         };
 
-    private static void ValidateMaterializedNodeBudget(byte[] data, OfficeProvenanceOptions options) {
-        using var stream = new MemoryStream(data, writable: false);
-        using XmlReader reader = XmlReader.Create(stream, CreateReaderSettings(options));
-        int materializedNodes = 0;
-        while (reader.Read()) {
-            if (reader.NodeType == XmlNodeType.Element && reader.Depth > 256) throw OfficeProvenanceLimitException.Create("SVG exceeds the configured XML depth limit.");
-            switch (reader.NodeType) {
-                case XmlNodeType.Element:
-                    ReserveMaterializedNodes(ref materializedNodes, 1 + reader.AttributeCount, options.MaxContainerEntries);
-                    break;
-                case XmlNodeType.Text:
-                case XmlNodeType.CDATA:
-                case XmlNodeType.ProcessingInstruction:
-                case XmlNodeType.Comment:
-                case XmlNodeType.Whitespace:
-                case XmlNodeType.SignificantWhitespace:
-                    ReserveMaterializedNodes(ref materializedNodes, 1, options.MaxContainerEntries);
-                    break;
-            }
-        }
-    }
+    private static void ValidateMaterializedNodeBudget(byte[] data, OfficeProvenanceOptions options) =>
+        OfficeProvenanceXml.ValidateMaterializedNodeBudget(data, options, "SVG");
 
     private static void ReserveMaterializedNodes(ref int total, int count, int maximum) {
         if (count < 0 || total > maximum - count) {

@@ -70,7 +70,7 @@ The [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core` and `System.IO.Packaging`.
+- Dependencies: `OfficeIMO.Core`.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

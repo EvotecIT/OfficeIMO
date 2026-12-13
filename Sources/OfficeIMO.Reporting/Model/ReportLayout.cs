@@ -10,6 +10,7 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     double RightMargin, double BottomMargin, double BodyHeight, IReadOnlyList<ReportItem> Items,
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
     IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
+    internal bool UseRdlTextMetrics { get; init; }
     internal double? DeclaredBodyWidth { get; init; }
     internal double RightMarginOverlap { get; init; }
     internal double PrintableWidth => Width - LeftMargin - RightMargin;
@@ -19,18 +20,21 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     internal bool ConsumeContainerWhitespace { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
     internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
+    internal IReadOnlyList<OfficeDiagnostic> PresentationDiagnostics { get; init; } = Array.Empty<OfficeDiagnostic>();
     internal OfficeDiagnostic? PaginationDiagnostic { get; init; }
 }
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
     bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false) {
+    internal bool HasDeferredDetailText { get; init; }
     internal string? HeaderRecordDataset { get; init; }
     internal string? FooterRecordDataset { get; init; }
     internal bool RequiresDataRefresh { get; init; }
 }
 
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
+    internal bool UseRdlTextMetrics { get; init; }
     internal int LeadingAnchoredDrawings { get; init; }
 }
 
@@ -65,6 +69,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool FitSingleLineWidth { get; init; }
     internal bool IsFixedRightAlignedTitle { get; init; }
     internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
+    internal ReportTextItem? DeferredDetailText { get; init; }
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
@@ -109,6 +114,7 @@ internal sealed record ReportBandContinuation(string Location, IReadOnlyList<Rep
 
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
+    internal double KeepHeight { get; init; }
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
     internal ReportBandContinuation? Continuation { get; init; }

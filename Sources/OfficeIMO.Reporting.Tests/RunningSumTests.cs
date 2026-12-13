@@ -25,6 +25,37 @@ public sealed class RunningSumTests {
         Assert.Equal((1, "8.00"), Render(plan, secondInput));
     }
 
+    [Theory]
+    [InlineData("0.00001", "0")]
+    [InlineData("922337203685477.5808", "-1")]
+    [InlineData("922337203685477.5807", "0.0001")]
+    [InlineData("-922337203685477.5808", "-0.0001")]
+    public void KeyChangesProtectIndividualCurrencyAmountsAndIntermediateBalances(string first, string second) {
+        using var rows = CreateInput();
+        rows.Rows.Add(10, decimal.Parse(first, CultureInfo.InvariantCulture), true);
+        rows.Rows.Add(20, decimal.Parse(second, CultureInfo.InvariantCulture), true);
+        rows.Rows.Add(30, -1m, true);
+        var options = new ReportRunOptions();
+        options.SetData("Orders", rows);
+        var failure = Assert.Throws<ReportException>(() => CreatePlan().Prepare(options).Run());
+        Assert.Equal("REPORT_RUNNING_SUM_RANGE", failure.Code);
+        Assert.Equal("#Total", failure.Location);
+    }
+
+    [Fact]
+    public void KeyChangesIgnoreAmountsOutsideTheSelectedContributions() {
+        using var rows = CreateInput();
+        rows.Rows.Add(10, 0.0001m, true);
+        rows.Rows.Add(10, 0.00001m, true);
+        rows.Rows.Add(20, decimal.MaxValue, false);
+        rows.Rows.Add(20, -0.0002m, true);
+        var options = new ReportRunOptions();
+        options.SetData("Orders", rows);
+        var result = CreatePlan().Prepare(options).Run();
+        Assert.Equal(new[] { 0.0001m, 0.0001m, -0.0001m }, result.Pages.SelectMany(page => page.Items)
+            .OfType<PlacedReportText>().Select(item => Assert.IsType<decimal>(item.ScalarValue)));
+    }
+
     private static ReportPlan CreatePlan() {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["Order"] = "Order", ["Amount"] = "Amount", ["Include"] = "Include"

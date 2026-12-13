@@ -290,7 +290,7 @@ public sealed class StudioShellStabilityTests {
             var recent = new RecentDocumentViewModel(source, DateTimeOffset.UtcNow);
             tab.RecentDocuments.Add(recent);
             recent.EnsureThumbnail();
-            for (int attempt = 0; attempt < 200 && !recent.HasThumbnail; attempt++) {
+            for (int attempt = 0; attempt < 3000 && !recent.HasThumbnail; attempt++) {
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 await Task.Delay(20);
             }

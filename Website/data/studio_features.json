@@ -580,6 +580,17 @@
           "support": { "windows": "available", "linux": "available", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" }
         },
         {
+          "id": "report-inspection",
+          "roadmap": "paginated-reports-and-crystal-reports",
+          "title": "Report definition inspection",
+          "detail": "Check local RPT, RDL and RDLC definitions for each output without running the report",
+          "support": { "windows": "partial", "linux": "planned", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
+          "notes": {
+            "windows": "Preview RDL and RDLC pages with local JSON data and export a new PDF or XLSX. Crystal inspection checks compilation only. Encrypted definitions stay blocked.",
+            "linux": "Desktop inspection, preview and report export need Linux qualification."
+          }
+        },
+        {
           "id": "invoice-workbench",
           "title": "Electronic invoices",
           "detail": "Inspect, validate and convert CII and UBL invoices, edit their headers, and create readable or hybrid PDFs",

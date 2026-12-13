@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal;
 using Omd = OfficeIMO.Markdown;
 
 namespace OfficeIMO.Word.Markdown {
@@ -361,7 +362,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             try {
-                bytes = System.Convert.FromBase64String(payload);
+                bytes = OfficeBase64.FromBase64String(payload);
             } catch (FormatException ex) {
                 warning = $"Data URI image payload could not be decoded. {ex.Message}";
                 return false;

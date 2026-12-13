@@ -21,8 +21,8 @@ on:
         default: '11.0'
 
 concurrency:
-  group: next-runtime-tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -59,6 +59,10 @@ jobs:
         with:
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
+      # The Word tests render Chinese text; without these fonts the PDF export reports a loss.
+      - name: Install multilingual fixture fonts
+        if: matrix.project == 'OfficeIMO.Word.Tests'
+        uses: ./.github/actions/fixture-fonts
       - name: Install the .NET ${{ inputs.channel || '11.0' }} runtime
         run: |
           curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"

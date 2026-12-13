@@ -151,8 +151,60 @@ public sealed partial class CrystalReportProgramTests {
             && item.LossKind == OfficeConversionLossKind.Omission);
     }
 
+    [Theory]
+    [InlineData("ToText(CurrentFieldValue, 2)", "1,234.50 EUR")]
+    [InlineData("ToText(CurrentFieldValue, 0, '')", "1235 EUR")]
+    [InlineData("ToText(CurrentFieldValue, 2, ' ')", "1 234.50 EUR")]
+    public void NumericDisplayFormatsCurrentValueWithoutChangingTheDataset(string format, string display) {
+        using var source = NativeDisplayReport(numeric: true, currentNumber: format);
+        var definition = CrystalReportImport.Load(source);
+        using var rows = definition.CreateDataTable("Records");
+        var data = rows.NewRow();
+        data["Items.Code"] = 1234.5d;
+        data["Items.Label"] = "EUR";
+        rows.Rows.Add(data);
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var text = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
+        Assert.Equal(display, text.Value);
+        Assert.Equal(1234.5d, text.ScalarValue);
+        Assert.Equal(1234.5d, Assert.Single(result.Tables).Rows[0]["Items.Code"]);
+        Assert.Equal(",", options.Culture.NumberFormat.NumberGroupSeparator);
+    }
+
+    [Theory]
+    [InlineData(2, 5, "7.00 CAD")]
+    [InlineData(2, -2, null)]
+    public void ReportFooterDisplayUsesTheSumAndLastRowAndSuppressesZeroBeforeFormatting(int first, int last, string? expected) {
+        using var source = NativeDisplayReport(numeric: true, suppressRawZero: true,
+            currentNumber: "ToText(CurrentFieldValue, 2)", summary: true);
+        var definition = CrystalReportImport.Load(source);
+        using var rows = definition.CreateDataTable("Records");
+        foreach (var item in new[] { (first, "USD"), (last, "CAD") }) {
+            var row = rows.NewRow();
+            row["Items.Code"] = (double)item.Item1;
+            row["Items.Label"] = item.Item2;
+            rows.Rows.Add(row);
+        }
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var values = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Where(item => item.HasDisplayOverride).ToArray();
+        if (expected is null) Assert.Empty(values);
+        else {
+            var total = Assert.Single(values);
+            Assert.Equal(expected, total.Value);
+            Assert.Equal((double)(first + last), total.ScalarValue);
+        }
+        Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
+    }
+
     private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10, bool suppressBlankDetail = false,
-        bool suppressRawZero = false) {
+        bool suppressRawZero = false, string? currentNumber = null, bool summary = false) {
         byte[] metadata = numeric ? [11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48] : [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254];
         byte[] flags = new byte[18];
         flags[1] = 1;
@@ -163,17 +215,28 @@ public sealed partial class CrystalReportProgramTests {
         byte[] dependencies = numeric
             ? [.. Reference("Items.Foreign", 0, 2), .. Reference("Items.Code", 0, 0)]
             : [.. Reference("Items.LineKind", 0, 2), .. Reference("@Caption", 1, 0)];
+        if (currentNumber is not null) {
+            metadata = [11, 0, 140, 0, 0, 0, 1, 0, 0, 0, 1, 24];
+            flags[15] = 1;
+            formula = currentNumber + " + ' ' + {Items.Label}";
+            dependencies = Reference("Items.Label", 0, 1);
+        }
         byte[] condition = Record(0x0077, Record(0x0076, Record(0x0071, Name("Display_String"), metadata),
-            Word(2), dependencies, FormulaSource(formula), [6, 23], flags), new byte[4]);
+            Word(currentNumber is null ? 2 : 1), dependencies, FormulaSource(formula), [6, 23], flags), new byte[4]);
         byte[] slots = Enumerable.Range(0, 14).SelectMany(slot => slot switch {
             0 when suppressRawZero => Reference("@Object_Visibility", 1, 8),
             _ when slot == conditionSlot => Reference("@Display_String", 1, 7),
             _ => Reference(string.Empty, 0, 0xffff)
         }).ToArray();
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
-                .. (suppressRawZero ? PrintCondition("Object_Visibility", 22, "0 = CurrentFieldValue", []) : [])],
-                extraFields: numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
-            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+        byte[] source = [.. summary ? Record(0x0064, Word(14), new byte[3]) : [],
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
+                .. (suppressRawZero ? PrintCondition("Object_Visibility", 22,
+                    summary ? "CurrentFieldValue = 0" : "0 = CurrentFieldValue", []) : [])],
+                extraFields: currentNumber is not null ? null : numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
+            .. summary ? NativeRecordSummary(0, "Items.Code", 0, 6, 8, 0) : [],
+            .. summary ? RecordScopedPageLayout(includePageHeader: false, footerName: "Sum of Items.Code", footerPool: 2,
+                footerIndex: 0, numericFurniture: true, footerConditions: slots)
+                : RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
                 suppressBlank: (false, suppressBlankDetail),
                 displayedDetail: numeric ? ("@Price", 2, true, slots) : ("@Description", 3, false, slots))];
         return new MemoryStream(OfficeCompoundFileWriter.Write([

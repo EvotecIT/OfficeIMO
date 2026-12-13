@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Import;
 
@@ -36,7 +37,7 @@ internal static partial class RNotebookHtmlImporter {
 
         byte[] bytes;
         try {
-            bytes = Convert.FromBase64String(marker.TextContent);
+            bytes = OfficeBase64.FromBase64String(marker.TextContent);
         } catch (FormatException error) {
             throw new InvalidDataException("The embedded R Notebook source is not valid base64.", error);
         }

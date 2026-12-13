@@ -65,6 +65,23 @@ public sealed class XmlDigitalSignaturePolicyTests {
     }
 
     [Fact]
+    public void VerificationReportsAnUnreadableEmbeddedCertificateAsAFinding() {
+        using X509Certificate2 certificate = CreateCertificate();
+        var document = new XmlDocument { PreserveWhitespace = true };
+        document.LoadXml(Encoding.UTF8.GetString(CreateSignature(certificate)));
+        XmlNode embedded = document.GetElementsByTagName("X509Certificate", XmlDigitalSignatureAlgorithms.Namespace)[0]
+            ?? throw new InvalidOperationException("X509Certificate was not generated.");
+        embedded.InnerText = "not*base64";
+        var request = new XmlDigitalSignatureVerificationRequest(
+            Encoding.UTF8.GetBytes(document.OuterXml), new[] { certificate });
+
+        XmlDigitalSignatureVerificationResult result = OfficeSecurityProvider.Default.VerifyXmlSignature(request);
+
+        Assert.Equal(SecurityValidationStatus.Invalid, result.Status);
+        Assert.Contains(result.Findings, finding => finding.Code == "XmlSignatureMalformed");
+    }
+
+    [Fact]
     public void CreationRejectsAlgorithmsOutsideTheProviderSet() {
         using X509Certificate2 certificate = CreateCertificate();
         var request = CreateRequest(certificate, signatureMethod: "urn:officeimo:unsupported-signature");

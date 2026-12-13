@@ -858,86 +858,77 @@ public partial class Excel {
         }
 
         dataSet.Tables.Add(table);
-        using var document = ExcelDocument.Create(new MemoryStream());
-        document.InsertDataSet(dataSet, createTables: false);
-        Assert.True(document.HasDeferredDirectDataSetImport);
+        // On a busy machine the work can finish before the other thread cancels it; a fresh workbook then tries again.
+        for (int attempt = 1; attempt <= 20; attempt++) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            document.InsertDataSet(dataSet, createTables: false);
+            Assert.True(document.HasDeferredDirectDataSetImport);
+            if (!TryCancelDuring(() => document.IsMaterializingDeferredDataSetImport,
+                    token => document.CreateDataReader(new ExcelReaderOptions { CancellationToken = token }).Dispose())) continue;
 
-        using var cancellation = new CancellationTokenSource();
-        using var cancelThreadReady = new ManualResetEventSlim();
-        int materializationObserved = 0;
-        var cancelThread = new Thread(() => {
-            cancelThreadReady.Set();
-            if (SpinWait.SpinUntil(
-                    () => document.IsMaterializingDeferredDataSetImport,
-                    TimeSpan.FromSeconds(10))) {
-                Interlocked.Exchange(ref materializationObserved, 1);
-                cancellation.Cancel();
+            using DbDataReader reader = document.CreateDataReader();
+            int rowCount = 0;
+            while (reader.Read()) {
+                Assert.Equal(rowCount, reader.GetInt32(0));
+                Assert.Equal(rowCount + 7, reader.GetInt32(7));
+                rowCount++;
             }
-        });
-        cancelThread.Start();
-        cancelThreadReady.Wait();
-        try {
-            Assert.Throws<OperationCanceledException>(() =>
-                document.CreateDataReader(
-                    new ExcelReaderOptions { CancellationToken = cancellation.Token }));
-        } finally {
-            Assert.True(cancelThread.Join(TimeSpan.FromSeconds(10)));
-        }
-        Assert.Equal(1, Volatile.Read(ref materializationObserved));
 
-        using DbDataReader reader = document.CreateDataReader();
-        int rowCount = 0;
-        while (reader.Read()) {
-            Assert.Equal(rowCount, reader.GetInt32(0));
-            Assert.Equal(rowCount + 7, reader.GetInt32(7));
-            rowCount++;
+            Assert.Equal(50_000, rowCount);
+            Assert.False(document.HasDeferredDirectDataSetImport);
+            return;
         }
-
-        Assert.Equal(50_000, rowCount);
-        Assert.False(document.HasDeferredDirectDataSetImport);
+        Assert.Fail("Materialization finished before it could be cancelled in every attempt.");
     }
 
     [Fact]
     public void PendingDirectCellValueMaterializationCanResumeAfterCancellation() {
-        using var document = ExcelDocument.Create(new MemoryStream());
-        // The cell buffer serves the model, which a new workbook opens on first use.
-        document.OpenDeferredPackage("cell buffer test");
-        ExcelSheet sheet = document.AddSheet("Data");
-        for (int row = 1; row <= 50_000; row++) {
-            sheet.Cell(row, 1).Value(row);
-        }
-        Assert.True(document.HasPendingDirectCellValues);
-
-        using var cancellation = new CancellationTokenSource();
-        using var cancelThreadReady = new ManualResetEventSlim();
-        int materializationObserved = 0;
-        var cancelThread = new Thread(() => {
-            cancelThreadReady.Set();
-            if (SpinWait.SpinUntil(
-                    () => sheet.IsMaterializingPendingDirectCellValues,
-                    TimeSpan.FromSeconds(10))) {
-                Interlocked.Exchange(ref materializationObserved, 1);
-                cancellation.Cancel();
+        // On a busy machine the work can finish before the other thread cancels it; a fresh workbook then tries again.
+        for (int attempt = 1; attempt <= 20; attempt++) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            // The cell buffer serves the model, which a new workbook opens on first use.
+            document.OpenDeferredPackage("cell buffer test");
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= 50_000; row++) {
+                sheet.Cell(row, 1).Value(row);
             }
+            Assert.True(document.HasPendingDirectCellValues);
+            if (!TryCancelDuring(() => sheet.IsMaterializingPendingDirectCellValues, sheet.MaterializePendingDirectCellValues)) continue;
+
+            Assert.True(document.HasPendingDirectCellValues);
+
+            sheet.MaterializePendingDirectCellValues();
+
+            Assert.False(document.HasPendingDirectCellValues);
+            Assert.True(sheet.TryGetCellText(1, 1, out string first));
+            Assert.Equal("1", first);
+            Assert.True(sheet.TryGetCellText(50_000, 1, out string last));
+            Assert.Equal("50000", last);
+            return;
+        }
+        Assert.Fail("Materialization finished before it could be cancelled in every attempt.");
+    }
+
+    private static bool TryCancelDuring(Func<bool> isRunning, Action<CancellationToken> work) {
+        using var cancellation = new CancellationTokenSource();
+        using var ready = new ManualResetEventSlim();
+        bool finished = false;
+        var cancelThread = new Thread(() => {
+            ready.Set();
+            SpinWait.SpinUntil(() => isRunning() || Volatile.Read(ref finished));
+            cancellation.Cancel();
         });
         cancelThread.Start();
-        cancelThreadReady.Wait();
+        ready.Wait();
         try {
-            Assert.Throws<OperationCanceledException>(() =>
-                sheet.MaterializePendingDirectCellValues(cancellation.Token));
+            work(cancellation.Token);
+            return false;
+        } catch (OperationCanceledException) {
+            return true;
         } finally {
-            Assert.True(cancelThread.Join(TimeSpan.FromSeconds(10)));
+            Volatile.Write(ref finished, true);
+            cancelThread.Join();
         }
-        Assert.Equal(1, Volatile.Read(ref materializationObserved));
-        Assert.True(document.HasPendingDirectCellValues);
-
-        sheet.MaterializePendingDirectCellValues();
-
-        Assert.False(document.HasPendingDirectCellValues);
-        Assert.True(sheet.TryGetCellText(1, 1, out string first));
-        Assert.Equal("1", first);
-        Assert.True(sheet.TryGetCellText(50_000, 1, out string last));
-        Assert.Equal("50000", last);
     }
 
     [Fact]

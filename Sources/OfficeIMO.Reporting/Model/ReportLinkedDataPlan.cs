@@ -105,8 +105,11 @@ internal sealed class ReportLinkedDataPlan {
         Action<ReportSubreportSite> validateLayout, Func<ReportSubreportRequest, CancellationToken, DataTable?> resolver,
         long rowCount, long cellCount,
         CancellationToken token) {
-        bool independentPageHeader = Band == ReportBandKind.PageHeader && Children.All(child => child.IsIndependentReportBand);
-        if ((!independentPageHeader && Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))
+        // A positioned page header repeats one prepared snapshot. Its links may
+        // read only report parameters, which stay constant throughout the run.
+        bool staticHeader = Band == ReportBandKind.PageHeader && Children.All(child => child.IsIndependentReportBand
+            || (child.Links.Count > 0 && child.Links.All(link => link.SourceKind == ReportLinkValueKind.Parameter)));
+        if ((!staticHeader && Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))
             || (Band == ReportBandKind.Detail && ParentDataset is null)) throw ScopeMismatch("Report");
         var rows = ParentDataset is { } dataset ? scope.Dataset(dataset.Name) : Array.Empty<DataRow>();
         var requests = new List<(ReportSubreportRequest Request, ReportDataset Dataset)>();

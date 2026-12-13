@@ -26,6 +26,7 @@ public sealed class ReportSubreportRequest {
     public string ObjectName => Site.ObjectName;
 
     /// <summary>Gets the parent page number for a page-scoped invocation, or <see langword="null"/>.</summary>
+    /// <remarks>A repeating positioned header prepares one snapshot per site, so its request has no page number.</remarks>
     public int? PageNumber { get; }
 
     /// <summary>Gets the zero-based parent detail row for a detail invocation, or <see langword="null"/>.</summary>
@@ -33,6 +34,9 @@ public sealed class ReportSubreportRequest {
 
     /// <summary>Gets the typed child parameter values bound from the parent's declared links.</summary>
     public IReadOnlyDictionary<string, object> Parameters { get; }
+
+    /// <summary>Creates a caller-owned table for this specific invocation with the child input schema.</summary>
+    public System.Data.DataTable CreateDataTable() => ReportInputTable.Create(ChildId, Columns);
 
     /// <summary>Gets the column names and types the returned table must contain.</summary>
     public IReadOnlyDictionary<string, Type> Columns { get; }

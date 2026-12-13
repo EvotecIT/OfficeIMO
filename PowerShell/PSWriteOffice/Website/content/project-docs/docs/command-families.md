@@ -17,7 +17,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Visio | 20 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 20 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
-| Cross-format operations | 14 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
+| Cross-format operations | 16 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
 | Notebooks | 14 | [Notebook workflow](/docs/pswriteoffice/automation-patterns/#run-powershell-notebook-cells) |
 | YAML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | TOML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
@@ -28,7 +28,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
-| Before sharing | 4 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
+| Before sharing | 8 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
 | HTML | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | AsciiDoc and LaTeX | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 6 | [PDF operations](/docs/pdf/operations/) |

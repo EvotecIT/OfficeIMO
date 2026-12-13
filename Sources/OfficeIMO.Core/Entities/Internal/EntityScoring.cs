@@ -16,7 +16,7 @@ internal sealed class ScoredEntity {
     internal EntityKeyword? Keyword { get; }
     internal int RegistrationOrder { get; }
     internal double RawConfidence { get; set; }
-    internal double Confidence => Math.Min(1, Math.Max(0, Math.Round(RawConfidence, 2)));
+    internal double Confidence => Math.Min(1, Math.Max(0, OfficeRounding.Round(RawConfidence, 2)));
     internal EntityScheme Scheme => Candidate.Validation.Scheme;
     internal int Start => Candidate.Start;
     internal int End => Start + Candidate.Length;

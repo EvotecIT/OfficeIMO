@@ -6,6 +6,9 @@ namespace OfficeIMO.Provenance;
 
 internal static class OfficeProvenanceXml {
     private const int MaximumDepth = 256;
+    /// <summary>LINQ to XML reads the whole namespace URI again whenever it changes from one name to the next, so a long one shared by
+    /// many elements makes a small document take minutes to load.</summary>
+    private const int MaximumNamespaceLength = 2048;
 
     internal static bool TryLoadDocument(
         byte[] data,
@@ -85,6 +88,11 @@ internal static class OfficeProvenanceXml {
                 throw OfficeProvenanceLimitException.Create($"{formatName} exceeds the configured XML node limit.");
             }
             materializedNodes += nodes;
+            while (reader.MoveToNextAttribute()) {
+                if ((reader.Prefix == "xmlns" || reader.Prefix.Length == 0 && reader.LocalName == "xmlns") && reader.Value.Length > MaximumNamespaceLength) {
+                    throw OfficeProvenanceLimitException.Create($"{formatName} has a namespace URI over {MaximumNamespaceLength} characters.");
+                }
+            }
         }
     }
 

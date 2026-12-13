@@ -54,7 +54,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     /// 1.005 with two decimals shows as 1.01 although the stored binary value is slightly below it.
     /// </summary>
     internal static double RoundForDisplay(double value, int digits) {
-        double rounded = Math.Round(value, digits, MidpointRounding.AwayFromZero);
+        double rounded = OfficeRounding.Round(value, digits, MidpointRounding.AwayFromZero);
         double scaled = Math.Abs(value) * Math.Pow(10D, digits);
         double fraction = scaled - Math.Floor(scaled);
         if (Math.Abs(fraction - 0.5D) > 1E-6D || scaled > 1E15D) return rounded;

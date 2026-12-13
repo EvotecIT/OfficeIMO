@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Preserve the exact input bytes identified by the ReportViewer capture.
+Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc -text -whitespace
+
 # PowerForge compares generated plugin compatibility manifests byte for byte.
 .agents/plugins/**/*.json text eol=lf
 

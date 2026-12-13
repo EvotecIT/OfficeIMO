@@ -1,0 +1,144 @@
+using System.Data;
+using System.Globalization;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData("Local StringVar Array parts; parts := Split({Items.Label}, '|'); parts[2]", "b")]
+    [InlineData("Local StringVar Array parts; parts := Split({Items.Label}, '|'); Join(parts, ' + ')", "Ab + b + CD")]
+    [InlineData("Join([Left({Items.Label}, 2), Right({Items.Label}, 2)], ' / ')", "Ab / CD")]
+    [InlineData("UpperCase(Mid({Items.Label}, 2, 3))", "B|B")]
+    [InlineData("Trim(Space(3) & LowerCase({Items.Label}) & Space(1))", "ab|b|cd")]
+    [InlineData("Replace({Items.Label}, 'b', 'X')", "AX|X|CD")]
+    [InlineData("Local NumberVar a; Local NumberVar b; a := InStr({Items.Label}, 'b'); b := InStr(3, {Items.Label}, 'b'); ToText(a, 0) & '/' & ToText(b, 0)", "2/4")]
+    [InlineData("Local NumberVar n; n := InStr({Items.Label}, 'B'); ToText(n, 0)", "0")]
+    public void TextFunctionsUseOneBasedPositionsAndReturnNullForMissingRows(string source, string expected) {
+        var expression = ReadLabelFunction(source);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var row = rows.Rows.Add("Ab|b|CD");
+        var missing = rows.Rows.Add(DBNull.Value);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 10000);
+        Assert.Equal(expected, expression.Evaluate(scope.WithRecord(row), default));
+        Assert.Null(expression.Evaluate(scope.WithRecord(missing), default));
+        Assert.Equal(expected, expression.Evaluate(scope.WithRecord(row), default));
+    }
+
+    [Fact]
+    public void DayNumberNameAndRepeatUseTheSameDateAndRunCulture() {
+        byte[] Day(string name, string formula, CrystalSavedFieldType type = CrystalSavedFieldType.String) =>
+            Calculated(name, formula, type, false, true, [Reference("Items.Date", 0, 2)]);
+        byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(extraFields: Field("Date", CrystalSavedFieldType.Date), extraFormulas: [
+                .. Day("Day index", "DayOfWeek({Items.Date})", CrystalSavedFieldType.Number),
+                .. Day("Day name", "WeekdayName(DayOfWeek({Items.Date}))"),
+                .. Day("Scale", "ReplicateString('*', DayOfWeek({Items.Date}))")
+            ])];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(data, limits, default);
+        var program = CrystalReportProgram.Read(data, fields, 16, limits, default);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Date", typeof(DateTime));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 10000);
+        var saturday = scope.WithRecord(rows.Rows.Add(new DateTime(2026, 1, 3)));
+        var sunday = scope.WithRecord(rows.Rows.Add(new DateTime(2026, 1, 4)));
+        Assert.Equal(7d, program.ComputedFields[7].Expression!.Evaluate(saturday, default));
+        Assert.Equal("*******", program.ComputedFields[9].Expression!.Evaluate(saturday, default));
+        Assert.Equal(1d, program.ComputedFields[7].Expression!.Evaluate(sunday, default));
+        Assert.Equal("Sonntag", program.ComputedFields[8].Expression!.Evaluate(sunday, default));
+        Assert.Equal("*", program.ComputedFields[9].Expression!.Evaluate(sunday, default));
+    }
+
+    [Theory]
+    [InlineData("Mid({Items.Label}, 0, 1)")]
+    [InlineData("Replace({Items.Label}, '', 'x')")]
+    [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); x[0]")]
+    [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); y[1]")]
+    [InlineData("Local NumberVar a; a := InStr({Items.Label},'b'); ToText(b, 0)")]
+    [InlineData("Local NumberVar a; a := InStr({Items.Label},'b'); a := 1; ToText(a, 0)")]
+    [InlineData("Left({Items.Other}, 1)")]
+    [InlineData("Join([{Items.Label}, 7], '-')")]
+    public void TextFunctionsRejectInvalidTypesIndexesAndBindings(string source) {
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => ReadLabelFunction(source)).Code);
+    }
+
+    [Theory]
+    [InlineData("Replace({Items.Label}, 'a', 'aaaa')", 20000, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); x[2]", 1, 'a', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("Local StringVar Array x; x := Split({Items.Label}, '|'); Join(x, '')", 1000, '|', 1000000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData("UpperCase({Items.Label})", 100, 'a', 20, "REPORT_WORK_LIMIT")]
+    [InlineData("Space(65534) & {Items.Label}", 2, 'x', 100, "REPORT_WORK_LIMIT")]
+    public void TextExpansionEnforcesWorkLengthAndArrayBounds(string source, int length, char value, int work, string code) {
+        var expression = ReadLabelFunction(source);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, work)
+            .WithRecord(rows.Rows.Add(new string(value, length)));
+        Assert.Equal(code, Assert.Throws<ReportException>(() => expression.Evaluate(scope, default)).Code);
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    public void EarlierVersionsCannotNestQualifiedTextFunctions(int version) {
+        byte[] Data(string formula) => [.. Record(0x0064, Word(version), new byte[3]),
+            .. DeclarativeDefinition(extraFormulas: Calculated("Legacy", formula, CrystalSavedFieldType.String, false,
+                true, [Reference("Items.Label", 0, 1)]))];
+        var limits = new OfficeLegacyImportLimits();
+        CrystalCompiledDefinition Load(string formula) {
+            var data = Data(formula);
+            return CrystalReportProgram.Read(data, CrystalDatabaseField.ReadPushedFields(data, limits, default), 16, limits, default);
+        }
+        Assert.NotNull(Load("'' & {Items.Label}").ComputedFields[7].Expression);
+        Assert.Throws<ReportException>(() => Load("'' & UpperCase({Items.Label})"));
+    }
+
+    [Fact]
+    public void LocalPositionsEvaluateInAssignmentOrderEvenWhenDisplayedInReverse() {
+        var formula = ReadLabelFunction("Local NumberVar a; Local NumberVar b; a := InStr({Items.Label}, 'x'); "
+            + "b := InStr(Space(65534) & 'x', 'x'); ToText(b, 0) & '/' & ToText(a, 0)");
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 500000);
+        Assert.Null(formula.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
+            formula.Evaluate(scope.WithRecord(rows.Rows.Add("x")), default)).Code);
+    }
+
+    [Theory]
+    [InlineData("Left({Items.Label}, 1)")]
+    [InlineData("Right({Items.Label}, 1)")]
+    [InlineData("Mid({Items.Label}, 2, 1)")]
+    public void TextFunctionsCannotSplitSurrogatePairs(string source) {
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        const string face = "\U0001F600";
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 5000)
+            .WithRecord(rows.Rows.Add(face));
+        Assert.Equal(face, ReadLabelFunction("Mid({Items.Label}, 1, 2)").Evaluate(scope, default));
+        var failure = Assert.Throws<ReportException>(() => ReadLabelFunction(source).Evaluate(scope, default));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", failure.Code);
+    }
+
+    [Theory]
+    [InlineData(65535, 100000, "CRYSTAL_FORMULA_RANGE")]
+    [InlineData(500, 300, "REPORT_WORK_LIMIT")]
+    public void WeekdayLabelsRespectStringAndWorkLimits(int length, int budget, string code) {
+        var culture = new CultureInfo("en-US", false);
+        var names = culture.DateTimeFormat.DayNames;
+        names[0] = new string('x', length);
+        culture.DateTimeFormat.DayNames = names;
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), culture, budget);
+        var formula = ReadLabelFunction("WeekdayName(DayOfWeek(Date(2026, 1, 4)))");
+        Assert.Equal(code, Assert.Throws<ReportException>(() => formula.Evaluate(scope, default)).Code);
+    }
+
+    private static ReportExpression ReadLabelFunction(string source) {
+        var program = ReadTotalSlots(Calculated("Formatted label", source, CrystalSavedFieldType.String,
+            false, true, [Reference("Items.Label", 0, 1)], longText: true));
+        return program.ComputedFields[7].Expression!;
+    }
+}
