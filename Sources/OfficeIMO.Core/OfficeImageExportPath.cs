@@ -45,16 +45,19 @@ internal static class OfficeImageExportPath {
     /// Writes <paramref name="bytes"/> to the full path <paramref name="resolved"/> under <paramref name="conflictPolicy"/>
     /// and returns the path written: the given one, or the first free numbered name for <see cref="OfficeFileConflictPolicy.Rename"/>.
     /// </summary>
-    internal static string CommitAllBytes(string resolved, byte[] bytes, OfficeFileConflictPolicy conflictPolicy) {
+    internal static string CommitAllBytes(string resolved, byte[] bytes, OfficeFileConflictPolicy conflictPolicy,
+        CancellationToken cancellationToken = default) {
         ValidateConflictPolicy(conflictPolicy);
+        cancellationToken.ThrowIfCancellationRequested();
         if (conflictPolicy != OfficeFileConflictPolicy.Rename) {
             OfficeFileCommit.WriteAllBytes(resolved, bytes, ToCommitPolicy(conflictPolicy));
             return resolved;
         }
 
-        string stagingPath = OfficeFileCommit.StageAllBytes(resolved, bytes);
+        string stagingPath = OfficeFileCommit.StageAllBytesWithCancellation(resolved, bytes, cancellationToken);
         try {
             for (int suffix = 1; suffix < int.MaxValue; suffix++) {
+                cancellationToken.ThrowIfCancellationRequested();
                 string candidate = suffix == 1 ? resolved : CreateSuffixedPath(resolved, suffix);
                 if (OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, candidate)) {
                     stagingPath = string.Empty;
