@@ -15,7 +15,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` | 4 |
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 5 |
 | [OfficeIMO.Workflows printing](printing.md) | `OfficeIMO.Workflows` | 39 |
-| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 30 |
+| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 32 |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` | 2 |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 34 |
 | [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` | 14 |
@@ -31,4 +31,4 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 10 |
 | [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 38 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
-| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 12 |
+| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 13 |

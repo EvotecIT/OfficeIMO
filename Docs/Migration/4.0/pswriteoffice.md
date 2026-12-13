@@ -163,3 +163,16 @@ Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPo
 | `-MaximumExpandedCells` | `-MaxCells` |
 | `-MaximumRows` | `-MaxRows` |
 | `-MaximumColumns` | `-MaxColumns` |
+
+## Word and Markdown option cmdlets
+
+- `New-OfficeWordMarkdownOptions`: `-EnableUnderline` and `-EnableHighlight` → `-IncludeUnderline` and `-IncludeHighlight`; `-ImageExportMode Base64|File` → `Embedded|Files`, with `Auto` as the new default.
+- `New-OfficeMarkdownWordOptions`: `-FitImagesToPageContentWidth` and `-FitImagesToContextWidth` → `-ImageFit PageContentWidth` and `-ImageFit ContextContentWidth`.
+
+```powershell
+# Before
+New-OfficeWordMarkdownOptions -EnableUnderline -ImageExportMode File
+
+# After
+New-OfficeWordMarkdownOptions -IncludeUnderline -ImageExportMode Files
+```

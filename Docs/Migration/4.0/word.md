@@ -367,3 +367,79 @@ using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileC
 ## `GoogleDocsSaveOptions`
 
 `GoogleDocsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.
+
+## Markdown to Word options
+
+- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.
+- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.
+- `OnWarning` is gone; read the report from `ToWord(options, out report)`, `ToWordAsync` or `SaveAsWord`.
+- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).
+- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.
+- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.
+
+| Before | After |
+| --- | --- |
+| `MarkdownWordExportOptions.AllowLocalImages` | `MarkdownWordExportOptions.ImageSources.IncludeLocalFiles` |
+| `MarkdownWordExportOptions.AllowedImageDirectories` | `MarkdownWordExportOptions.ImageSources.AllowedDirectories` |
+| `MarkdownWordExportOptions.AllowRemoteImages` | `MarkdownWordExportOptions.ImageSources.IncludeRemoteImages` |
+| `MarkdownWordExportOptions.AllowedImageSchemes` | `MarkdownWordExportOptions.ImageSources.AllowedSchemes` |
+| `MarkdownWordExportOptions.ImageUrlValidator` | `MarkdownWordExportOptions.ImageSources.UrlFilter` |
+| `MarkdownWordExportOptions.RemoteImageResolver` | `MarkdownWordExportOptions.ImageSources.Resolver` |
+| `MarkdownWordExportOptions.RemoteImageLoadOptions` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions` |
+| `MarkdownWordExportOptions.MaximumRemoteImageBytes` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaximumBytes` |
+| `MarkdownWordExportOptions.AllowDataUriImages` | `MarkdownWordExportOptions.ImageSources.IncludeDataUris` |
+| `MarkdownWordExportOptions.MaxDataUriImageBytes` | `MarkdownWordExportOptions.ImageSources.MaxDataUriBytes` |
+| `MarkdownWordExportOptions.MaxImageWidth` | `MarkdownWordExportOptions.ImageLayout.MaxWidth` |
+| `MarkdownWordExportOptions.MaxImageHeight` | `MarkdownWordExportOptions.ImageLayout.MaxHeight` |
+| `MarkdownWordExportOptions.MaxImageWidthPercentOfContent` | `MarkdownWordExportOptions.ImageLayout.MaxWidthPercentOfContent` |
+| `MarkdownWordExportOptions.FitImagesToPageContentWidth` | `MarkdownWordExportOptions.ImageLayout.FitMode` |
+| `MarkdownWordExportOptions.FitImagesToContextWidth` | `MarkdownWordExportOptions.ImageLayout.FitMode` |
+| `MarkdownWordExportOptions.RenderFrontMatter` | `MarkdownWordExportOptions.IncludeFrontMatter` |
+| `MarkdownWordExportOptions.ApplyDefaultTheme` | `MarkdownWordExportOptions.Theme` |
+| `MarkdownWordExportOptions.FailOnLoss` | `MarkdownWordExportOptions.LossPolicy` |
+
+```csharp
+// Before
+markdown.ToWord(new MarkdownWordExportOptions {
+    Template = document,
+    BookmarkName = "Body",
+    AllowLocalImages = true
+});
+
+// After
+document.AddMarkdown(markdown, new MarkdownWordExportOptions {
+    BookmarkName = "Body",
+    ImageSources = { IncludeLocalFiles = true }
+});
+```
+
+## Word to Markdown options
+
+- `WordMarkdownExportOptions` derives from `OfficeOutputOptions` and is sealed. `FileConflict` also covers the image files written beside the Markdown.
+- `ImageExportMode` uses `OfficeImageExportMode`. `Auto`, the default, writes image files when Markdown is saved to a path and embeds them otherwise; before, passing any options embedded them. Links to files in another folder now include the relative folder.
+- `UnsupportedContentMode` → `UnsupportedContent`: `Keep` writes a placeholder paragraph and `Omit`, the default, leaves the content out. The HTML comment and warning-only modes are gone.
+- `OnWarning` is gone; every omission is in the report from `ToMarkdown(options, out report)`, `ToMarkdownAsync` or `SaveAsMarkdown`.
+- New `Output` takes the `MarkdownSaveOptions` for the written file.
+
+| Before | After |
+| --- | --- |
+| `WordMarkdownExportOptions.FontFamily` | `WordMarkdownExportOptions.CodeFontFamily` |
+| `WordMarkdownExportOptions.EnableUnderline` | `WordMarkdownExportOptions.IncludeUnderline` |
+| `WordMarkdownExportOptions.EnableHighlight` | `WordMarkdownExportOptions.IncludeHighlight` |
+| `WordMarkdownExportOptions.UnsupportedContentMode` | `WordMarkdownExportOptions.UnsupportedContent` |
+| `WordMarkdownExportOptions.FailOnLoss` | `WordMarkdownExportOptions.LossPolicy` |
+| `WordMarkdownImageExportMode.Base64` | `OfficeImageExportMode.Embedded` |
+| `WordMarkdownImageExportMode.File` | `OfficeImageExportMode.Files` |
+| `WordMarkdownUnsupportedContentMode.Placeholder` | `OfficeUnsupportedContentMode.Keep` |
+
+```csharp
+// Before
+document.SaveAsMarkdown("report.md", new WordMarkdownExportOptions {
+    ImageExportMode = WordMarkdownImageExportMode.File,
+    OnWarning = Console.WriteLine
+});
+
+// After
+OfficeConversionReport report = document.SaveAsMarkdown("report.md");
+foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
+```

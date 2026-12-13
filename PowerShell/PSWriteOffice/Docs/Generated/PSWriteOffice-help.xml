@@ -144880,30 +144880,6 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FitImagesToContextWidth</maml:name>
-          <maml:description>
-            <maml:para>FitImagesToContextWidth override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FitImagesToPageContentWidth</maml:name>
-          <maml:description>
-            <maml:para>FitImagesToPageContentWidth override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Font</maml:name>
           <maml:description>
             <maml:para>Font override; omission preserves the native default.</maml:para>
@@ -144911,6 +144887,23 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageFit</maml:name>
+          <maml:description>
+            <maml:para>Width images are fitted to: the text width less list and quote indents (the default), the page text width, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">WordMarkdownImageFitMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PageContentWidth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ContextContentWidth</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>WordMarkdownImageFitMode</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -145195,30 +145188,6 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>FitImagesToContextWidth</maml:name>
-        <maml:description>
-          <maml:para>FitImagesToContextWidth override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>FitImagesToPageContentWidth</maml:name>
-        <maml:description>
-          <maml:para>FitImagesToPageContentWidth override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Font</maml:name>
         <maml:description>
           <maml:para>Font override; omission preserves the native default.</maml:para>
@@ -145226,6 +145195,23 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ImageFit</maml:name>
+        <maml:description>
+          <maml:para>Width images are fitted to: the text width less list and quote indents (the default), the page text width, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">WordMarkdownImageFitMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PageContentWidth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ContextContentWidth</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>WordMarkdownImageFitMode</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -163277,30 +163263,6 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficeWordMarkdownOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>EnableHighlight</maml:name>
-          <maml:description>
-            <maml:para>Wrap highlighted text in double equals signs.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>EnableUnderline</maml:name>
-          <maml:description>
-            <maml:para>Wrap underlined text in HTML underline tags.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Font</maml:name>
           <maml:description>
             <maml:para>Font family whose runs become inline code; omission uses the native monospace resolver.</maml:para>
@@ -163315,7 +163277,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ImageDirectory</maml:name>
           <maml:description>
-            <maml:para>Filesystem folder for images when File mode is selected; this command does not create it.</maml:para>
+            <maml:para>Filesystem folder for images written as files; this command does not create it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -163327,15 +163289,42 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ImageExportMode</maml:name>
           <maml:description>
-            <maml:para>Embed images as Base64 or save them as File references.</maml:para>
+            <maml:para>How images are written: Embedded data URIs, Files that the Markdown links, or Auto, the default, which writes files beside a saved Markdown file.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordMarkdownImageExportMode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Base64</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">File</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordMarkdownImageExportMode</maml:name>
+            <maml:name>OfficeImageExportMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeHighlight</maml:name>
+          <maml:description>
+            <maml:para>Wrap highlighted text in double equals signs.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeUnderline</maml:name>
+          <maml:description>
+            <maml:para>Wrap underlined text in HTML underline tags.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -163343,30 +163332,6 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>EnableHighlight</maml:name>
-        <maml:description>
-          <maml:para>Wrap highlighted text in double equals signs.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>EnableUnderline</maml:name>
-        <maml:description>
-          <maml:para>Wrap underlined text in HTML underline tags.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Font</maml:name>
         <maml:description>
@@ -163382,7 +163347,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ImageDirectory</maml:name>
         <maml:description>
-          <maml:para>Filesystem folder for images when File mode is selected; this command does not create it.</maml:para>
+          <maml:para>Filesystem folder for images written as files; this command does not create it.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -163394,15 +163359,42 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ImageExportMode</maml:name>
         <maml:description>
-          <maml:para>Embed images as Base64 or save them as File references.</maml:para>
+          <maml:para>How images are written: Embedded data URIs, Files that the Markdown links, or Auto, the default, which writes files beside a saved Markdown file.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordMarkdownImageExportMode</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeImageExportMode</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Base64</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">File</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Files</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Placeholder</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordMarkdownImageExportMode</maml:name>
+          <maml:name>OfficeImageExportMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeHighlight</maml:name>
+        <maml:description>
+          <maml:para>Wrap highlighted text in double equals signs.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeUnderline</maml:name>
+        <maml:description>
+          <maml:para>Wrap underlined text in HTML underline tags.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -163430,7 +163422,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     <command:examples>
       <command:example>
         <maml:title>Retain underline and highlight markup in a runbook.</maml:title>
-        <dev:code>$options = New-OfficeWordMarkdownOptions -EnableUnderline -EnableHighlight
+        <dev:code>$options = New-OfficeWordMarkdownOptions -IncludeUnderline -IncludeHighlight
             Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.md -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>

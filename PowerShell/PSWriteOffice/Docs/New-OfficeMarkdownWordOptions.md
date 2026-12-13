@@ -11,7 +11,7 @@ Creates native Markdown-to-Word settings, including an engine-owned template pat
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-ReaderOptions <MarkdownLoadOptions>] [-Profile <MarkdownDialectProfile>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-FitImagesToPageContentWidth] [-FitImagesToContextWidth] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
+New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-ReaderOptions <MarkdownLoadOptions>] [-Profile <MarkdownDialectProfile>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-ImageFit <WordMarkdownImageFitMode>] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -156,38 +156,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -FitImagesToContextWidth
-FitImagesToContextWidth override; omission preserves the native default.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -FitImagesToPageContentWidth
-FitImagesToPageContentWidth override; omission preserves the native default.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Font
 Font override; omission preserves the native default.
 
@@ -196,6 +164,22 @@ Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ImageFit
+Width images are fitted to: the text width less list and quote indents (the default), the page text width, or None.
+
+```yaml
+Type: WordMarkdownImageFitMode
+Parameter Sets: Default
+Aliases: None
+Possible values: None, PageContentWidth, ContextContentWidth
 
 Required: False
 Position: named
