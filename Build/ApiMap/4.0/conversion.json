@@ -68,6 +68,30 @@
       ]
     },
     {
+      "id": "book-project-set-methods",
+      "title": "`BookProject` stylesheet and cover",
+      "action": "rename",
+      "old": [
+        "BookProject.SetStylesheet",
+        "BookProject.SetCoverImage"
+      ],
+      "new": [
+        "BookProject.Stylesheet",
+        "BookProject.CoverImage"
+      ],
+      "replacement": "The two methods drop the `Set` prefix, keep their arguments and return the project.",
+      "renames": [
+        {
+          "old": "project.SetStylesheet(css)",
+          "new": "project.Stylesheet(css)"
+        },
+        {
+          "old": "project.SetCoverImage(bytes, mediaType)",
+          "new": "project.CoverImage(bytes, mediaType)"
+        }
+      ]
+    },
+    {
       "id": "conversion-options-clone",
       "title": "Copying conversion options",
       "action": "behavior",

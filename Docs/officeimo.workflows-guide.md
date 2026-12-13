@@ -396,7 +396,7 @@ var imported = await BookManuscriptImporter.ImportFileAsync("manuscript.md",
 BookProject project = BookProject.FromImport(imported);
 imported.Report.ThrowIfLoss();
 project.RenameChapter(0, "Opening chapter");
-project.SetStylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
+project.Stylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
 await File.WriteAllBytesAsync("book.oibook", project.ToProjectBytes());
 BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("book.oibook"));
 await File.WriteAllBytesAsync("book.epub", reopened.Export().Bytes);

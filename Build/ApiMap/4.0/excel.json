@@ -296,7 +296,7 @@
         "OfficeSeries.WithRenderKind",
         "ExcelChartDataRange.From"
       ],
-      "replacement": "Excel charts use the same `OfficeChartData` and `OfficeSeries` as Word and PowerPoint, in `AddChart`, `WriteChartData`, `UpdateData`, `TryGetData` and `ExcelChartInfo.Data`. Add `using OfficeIMO.Drawing;` for `OfficeChartData`. Colors are `OfficeColor` instead of hex text. `RenderKind` is the type of a series that differs from the chart, and `null` for a series drawn as the chart's own type.",
+      "replacement": "Excel charts use the same `OfficeChartData` and `OfficeSeries` as Word and PowerPoint, in `AddChart`, `WriteChartData`, `UpdateData`, `TryGetData` and `ExcelChartInfo.Data`. Add `using OfficeIMO.Drawing;` for `OfficeChartData`. Colors are `OfficeColor` instead of hex text. `RenderKind` is the type of a series that differs from the chart, and `null` for a series drawn as the chart's own type. Scatter data also needs at least one category: pass the X values as text.",
       "renames": [
         {
           "old": "new ExcelChartData(categories, series)",
