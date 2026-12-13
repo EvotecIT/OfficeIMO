@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 cancellation.Cancel();
 
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                    document.SaveAsync(canceledPath, cancellation.Token));
+                    document.SaveAsync(canceledPath, cancellationToken: cancellation.Token));
                 Assert.False(File.Exists(canceledPath));
 
                 document.Save();

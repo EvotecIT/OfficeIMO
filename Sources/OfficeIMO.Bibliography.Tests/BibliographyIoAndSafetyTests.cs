@@ -10,9 +10,9 @@ public sealed class BibliographyIoAndSafetyTests {
 
         BibliographyReadResult read = await BibliographyDocument.LoadAsync(input, BibliographyFormat.BibTex);
         using var output = new MemoryStream();
-        BibliographyWriteResult written = await read.Document.SaveAsync(output);
+        BibliographyConversionReport written = await read.Document.SaveAsync(output);
 
-        Assert.Equal(source, written.Bytes);
+        Assert.False(written.HasLoss);
         Assert.Equal(source, output.ToArray());
     }
 
@@ -47,18 +47,18 @@ public sealed class BibliographyIoAndSafetyTests {
         using var syncStream = new MemoryStream();
         syncStream.Write(new byte[4096], 0, 4096);
         syncStream.Position = 2000;
-        BibliographyWriteResult sync = document.Save(syncStream, options);
+        document.Save(syncStream, options);
 
         Assert.Equal(0, syncStream.Position);
-        Assert.Equal(sync.Bytes, syncStream.ToArray());
+        Assert.Equal(document.ToBytes(options), syncStream.ToArray());
         Assert.False(BibliographyDocument.Load(syncStream, BibliographyFormat.CslJson).HasErrors);
 
         using var asyncStream = new MemoryStream();
         asyncStream.Write(new byte[4096], 0, 4096);
-        BibliographyWriteResult asyncResult = await document.SaveAsync(asyncStream, options);
+        await document.SaveAsync(asyncStream, options);
 
         Assert.Equal(0, asyncStream.Position);
-        Assert.Equal(asyncResult.Bytes, asyncStream.ToArray());
+        Assert.Equal(document.ToBytes(options), asyncStream.ToArray());
         Assert.False(BibliographyDocument.Load(asyncStream, BibliographyFormat.CslJson).HasErrors);
     }
 

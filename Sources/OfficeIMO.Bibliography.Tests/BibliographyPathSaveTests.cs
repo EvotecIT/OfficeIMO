@@ -12,8 +12,9 @@ public sealed class BibliographyPathSaveTests {
         try {
             BibliographyDocument document = BibliographyDocument.Parse("@book{key,title={Title}}", BibliographyFormat.BibLatex).Document;
             document.Items[0].Title = "Edited";
-            BibliographyWriteResult result = asynchronous ? await document.SaveAsync(path) : document.Save(path);
-            Assert.Equal(result.Bytes, File.ReadAllBytes(path));
+            BibliographyConversionReport result = asynchronous ? await document.SaveAsync(path) : document.Save(path);
+            Assert.Equal(path, result.OutputPath);
+            Assert.Equal(document.ToBytes(), File.ReadAllBytes(path));
             Assert.Equal("Edited", BibliographyDocument.Load(path).Document.Items[0].Title);
             Assert.Equal(new[] { path }, Directory.GetFiles(directory));
         } finally {

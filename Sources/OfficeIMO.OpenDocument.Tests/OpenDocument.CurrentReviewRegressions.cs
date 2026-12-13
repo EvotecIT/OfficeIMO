@@ -176,12 +176,12 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         document.Package.RemoveEntry("styles.xml");
         using var stream = new MemoryStream();
 
-        OdfSaveResult save = document.SaveFlatXml(stream);
+        OdfSaveReport save = document.SaveFlatXml(stream);
 
         stream.Position = 0;
         OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
         Assert.Equal("Minimal flat document", reopened.Paragraphs.Single().Text);
-        Assert.DoesNotContain("styles.xml", save.Report.RewrittenEntries);
+        Assert.DoesNotContain("styles.xml", save.RewrittenEntries);
     }
 
     [Fact]

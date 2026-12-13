@@ -147,7 +147,7 @@ public sealed class PstWriterTests {
             EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             Assert.Equal(html, item.Body.Html);
             Assert.Equal(expected, item.Body.Text?.Replace("\r\n", "\n"));
-            byte[] mime = item.ToBytes(EmailFileFormat.Eml, new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            byte[] mime = item.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml, LossPolicy = OfficeLossPolicy.Report });
             using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(mime);
             Assert.Equal(expected, reopened.Document.Body.Text?.Replace("\r\n", "\n").TrimEnd());
         } finally {

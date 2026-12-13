@@ -515,17 +515,14 @@ public sealed class OptionsContractTests {
     private static bool IsObjectOverride(MethodInfo method) =>
         method.GetBaseDefinition().DeclaringType == typeof(object);
 
-    internal static IEnumerable<Type> OptionsTypes() {
+    internal static IEnumerable<Type> OptionsTypes() => ShippedTypes().Where(type =>
+        type.IsClass && !type.IsGenericTypeDefinition && ScopeName.IsMatch(type.Name) && !(type.IsAbstract && type.IsSealed));
+
+    internal static IEnumerable<Type> ShippedTypes() {
         foreach (string path in Directory.EnumerateFiles(AppContext.BaseDirectory, "OfficeIMO*.dll")) {
             string name = Path.GetFileNameWithoutExtension(path);
             if (name.EndsWith(".Tests", StringComparison.Ordinal)) continue;
-            Assembly assembly = Assembly.Load(new AssemblyName(name));
-            foreach (Type type in assembly.GetExportedTypes()) {
-                if (type.IsClass && !type.IsGenericTypeDefinition && ScopeName.IsMatch(type.Name)
-                    && !(type.IsAbstract && type.IsSealed)) {
-                    yield return type;
-                }
-            }
+            foreach (Type type in Assembly.Load(new AssemblyName(name)).GetExportedTypes()) yield return type;
         }
     }
 

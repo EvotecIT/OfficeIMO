@@ -83,8 +83,8 @@ public sealed class OpenDocumentFlatXmlImageTests {
 
         AssertFlatImage(document.ToFlatXml(), captions);
         using var flat = new MemoryStream();
-        OdfSaveResult saved = document.SaveFlatXml(flat);
-        Assert.DoesNotContain(imagePath, saved.Report.LossyEntries);
+        OdfSaveReport saved = document.SaveFlatXml(flat);
+        Assert.DoesNotContain(imagePath, saved.LossyEntries);
         flat.Position = 0;
         AssertFlatImage(XDocument.Load(flat), captions);
         Assert.Equal(originalXml, document.GetXml(partPath).ToString());

@@ -39,7 +39,7 @@ public sealed class EmailDocumentUsageTests {
             EmailDocument document = await EmailDocument.LoadAsync(sourcePath);
 
             await document.SaveAsync(inferredPath);
-            document.Save(explicitPath, EmailFileFormat.Eml);
+            document.Save(explicitPath, new EmailSaveOptions { Format = EmailFileFormat.Eml });
 
             Assert.Equal(EmailFileFormat.OutlookMsg,
                 EmailDocumentReader.DetectFormat(File.ReadAllBytes(inferredPath)));

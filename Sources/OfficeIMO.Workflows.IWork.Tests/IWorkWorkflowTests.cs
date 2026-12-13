@@ -251,7 +251,7 @@ public sealed partial class IWorkWorkflowTests {
         var converter = new OfficeWorkflowConversionRegistration("pages-docx", (input, output, limits, token) => {
             using var document = OfficeIMO.Word.WordDocument.Create();
             document.AddParagraph("Completed registered conversion");
-            document.SaveAsync(output, token).GetAwaiter().GetResult();
+            document.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult();
             cancellation.Cancel();
             return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter" });
         });

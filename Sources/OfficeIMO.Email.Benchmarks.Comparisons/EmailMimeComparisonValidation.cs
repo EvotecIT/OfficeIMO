@@ -36,7 +36,7 @@ internal static class EmailMimeComparisonValidation {
         EmailDocument officeModel = EmailMimeComparisonCorpus.CreateOfficeDocument(scale);
         using MimeMessage mimeModel = EmailMimeComparisonCorpus.CreateMimeMessage(scale);
         byte[] mimeOutput = EmailMimeComparisonCorpus.WriteMimeKit(mimeModel);
-        byte[] officeOutput = officeModel.ToBytes(EmailFileFormat.Eml);
+        byte[] officeOutput = officeModel.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });
 
         EmailMimeObservation expected = ObserveMimeKit(mimeOutput);
         RequireEqual(scaleName, "canonical input", expected, ObserveOffice(mimeOutput));

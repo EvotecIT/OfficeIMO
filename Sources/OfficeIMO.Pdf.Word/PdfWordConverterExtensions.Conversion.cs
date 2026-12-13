@@ -59,7 +59,7 @@ public static partial class PdfWordConverterExtensions {
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
-            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
+            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken: cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Word", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }

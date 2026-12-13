@@ -331,8 +331,15 @@ namespace OfficeIMO.Excel {
                     if (pendingSheet != null && string.Equals(sheet.Name, pendingSheet.Name, StringComparison.OrdinalIgnoreCase)) continue;
                     count += sheet.RecalculateSupportedFormulas(context);
                 }
+                if (count > 0) RefreshChartNumberCaches();
                 return count;
             });
+        }
+
+        private void RefreshChartNumberCaches() {
+            foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
+                foreach (ExcelChart chart in sheet.Charts) ExcelChartUtils.RefreshNumberCaches(chart.ChartPart, sheet);
+            }
         }
 
         /// <summary>

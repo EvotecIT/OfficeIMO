@@ -73,7 +73,7 @@ internal static class ArtifactWriter {
                 await csv.SaveAsync(csvBytes, new CsvSaveOptions { IncludeHeader = true, FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape }, cancellationToken);
                 artifacts.Add((table.Name.Replace(' ', '-') + ".csv", csvBytes.ToArray()));
             }
-            await workbook.SaveAsync(cancellationToken);
+            await workbook.SaveAsync(cancellationToken: cancellationToken);
         }
         byte[] workbookArtifact = workbookBytes.ToArray();
         using var readbackStream = new MemoryStream(workbookArtifact, writable: false);

@@ -242,7 +242,7 @@ internal static class EmailMimeEvidenceRunner {
             };
         }
         return engine switch {
-            OfficeEngine => ((EmailDocument)preparedModel!).ToBytes(EmailFileFormat.Eml),
+            OfficeEngine => ((EmailDocument)preparedModel!).ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml }),
 #if NET10_0_OR_GREATER
             OneMailEngine => EmailMimeComparisonCorpus.WriteOneMail(
                 (RecursiveAI.OneMail.Composition.OutgoingMessage)preparedModel!),

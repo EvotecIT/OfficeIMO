@@ -59,7 +59,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var timer = Stopwatch.StartNew();
         using PptCore.PowerPointDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
-            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
+            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken: cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "PowerPoint", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }

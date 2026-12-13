@@ -175,7 +175,7 @@ Choose `Report` after reviewing the MSG metadata or other message features that 
 `Save` infers EML, MSG, OFT, or TNEF from `.eml`, `.mime`, `.msg`, `.oft`, `.tnef`, or `winmail.dat`. The convenience methods throw `InvalidDataException` instead of silently returning a partial document or output when an error diagnostic is produced. Use the explicit overload only when the destination name has another extension:
 
 ```csharp
-message.Save("artifact.bin", EmailFileFormat.OutlookMsg);
+message.Save("artifact.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 ```
 
 The async API has the same shape:
