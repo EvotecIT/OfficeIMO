@@ -1,17 +1,17 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        internal void SetCodeBehind(AccessDesigner host, string source, OfficeVbaWriteOptions? options, CancellationToken cancellation) {
+        internal void SetCodeBehind(AccessDesigner host, string source, OfficeVbaEditOptions? options, CancellationToken cancellation) {
             ArgumentNullException.ThrowIfNull(source);
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
             AccessNativeDatabase native = _mutation?.ReadProjection ?? NativeDatabase
                 ?? throw new NotSupportedException("Code-behind requires an existing native application.");
-            options ??= ApplicationWriteOptions(); ValidateNativeApplicationMutation(options);
+            options ??= ApplicationEditOptions(); ValidateNativeApplicationMutation(options);
             byte[] properties = native.GetVbaHostProperties(host);
             int moduleOffset = AccessNativeDatabase.HostModuleValueOffset(properties);
             string name = host.VbaClassName;
             OfficeVbaProject project = ApplicationStreams.Any(x => x.Path.StartsWith("VBA/VBAProject/", StringComparison.OrdinalIgnoreCase))
-                ? GetVbaProject(new OfficeVbaReadOptions { MaximumProjectBytes = options.MaximumProjectBytes, MaximumExpandedBytes = options.MaximumExpandedBytes }, cancellation)
+                ? GetVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes }, cancellation)
                 : OfficeVbaProject.Create("Database");
             if (properties[moduleOffset] == 1) {
                 native.GetVbaHostNames(project);
@@ -45,7 +45,7 @@ namespace OfficeIMO.Access {
                     var streams = host.Streams;
                     var definition = read(host);
                     var diagnostics = host.Diagnostics;
-                    var nextDiagnostics = Array.AsReadOnly(next.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, host.Id)).ToArray());
+                    var nextDiagnostics = Array.AsReadOnly(next.Diagnostics.Select(x => AccessDiagnostics.Relocate(x, host.Id)).ToArray());
                     changes.Add((() => {
                         host.Streams = next.Streams;
                         assign(host, read(next));

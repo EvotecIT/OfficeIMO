@@ -10,8 +10,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void SharedNumberAddsOnlySelectedChildRowsOnceAcrossPagesAndPreparations() {
         using var source = SharedNumberReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
-        var plan = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 240);
+        var plan = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf);
         using var parent = definition.CreateDataTable("Records");
         parent.Rows.Add(1, "First", "A");
         parent.Rows.Add(11, "Omitted", "B");
@@ -24,14 +24,14 @@ public sealed partial class CrystalReportProgramTests {
         children.Rows.Add(10.25d, 1);
         children.Rows.Add(900d, 999);
         children.Rows.Add(-2d, 1);
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             SubreportResolver = (request, _) => {
                 requests.Add(Assert.IsType<int>(request.DetailRowIndex));
                 Assert.Equal(request.DetailRowIndex == 1 ? 2d : 1d, Assert.Single(request.Parameters).Value);
                 return children;
             }
         };
-        options.SetData("Records", parent);
+        options.Tables["Records"] = parent;
         var prepared = plan.Prepare(options);
         Assert.Equal(new[] { 0, 1, 2 }, requests);
         children.Clear();
@@ -70,7 +70,7 @@ public sealed partial class CrystalReportProgramTests {
     public void SharedNumberRejectsConflictingStatementsAndLinks(string change) {
         using var source = SharedNumberReport(change);
         var failure = Assert.Throws<ReportException>(() =>
-            CrystalReportImport.LoadReport(source, [], useSavedData: false, 240).Definition.Compile(ReportOutputs.Pdf));
+            CrystalReport.LoadReport(source, [], useSavedData: false, 240).Definition.Compile(ReportOutputs.Pdf));
         Assert.Equal(change is "Scope" or "Link" or "Alias" or "OnDemandTarget" ? "CRYSTAL_DATA_UNSUPPORTED" : "CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
     }
 
@@ -91,22 +91,22 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void OnDemandDetailLinkFiltersTheParentWithoutRunningTheChild() {
         using var source = SharedNumberReport("OnDemand");
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 240);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(11, "Omit", "A");
         rows.Rows.Add(10, "Keep", "B");
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child is on demand.")
         };
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         using var data = result.CopyData("Records");
         Assert.Equal("Keep", Assert.Single(data.Rows.Cast<DataRow>())["Items.Label"]);
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("on-demand subreport", error.Message);
         source.Position = 0;
-        Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataPlan(source, []));
+        Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataPlan(source, []));
     }
 
     private static MemoryStream SharedNumberReport(string? change = null) {

@@ -18,19 +18,19 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 pageHeight: 3700, detailFont: "Calibri", growDetail: grows)];
         using var native = BlankSectionReport(source);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         var strict = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", strict.Code);
         Assert.Contains("Calibri", strict.Message, StringComparison.Ordinal);
-        Assert.Empty(definition.Compile(ReportOutputs.TabularXlsx).Diagnostics);
+        Assert.Empty(definition.Compile(ReportOutputs.ExcelData).Diagnostics);
 
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, grows ? "Shipping\nLabel" : "Shipping");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        var plan = definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
         var result = plan.Prepare(options).Run();
         Assert.Contains(result.Diagnostics, issue => issue.Code == strict.Code && issue.LossKind == OfficeConversionLossKind.Approximation);
         var item = Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(result.Pages).Items));
@@ -46,7 +46,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(grows, text.Contains("Label", StringComparison.Ordinal));
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var rdl = XDocument.Load(output);
         XNamespace ns = rdl.Root!.Name.Namespace;
         var textbox = Assert.Single(rdl.Descendants(ns + "Textbox"));

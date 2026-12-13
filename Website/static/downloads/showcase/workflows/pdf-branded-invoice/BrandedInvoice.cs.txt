@@ -51,7 +51,7 @@ internal static class BrandedInvoice {
                 Name = "Evotec Services sp. z o.o.",
                 ElectronicAddress = new InvoiceIdentifier("contact@evotec.pl", "EM"),
                 Address = new InvoiceAddress {
-                    Line1 = "Demonstration address",
+                    Line1 = "ul. Przykładowa 1",
                     City = "Warsaw",
                     PostCode = "00-001",
                     CountryCode = "PL"

@@ -13,7 +13,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules) {
         using var source = PositionedDetailReport(horizontalRules);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(int));
         parent.Columns.Add("Items.Label", typeof(string));
@@ -26,14 +26,14 @@ public sealed partial class CrystalReportProgramTests {
         using var firstChild = DetailChildRows("First child");
         using var secondChild = DetailChildRows("Second child A", "Second child B");
         var requests = new List<(int? Index, double Language)>();
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
+        var options = new ReportData { Tables = { ["Records"] = parent } };
         options.Parameters.Set("LanguageCode", 9d);
         options.SubreportResolver = (request, _) => {
             double language = (double)request.Parameters["LanguageCode"];
             requests.Add((request.DetailRowIndex, language));
             return language == 9d ? firstChild : secondChild;
         };
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData);
         var prepared = plan.Prepare(options);
         Assert.Equal(new[] { ((int?)0, 11d), ((int?)1, 9d) }, requests);
         parent.Rows[0]["Lines.LineNum"] = DBNull.Value;

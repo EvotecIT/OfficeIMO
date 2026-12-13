@@ -42,7 +42,7 @@ internal static class SalesMacroProbe {
         SalesApplicationProbe.VerifyStreams(expected, actual, path);
         Verify(actual);
         foreach (var before in expected.DataMacros) {
-            var after = actual.DataMacros.Single(m => m.CatalogEntry.Name == before.CatalogEntry.Name && m.EventKind == before.EventKind);
+            var after = actual.DataMacros.Single(m => m.CatalogEntry.Name == before.CatalogEntry.Name && m.Event == before.Event);
             if (before.Xml != after.Xml) throw new InvalidDataException("DAO changed the table event XML.");
         }
     }
@@ -58,8 +58,8 @@ internal static class SalesMacroProbe {
             named.Expression != "ReviewOrder" || named.NativeEmbeddedMacro != null ||
             embedded.EmbeddedMacro?.Actions.Count != 2 ||
             !app.Macros["ReviewOrder"].Streams.Single().Payload.GetBytes().SequenceEqual(embedded.NativeEmbeddedMacro!.GetBytes()) ||
-            rule.EventKind != AccessDataMacroEvent.BeforeChange ||
-            rule.Body?.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 1 } test ||
+            rule.Event != AccessDataMacroEvent.BeforeChange ||
+            rule.Statements?.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 1 } test ||
             test.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Check the group." } ||
             test.ElseStatements.Single() is not AccessDataMacroAssignment<decimal> { VariableName: "Minimum", Value: 12.50m })
             throw new InvalidDataException("The ACE 14 macro definitions or their event associations changed.");

@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private static void RejectPageHeaderSubreports(ReportDefinition definition) {
+    private static void RejectPageHeaderSubreports(ReportDocument definition) {
         if (definition.PositionedSubreports?.Invocations().FirstOrDefault(child => child.Item.Site.Band == ReportBandKind.PageHeader).Item is { } item) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT", item.Site.ObjectName,
                 "An editable RDL page header cannot contain a subreport object.");
@@ -121,8 +121,8 @@ internal sealed partial class RdlWriter {
     }
 
     private static string InactiveParameterValue(ReportParameter parameter) {
-        if (parameter.GetChoices().Count > 0) {
-            return parameter.GetChoices()[0].Value switch {
+        if (parameter.Choices.Count > 0) {
+            return parameter.Choices[0].Value switch {
                 double number => RdlNumber(number) + "R",
                 string text => VbString(text),
                 _ => throw UnsupportedLinkedSubreport(parameter.Name)

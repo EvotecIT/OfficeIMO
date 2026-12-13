@@ -406,3 +406,7 @@ OfficeIMO.Word.WordDocument.SaveAsync(string! path, OfficeIMO.Word.WordSaveOptio
 OfficeIMO.Word.WordDocument.SaveCopy(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Word.WordDocument.SaveCopyAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
+*REMOVED*static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
+static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!

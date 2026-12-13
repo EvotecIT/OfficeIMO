@@ -118,7 +118,7 @@ namespace OfficeIMO.Access.Verification {
             }
         }
 
-        private int Pixel(int twips) => (int)Math.Round(twips * (double)_dpi / 1440);
+        private int Pixel(OfficeLength length) => (int)Math.Round(length.ToPoints() * _dpi / 72);
 
         private static (int Left, int Top, int Right, int Bottom, long Ink)? TextBounds(
             OfficeRasterImage raster, int x, int y, int right, int bottom) {

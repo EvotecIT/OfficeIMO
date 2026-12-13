@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
         /// <summary>Changes unindexed fields of direct user rows while retaining every native index page.</summary>
         internal void UpdateScalarFields(AccessNativeDatabase database, AccessNativeTable table,
             Dictionary<int, Dictionary<AccessNativeColumn, object?>> changes) {
-            if (!SupportsUserScalarUpdateProfile(database.Document.Inspection) || !database.CanDecode(out _))
+            if (!SupportsUserScalarUpdateProfile(database.Document.NativeHeader) || !database.CanDecode(out _))
                 throw new NotSupportedException("Native scalar updates require a qualified unprotected ACE source.");
 
             AccessNativeIndex primary = ScalarUpdatePrimaryIndex(database, table);

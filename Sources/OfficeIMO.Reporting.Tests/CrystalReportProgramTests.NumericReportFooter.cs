@@ -16,11 +16,11 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 displayedDetail: ("@Adjust", 7, true, null))];
         using var native = BlankSectionReport(source);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         Assert.False(Assert.Single(definition.Parameters, item => item.Name == "Amount@").AcceptsValue(double.PositiveInfinity));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var limits = Assert.Single(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS" &&
             item.Location == "Amount@" && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains("finite", limits.Message, StringComparison.Ordinal);
@@ -29,7 +29,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlFooterCaptionUsesCalculatedNumericVisibilityAndItsNullFallback() {
         using var source = NumericReportFooter(guardNull: true, conditionalVisibility: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Rows.Add(5, "Last selected", 9.5d, 70d, "Use");
         rows.Rows.Add(90, "Input last", 100d, 110d, "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (language, foreign, local, visible) in new (double, double?, double?, bool)[] {
             (9, 9.5, 0, true), (11, 9.5, 0, false), (9, 0, 0, false), (9, null, null, false)
@@ -51,7 +51,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
         var footer = report.Descendants(ns + "Tablix").Last();
@@ -67,7 +67,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false)]
     public void RdlNumericFooterPreservesCrystalConditionalAndNullSemantics(bool guardNull) {
         using var source = NumericReportFooter(guardNull);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -77,7 +77,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "Last selected", 9.5d, 70d, "Use");
         rows.Rows.Add(1, "Excluded", 120d, 130d, "Skip");
         rows.Rows.Add(90, "Input last", 100d, 110d, "Use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (foreign, local, expected) in new (double?, double?, string)[] {
@@ -91,7 +91,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
         var footer = report.Descendants(ns + "Tablix").Last();

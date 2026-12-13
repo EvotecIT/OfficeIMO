@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
             [Reference("Items.Label", 0, 1), Reference("Items.Region", 0, 3), Reference("Items.City", 0, 2),
                 Reference("Items.Postal", 0, 4)]);
         using var native = AddressFormulaReport(address, addressFields);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         foreach (string field in new[] { "Label", "City", "Region", "Postal" }) rows.Columns.Add("Items." + field, typeof(string));
@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(6, DBNull.Value, "Oslo", DBNull.Value, "0150");
         rows.Rows.Add(7, DBNull.Value, "Oslo", "NO", DBNull.Value);
         rows.Rows.Add(8, "Apartment", "Oslo", DBNull.Value, "0150");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
 
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
             PrintedValues(prepared));
 
         using var editable = new MemoryStream();
-        RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, editable, OfficeLossPolicy.Report);
         var document = XDocument.Load(editable);
         XNamespace ns = document.Root!.Name.Namespace;
         var formula = Assert.Single(document.Descendants(ns + "TextRun").Select(text => text.Element(ns + "Value")!.Value));
@@ -61,13 +61,13 @@ public sealed partial class CrystalReportProgramTests {
                 true, false, [Reference("@HasLabel", 1, 7), Reference("@DeliveryAddress", 1, 9)])
         ];
         using var native = AddressFormulaReport(formulas, displayedFormula: ("@AddressOrMarker", 10));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "East");
         rows.Rows.Add(2, DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         Assert.Equal(new object?[] { "East suite", "No suite" }, PrintedValues(definition.Compile(ReportOutputs.Pdf).Prepare(options)));
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] address = Calculated("DeliveryAddress", "'Position ' & {?LanguageCode}", CrystalSavedFieldType.String,
             false, false, [Reference("?LanguageCode", 5, 0)]);
         using var native = AddressFormulaReport(address);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 360));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.StartsWith("DeliveryAddress", failure.Location, StringComparison.Ordinal);
         Assert.Contains("matching scalar operands", failure.Message, StringComparison.Ordinal);

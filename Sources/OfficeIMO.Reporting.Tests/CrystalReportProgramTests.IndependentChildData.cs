@@ -24,30 +24,30 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand, includeSavedChild: true, out _, includeUnrelatedPlacement: true,
             legacyChildMinor: legacyMinor);
         byte[] key = new byte[16];
-        var (definition, saved) = CrystalReportImport.LoadIndependentChildReport(source, key, 1, true, 240);
+        var (definition, saved) = CrystalReport.LoadIndependentChildReport(source, key, 1, true, 240);
         using var owned = Assert.IsType<DataTable>(saved);
         Assert.Equal(typeof(short), owned.Columns["Items.Code"]!.DataType);
-        var plan = definition.Compile(ReportOutputs.DataXml);
+        var plan = definition.Compile(ReportOutputs.Xml);
         Assert.Equal(new short[] { 7, -12 }, Values(plan, owned));
 
         source.Position = 0;
-        var pushed = CrystalReportImport.LoadIndependentChildReport(source, key, 1, false, 240);
+        var pushed = CrystalReport.LoadIndependentChildReport(source, key, 1, false, 240);
         Assert.Null(pushed.SavedData);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Rows.Add((short)31);
         rows.Rows.Add((short)42);
-        Assert.Equal(new short[] { 42, 31 }, Values(pushed.Definition.Compile(ReportOutputs.DataXml), rows));
+        Assert.Equal(new short[] { 42, 31 }, Values(pushed.Definition.Compile(ReportOutputs.Xml), rows));
 
         static short[] Values(ReportPlan plan, DataTable data) =>
-            plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = data } }).Run().Tables.Single().Rows.Cast<DataRow>()
+            plan.Prepare(new ReportData { Tables = { ["Records"] = data } }).Run().Tables.Single().Rows.Cast<DataRow>()
                 .Select(row => Assert.IsType<short>(row["Items.Code"])).ToArray();
     }
 
     [Fact]
     public void IndependentNativeChildRejectsAnUnqualifiedCrystalTenHeader() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, legacyChildMinor: 3);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, true, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, true, 240));
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
         Assert.Contains("Subreport header", failure.Message, StringComparison.Ordinal);
     }
@@ -56,12 +56,12 @@ public sealed partial class CrystalReportProgramTests {
     public void IndependentNativeChildCannotUseTheParentCacheOrAnUnreferencedStorage() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _);
         byte[] key = new byte[16];
-        var missing = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, key, 1, true, 240));
+        var missing = Assert.Throws<ReportException>(() => CrystalReport.LoadIndependentChildReport(source, key, 1, true, 240));
         Assert.Equal("CRYSTAL_SAVED_DATA_MISSING", missing.Code);
         Assert.Equal("Subdocument 1/DataSourceManager", missing.Location);
 
         source.Position = 0;
-        var unreferenced = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, key, 12, true, 240));
+        var unreferenced = Assert.Throws<ReportException>(() => CrystalReport.LoadIndependentChildReport(source, key, 12, true, 240));
         Assert.Equal("CRYSTAL_SUBREPORT_MISSING", unreferenced.Code);
         Assert.Equal("Subdocument 12/Contents", unreferenced.Location);
     }
@@ -71,7 +71,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out int definitionBytes);
         var limits = new OfficeLegacyImportLimits { MaxResourceBytes = definitionBytes + 1 };
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, true, 240, limits));
+            CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, true, 240, limits));
         Assert.Equal("crystal-subreport-definition", failure.Owner);
         Assert.Equal(nameof(OfficeLegacyImportLimits.MaxResourceBytes), failure.LimitName);
     }
@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void IndependentNativeChildCannotBypassAnAuthoredParentLink() {
         using var source = LinkedParentReport("LanguageCode");
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, [], 1, false, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadIndependentChildReport(source, [], 1, false, 240));
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
         Assert.Contains("requires a linked parent invocation", failure.Message);
     }
@@ -89,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("subdocument 1")]
     public void IndependentNativeChildRejectsDuplicateStoragesWithSplitContentsAndSavedRows(string duplicateStorage) {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, duplicateStorage: duplicateStorage);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, true, 240));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, true, 240));
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
         Assert.Contains("storage is ambiguous", failure.Message);
     }
@@ -99,13 +99,13 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false)]
     public void NativeIndependentFooterUsesItsOwnDataAndKeepsTheAuthoredPageBreak(bool useSavedData) {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, positioned: true);
-        var (definition, saved) = CrystalReportImport.LoadReport(source, new byte[16], useSavedData, 240);
+        var (definition, saved) = CrystalReport.LoadReport(source, new byte[16], useSavedData, 240);
         using var parent = saved ?? ShortRows(19, -20);
         using var child = ShortRows(31, 42);
         int requests = 0;
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             Culture = CultureInfo.InvariantCulture,
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
+            Tables = { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.False(useSavedData);
                 Assert.Equal("Subdocument 1", request.ChildId);
@@ -116,12 +116,12 @@ public sealed partial class CrystalReportProgramTests {
                 return child;
             }
         };
-        var parentResult = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var parentResult = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         Assert.Equal(0, requests);
         Assert.Equal(parent.Rows.Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])).OrderByDescending(value => value),
             parentResult.Tables.Single().Rows.Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
 
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml);
         if (useSavedData) {
             options.MaxRows = parent.Rows.Count + 1;
             var limited = Assert.Throws<ReportException>(() => plan.Prepare(options));
@@ -140,7 +140,7 @@ public sealed partial class CrystalReportProgramTests {
         using var document = PdfDocument.Load(pdf.ToArray());
         Assert.Contains(useSavedData ? "-12.00" : "31.00", document.ExtractText());
 
-        var package = RdlWriter.BuildPackage(definition, OfficeConversionLossPolicy.Allow, default);
+        var package = RdlWriter.BuildPackage(definition, OfficeLossPolicy.Report, default);
         using var manifest = new MemoryStream(package.Manifest);
         var part = Assert.Single(XDocument.Load(manifest).Root!.Elements("Subreport"));
         Assert.Equal("Subdocument 1", (string?)part.Attribute("sourceId"));
@@ -163,10 +163,10 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeIndependentFooterWithNoSavedChildKeepsTheSavedParentDataRoute() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true);
-        var (definition, saved) = CrystalReportImport.LoadReport(source, new byte[16], true, 240);
+        var (definition, saved) = CrystalReport.LoadReport(source, new byte[16], true, 240);
         using var parent = Assert.IsType<DataTable>(saved);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var options = new ReportData { Tables = { ["Records"] = parent } };
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
@@ -188,13 +188,13 @@ public sealed partial class CrystalReportProgramTests {
         source.Position = 0;
         const int rootBatchBytes = 28; // 22-byte header and two 3-byte records.
         var limits = new OfficeLegacyImportLimits { MaxResourceBytes = definitionBytes + rootCatalogBytes + (useSavedData ? rootBatchBytes : 0) + 1 };
-        var (definition, saved) = CrystalReportImport.LoadReport(source, key, useSavedData, 240, limits);
+        var (definition, saved) = CrystalReport.LoadReport(source, key, useSavedData, 240, limits);
         using var rows = saved ?? new DataTable();
         if (!useSavedData) {
             rows.Columns.Add("Items.Code", typeof(short));
             rows.Rows.Add((short)20);
         }
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Equal(rows.Rows.Count, Assert.Single(result.Tables).Rows.Count);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_LIMIT", issue.Code);
@@ -204,11 +204,11 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeIndependentFooterWithAmbiguousChildInputKeepsTheParentDataRoute() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             caseDistinctChildField: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Rows.Add((short)20);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         Assert.Equal((short)20, Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Code"]);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
@@ -219,15 +219,15 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeIndependentFooterContinuesBetweenChildBandsAndCountsEveryParentPage() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         parent.Rows.Add((short)101);
         using var child = parent.Clone();
         for (short i = 1; i <= 20; i++) child.Rows.Add(i);
         int requests = 0;
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 4,
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(new ReportData {
+            Tables = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 4,
             SubreportResolver = (_, _) => { requests++; return child; }
         });
         child.Clear();
@@ -260,14 +260,14 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeIndependentFooterRejectsAnIndivisibleChildBandThatCannotFit() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, childDetailHeight: 4200);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         using var child = parent.Clone();
         child.Rows.Add((short)7);
         child.Rows.Add((short)8);
-        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, MaxPages = 2, SubreportResolver = (_, _) => child
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = parent }, MaxPages = 2, SubreportResolver = (_, _) => child
         });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_SUBREPORT_OVERFLOW", issue.Code);
@@ -278,13 +278,13 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeIndependentFooterCanContinueAfterAFirstPageWithOnlyATitle() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, firstPageOnlyParentTitle: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         using var child = parent.Clone();
         for (short i = 1; i <= 10; i++) child.Rows.Add(i);
-        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
             SubreportResolver = (_, _) => child
         });
         Assert.Collection(prepared.Run().Pages,
@@ -299,13 +299,13 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeIndependentFooterCanBreakBeforeAnAuthoredEmptyChildBand() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, childDetailHeight: 2900, childDetailSpacer: 800);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         using var child = parent.Clone();
         child.Rows.Add((short)7);
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
             SubreportResolver = (_, _) => child
         }).Run();
         Assert.Equal(3, result.PageCount);
@@ -321,19 +321,19 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeChildRunIndependentlyResolvesItsOneTimeTitleAtPageOne(string condition, bool suppress) {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, firstPageChildCondition: condition);
-        var (definition, _) = CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, false, 240);
+        var (definition, _) = CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, false, 240);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Rows.Add((short)7);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.InvariantCulture };
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.InvariantCulture };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         var placed = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(suppress ? new[] { "7.00" } : new[] { "Independent details", "7.00" }, placed.Select(item => item.Value));
         Assert.Equal(suppress ? 10d : 30d, placed[placed.Length - 1].Rectangle.Top);
         Assert.Equal(suppress ? 0 : 1, Assert.Single(result.FlowSections).Header.Items.Count);
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         var values = xml.Descendants(xml.Root!.Name.Namespace + "Value").Select(value => value.Value);
         Assert.Equal(!suppress, values.Contains("Independent details"));
@@ -343,7 +343,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeEmbeddedChildDoesNotFoldItsPageConditionAsAnIndependentReport() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, firstPageChildCondition: "PageNumber = 1");
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
         Assert.Contains("Page-number section suppression", issue.Message);
@@ -355,7 +355,7 @@ public sealed partial class CrystalReportProgramTests {
     public void IndependentNativePageHeaderChildRepeatsOnePreparedSnapshotOnEveryPage(bool legacy) {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             childDetailHeight: 250, legacyChildMinor: legacy ? 2 : null, pageHeaderPlacement: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         foreach (short id in new short[] { 101, 102, 103, 104 }) parent.Rows.Add(id);
@@ -363,10 +363,10 @@ public sealed partial class CrystalReportProgramTests {
         child.Rows.Add((short)7);
         child.Rows.Add((short)-12);
         int requests = 0;
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             Culture = CultureInfo.InvariantCulture,
             MaxRows = 6,
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
+            Tables = { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.Equal(ReportBandKind.PageHeader, request.Site.Band);
                 Assert.Null(request.PageNumber);
@@ -376,7 +376,7 @@ public sealed partial class CrystalReportProgramTests {
                 return child;
             }
         };
-        Assert.Equal(4, Assert.Single(definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run().Tables).Rows.Count);
+        Assert.Equal(4, Assert.Single(definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run().Tables).Rows.Count);
         Assert.Equal(0, requests);
 
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
@@ -403,9 +403,9 @@ public sealed partial class CrystalReportProgramTests {
 
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT");
-        var package = Assert.Throws<OfficeConversionException>(() => RdlWriter.BuildPackage(definition, OfficeConversionLossPolicy.Allow, default));
+        var package = Assert.Throws<OfficeConversionException>(() => RdlWriter.BuildPackage(definition, OfficeLossPolicy.Report, default));
         Assert.Contains(package.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT");
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
     }
@@ -414,14 +414,14 @@ public sealed partial class CrystalReportProgramTests {
     public void IndependentNativePageHeaderChildRejectsRecordDependentSectionVisibilityBeforeResolvingData() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             pageHeaderPlacement: true, suppressPageHeaderForFirstRecord: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         parent.Rows.Add((short)104);
         parent.Rows.Add((short)103);
 
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         }));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
@@ -432,7 +432,7 @@ public sealed partial class CrystalReportProgramTests {
     public void IndependentNativePageHeaderChildRejectsRulePointingAtAnAuthoredEmptyPageHeader() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             pageHeaderPlacement: true, legacyChildMinor: 2, emptyChildPageHeader: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], false, 240);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(short));
         parent.Rows.Add((short)104);
@@ -441,8 +441,8 @@ public sealed partial class CrystalReportProgramTests {
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("Inline vertical rules with authored page headers", error.Message);
-        var rows = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }
+        var rows = definition.Compile(ReportOutputs.ExcelData).Prepare(new ReportData {
+            Tables = { ["Records"] = parent }
         }).Run();
         Assert.Equal((short)104, Assert.Single(rows.Tables.Single().Rows.Cast<DataRow>())["Items.Code"]);
     }

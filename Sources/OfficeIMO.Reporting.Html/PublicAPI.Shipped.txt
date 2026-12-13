@@ -1,6 +1,14 @@
 #nullable enable
+OfficeIMO.Reporting.Html.ReportHtmlExportOptions
+OfficeIMO.Reporting.Html.ReportHtmlExportOptions.Clone() -> OfficeIMO.Reporting.Html.ReportHtmlExportOptions!
+OfficeIMO.Reporting.Html.ReportHtmlExportOptions.Layout.get -> OfficeIMO.Reporting.Html.ReportHtmlLayout
+OfficeIMO.Reporting.Html.ReportHtmlExportOptions.Layout.set -> void
+OfficeIMO.Reporting.Html.ReportHtmlExportOptions.ReportHtmlExportOptions() -> void
 OfficeIMO.Reporting.Html.ReportHtmlExtensions
-static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFixedHtml(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFixedHtml(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFlowHtml(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFlowHtml(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Reporting.Html.ReportHtmlLayout
+OfficeIMO.Reporting.Html.ReportHtmlLayout.Pages = 0 -> OfficeIMO.Reporting.Html.ReportHtmlLayout
+OfficeIMO.Reporting.Html.ReportHtmlLayout.Responsive = 1 -> OfficeIMO.Reporting.Html.ReportHtmlLayout
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsHtml(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Html.ReportHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsHtml(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Html.ReportHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsHtmlAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Html.ReportHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsHtmlAsync(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Html.ReportHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

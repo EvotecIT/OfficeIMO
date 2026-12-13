@@ -1027,7 +1027,7 @@ supplementary data and opaque designer content are preserved. Document classes
 from another Office host are rejected. Source editing adds no runtime dependency.
 
 Changes to a signed VBA project require
-`new OfficeVbaWriteOptions { AllowSignatureRemoval = true }`; unchanged projects
+`new OfficeVbaEditOptions { RemoveSignatures = true }`; unchanged projects
 retain signatures. Re-sign after editing. `Macros` reports logical directory
 names for valid projects, and `RemoveMacro` uses the shared native editor for
 standard/class modules. Host document/designer removal and protected-project

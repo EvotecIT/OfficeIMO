@@ -1,6 +1,6 @@
 # Release readiness checklist
 
-Northwind request portal / release candidate 1.4 / illustrative process
+Northwind request portal, version 1.4
 
 ## Verify the candidate
 

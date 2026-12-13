@@ -30,13 +30,18 @@ dotnet add package OfficeIMO.Rtf
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/rtf-create.webp" data-pf-media><img src="/images/docs/rtf-create.webp" alt="A maintenance notice with a colored heading line and two paragraphs" width="587" height="135" loading="lazy" decoding="async" /></a><figcaption>The RTF file, shown through the PDF conversion.</figcaption></figure>
+
+<!-- docs-picture: rtf-create report.rtf -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
-document.AddParagraph().AddText("Quarterly report").Bold();
-document.AddParagraph("Prepared by OfficeIMO");
-document.AddParagraph("Revenue grew in every region.");
+int accent = document.AddColor(0x3E, 0x63, 0xDD);
+document.AddParagraph().AddText("Maintenance window, 14 November").Bold().ForegroundColorIndex = accent;
+document.AddParagraph("The file service is unavailable between 22:00 and 23:30.");
+document.AddParagraph("Save open files before 21:45. Mail and chat keep working.");
 
 File.WriteAllText("report.rtf", document.ToRtf().Value);
 ```

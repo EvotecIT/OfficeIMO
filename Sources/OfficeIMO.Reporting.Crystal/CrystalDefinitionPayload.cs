@@ -35,10 +35,10 @@ internal static class CrystalDefinitionPayload {
         return logical;
     }
 
-    internal static byte[] InflateBatch(byte[] bytes, byte[] formatKey, byte[] initializationVector,
+    internal static byte[] InflateBatch(byte[] bytes, byte[]? formatKey, byte[] initializationVector,
         int logicalLength, CancellationToken cancellationToken) {
         if (!HasFormatKey(formatKey)) throw FormatKeyRequired("SavedRecordsStream");
-        Decrypt(bytes, formatKey, initializationVector, cancellationToken);
+        Decrypt(bytes, formatKey!, initializationVector, cancellationToken);
         return OfficeZlibCodec.Decompress(bytes, logicalLength, expectedOutputBytes: logicalLength,
             cancellationToken: cancellationToken);
     }
@@ -46,7 +46,7 @@ internal static class CrystalDefinitionPayload {
     internal static bool HasFormatKey(byte[]? formatKey) => formatKey?.Length == BlockLength;
 
     internal static ReportException FormatKeyRequired(string location) => new(FormatKeyRequiredCode, location,
-        "This Crystal report content is encrypted. Supply a 16-byte format key in CrystalReportOptions to read it.");
+        "This Crystal report content is encrypted. Supply a 16-byte format key in CrystalReportLoadOptions to read it.");
 
     private static void ValidateRecords(byte[] logical, int maximumRecords, CancellationToken cancellationToken, ref int records) {
         if (logical.Length == 0) throw new InvalidDataException("The Crystal definition has no records.");

@@ -1,5 +1,4 @@
 #:project ../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj
-#:project ../../Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj
 #:property TargetFramework=net10.0
 #:property Nullable=enable
 #:property ImplicitUsings=enable
@@ -12,12 +11,11 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using OfficeIMO;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
-using OfficeIMO.Reporting.Html;
-using OfficeIMO.Reporting.Pdf;
 
 bool sales = args.Length == 4 && args[3] == "--sales";
 string? rebound = args.Length == 5 && args[3] == "--rebound" ? Path.GetFullPath(args[4]) : null;
@@ -57,7 +55,7 @@ void RenderInventory(JsonElement entry) {
         ? culture : CultureInfo.InvariantCulture;
     int limit = entry.GetProperty("pages").GetArrayLength();
     AccessReportPage[] Paginate(AccessDocument document) {
-        var plan = document.Reports.Single().PrepareReport();
+        var plan = document.Reports.Single().PrepareReport(new AccessPreviewOptions { Culture = format, AsOf = new DateTime(2025, 1, 23) });
         var records = new List<AccessRowValues>();
         using (var reader = document.Tables[plan.RecordSource].OpenDataReader()) {
             while (reader.Read()) {
@@ -69,16 +67,15 @@ void RenderInventory(JsonElement entry) {
         }
 
         var sorted = plan.SortRows(records, maxRows: 1000);
-        return plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23),
-            rebound == null ? paper : document.Reports.Single().ReadPageSettings())
+        return plan.Paginate(sorted, rebound == null ? paper : document.Reports.Single().ReadPageSettings())
             .Take(limit + 1).ToArray();
     }
     using var edited = new MemoryStream();
     if (rebound != null) {
         var report = desktop.Reports["Inventory"];
         var fields = desktop.Tables["Stock"].Columns;
-        report.BindTextBox("Product", fields["DetailKey"]);
-        report.BindTextBox("Amount", fields["BatchKey"]);
+        report.Controls["Product"].Bind(fields["DetailKey"]);
+        report.Controls["Amount"].Bind(fields["BatchKey"]);
         desktop.Save(edited);
         edited.Position = 0;
     }
@@ -100,16 +97,17 @@ void RenderInventory(JsonElement entry) {
 
 string Export(string name, AccessReportPage[] pages, int limit, string source, string? report = null) {
     string html = Path.Combine(output, name + ".html");
-    var result = AccessReportWorkflow.Prepare(pages, font, maxPages: limit);
-    result.SaveAsFixedHtml(html);
+    pages.SaveAsHtml(html, new AccessHtmlExportOptions { MaxPages = limit });
     string content = File.ReadAllText(html);
     string target = Path.Combine(output, name + ".pdf");
-    result.SaveAsPdf(target);
+    pages.SaveAsPdf(target, new AccessPdfExportOptions { Font = font, MaxPages = limit });
     var images = new List<object>();
     foreach (int dpi in new[] { 96, 144, 192 }) {
         string directory = Directory.CreateDirectory(Path.Combine(output, $"png-{dpi}")).FullName;
         int number = 0;
-        foreach (var image in result.ToPagePngs(dpi)) {
+        var options = new AccessImageExportOptions { Scale = dpi / 96d, FontFamily = font.FamilyName };
+        options.Fonts.Add(font.FamilyName, font.Regular);
+        foreach (var image in pages.ToImages(options)) {
             if (image.Diagnostics.Count != 0 || Math.Abs(image.DpiX - dpi) > 0.02 || Math.Abs(image.DpiY - dpi) > 0.02)
                 throw new InvalidDataException($"Unexpected image resolution or diagnostics for {name} at {dpi} dpi.");
             string file = Path.Combine(directory, $"{name}-page-{++number}.png");
@@ -180,10 +178,12 @@ void RenderSales() {
         }
 
         void Render(string report, AccessRowValues[] rows, string suffix = "") {
-            var paper = database.Reports[report].ReadPageSettings(11908, 16840);
-            var plan = database.Reports[report].PrepareReport(report == "SalesCover"
-                ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
-            var page = plan.Paginate(plan.RecordSource, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
+            var paper = database.Reports[report].ReadPageSettings(new OfficePageSize(OfficeLength.Points(595.4), OfficeLength.Points(842)));
+            var plan = database.Reports[report].PrepareReport(new AccessPreviewOptions {
+                Culture = culture, AsOf = new DateTime(2026, 1, 1),
+                Mode = report == "SalesCover" ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree
+            });
+            var page = plan.Paginate(plan.SortRows(rows, maxRows: 1000), paper).Single();
             string name = file + "-" + report + suffix;
             string reference = Path.Combine(references, "applications", name + ".svg");
             var html = Export(name, new[] { page }, 1, path, report);
@@ -260,7 +260,7 @@ static void VerifySalesPdf(string path, string[] labels, AccessReportPageSetting
     if (process.ExitCode != 0) throw new InvalidDataException($"Cannot extract PDF text from {path}.");
     var doc = XDocument.Load(path + ".xml");
     var page = doc.Descendants().Single(e => e.Name.LocalName == "page");
-    if ((double?)page.Attribute("width") != paper.Width / 20d || (double?)page.Attribute("height") != paper.Height / 20d)
+    if ((double?)page.Attribute("width") != paper.PageSize.Width.ToPoints() || (double?)page.Attribute("height") != paper.PageSize.Height.ToPoints())
         throw new InvalidDataException($"Unexpected PDF page size in {path}.");
     var expected = labels.SelectMany(label => label.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     var actual = page.Descendants().Where(e => e.Name.LocalName == "word").Select(e => e.Value);
@@ -270,10 +270,7 @@ static void VerifySalesPdf(string path, string[] labels, AccessReportPageSetting
 if (results.Count == 0) throw new InvalidDataException("Missing report references.");
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {
     access = Hash(typeof(AccessDocument).Assembly.Location),
-    workflows = Hash(typeof(AccessReportWorkflow).Assembly.Location),
-    reporting = Hash(typeof(OfficeIMO.Reporting.ReportResult).Assembly.Location),
-    reportingPdf = Hash(typeof(ReportPdfExtensions).Assembly.Location),
-    reportingHtml = Hash(typeof(ReportHtmlExtensions).Assembly.Location),
+    workflows = Hash(typeof(AccessReportExtensions).Assembly.Location),
     pdf = Hash(typeof(PdfDocument).Assembly.Location),
     font = Hash(args[2]), culture = culture.Name, results
 }, new JsonSerializerOptions { WriteIndented = true }));

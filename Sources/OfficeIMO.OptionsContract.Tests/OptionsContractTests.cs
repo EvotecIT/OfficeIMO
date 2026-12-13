@@ -307,6 +307,9 @@ public sealed class OptionsContractTests {
                 object value = Convert.ChangeType(number, type, System.Globalization.CultureInfo.InvariantCulture);
                 if (!Equals(value, current)) yield return value;
             }
+        } else if (type == typeof(byte[])) {
+            // A 16-byte key, the length the Crystal format key accepts.
+            yield return Enumerable.Range(1, 16).Select(value => (byte)value).ToArray();
         } else if (type == typeof(TimeSpan)) {
             yield return TimeSpan.FromSeconds(7);
         } else if (type == typeof(char)) {

@@ -22,8 +22,8 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeFixedRightHeadingKeepsItsTextAndRightEdgeInPdf(int width, string caption, bool bold, int fontTwips, bool needsCompression) {
         double fontSize = fontTwips / 20d;
         var definition = ReadFixedRightHeading(width, caption, bold, fontTwips);
-        Assert.Empty(definition.Compile(ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Diagnostics);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml);
+        Assert.Empty(definition.Compile(ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Diagnostics);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Images | ReportOutputs.HtmlPages);
         Assert.Empty(plan.Diagnostics);
         var result = RunFixedRightHeading(plan);
         var prepared = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>(), text => text.Value == caption);
@@ -34,11 +34,11 @@ public sealed partial class CrystalReportProgramTests {
             using var rejected = new MemoryStream();
             rejected.WriteByte(42);
             Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SaveAsPdf(rejected)).Code);
-            Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SavePageAsPng(1, rejected)).Code);
+            Assert.Equal(widthDiagnostic, Assert.Single(Assert.Throws<OfficeConversionException>(() => result.ToPagePngs()).Report.Diagnostics).Code);
             Assert.Equal(new byte[] { 42 }, rejected.ToArray());
         }
         using var stream = new MemoryStream();
-        var conversion = result.SaveAsPdf(stream, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsPdf(stream, OfficeLossPolicy.Report, default);
         if (needsCompression) {
             var issue = Assert.Single(conversion.Diagnostics);
             Assert.Equal(widthDiagnostic, issue.Code);
@@ -76,7 +76,7 @@ public sealed partial class CrystalReportProgramTests {
         if (caption.Length > 2) Assert.Equal(needsCompression, markup.Contains("transform:scaleX(", StringComparison.Ordinal));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         Assert.Contains(xml.Descendants(xml.Root!.Name.Namespace + "Value"), value => value.Value.Contains(caption, StringComparison.Ordinal));
     }
@@ -89,13 +89,13 @@ public sealed partial class CrystalReportProgramTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
         Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output)).Code);
-        Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output, OfficeConversionLossPolicy.Allow, default)).Code);
+        Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output, OfficeLossPolicy.Report, default)).Code);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 
     [Fact]
     public void FixedHtmlLeavesATitleWithoutStandardMetricsToTheBrowser() {
-        var result = RunFixedRightHeading(ReadFixedRightHeading(267, "報告", true, 320).Compile(ReportOutputs.FixedHtml));
+        var result = RunFixedRightHeading(ReadFixedRightHeading(267, "報告", true, 320).Compile(ReportOutputs.HtmlPages));
         using var html = new MemoryStream();
         result.SaveAsFixedHtml(html);
         string markup = Encoding.UTF8.GetString(html.ToArray());
@@ -103,7 +103,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("transform:scaleX(", markup);
     }
 
-    private static ReportDefinition ReadFixedRightHeading(int width, string caption, bool bold, int fontTwips) {
+    private static ReportDocument ReadFixedRightHeading(int width, string caption, bool bold, int fontTwips) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] title = [
             .. Record(0x009f, NativeTextGeometry(width, 400), Reference("@Fixed caption", 1, 7), new byte[6], Word(7), [1]),
@@ -121,7 +121,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, pageHeight: 3000,
                 reportHeaderBands: [(700, title, false)])];
         using var native = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
     private static ReportResult RunFixedRightHeading(ReportPlan plan) {
@@ -129,7 +129,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Shipment 1");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         return plan.Prepare(options).Run();
     }
@@ -139,10 +139,10 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Quarterly shipments — Rail × Road", true)]
     public void NativeImpactTitleKeepsItsEditableFontAndRequiresAnExplicitPdfApproximation(string caption, bool versionFourteen) {
         var definition = ReadImpactTitle(caption, reportHeader: true, versionFourteen);
-        _ = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.FlowHtml);
+        _ = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.HtmlResponsive);
         var strict = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", strict.Code);
-        var plan = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        var plan = definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
         var issue = Assert.Single(plan.Diagnostics);
         Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", issue.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, issue.LossKind);
@@ -151,7 +151,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Shipment 1");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = plan.Prepare(options).Run();
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == issue.Code);
@@ -164,7 +164,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(caption, pdf.ExtractText());
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
         var run = Assert.Single(xml.Descendants(ns + "TextRun"), item => item.Element(ns + "Value")?.Value == caption);
@@ -178,8 +178,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeImpactLiteralInARepeatingDetailRemainsAnUnsupportedFontProfile() {
         var definition = ReadImpactTitle("Quarterly shipments", reportHeader: false);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
-        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        _ = definition.Compile(ReportOutputs.ExcelData);
+        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
         Assert.Contains("font substitution", issue.Message);
     }
@@ -190,7 +190,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(definition.Compile(ReportOutputs.Pdf).Diagnostics);
     }
 
-    private static ReportDefinition ReadImpactTitle(string caption, bool reportHeader, bool versionFourteen = false) {
+    private static ReportDocument ReadImpactTitle(string caption, bool reportHeader, bool versionFourteen = false) {
         byte[] captionBytes = Encoding.UTF8.GetBytes(caption);
         byte[] title = [
             .. Record(0x00a5, NativeTextGeometry(6200, 600), new byte[8], Word(1), Dword(0), Word(0)),
@@ -206,18 +206,18 @@ public sealed partial class CrystalReportProgramTests {
             detailHeight: reportHeader ? 500 : 700, detailObject: reportHeader ? null : title, pageHeight: 3000,
             reportHeaderBands: reportHeader ? [(700, title, false)] : null)];
         using var source = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
     }
 
     [Fact]
     public void RdlReportHeaderUsesTheStringParameterWithAndWithoutDetailRows() {
         using var source = LocalizedChildCaptionReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)17, "Serial 17");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("ChildLocale", "DK");
         var plan = definition.Compile(ReportOutputs.Pdf);
@@ -229,7 +229,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "Serial No." }, Values());
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         XNamespace ns = xml.Root!.Name.Namespace;
         var body = Assert.Single(xml.Descendants(ns + "Body").Elements(ns + "ReportItems"));
@@ -258,10 +258,10 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalReportHeaderPrintDateUsesTheRunShortDateFormat(string cultureName, string expected, int width) {
         var (definition, fields) = ReadReportHeaderItem(ShortPrintDateField(width: width));
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Culture = new CultureInfo(cultureName, useUserOverride: false), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Culture = new CultureInfo(cultureName, useUserOverride: false), Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive);
         Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
         options.PrintDate = new DateTimeOffset(2026, 12, 4, 17, 18, 19, TimeSpan.Zero);
         var result = plan.Prepare(options).Run();
@@ -277,7 +277,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(expected, rendered.ExtractText());
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         var export = XDocument.Load(rdl);
@@ -296,9 +296,9 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalReportHeaderLiteralVisibilityUsesTheParameterCondition() {
         var (definition, fields) = ReadReportHeaderItem(ConditionallyHiddenLiteral());
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive);
         options.Parameters.Set("FromDate", new DateTime(1753, 1, 1));
         var hidden = plan.Prepare(options);
         options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
@@ -330,10 +330,10 @@ public sealed partial class CrystalReportProgramTests {
         ];
         var (definition, fields) = ReadReportHeaderItem(heading, formula);
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
         pdf.Position = 0;
@@ -362,7 +362,7 @@ public sealed partial class CrystalReportProgramTests {
         return rows;
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadReportHeaderItem(byte[] item,
+    private static (ReportDocument Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadReportHeaderItem(byte[] item,
         byte[]? extraFormula = null) {
         byte[] formulas = [
             .. PrintCondition("Object_Visibility", 22, "{?FromDate} = Date(1753,01,01)", [Reference("?FromDate", 5, 1)]),

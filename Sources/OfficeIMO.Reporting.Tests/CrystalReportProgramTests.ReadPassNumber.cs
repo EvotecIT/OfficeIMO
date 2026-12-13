@@ -11,7 +11,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeReadPassNumberRemainsWithItsRecordAfterSelectionAndSorting() {
         using var source = ReadPassNumberReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -22,9 +22,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30d, "First displayed record", "Use", -5d);
         rows.Rows.Add(10d, "Null operand", "Use", DBNull.Value);
         rows.Rows.Add(5d, "Last source record", "Use", 0d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx | ReportOutputs.DataJson)
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData | ReportOutputs.Json)
             .Prepare(options);
 
         object?[] values = [65d, 20d, null, 70d];
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION" &&
             item.Message.IndexOf("@Total reading", StringComparison.Ordinal) >= 0);
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
@@ -50,14 +50,14 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeReadPassNumberInARecordBoundHeaderIsBlankWhenNoRowsAreSelected() {
         using var source = ReadPassNumberReport(pageHeader: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Columns.Add("Items.Adjustment", typeof(double));
         rows.Rows.Add(100d, "Excluded", "Skip", 50d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -72,7 +72,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("Rolling", true, "Cyclic or deep formula dependency")]
     public void NativeReadPassNumberRejectsUnknownVariablesAndCyclicOperands(string variable, bool cyclic, string diagnostic) {
         using var source = ReadPassNumberReport(variable, cyclic);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains(diagnostic, failure.Message);
     }

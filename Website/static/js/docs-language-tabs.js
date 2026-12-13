@@ -1,4 +1,4 @@
-// Turns runs of "### C#", "### PowerShell" and "### CLI" sections in a docs article into one tab group.
+// Turns runs of "### C#", "### PowerShell" and "### CLI" sections in a docs article or a showcase walkthrough into one tab group.
 // The reader's choice is remembered and applied to every group on every page; without script the sections stay listed.
 (function () {
   "use strict";
@@ -67,7 +67,7 @@
     groups.push(select);
   }
   function init() {
-    var root = document.querySelector(".imo-docs__article, .imo-docs__main article, main article");
+    var root = document.querySelector(".imo-docs__article, .imo-docs__main article, main article, [data-language-tabs]");
     if (!root) return;
     var headings = Array.prototype.slice.call(root.querySelectorAll("h3"));
     var used = new Set();
@@ -87,6 +87,19 @@
     });
     var pick = stored() || "csharp";
     groups.forEach(function (g) { g(pick); });
+    showLinked();
+    window.addEventListener("hashchange", showLinked);
+  }
+  // A link to a section inside a closed tab opens that language on this page, without changing the stored choice.
+  function showLinked() {
+    var id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (error) { return; }
+    var target = id && document.getElementById(id);
+    var panel = target && target.closest(".imo-lang-tabs__panel");
+    if (!panel) return;
+    var lang = document.getElementById(panel.getAttribute("aria-labelledby")).dataset.lang;
+    groups.forEach(function (g) { g(lang); });
+    panel.parentNode.scrollIntoView({ behavior: "instant" });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

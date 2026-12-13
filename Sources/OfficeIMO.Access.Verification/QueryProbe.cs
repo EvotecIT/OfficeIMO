@@ -256,8 +256,7 @@ namespace OfficeIMO.Access.Verification {
                     document.Queries.Add("AllItems", AccessSelect.All(item.Table).OrderBy(code));
                     document.Queries.Add("ByPosition", union.OrderByOrdinal(2, descending: true).ThenByOrdinal(1));
                     document.Queries.Add("ByTitle", union.Union(new AccessSelect(item, code)).OrderBy(item, descending: true).ThenBy(code));
-                    using var application = document.BuildApplication();
-                    application.Save(Path.Combine(directory, "application." + extension));
+                    document.Save(Path.Combine(directory, "application." + extension));
                 }
                 document.Save(Path.Combine(directory, (replace ? "replaced." : "native.") + extension));
             }

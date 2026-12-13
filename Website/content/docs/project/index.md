@@ -56,6 +56,8 @@ The file extension selects the format: `.mpp`, `.mpt`, `.xml` or `.mpx`. A save 
 ## Read a plan
 
 ```csharp
+using OfficeIMO.Project;
+
 using var project = ProjectDocument.Load("Delivery.mpp");
 foreach (var task in project.AllTasks)
     Console.WriteLine($"{task.Name}: {task.Start:d} to {task.Finish:d}, {task.Duration}, {task.Work?.TotalHours} h");
@@ -71,6 +73,8 @@ $project | Get-OfficeProjectTask | Format-Table Uid, Name, Start, Finish, Durati
 Loading and saving keep the dates stored in the file. They change only when you recalculate.
 
 ```csharp
+using OfficeIMO.Project;
+
 using var project = ProjectDocument.Load("Delivery.xml");
 var build = project.AllTasks.Single(task => task.Name == "Build");
 build.Notes = "Waiting for the new build agent";
@@ -98,6 +102,9 @@ $project | Save-OfficeProject -Path ./Delivery-updated.xml
 `PreviewScenario` edits a copy and shows what would move. The project stays as it was.
 
 ```csharp
+using OfficeIMO.Project;
+
+using var project = ProjectDocument.Load("Delivery.xml");
 var impact = project.PreviewScenario(copy => copy.Dependencies[0].Lag = ProjectDuration.WorkingDays(5));
 foreach (var change in impact.Changes)
     Console.WriteLine($"Task {change.TaskUid}: finish {change.Before?.Finish:d} to {change.After?.Finish:d}");
@@ -114,6 +121,9 @@ $impact.Changes | Format-Table TaskUid, FinishChange, CostChange
 ## Store a baseline and compare files
 
 ```csharp
+using OfficeIMO.Project;
+
+using var project = ProjectDocument.Load("Delivery.xml");
 var schedule = project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.CaptureBaseline(schedule);
 project.Save("Delivery-baseline.xml");
@@ -139,6 +149,9 @@ Compare-OfficeProject $monday $friday | Where-Object Target -eq 'Task' | Format-
 Leveling delays tasks until nobody is booked beyond their available units.
 
 ```csharp
+using OfficeIMO.Project;
+
+using var project = ProjectDocument.Load("Delivery.xml");
 var leveling = project.CalculateLeveling();
 foreach (var move in leveling.Moves)
     Console.WriteLine($"Task {move.TaskUid}: {move.OriginalStart:g} to {move.NotBefore:g}");
@@ -182,6 +195,10 @@ $view | Export-OfficeProjectReport -Path ./Delivery.xlsx
 ## Move tables to and from Excel or CSV
 
 ```csharp
+using OfficeIMO.Project;
+using OfficeIMO.Workflows;
+
+using var project = ProjectDocument.Load("Delivery.xml");
 var export = project.ExportTables();
 export.SaveAsExcel("Delivery-tables.xlsx");
 foreach (var finding in export.Report.Diagnostics)

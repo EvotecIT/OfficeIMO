@@ -27,23 +27,23 @@ internal sealed class ReportInspectionContent : StudioDialogContent {
             FontWeight = heading ? FontWeight.SemiBold : FontWeight.Normal
         });
         string DisplayName(string output) => output switch {
-            "TabularXlsx" => localizer.Get("Report.TabularXlsx"),
-            "LayoutXlsx" => localizer.Get("Report.LayoutXlsx"),
-            "FixedHtml" => localizer.Get("Report.FixedHtml"),
-            "FlowHtml" => localizer.Get("Report.FlowHtml"),
-            "DataJson" => "JSON",
-            "DataXml" => "XML",
+            "ExcelData" => localizer.Get("Report.TabularXlsx"),
+            "ExcelPages" => localizer.Get("Report.LayoutXlsx"),
+            "HtmlPages" => localizer.Get("Report.FixedHtml"),
+            "HtmlResponsive" => localizer.Get("Report.FlowHtml"),
+            "Images" => "PNG",
+            "Word" => "Word",
             _ => output.ToUpperInvariant()
         };
 
         Add(name, true);
         Add(report.Profile ?? report.Format);
-        if (report.Finding == "CRYSTAL_ESTATE_PROTECTED_DEFINITION") {
+        if (report.Finding == "CRYSTAL_INVENTORY_PROTECTED_DEFINITION") {
             Add(localizer.Get("Report.Protected"));
         } else {
             if (report.Finding is null) Add(localizer.Format("Report.Bindings", report.DatasetCount, report.ParameterCount));
             foreach (var group in report.OutputCodes.GroupBy(pair => pair.Value)) {
-                bool compiled = group.Key == "REPORT_ESTATE_DEFINITION_COMPILED";
+                bool compiled = group.Key == "REPORT_DEFINITION_SUPPORTED";
                 Add(localizer.Get(compiled ? "Report.Compiled" : "Report.Blocked"), true);
                 Add(string.Join("   ·   ", group.Select(pair => DisplayName(pair.Key))));
                 if (!compiled) Add(group.Key);
@@ -51,7 +51,7 @@ internal sealed class ReportInspectionContent : StudioDialogContent {
             if (report.SavedDataFinding is { } issue) Add(issue);
         }
         if (report.Finding is null && System.IO.Path.GetExtension(path).ToLowerInvariant() is ".rdlc" or ".rdl" &&
-            report.OutputCodes.TryGetValue("Png", out string? preview) && preview == "REPORT_ESTATE_DEFINITION_COMPILED") {
+            report.OutputCodes.TryGetValue("Images", out string? preview) && preview == "REPORT_DEFINITION_SUPPORTED") {
             Width = 740;
             Height = 680;
             var execution = new ReportPreviewPanel(path, report, localizer, dialogs, publicationGuard);

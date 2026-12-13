@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     public void RdlIntegerMaskAndPageCountersUseThePhysicalPageAndItsFirstRecord(int first, int? last,
         string firstHeader, string lastHeader) {
         using var source = IntegerPageFormulas();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "C", (object?)last ?? DBNull.Value);
         rows.Rows.Add(2, "B", 99);
         rows.Rows.Add(1, "A", first);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("de-DE") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("de-DE") };
         options.Parameters.Set("LanguageCode", 11d);
         var pages = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages;
         Assert.Collection(pages,
@@ -31,7 +31,7 @@ public sealed partial class CrystalReportProgramTests {
             page => Assert.Equal(new[] { lastHeader, "C", "D" }, page.Items.OfType<PlacedReportText>().Select(item => item.Value)));
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var document = XDocument.Load(output);
         XNamespace ns = document.Root!.Name.Namespace;
         string header = Assert.Single(document.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value;
@@ -44,9 +44,9 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlPageCountersAloneKeepTheHeaderOutsideTheTablix() {
         using var source = IntegerPageFormulas(recordScoped: false);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var document = XDocument.Load(output);
         XNamespace ns = document.Root!.Name.Namespace;
         string header = Assert.Single(document.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value;
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlPageFormulasUseTypedFieldsFromTheSameFirstOrLastRecord() {
         using var source = PageRecordFormulas();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -89,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(40, "A", 9, "München|%7C", 1234.125d);
         rows.Rows.Add(20, "C", 9, DBNull.Value, 8d);
         rows.Rows.Add(30, "B", 11, string.Empty, -1234.625d);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         var result = plan.Prepare(options).Run();
@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "A", "B", "Other  -1,234.63" }, Text(plan.Prepare(options).Run().Pages[0]));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_LIMIT" &&
             item.LossKind == OfficeConversionLossKind.Omission);
         var document = XDocument.Load(output);

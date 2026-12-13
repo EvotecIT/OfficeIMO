@@ -7,15 +7,15 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeBasicPrintCounterAllowsTypedDataAndReportsUnsupportedPrintEvaluation() {
         using var native = BasicPrintCounterReport();
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)8, "Second");
         rows.Rows.Add((short)2, "First");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         var table = Assert.Single(result.Tables);
         Assert.Equal(new[] { "Items.Code", "Items.Label" }, table.Columns.Cast<DataColumn>().Select(column => column.ColumnName));
         Assert.Collection(table.Rows.Cast<DataRow>(),
@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeBasicPrintCounterRequiresItsDeclaredVariableAndMatchingResult(
         bool wrongDeclaration, bool wrongResult, string diagnostic) {
         using var native = BasicPrintCounterReport(wrongDeclaration, wrongResult);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains(diagnostic, failure.Message);
     }
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeBasicPrintCounterCannotBeUsedAsADataFormulaOperand() {
         using var native = BasicPrintCounterReport(useAsDataOperand: true);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Equal("Derived amount", failure.Location);
         Assert.Contains("Unresolved declarative calculated field", failure.Message);

@@ -21,12 +21,12 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("PromptManager", new byte[16]),
             new OfficeCompoundStream(OfficeOlePropertySetWriter.SummaryInformationStreamName, summary)
         ]));
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 5; i++) rows.Rows.Add(i, $"Order {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
             last => Assert.Equal(new[] { title, "Order 5" }, Lines(last.ExtractText())));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var xml = XElement.Load(rdl);
         XNamespace ns = xml.Name.Namespace;

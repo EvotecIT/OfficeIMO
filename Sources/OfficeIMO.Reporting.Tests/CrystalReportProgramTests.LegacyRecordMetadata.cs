@@ -27,13 +27,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(Data()))
         ]));
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(30, "Later");
         rows.Rows.Add(2, "Earlier");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         var blocked = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", blocked.Code);
@@ -61,13 +61,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(Data()))
         ]));
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(30, "Later");
         rows.Rows.Add(2, "Earlier");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(new[] { "Earlier", "Later" }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => row["Items.Label"]));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
         foreach (var malformed in new[] { Data(version: 14), Data(saved: 0), Data(expression: "False"), Data(third: true) }) {
@@ -78,13 +78,13 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeVersionTenReportRunsTypedApplicationRecordsWithoutLaterPromptMetadata() {
         using var native = LegacyRecordMetadataReport();
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var records = new DataTable();
         records.Columns.Add("Items.Code", typeof(int));
         records.Rows.Add(30);
         records.Rows.Add(2);
-        var run = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = records }
+        var run = definition.Compile(ReportOutputs.ExcelData).Prepare(new ReportData {
+            Tables = { ["Records"] = records }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(run.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Empty(definition.Parameters);
@@ -93,13 +93,13 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeVersionElevenRunsTypedApplicationRowsWithAnEmptyCompactPromptDirectory() {
         using var native = CompactPromptDirectoryReport();
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var records = new DataTable();
         records.Columns.Add("Items.Code", typeof(int));
         records.Rows.Add(30);
         records.Rows.Add(2);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = records }
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(new ReportData {
+            Tables = { ["Records"] = records }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Empty(definition.Parameters);
@@ -113,7 +113,7 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeCompactEmptyPromptDirectoryRequiresAnExactCrystalElevenProfile(
         int major, int minor, bool nonEmptyDirectory, bool orphanStream) {
         using var native = CompactPromptDirectoryReport(major, minor, nonEmptyDirectory, orphanStream);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("Unexpected prompt metadata", error.Message);
     }
@@ -125,14 +125,14 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeCompactXiOptionsPreserveSortedTypedRowsAndPositionedDetails(int savedFlags, bool metadataPair) {
         using var native = CompactXiOptionsReport(saveData: savedFlags, saveSummaries: savedFlags,
             metadata: metadataPair ? [.. Record(0x0170, new byte[18]), .. Record(0x0171)] : []);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(30, "Later");
         rows.Rows.Add(2, "Earlier");
-        var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
+        var result = definition.Compile(ReportOutputs.ExcelData | ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Equal(new[] { "Earlier", "Later" }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
@@ -165,7 +165,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static void AssertCompactXiFailure(Stream native, string reason) {
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
     }
@@ -219,7 +219,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(12, 0, 6, "Missing report options")]
     public void NativeShortRecordMetadataRequiresTheKnownEmptyLegacyProfile(int major, int minor, int variant, string reason) {
         using var native = LegacyRecordMetadataReport(major, minor, variant);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message, StringComparison.Ordinal);
     }

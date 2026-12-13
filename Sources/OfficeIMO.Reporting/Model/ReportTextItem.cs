@@ -68,6 +68,8 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool SuppressZeroDisplay { get; init; }
     internal bool DeferToDetailPage { get; init; }
     internal bool Grows { get; init; }
+    /// <summary>The source asked to keep the text box on one page. It always is, so this only matters when saving as RDL.</summary>
+    internal bool KeepsTogether { get; init; }
     internal bool MustFitAuthoredHeight { get; init; }
     internal bool TruncateWrappedLines { get; init; }
     internal bool HasFixedScalarClipping { get; init; }

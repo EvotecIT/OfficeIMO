@@ -27,21 +27,21 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Record");
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             Culture = CultureInfo.GetCultureInfo("fr-FR"),
             PrintDate = new DateTimeOffset(2027, 1, 4, 12, 0, 0, TimeSpan.Zero),
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
+            Tables = { ["Records"] = rows }
         };
         options.Parameters.Set("LanguageCode", 11d);
-        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx);
+        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.ExcelData);
         var missing = Assert.Throws<ReportException>(() => combined.Prepare(options));
         Assert.Equal("REPORT_DATA_REFRESH_MISSING", missing.Code);
-        Assert.Equal((short)7, definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run().Tables.Single().Rows[0][0]);
+        Assert.Equal((short)7, definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run().Tables.Single().Rows[0][0]);
 
         var retrieved = new DateTimeOffset(2026, 12, 4, 3, 4, 5, TimeSpan.FromHours(5.5));
-        options.DataRefreshedAt = retrieved;
+        options.RefreshedAt = retrieved;
         var prepared = combined.Prepare(options);
-        options.DataRefreshedAt = null;
+        options.RefreshedAt = null;
         var result = prepared.Run();
         var text = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "04/12/2026", expectedTime, "Record" }, text.Select(item => item.Value));
@@ -56,7 +56,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(expectedTime, pdf.ExtractText());
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read);
         using var sheet = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -68,16 +68,16 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(retrieved.TimeOfDay.TotalDays, double.Parse(clock.Element(spreadsheet + "v")!.Value, CultureInfo.InvariantCulture), 14);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         var ns = report.Root!.Name.Namespace;
         var parameter = Assert.Single(report.Descendants(ns + "ReportParameter"),
             entry => entry.Element(ns + "DataType")?.Value == "DateTime");
-        Assert.Equal("DataRefreshedAt", parameter.Attribute("Name")?.Value);
+        Assert.Equal("RefreshedAt", parameter.Attribute("Name")?.Value);
         var refreshRuns = report.Descendants(ns + "TextRun").Where(run =>
-            run.Element(ns + "Value")?.Value.Contains("Parameters!DataRefreshedAt.Value") == true).ToArray();
-        Assert.Equal(new[] { "=CDate(Parameters!DataRefreshedAt.Value).Date",
-                "=DateTime.MinValue.Add(CDate(Parameters!DataRefreshedAt.Value).TimeOfDay)" },
+            run.Element(ns + "Value")?.Value.Contains("Parameters!RefreshedAt.Value") == true).ToArray();
+        Assert.Equal(new[] { "=CDate(Parameters!RefreshedAt.Value).Date",
+                "=DateTime.MinValue.Add(CDate(Parameters!RefreshedAt.Value).TimeOfDay)" },
             refreshRuns.Select(run => run.Element(ns + "Value")?.Value));
         Assert.Equal(new[] { "d", rdlFormat }, refreshRuns.Select(run => run.Element(ns + "Style")?.Element(ns + "Format")?.Value));
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_DATA_REFRESH");
@@ -92,7 +92,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Record", record.Value);
         Assert.Equal(text[2].Rectangle.Top, record.Rectangle.Top);
         using var hiddenRdl = new MemoryStream();
-        RdlReport.Save(hidden, hiddenRdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(hidden, hiddenRdl, OfficeLossPolicy.Report);
         var hiddenReport = XDocument.Load(hiddenRdl);
         Assert.DoesNotContain(hiddenReport.Descendants(ns + "ReportParameter"),
             entry => entry.Element(ns + "DataType")?.Value == "DateTime");

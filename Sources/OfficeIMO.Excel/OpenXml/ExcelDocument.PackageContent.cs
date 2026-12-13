@@ -270,14 +270,14 @@ namespace OfficeIMO.Excel {
         private byte[]? ReadMaterializedVbaProject(long maximumBytes) => ReadMaterializedMacroBytes(maximumBytes);
 
         /// <summary>Checks signature authorization before the workbook's own metadata changes.</summary>
-        private void EnsureCanReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaWriteOptions options) {
+        private void EnsureCanReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaEditOptions options) {
             ValidateVbaRecoveryLimit(options);
             ExcelPartRef part = VbaProjectPart;
             if (part.Exists && !IsUnchangedVbaProject(part, bytes)) CheckVbaSignatureRemoval(part, options);
         }
 
         /// <summary>Writes the VBA project, adding the part when there is none and dropping signatures the change invalidates.</summary>
-        private bool ReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaWriteOptions options) {
+        private bool ReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaEditOptions options) {
             ValidateVbaRecoveryLimit(options);
             ExcelPartRef workbook = WorkbookPartRoot;
             ExcelPartRef existing = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
@@ -303,12 +303,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void ValidateVbaRecoveryLimit(OfficeVbaWriteOptions options) {
-            if (options.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaximumRecoveryBytes));
+        private static void ValidateVbaRecoveryLimit(OfficeVbaEditOptions options) {
+            if (options.MaxRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaxRecoveryBytes));
         }
 
-        private void CheckVbaSignatureRemoval(ExcelPartRef part, OfficeVbaWriteOptions options) {
-            if (HasVbaSignature(part) && !options.AllowSignatureRemoval) {
+        private void CheckVbaSignatureRemoval(ExcelPartRef part, OfficeVbaEditOptions options) {
+            if (HasVbaSignature(part) && !options.RemoveSignatures) {
                 throw new InvalidOperationException("Changing the VBA project invalidates its signatures. Explicit signature removal is required.");
             }
         }

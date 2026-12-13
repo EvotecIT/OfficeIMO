@@ -20,8 +20,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add((short)7, "Available");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
 
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
@@ -82,13 +82,13 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
         if (type == CrystalSavedFieldType.String) {
-            var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+            var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
             Assert.StartsWith("Interest", failure.Location);
             Assert.Contains("requires a Number or Date operand", failure.Message);
             return;
         }
 
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -98,9 +98,9 @@ public sealed partial class CrystalReportProgramTests {
         } else {
             rows.Rows.Add((short)7, "Present");
         }
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11);
-        var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var data = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal("Present", Assert.Single(data.Tables).Rows[0]["Items.Label"]);
         if (expected is null) {
             var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
@@ -127,20 +127,20 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
         if (declaresDependency) {
-            var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+            var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
             Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
             Assert.Contains("Undeclared declarative formula dependency", failure.Message);
             return;
         }
 
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(42.25d, "Present");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11);
-        var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var data = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(42.25d, Assert.Single(data.Tables).Rows[0]["Items.Code"]);
         if (placeFormula) {
             var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));

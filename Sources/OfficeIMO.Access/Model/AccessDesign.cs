@@ -39,7 +39,7 @@ namespace OfficeIMO.Access {
         ReportFooter
     }
 
-    /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
+    /// <summary>A form or report layout.</summary>
     public sealed partial class AccessDesign {
         internal readonly record struct Control(short Kind, string Name, string? Caption, AccessColumn? Field,
             int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression, string? Output = null, byte[]? Bitmap = null);
@@ -64,22 +64,27 @@ namespace OfficeIMO.Access {
         internal AccessColumn? FindField(string name) => _projection != null ? _projection.Find(name) :
             Source?.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>Creates a layout with one Detail section.</summary>
-        public AccessDesign(string caption, int width = 8640, int detailHeight = 2880) {
+        /// <summary>Creates a layout with one Detail section. The default size is 6 by 2 inches.</summary>
+        public AccessDesign(string caption, OfficeLength? width = null, OfficeLength? detailHeight = null)
+            : this(caption, AccessTwips.From(width, nameof(width)) ?? 8640, AccessTwips.From(detailHeight, nameof(detailHeight)) ?? 2880) { }
+
+        internal AccessDesign(string caption, int width, int detailHeight) {
             ValidateCaption(caption);
             if (width is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(width));
             if (detailHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(detailHeight));
             Caption = caption;
-            Width = width;
-            DetailHeight = detailHeight;
+            WidthTwips = width;
+            DetailHeightTwips = detailHeight;
         }
 
         /// <summary>Caption of the form or report.</summary>
         public string Caption { get; }
-        /// <summary>Width in twips.</summary>
-        public int Width { get; }
-        /// <summary>Detail section height in twips.</summary>
-        public int DetailHeight { get; }
+        internal int WidthTwips { get; }
+        internal int DetailHeightTwips { get; }
+        /// <summary>Form or report width.</summary>
+        public OfficeLength Width => AccessTwips.Length(WidthTwips);
+        /// <summary>Detail section height.</summary>
+        public OfficeLength DetailHeight => AccessTwips.Length(DetailHeightTwips);
 
         internal AccessFormView? View { get; private set; }
 
@@ -117,12 +122,22 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Add a static label to a section.</summary>
-        public AccessDesign Label(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+        /// <summary>Adds a static label to a section.</summary>
+        public AccessDesign Label(string name, string caption, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return Label(name, caption, left, top, width, height, section);
+        }
+
+        internal AccessDesign Label(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(100, name, caption, null, left, top, width, height, section);
 
-        /// <summary>Adds a two-state check box bound to a Yes/No field. Dimensions are in twips.</summary>
-        public AccessDesign CheckBox(string name, AccessColumn field, int left, int top, int width, int height,
+        /// <summary>Adds a two-state check box bound to a Yes/No field.</summary>
+        public AccessDesign CheckBox(string name, AccessColumn field, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return CheckBox(name, field, left, top, width, height, section);
+        }
+
+        internal AccessDesign CheckBox(string name, AccessColumn field, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (field.DataType != AccessDataType.Boolean) throw new ArgumentException("Bind a Yes/No field.", nameof(field));
@@ -134,7 +149,12 @@ namespace OfficeIMO.Access {
         /// <summary>Adds a two-column lookup to the Detail section of a local table form.</summary>
         /// <remarks>Bind an Int32 field to a local Int32 or AutoNumber key and Short Text label.
         /// New combo boxes follow existing inputs unless TabOrder specifies another order. The lookup is stored without executing SQL.</remarks>
-        public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
+        public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField, AccessBounds bounds) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return ComboBox(name, field, valueField, displayField, left, top, width, height);
+        }
+
+        internal AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
             int left, int top, int width, int height) {
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (valueField == null) throw new ArgumentNullException(nameof(valueField));
@@ -155,12 +175,22 @@ namespace OfficeIMO.Access {
         }
 
 #pragma warning disable RS0026 // A table column and a query output name select different binding sources.
-        /// <summary>Bind a text box to an integer, Single, Double, Short Text, Date/Time or Currency field in the record source.</summary>
-        public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+        /// <summary>Binds a text box to an integer, Single, Double, Short Text, Date/Time or Currency field in the record source.</summary>
+        public AccessDesign TextBox(string name, AccessColumn field, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return TextBox(name, field, left, top, width, height, section);
+        }
+
+        internal AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
         /// <summary>Binds to a named output of the saved query selected with Bind. Use the alias for an aggregate or calculation.</summary>
-        public AccessDesign TextBox(string name, string outputName, int left, int top, int width, int height,
+        public AccessDesign TextBox(string name, string outputName, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return TextBox(name, outputName, left, top, width, height, section);
+        }
+
+        internal AccessDesign TextBox(string name, string outputName, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             if (_projection == null) throw new InvalidOperationException("Bind a saved query before choosing an output name.");
             var output = _projection.Resolve(outputName);
@@ -171,7 +201,12 @@ namespace OfficeIMO.Access {
 #pragma warning restore RS0026
 
         /// <summary>Adds a calculated text box in Detail, a form or page header or footer, or a group or report footer. Page sections can reference the one-based [Page] number and total [Pages].</summary>
-        public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
+        public AccessDesign CalculatedTextBox(string name, AccessExpression expression, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return CalculatedTextBox(name, expression, left, top, width, height, section);
+        }
+
+        internal AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             ValidateCalculation(expression, section);
             return Add(109, name, null, null, left, top, width, height, section, expression);
@@ -228,15 +263,23 @@ namespace OfficeIMO.Access {
             }
         }
 
-        /// <summary>Add a command button without an event handler.</summary>
-        public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+        /// <summary>Adds a command button without an event handler.</summary>
+        public AccessDesign Button(string name, string caption, AccessBounds bounds, AccessSection section = AccessSection.Detail) {
+            var (left, top, width, height) = bounds.ToTwips(nameof(bounds));
+            return Button(name, caption, left, top, width, height, section);
+        }
+
+        internal AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(104, name, caption, null, left, top, width, height, section);
 
         internal int ReportHeaderHeight { get; private set; }
         internal int ReportFooterHeight { get; private set; }
 
-        /// <summary>Adds a report header and footer for labels and report totals. Heights are in twips.</summary>
-        public AccessDesign ReportSections(int headerHeight, int footerHeight) {
+        /// <summary>Adds a report header and footer for labels and report totals.</summary>
+        public AccessDesign ReportSections(OfficeLength headerHeight, OfficeLength footerHeight) =>
+            ReportSections(AccessTwips.From(headerHeight, nameof(headerHeight)), AccessTwips.From(footerHeight, nameof(footerHeight)));
+
+        internal AccessDesign ReportSections(int headerHeight, int footerHeight) {
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (ReportHeaderHeight != 0) throw new InvalidOperationException("Report sections already exist.");
@@ -256,8 +299,11 @@ namespace OfficeIMO.Access {
         internal int FormHeaderHeight { get; private set; }
         internal int FormFooterHeight { get; private set; }
 
-        /// <summary>Adds a form header and footer for fixed controls, current record values and totals. Heights are in twips.</summary>
-        public AccessDesign FormSections(int headerHeight, int footerHeight) {
+        /// <summary>Adds a form header and footer for fixed controls, current record values and totals.</summary>
+        public AccessDesign FormSections(OfficeLength headerHeight, OfficeLength footerHeight) =>
+            FormSections(AccessTwips.From(headerHeight, nameof(headerHeight)), AccessTwips.From(footerHeight, nameof(footerHeight)));
+
+        internal AccessDesign FormSections(int headerHeight, int footerHeight) {
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (FormHeaderHeight != 0) throw new InvalidOperationException("Form sections already exist.");
@@ -289,9 +335,16 @@ namespace OfficeIMO.Access {
 
         internal (int Left, int Top, int Right, int Bottom)? Margins { get; private set; }
 
-        /// <summary>Stores single-column report margins in twips without selecting paper or a printer.</summary>
-        /// <remarks>Use ReadPageSettings(width, height) with the oriented sheet dimensions when paginating.</remarks>
-        public AccessDesign PageMargins(int left, int top, int right, int bottom) {
+        /// <summary>Stores single-column report margins without selecting paper or a printer.</summary>
+        /// <remarks>Pass the sheet size to ReadPageSettings when paginating.</remarks>
+        public AccessDesign PageMargins(OfficeLength left, OfficeLength top, OfficeLength right, OfficeLength bottom) =>
+            PageMargins(AccessTwips.From(left, nameof(left)), AccessTwips.From(top, nameof(top)),
+                AccessTwips.From(right, nameof(right)), AccessTwips.From(bottom, nameof(bottom)));
+
+        /// <summary>Stores the same margin on all four sides.</summary>
+        public AccessDesign PageMargins(OfficeLength margin) => PageMargins(margin, margin, margin, margin);
+
+        internal AccessDesign PageMargins(int left, int top, int right, int bottom) {
             if (left is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(left));
             if (top is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(top));
             if (right is < 0 or > 31680) throw new ArgumentOutOfRangeException(nameof(right));
@@ -303,8 +356,11 @@ namespace OfficeIMO.Access {
         internal int PageHeaderHeight { get; private set; }
         internal int PageFooterHeight { get; private set; }
 
-        /// <summary>Add a report page header and footer with heights in twips.</summary>
-        public AccessDesign PageSections(int headerHeight, int footerHeight) {
+        /// <summary>Adds a report page header and footer.</summary>
+        public AccessDesign PageSections(OfficeLength headerHeight, OfficeLength footerHeight) =>
+            PageSections(AccessTwips.From(headerHeight, nameof(headerHeight)), AccessTwips.From(footerHeight, nameof(footerHeight)));
+
+        internal AccessDesign PageSections(int headerHeight, int footerHeight) {
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (PageHeaderHeight != 0) throw new InvalidOperationException("Page sections already exist.");
@@ -355,7 +411,7 @@ namespace OfficeIMO.Access {
         private AccessDesign Add(short kind, string name, string? caption, AccessColumn? field,
             int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null, string? outputName = null, byte[]? bitmap = null) {
             int sectionHeight = section switch {
-                AccessSection.Detail => DetailHeight,
+                AccessSection.Detail => DetailHeightTwips,
                 AccessSection.ReportHeader when ReportHeaderHeight > 0 => ReportHeaderHeight,
                 AccessSection.ReportFooter when ReportFooterHeight > 0 => ReportFooterHeight,
                 AccessSection.ReportHeader or AccessSection.ReportFooter => throw new InvalidOperationException("Call ReportSections before adding report controls."),
@@ -380,7 +436,7 @@ namespace OfficeIMO.Access {
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
-            ValidateBounds(Width, sectionHeight, left, top, width, height);
+            ValidateBounds(WidthTwips, sectionHeight, left, top, width, height);
             if (kind is not (103 or 106 or 109 or 111)) ValidateCaption(caption!);
             if (field != null) {
                 field.EnsureAttached();

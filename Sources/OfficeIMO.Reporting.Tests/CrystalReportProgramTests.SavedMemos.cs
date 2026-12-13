@@ -69,22 +69,22 @@ public sealed partial class CrystalReportProgramTests {
         ];
         using var input = withChild ? UnlinkedParentReport(true, parent: source, saved: saved)
             : new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(source)), .. saved]));
-        var options = new CrystalReportOptions { FormatKey = SyntheticFormatKey };
-        var entry = ReportEstate.Inspect(input, CrystalReportImport.CreateEstateFormat(options));
+        var options = new CrystalReportLoadOptions { FormatKey = SyntheticFormatKey };
+        var entry = ReportInventory.Inspect(input, CrystalReport.CreateFormat(options));
         Assert.Equal(4, entry.DeclaredSavedRows);
-        Assert.Equal(ReportEstateStatus.DefinitionCompiled, entry.Readiness[ReportOutputs.TabularXlsx].Status);
+        Assert.Equal(ReportInventoryStatus.Supported, entry.Readiness[ReportOutputs.ExcelData].Status);
         input.Position = 0;
-        var raw = CrystalReportImport.ExtractSavedRecords(input, options);
-        using var rows = raw.CopyData("SavedRecords");
+        using var rows = CrystalReport.ReadSavedRecords(input, options);
+        options.UseSavedData = true;
         Assert.Equal("Łódź\r\n文", rows.Rows[3][0]);
         input.Position = 0;
         if (withChild) {
             Assert.Equal("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", entry.SavedDataFinding?.Code);
-            Assert.Equal("CRYSTAL_PROFILE_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReportImport.Load(input, options, true)).Code);
+            Assert.Equal("CRYSTAL_PROFILE_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.Load(input, options)).Code);
         } else {
             Assert.Null(entry.SavedDataFinding);
-            var report = CrystalReportImport.Load(input, options, true);
-            using var table = report.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run().CopyData("Records");
+            var report = CrystalReport.Load(input, options);
+            using var table = report.ToDataTable();
             Assert.Equal(rows.Rows.Cast<DataRow>().Select(row => row[0]), table.Rows.Cast<DataRow>().Select(row => row[0]));
         }
     }

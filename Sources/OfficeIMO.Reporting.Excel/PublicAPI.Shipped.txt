@@ -1,6 +1,14 @@
 #nullable enable
+OfficeIMO.Reporting.Excel.ReportExcelExportOptions
+OfficeIMO.Reporting.Excel.ReportExcelExportOptions.Clone() -> OfficeIMO.Reporting.Excel.ReportExcelExportOptions!
+OfficeIMO.Reporting.Excel.ReportExcelExportOptions.Layout.get -> OfficeIMO.Reporting.Excel.ReportExcelLayout
+OfficeIMO.Reporting.Excel.ReportExcelExportOptions.Layout.set -> void
+OfficeIMO.Reporting.Excel.ReportExcelExportOptions.ReportExcelExportOptions() -> void
 OfficeIMO.Reporting.Excel.ReportExcelExtensions
-static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsLayoutXlsx(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsLayoutXlsx(this OfficeIMO.Reporting.ReportResult! report, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsTabularXlsx(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsTabularXlsx(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Reporting.Excel.ReportExcelLayout
+OfficeIMO.Reporting.Excel.ReportExcelLayout.Data = 0 -> OfficeIMO.Reporting.Excel.ReportExcelLayout
+OfficeIMO.Reporting.Excel.ReportExcelLayout.Pages = 1 -> OfficeIMO.Reporting.Excel.ReportExcelLayout
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsExcel(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Excel.ReportExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsExcel(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Excel.ReportExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsExcelAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Excel.ReportExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsExcelAsync(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportData? data = null, OfficeIMO.Reporting.Excel.ReportExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

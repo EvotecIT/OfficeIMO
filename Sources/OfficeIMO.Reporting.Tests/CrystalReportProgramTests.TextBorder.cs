@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void VisibleNativeTextBorderKeepsItsColorAndEdgesAcrossOutputs(bool frame) {
         var definition = ReadNativeTextBorder(0x00800000, frame ? [1, 1, 1, 1] : [0, 0, 0, 1]);
-        var result = RunNativeTextBorder(definition, ReportOutputs.Pdf | ReportOutputs.LayoutXlsx);
+        var result = RunNativeTextBorder(definition, ReportOutputs.Pdf | ReportOutputs.ExcelPages);
         var text = Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(result.Pages).Items));
         Assert.Equal("Special line", text.Value);
         Assert.Equal(0, text.Appearance.TextRgb);
@@ -54,7 +54,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(frame ? text.Rectangle.Top + .5 : text.Rectangle.Top + text.Rectangle.Height - .25, stroke.Y, 3);
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read, leaveOpen: true);
         using var sheetPart = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -72,7 +72,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.All(visibleEdges, edge => Assert.Equal("FF000080", (string?)edge.Element(x + "color")?.Attribute("rgb")));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var report = XElement.Load(rdl);
         XNamespace r = report.Name.Namespace;
@@ -81,19 +81,19 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Solid", (string?)boxBorder.Element(r + "Style"));
     }
 
-    private static ReportDefinition ReadNativeTextBorder(int color, byte[] sides) {
+    private static ReportDocument ReadNativeTextBorder(int color, byte[] sides) {
         byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(
             includePageHeader: false, includeReportFooter: false, detailBorder: (color, sides))];
         using var source = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
     }
 
-    private static ReportResult RunNativeTextBorder(ReportDefinition definition, ReportOutputs outputs) {
+    private static ReportResult RunNativeTextBorder(ReportDocument definition, ReportOutputs outputs) {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Special line");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         return definition.Compile(outputs).Prepare(options).Run();
     }

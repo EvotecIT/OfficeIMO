@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private XElement[] WriteSection(ReportSection section, string location) {
         _token.ThrowIfCancellationRequested();
-        if (section.PageBands is not null || section.UseStandardFontMetrics || section.HasAnchoredDrawings) {
+        if ((section.PageBands is { } bands && !IsRdlPageBands(bands)) || section.UseStandardFontMetrics || section.HasAnchoredDrawings) {
             throw new ReportException("RDL_EXPORT_SECTION", location, "The report section contains page or placement behavior outside the RDL export profile.");
         }
         double bodyWidth = section.DeclaredBodyWidth ?? section.Width - section.LeftMargin - section.RightMargin;
@@ -27,14 +27,36 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
                 Size("PageHeight", section.Height, location, positive: true),
                 Size("LeftMargin", section.LeftMargin, location), Size("RightMargin", section.RightMargin, location),
-                Size("TopMargin", section.TopMargin, location), Size("BottomMargin", section.BottomMargin, location)) };
+                Size("TopMargin", section.TopMargin, location), Size("BottomMargin", section.BottomMargin, location),
+                WritePageBand("PageHeader", section.PageBands?.Header, location), WritePageBand("PageFooter", section.PageBands?.Footer, location)) };
     }
+
+    private static bool IsRdlPageBands(ReportPageBands bands) => bands.FirstPageHeader.SequenceEqual(bands.Header)
+        && bands.Header.Count <= 1 && bands.Footer.Count <= 1
+        && bands.Header.Concat(bands.Footer).All(item => item is ReportPositionedBandItem { HidesContent: RdlReader.RdlPageBandVisibility });
+
+    private XElement? WritePageBand(string name, IReadOnlyList<ReportItem>? bands, string location) {
+        if (bands is not { Count: 1 }) return null;
+        var band = (ReportPositionedBandItem)bands[0];
+        var visibility = (RdlReader.RdlPageBandVisibility)band.HidesContent!;
+        return new XElement(_ns + name, Size("Height", band.Rectangle.Height, location),
+            new XElement(_ns + "PrintOnFirstPage", visibility.OnFirstPage), new XElement(_ns + "PrintOnLastPage", visibility.OnLastPage),
+            visibility.BetweenSections ? new XElement(_ns + "PrintBetweenSections", true) : null,
+            band.Items.Count == 0 ? null : new XElement(_ns + "ReportItems", band.Items.Select(item => WriteItem(item, location))));
+    }
+
+    private XElement WriteImage(ReportImageItem image, string name) => new(_ns + "Image", new XAttribute("Name", name),
+        new XElement(_ns + "Source", "Embedded"), new XElement(_ns + "Value", image.ResourceName),
+        new XElement(_ns + "Sizing", image.KeptAspectRatio is null ? "Fit" : "FitProportional"),
+        WriteRectangle(image.Rectangle, name),
+        image.ToolTip is null ? null : new XElement(_ns + "ToolTip", image.ToolTip));
 
     private XElement WriteItem(ReportItem item, string location) {
         _token.ThrowIfCancellationRequested();
         return item switch {
             ReportTextItem text => WriteTextbox(text, text.Name ?? AnonymousName("Textbox")),
             ReportTableItem table => WriteTablix(table),
+            ReportImageItem { ResourceName: not null } image => WriteImage(image, image.Name ?? AnonymousName("Image")),
             _ => throw new ReportException("RDL_EXPORT_ITEM", location, "The item has no qualified RDL representation.")
         };
     }
@@ -51,6 +73,7 @@ internal sealed partial class RdlWriter {
         return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", new XElement(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs))),
             text.Grows ? new XElement(_ns + "CanGrow", true) : null,
+            text.KeepsTogether ? new XElement(_ns + "KeepTogether", true) : null,
             WriteRectangle(text.Rectangle, name));
     }
 
@@ -102,6 +125,12 @@ internal sealed partial class RdlWriter {
         switch (item) {
             case ReportTextItem { Name: { } name }:
                 RegisterName(name, "Textbox");
+                break;
+            case ReportImageItem { Name: { } name }:
+                RegisterName(name, "Image");
+                break;
+            case ReportPositionedBandItem band:
+                foreach (var child in band.Items) RegisterItemNames(child, depth + 1);
                 break;
             case ReportTableItem table:
                 RegisterName(table.Name, "Tablix");

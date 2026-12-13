@@ -102,15 +102,20 @@ Import-OfficePdfXfdf -Path .\Application.pdf -XfdfPath .\Application.xfdf -Outpu
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/pdf-forms.webp" data-pf-media><img src="/images/docs/pdf-forms.webp" alt="A training application with two text fields, one of them filled" width="432" height="305" loading="lazy" decoding="async" /></a><figcaption>Readers can type into the fields. The names are the ones used to fill the form above.</figcaption></figure>
+
+<!-- docs-picture: pdf-forms Application.pdf -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .H1("Application")
+        .H1("Training application")
         .Paragraph("Applicant name")
         .TextField("Applicant.Name")
         .Paragraph("Approval status")
-        .TextField("Approval.Status")))
+        .TextField("Approval.Status", value: "Waiting for approval")),
+        new PdfCreateOptions { Theme = OfficeTheme.Modern })
     .Save("Application.pdf");
 ```
 

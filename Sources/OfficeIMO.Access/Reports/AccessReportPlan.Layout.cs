@@ -5,11 +5,15 @@ namespace OfficeIMO.Access {
         private readonly Dictionary<AccessSection, AccessDesignerNode> _sections = new();
         private readonly Dictionary<string, AccessExpression> _expressions = new(StringComparer.OrdinalIgnoreCase);
 
+        private readonly AccessPreviewOptions _options;
+        private readonly Func<AccessReportPageSettings> _storedSettings;
         private readonly (OfficeFontInfo? Font, OfficeColor? Color) _labelStyle;
 
-        internal AccessReportPlan(AccessDesigner report, AccessPreviewMode mode, CancellationToken cancellation) {
-            var layout = AccessDesignReader.ReadForEvaluation(report, _sections, mode, cancellation);
+        internal AccessReportPlan(AccessDesigner report, AccessPreviewOptions options, CancellationToken cancellation) {
+            var layout = AccessDesignReader.ReadForEvaluation(report, _sections, options.Mode, cancellation);
             Definition = report.Definition!;
+            _options = options;
+            _storedSettings = () => report.ReadPageSettings();
             _labelStyle = AccessDesigner.ReadLabelStyle(Definition);
             RecordSource = layout.RecordSource!;
             IsQuery = layout.Query != null;

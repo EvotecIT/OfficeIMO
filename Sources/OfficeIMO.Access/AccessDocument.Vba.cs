@@ -9,19 +9,20 @@ namespace OfficeIMO.Access {
             if (VbaProject.CatalogStatus != AccessCatalogStatus.Decoded)
                 throw new NotSupportedException("The Access VBA project is not decoded. Its native storage remains preserve-only.");
             options ??= new OfficeVbaReadOptions();
-            if (options.MaximumProjectBytes < 1 || options.MaximumExpandedBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
-            OfficeVbaProject project = OfficeVbaProject.Load(_mutation?.ProjectBytes ?? (_mutation?.ReadProjection ?? NativeDatabase!).DetachVbaProject(options.MaximumProjectBytes, cancellationToken), options);
+            if (options.MaxProjectBytes < 1 || options.MaxExpandedBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
+            OfficeVbaProject project = OfficeVbaProject.Load(_mutation?.ProjectBytes ?? (_mutation?.ReadProjection ?? NativeDatabase!).DetachVbaProject(options.MaxProjectBytes, cancellationToken), options);
             BindVbaModuleIdentities(project, Catalog.Items, undoable: false);
             return project;
         }
 
         /// <summary>Stages a shared VBA project in a qualified native MDB/ACCDB snapshot. Call Save to persist it.</summary>
         /// <remarks>Native table schemas and unrelated application objects remain unchanged. No VBA is executed or compiled. Storage, host metadata and permission layouts outside the qualified boundary are rejected before document mutation.</remarks>
-        public void SetVbaProject(OfficeVbaProject project, OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
-            SetVbaProjectCore(project, options, cancellationToken, null, null);
+        public void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(project);
+            WithApplicationStorage(target => { target.SetVbaProjectCore(project, options, cancellationToken, null, null); return true; }, cancellationToken);
         }
 
-        private void SetVbaProjectCore(OfficeVbaProject project, OfficeVbaWriteOptions? options, CancellationToken cancellationToken,
+        private void SetVbaProjectCore(OfficeVbaProject project, OfficeVbaEditOptions? options, CancellationToken cancellationToken,
             ISet<string>? addedHosts, IReadOnlyDictionary<string, byte[]>? hostStreams) {
             ArgumentNullException.ThrowIfNull(project);
             EnsureMutationAllowed(); cancellationToken.ThrowIfCancellationRequested();
@@ -30,7 +31,7 @@ namespace OfficeIMO.Access {
             ValidateSourceIdentity(cancellationToken);
             AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase;
             IReadOnlyDictionary<OfficeVbaModule, string> appliedNames = ResolveVbaModuleNames(project);
-            options ??= ApplicationWriteOptions();
+            options ??= ApplicationEditOptions();
             var (bytes, compound) = WriteVbaProject(project, options, cancellationToken);
             const string prefix = "VBA/VBAProject/";
             AccessStorageStream[] original = ApplicationStreams.Where(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -43,7 +44,7 @@ namespace OfficeIMO.Access {
                 return;
             }
             OfficeVbaProject current = original.Length == 0 ? OfficeVbaProject.Create(project.Name, project.CodePage)
-                : GetVbaProject(new OfficeVbaReadOptions { MaximumProjectBytes = options.MaximumProjectBytes, MaximumExpandedBytes = options.MaximumExpandedBytes }, cancellationToken);
+                : GetVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes }, cancellationToken);
             if (current.IsProtected || project.IsProtected) throw new InvalidOperationException("Access VBA editing does not bypass project protection.");
             HashSet<string> hosts = source.GetVbaHostNames(current);
             if (addedHosts != null) hosts.UnionWith(addedHosts);
@@ -54,17 +55,17 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Adding new form/report code-behind requires qualified host metadata authoring.");
             }
             ValidateNativeApplicationMutation(options);
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, source.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, source.Snapshot().Length) + options.MaxProjectBytes));
             AccessNativeWriter plan;
             using (source.PreserveMutationMetadataAllowance())
                 plan = source.BuildVbaMutation(project, compound, maximumBytes, cancellationToken, hosts, appliedNames, hostStreams);
-            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, options.MaximumRecoveryBytes, cancellationToken, "vba.apply");
+            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, options.MaxRecoveryBytes, cancellationToken, "vba.apply");
         }
 
         private static (byte[] Bytes, OfficeCompoundFile Compound) WriteVbaProject(OfficeVbaProject project,
-            OfficeVbaWriteOptions options, CancellationToken cancellationToken) {
+            OfficeVbaEditOptions options, CancellationToken cancellationToken) {
             byte[] bytes = project.Write(options).GetBytes();
-            var limits = new OfficeCompoundReadOptions(maxStreamBytes: options.MaximumProjectBytes, maxTotalStreamBytes: options.MaximumProjectBytes);
+            var limits = new OfficeCompoundReadOptions(maxStreamBytes: options.MaxProjectBytes, maxTotalStreamBytes: options.MaxProjectBytes);
             if (!OfficeCompoundFileReader.TryRead(bytes, limits, cancellationToken, out OfficeCompoundFile? compound, out string? error) || compound == null)
                 throw new InvalidDataException(error ?? "The VBA writer did not produce a valid project.");
             return (bytes, compound);

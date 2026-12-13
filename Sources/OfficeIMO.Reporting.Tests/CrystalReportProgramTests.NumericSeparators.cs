@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1234.5d, "Record");
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.ExcelData);
 
         var english = Run("en-US");
         Check(english, "1.234,50", "1234.50", 1234.5d);
@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(1234.5d, english.Tables.Single().Rows[0]["Items.Code"]);
 
         using var workbook = new MemoryStream();
-        german.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
+        german.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report);
         workbook.Position = 0;
         using (var package = new ZipArchive(workbook, ZipArchiveMode.Read)) {
             XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         try {
             string path = Path.Combine(directory, "report.xlsx");
             File.WriteAllBytes(path, workbook.ToArray());
-            var failure = Assert.Throws<ReportException>(() => english.SaveAsLayoutXlsx(path, OfficeConversionLossPolicy.Allow, default));
+            var failure = Assert.Throws<ReportException>(() => english.SaveAsLayoutXlsx(path, OfficeLossPolicy.Report, default));
             Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
             Assert.Contains("separators", failure.Message);
             Assert.Equal(workbook.ToArray(), File.ReadAllBytes(path));
@@ -58,7 +58,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var doc = XDocument.Load(rdl);
         var rdlNs = doc.Root!.Name.Namespace;
         var numbers = doc.Descendants(rdlNs + "TextRun")
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
             });
 
         ReportResult Run(string culture) {
-            var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
+            var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
             options.Parameters.Set("LanguageCode", 11d);
             return plan.Prepare(options).Run();
         }
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Numeric separators", error.Message);
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadSeparatedNumber(string group) {
+    private static (ReportDocument Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadSeparatedNumber(string group) {
         const string sum = "Sum of Items.Code";
         byte[] layout = RecordScopedPageLayout(sum, 0, sum, 2, 0, numericFurniture: true,
             headerPool: 2, headerSeparators: (group, ","));

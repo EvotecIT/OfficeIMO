@@ -30,8 +30,11 @@ namespace OfficeIMO.Access {
         /// <summary>Stores an explicit busy cursor setting.</summary>
         public static AccessHourglassAction Hourglass(bool enabled) => new(enabled);
 
-        /// <summary>Stores a one-based form page and optional horizontal and vertical offsets in twips.</summary>
-        public static AccessGoToPageAction GoToPage(int page, int? right = null, int? down = null) {
+        /// <summary>Stores a one-based form page and optional horizontal and vertical offsets.</summary>
+        public static AccessGoToPageAction GoToPage(int page, OfficeLength? right = null, OfficeLength? down = null) =>
+            GoToPage(page, AccessTwips.From(right, nameof(right)), AccessTwips.From(down, nameof(down)));
+
+        internal static AccessGoToPageAction GoToPage(int page, int? right, int? down) {
             if (page is < 1 or > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(page));
             if (right is < 0 or > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(right));
             if (down is < 0 or > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(down));
@@ -71,16 +74,18 @@ namespace OfficeIMO.Access {
     public sealed class AccessGoToPageAction : AccessMacroAction {
         internal AccessGoToPageAction(int page, int? right, int? down) : base("GoToPage") {
             Page = page;
-            Right = right;
-            Down = down;
+            RightTwips = right;
+            DownTwips = down;
         }
 
         /// <summary>One-based destination page.</summary>
         public int Page { get; }
-        /// <summary>Horizontal offset in twips, or null if omitted.</summary>
-        public int? Right { get; }
-        /// <summary>Vertical offset in twips, or null if omitted.</summary>
-        public int? Down { get; }
+        internal int? RightTwips { get; }
+        internal int? DownTwips { get; }
+        /// <summary>Horizontal offset, or null if omitted.</summary>
+        public OfficeLength? Right => AccessTwips.Length(RightTwips);
+        /// <summary>Vertical offset, or null if omitted.</summary>
+        public OfficeLength? Down => AccessTwips.Length(DownTwips);
     }
 
     /// <summary>Literal arguments of a native MsgBox action.</summary>

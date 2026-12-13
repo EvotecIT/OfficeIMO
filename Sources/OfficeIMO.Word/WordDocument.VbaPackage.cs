@@ -35,10 +35,10 @@ public partial class WordDocument {
         return new WordMacroProject(this, id);
     }
 
-    internal void UpdateVbaBinary(byte[]? data, OfficeVbaWriteOptions options, bool ensureVbaData = false) {
+    internal void UpdateVbaBinary(byte[]? data, OfficeVbaEditOptions options, bool ensureVbaData = false) {
         WordPackageModel model = Model;
 
-        if (options.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaximumRecoveryBytes));
+        if (options.MaxRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options.MaxRecoveryBytes));
         WordPartView? project = GetVbaPart(out _);
         bool changed = data == null || project == null || !VbaBytesEqual(project, data);
         bool addVbaData = ensureVbaData && project?.FirstPart(VbaDataRelationship) == null;
@@ -46,9 +46,9 @@ public partial class WordDocument {
         EnsureOwnedVbaWritable();
         OfficeOpcEditablePackage package = model.Package;
         string[] signatureIds = project == null || !changed ? Array.Empty<string>() : VbaSignatureRelationships(project).ToArray();
-        if (signatureIds.Length > 0 && !options.AllowSignatureRemoval)
+        if (signatureIds.Length > 0 && !options.RemoveSignatures)
             throw new InvalidOperationException("Changing the VBA project invalidates its signatures. Explicit signature removal is required.");
-        if (project != null) CheckVbaRecoveryBudget(project, options.MaximumRecoveryBytes);
+        if (project != null) CheckVbaRecoveryBudget(project, options.MaxRecoveryBytes);
 
         using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
         if (data == null) {

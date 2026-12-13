@@ -9,8 +9,8 @@ public sealed partial class CrystalReportProgramTests {
     public void PackagedChildWithAPrinterMarginAllowanceKeepsTheParentPlacementWidth() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, positioned: true,
             underlaidHeaderLeft: 3200, childDefaultPrinterForm: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], true, 240);
-        var package = RdlWriter.BuildPackage(definition, OfficeConversionLossPolicy.Allow, default);
+        var (definition, _) = CrystalReport.LoadReport(source, new byte[16], true, 240);
+        var package = RdlWriter.BuildPackage(definition, OfficeLossPolicy.Report, default);
 
         using var manifest = new MemoryStream(package.Manifest);
         var part = Assert.Single(XDocument.Load(manifest).Root!.Elements("Subreport"));

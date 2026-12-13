@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Tests;
 public sealed class SpanningBoxTests {
     [Fact]
     public void OpenSpanningBoxTracksPlacedHeaderAndFooterAcrossThreePages() {
-        var result = CreateReport(includeEnd: true).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var result = CreateReport(includeEnd: true).Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
 
         Assert.Collection(result.Pages,
             page => AssertEdges(page, [new(11, 10, 0, 59), new(65, 10, 0, 59), new(11, 10, 54, 0)]),
@@ -17,7 +17,7 @@ public sealed class SpanningBoxTests {
     [Fact]
     public void BoxEndingAtTheTopOfAFooterMovedToTheNextPageDrawsOnlyItsBottomRule() {
         var result = CreateReport(includeEnd: true, endHeight: 14, endOffset: 0).Compile(ReportOutputs.Pdf)
-            .Prepare(new ReportRunOptions()).Run();
+            .Prepare(new ReportData()).Run();
 
         Assert.Collection(result.Pages,
             page => AssertEdges(page, [new(11, 10, 0, 59), new(65, 10, 0, 59), new(11, 10, 54, 0)]),
@@ -28,7 +28,7 @@ public sealed class SpanningBoxTests {
 
     [Fact]
     public void BoxWithoutItsAnchoredFooterFailsBeforeExport() {
-        var prepared = CreateReport(includeEnd: false).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions());
+        var prepared = CreateReport(includeEnd: false).Compile(ReportOutputs.Pdf).Prepare(new ReportData());
 
         var error = Assert.Throws<ReportException>(() => prepared.Run());
 
@@ -55,8 +55,8 @@ public sealed class SpanningBoxTests {
             var bands = new ReportPageBands([Band(0, 20, 1), middle, Band(0, 10, 2)], [], []);
             var section = new ReportSection(80, 200, 5, 5, 5, 5, 4, [Band(0, 4)], bands,
                 SpanningBoxes: [new ReportHeaderSpanningBox(1, 2, 0, 70, 5, 2, 1, 0xeeeeee, 0x5a79a5)]);
-            var definition = new ReportDefinition("Growing header", [], [section], CultureInfo.InvariantCulture);
-            return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+            var definition = new ReportDocument("Growing header", [], [section], CultureInfo.InvariantCulture);
+            return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class SpanningBoxTests {
     [InlineData(22, "vertical")]
     [InlineData(24, "horizontal")]
     public void BoxStrokeCannotPaintOutsideThePhysicalPage(double thickness, string dimension) {
-        var prepared = CreateReport(includeEnd: true, thickness).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions());
+        var prepared = CreateReport(includeEnd: true, thickness).Compile(ReportOutputs.Pdf).Prepare(new ReportData());
 
         var error = Assert.Throws<ReportException>(() => prepared.Run());
 
@@ -76,14 +76,14 @@ public sealed class SpanningBoxTests {
         Assert.Contains(dimension, error.Message);
     }
 
-    private static ReportDefinition CreateReport(bool includeEnd, double thickness = 0.75, double endHeight = 8,
+    private static ReportDocument CreateReport(bool includeEnd, double thickness = 0.75, double endHeight = 8,
         double endOffset = 3) {
         var bands = new ReportPageBands([Band(0, 8, 1), Band(0, 6)], [Band(0, 6)], [Band(0, 6)]);
         var body = new List<ReportItem> { Band(0, 45), Band(45, 45), Band(90, 45) };
         if (includeEnd) body.Add(Band(135, endHeight, 2));
         var section = new ReportSection(80, 80, 5, 5, 5, 5, includeEnd ? 135 + endHeight : 135, body, bands,
             SpanningBoxes: [new ReportSpanningBox(1, 2, 6, 60, 5, endOffset, thickness)]);
-        return new ReportDefinition("Anchored drawings", [], [section], CultureInfo.InvariantCulture);
+        return new ReportDocument("Anchored drawings", [], [section], CultureInfo.InvariantCulture);
     }
 
     private static ReportPositionedBandItem Band(double top, double height, int? anchor = null) =>

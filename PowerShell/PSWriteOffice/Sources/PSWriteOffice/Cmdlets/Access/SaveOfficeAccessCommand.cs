@@ -46,7 +46,7 @@ public sealed class SaveOfficeAccessCommand : PSCmdlet {
         if ((Assess && (AsReport || PassThru)) || (AsReport && PassThru))
             throw new PSArgumentException("Choose only one of Assess, AsReport and PassThru.");
         var options = new AccessSaveOptions {
-            AllowLoss = AllowLoss,
+            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
         if (Assess) {

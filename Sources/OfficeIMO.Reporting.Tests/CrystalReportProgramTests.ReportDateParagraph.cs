@@ -17,18 +17,18 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void NativeDateParagraphKeepsItsStoredDateAndLabelWeights(bool boldLabels) {
         using var source = NativeDateParagraphReport(boldLabels, includeModificationDate: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Order A");
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             Culture = CultureInfo.GetCultureInfo("en-US"),
             PrintDate = new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero),
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
+            Tables = { ["Records"] = rows }
         };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
         using var rendered = PdfDocument.Load(pdf.ToArray());
@@ -46,11 +46,11 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_INLINE_TABS");
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
         rdl.SetLength(0);
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var report = XElement.Load(rdl, LoadOptions.PreserveWhitespace);
         XNamespace ns = report.Name.Namespace;
@@ -60,7 +60,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(dateRun.Descendants(ns + "FontWeight"));
 
         using var workbookBytes = new MemoryStream();
-        var layout = result.SaveAsLayoutXlsx(workbookBytes, OfficeConversionLossPolicy.Allow, default);
+        var layout = result.SaveAsLayoutXlsx(workbookBytes, OfficeLossPolicy.Report, default);
         Assert.Contains(layout.Diagnostics, item => item.Code == "REPORT_XLSX_INLINE_TABS");
         workbookBytes.Position = 0;
         using var workbook = ExcelDocument.Load(workbookBytes);
@@ -74,8 +74,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void MissingNativeModificationDateLeavesTheDataDefinitionAvailable() {
         using var source = NativeDateParagraphReport(boldLabels: false, includeModificationDate: false);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+        _ = definition.Compile(ReportOutputs.ExcelData);
         var unsupported = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", unsupported.Code);
         Assert.Contains("modification date is missing", unsupported.Message);

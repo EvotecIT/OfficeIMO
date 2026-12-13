@@ -11,10 +11,10 @@ public sealed class PageTotalTests {
     public void FixedFootersUseTheFinalCountAcrossSections() {
         var firstSection = CreateSection("First section", "Continued first section");
         var secondSection = CreateSection("Second section");
-        var report = new ReportDefinition("FixedFooter", Array.Empty<ReportDataset>(),
+        var report = new ReportDocument("FixedFooter", Array.Empty<ReportDataset>(),
             new[] { firstSection, secondSection }, CultureInfo.InvariantCulture);
 
-        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
         using var output = new MemoryStream();
         result.SaveAsPdf(output);
         output.Position = 0;
@@ -38,9 +38,9 @@ public sealed class PageTotalTests {
             PageVerticalLines = [new ReportPageVerticalLine(1, 2, 3, 10, 3, 16, 1)],
             RightMarginOverlap = paintBackground ? .4 : 0
         };
-        var report = new ReportDefinition("FixedHeader", Array.Empty<ReportDataset>(),
+        var report = new ReportDocument("FixedHeader", Array.Empty<ReportDataset>(),
             [section, CreateSection("Last section")], CultureInfo.InvariantCulture);
-        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run();
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(new ReportData()).Run();
         Assert.Equal(3, result.PageCount);
         if (paintBackground) {
             Assert.Equal(new ReportRectangle(5, 19, 190, 12), Assert.IsType<PlacedReportFilledBox>(result.Pages[0].Items[0]).Rectangle);
@@ -55,7 +55,7 @@ public sealed class PageTotalTests {
             result.Pages[1].Items.OfType<PlacedReportText>().Select(item => item.Value));
         Assert.Equal("Page 3 of 3", result.Pages[2].Items.OfType<PlacedReportText>().Last().Value);
 
-        var flow = report.Compile(ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run();
+        var flow = report.Compile(ReportOutputs.HtmlResponsive).Prepare(new ReportData()).Run();
         Assert.Empty(flow.Pages);
         Assert.Equal(new[] { "First section" }, ReadingHeader(flow));
         Assert.Equal(new[] { "First section" }, ReadingHeader(result));
@@ -72,9 +72,9 @@ public sealed class PageTotalTests {
         };
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 14, [reportFooter],
             new ReportPageBands([underlay], [], [], FirstPageHeaderRequiresPageCount: true));
-        var report = new ReportDefinition("UnderlaidHeader", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+        var report = new ReportDocument("UnderlaidHeader", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
 
-        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
 
         Assert.Collection(result.Pages,
             page => Assert.Equal("Report header", Assert.Single(page.Items.OfType<PlacedReportText>()).Value),
@@ -87,8 +87,8 @@ public sealed class PageTotalTests {
             [new ReportTextItem(new ReportRectangle(0, 0, 80, 12), [new PageTotal()], 10)], suppressIfBlank: true);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 0, [],
             new ReportPageBands([header], [], [], FirstPageHeaderRequiresPageCount: true));
-        var report = new ReportDefinition("VariableHeader", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
-        var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run());
+        var report = new ReportDocument("VariableHeader", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+        var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run());
 
         Assert.Equal("REPORT_PAGE_TOTAL_LAYOUT", failure.Code);
         Assert.Equal("Header", failure.Location);

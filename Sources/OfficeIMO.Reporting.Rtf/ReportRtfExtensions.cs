@@ -1,30 +1,40 @@
 namespace OfficeIMO.Reporting.Rtf;
 
-/// <summary>Exports evaluated reports as editable RTF documents.</summary>
+/// <summary>Saves reports as editable RTF documents.</summary>
 public static class ReportRtfExtensions {
-    /// <summary>Writes editable RTF to a caller-owned stream and returns its layout diagnostics.</summary>
-    /// <remarks>
-    /// Report sections reflow into paragraphs and tables. By default, reported content omissions stop the export.
-    /// A seekable stream is replaced and rewound on success. A write failure can leave partial stream output.
-    /// </remarks>
-    public static OfficeConversionReport SaveAsRtf(this ReportResult report, Stream destination,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        report.Require(ReportOutputs.Rtf);
-        return ReportRtfWriter.Write(report, destination, null, lossPolicy, cancellationToken);
+    /// <summary>Saves the report as an editable RTF document.</summary>
+    /// <param name="report">The loaded report.</param>
+    /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
+    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
+    /// <param name="options">Output settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>What was written and every difference from the report's layout.</returns>
+    /// <remarks>Paragraphs and tables reflow in the document instead of keeping their page positions. Content the document cannot hold is listed in the returned report.</remarks>
+    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, string path, ReportData? data = null,
+        ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportRtfExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, path, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 
-    /// <summary>Writes editable RTF atomically and returns its layout diagnostics.</summary>
-    /// <remarks>The destination is preserved when the selected policy blocks a reported content omission.</remarks>
-    public static OfficeConversionReport SaveAsRtf(this ReportResult report, string path,
-        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(path);
-        string destination = Path.GetFullPath(path);
-        OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.Rtf,
-            stream => conversion = ReportRtfWriter.Write(report, stream, destination, lossPolicy, cancellationToken), cancellationToken);
-        return conversion!;
+    /// <summary>Writes the report as an editable RTF document to a stream and leaves the stream open.</summary>
+    /// <remarks>Paragraphs and tables reflow in the document instead of keeping their page positions. Content the document cannot hold is listed in the returned report.</remarks>
+    public static OfficeConversionReport SaveAsRtf(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportRtfExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the report as an editable RTF document.</summary>
+    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, string path, ReportData? data = null,
+        ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportRtfExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, path, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
+    }
+
+    /// <summary>Asynchronously writes the report as an editable RTF document to a stream and leaves the stream open.</summary>
+    public static Task<OfficeConversionReport> SaveAsRtfAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportRtfExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Rtf, "RTF", ReportRtfWriter.Write, cancellationToken);
     }
 }

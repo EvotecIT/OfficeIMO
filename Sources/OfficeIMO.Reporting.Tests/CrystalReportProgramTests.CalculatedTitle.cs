@@ -36,9 +36,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0, "Second");
         rows.Rows.Add(99, "Second interior");
         rows.Rows.Add(DBNull.Value, "Third");
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US"), Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         string[] titles = appendStatus
             ? [$"Production Order - {display} (First)", "Production Order - 0 (Second)", "Production Order -  (Third)"]
             : [$"Production Order - {display}", "Production Order - 0", "Production Order - "];
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(cell.Attribute("t")?.Value is null or "n");
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl, LoadOptions.PreserveWhitespace);
         var ns = report.Root!.Name.Namespace;
         var header = Assert.Single(report.Descendants(ns + "PageHeader"));
@@ -126,7 +126,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "Skip", new DateTime(2026, 11, 27, 21, 21, 0));
         var culture = new CultureInfo("en-US", useUserOverride: false);
         culture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
-        var options = new ReportRunOptions { Culture = culture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Culture = culture, Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 

@@ -12,10 +12,9 @@ internal sealed partial class RdlReader {
     private const string ComponentNamespace = NamespaceRoot + "2010/01/componentdefinition";
     private const string DefaultFontFamilyNamespace = NamespaceRoot + "2016/01/reportdefinition/defaultfontfamily";
     // Report-level declarations that cannot change the supported output: server, designer and XML-export metadata.
-    // Embedded images are reachable only through image items, which are diagnosed where they are used.
-    // ConsumeContainerWhitespace is read separately: a growing tablix consumes the body whitespace below it. Parameters,
-    // variables and custom code stay unsupported: they
-    // change what a run needs or what expressions produce, and the profile has no binding for them.
+    // Embedded images are read when an image item uses them.
+    // ConsumeContainerWhitespace is read separately: a growing tablix consumes the body whitespace below it. Variables
+    // and custom code stay unsupported, because they change what expressions produce.
     private static readonly string[] InertRootElements = {
         "Description", "Author", "AutoRefresh", "InitialPageName", "ReportParametersLayout",
         "EmbeddedImages", "CustomProperties", "DataTransform", "DataSchema",
@@ -23,13 +22,15 @@ internal sealed partial class RdlReader {
     };
     private static readonly Regex LengthPattern = new(@"^(\d+(?:\.\d+)?|\.\d+)\s*(in|cm|mm|pt|pc)$", RegexOptions.CultureInvariant);
 
+    private readonly CancellationToken _token;
     private readonly XElement _root;
     private readonly XNamespace _ns;
     private readonly string _version;
     private IReadOnlyDictionary<string, ReportDataset> _datasets = new Dictionary<string, ReportDataset>();
     private readonly HashSet<string> _scopeNames = new(StringComparer.Ordinal);
 
-    internal RdlReader(XDocument document) {
+    internal RdlReader(XDocument document, CancellationToken token = default) {
+        _token = token;
         _root = document.Root ?? throw new ReportException("RDL_INVALID_XML", "Report", "The definition is empty.");
         _ns = _root.Name.Namespace;
         _version = _ns.NamespaceName switch {
@@ -45,16 +46,22 @@ internal sealed partial class RdlReader {
 
     internal string Profile => "RDL-" + _version;
 
-    internal ReportDefinition Read() {
+    internal ReportDocument Read() {
         var datasets = ReadDatasets();
         _datasets = datasets.ToDictionary(dataset => dataset.Name, StringComparer.Ordinal);
         _scopeNames.UnionWith(_datasets.Keys);
+        var declared = ReadParameters();
+        _parameters = declared.ToDictionary(parameter => parameter.Name, StringComparer.Ordinal);
         bool usesSections = _version != "2008";
         CheckRootElements(usesSections);
         CheckMustUnderstand();
 
         var metadata = new ReportSourceMetadata(Optional(_root, "Author")?.Value, Optional(_root, "Description")?.Value,
-            HasExternalDataBinding());
+            HasExternalDataBinding()) {
+            // The author and description are written from the metadata itself.
+            Declarations = _root.Elements().Where(element => element.Name.Namespace == _ns && (element.Name.LocalName == "ReportParameters"
+                || (element.Name.LocalName is not ("Author" or "Description") && InertRootElements.Contains(element.Name.LocalName)))).ToArray()
+        };
         try {
             CultureInfo culture = ReadCulture();
             XElement[] sections;
@@ -72,12 +79,13 @@ internal sealed partial class RdlReader {
 
             string? inheritedDataset = datasets.Count == 1 ? datasets[0].Name : null;
             bool consumeWhitespace = HasTrueValue(_root, "ConsumeContainerWhitespace");
-            return new ReportDefinition(Profile, datasets,
-                sections.Select(section => ReadSection(section, inheritedDataset, consumeWhitespace)).ToArray(), culture) {
+            var layout = sections.Select(section => ReadSection(section, inheritedDataset, consumeWhitespace, sections.Length == 1)).ToArray();
+            return new ReportDocument(Profile, datasets, layout, culture, parameters: WithUnusedOptional(declared)) {
                 SourceMetadata = metadata
             };
         } catch (ReportException exception) when (exception.Code == "RDL_UNSUPPORTED") {
-            return new ReportDefinition(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
+            return new ReportDocument(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception,
+                declared.Select(parameter => parameter.WithNullAllowed()).ToArray()) {
                 SourceMetadata = metadata
             };
         }
@@ -102,7 +110,7 @@ internal sealed partial class RdlReader {
                 if (element.Value.Trim() != "Arial") throw Unsupported(element);
                 continue;
             }
-            bool known = element.Name.Namespace == _ns && (name is "DataSources" or "DataSets" or "Language"
+            bool known = element.Name.Namespace == _ns && (name is "DataSources" or "DataSets" or "ReportParameters" or "Language"
                 || name == "ConsumeContainerWhitespace"
                 || (usesSections ? name == "ReportSections" : name is "Body" or "Page" or "Width")
                 || InertRootElements.Contains(name, StringComparer.Ordinal));
@@ -175,7 +183,7 @@ internal sealed partial class RdlReader {
         return datasets;
     }
 
-    private ReportSection ReadSection(XElement element, string? inheritedDataset, bool consumeWhitespace) {
+    private ReportSection ReadSection(XElement element, string? inheritedDataset, bool consumeWhitespace, bool onlySection) {
         if (element != _root) {
             Only(element, "Body", "Width", "Page");
         }
@@ -184,7 +192,7 @@ internal sealed partial class RdlReader {
         Only(body, "Height", "ReportItems", "Style");
         CheckEmptyStyle(body);
         XElement page = Required(element, "Page");
-        Only(page, "PageWidth", "PageHeight", "LeftMargin", "RightMargin", "TopMargin", "BottomMargin", "Style");
+        Only(page, "PageWidth", "PageHeight", "LeftMargin", "RightMargin", "TopMargin", "BottomMargin", "PageHeader", "PageFooter", "Style");
         CheckEmptyStyle(page);
         double width = Length(page, "PageWidth", 612);
         double height = Length(page, "PageHeight", 792);
@@ -204,12 +212,13 @@ internal sealed partial class RdlReader {
 
         XElement? reportItems = Optional(body, "ReportItems");
         if (reportItems is not null) {
-            Only(reportItems, "Textbox", "Tablix");
+            Only(reportItems, "Textbox", "Tablix", "Image");
         }
         var items = reportItems?.Elements().Where(item => item.Name.Namespace == _ns)
             .Select(item => ReadItem(item, null, null, inheritedDataset, Array.Empty<string>(), nested: false)).ToArray()
             ?? Array.Empty<ReportItem>();
-        return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items) {
+        return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items,
+            ReadPageBands(page, width - left - right, onlySection)) {
             UseRdlTextMetrics = true,
             DeclaredBodyWidth = bodyWidth,
             ConsumeContainerWhitespace = consumeWhitespace
@@ -219,6 +228,7 @@ internal sealed partial class RdlReader {
     private ReportItem ReadItem(XElement item, double? cellWidth, double? cellHeight,
         string? inheritedDataset, IReadOnlyList<string> scopes, bool nested) => item.Name.LocalName switch {
         "Textbox" => ReadTextbox(item, cellWidth, cellHeight, inheritedDataset, scopes, nested),
+        "Image" when !nested => ReadImage(item),
         "Tablix" => ReadTablix(item, cellWidth, cellHeight, inheritedDataset, scopes, nested),
         _ => throw Unsupported(item),
     };

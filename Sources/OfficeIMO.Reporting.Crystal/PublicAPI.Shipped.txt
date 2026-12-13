@@ -1,18 +1,34 @@
 #nullable enable
-OfficeIMO.Reporting.Crystal.CrystalContainerStream
-OfficeIMO.Reporting.Crystal.CrystalContainerStream.Length.get -> long
-OfficeIMO.Reporting.Crystal.CrystalContainerStream.Path.get -> string!
-OfficeIMO.Reporting.Crystal.CrystalReportContainer
-OfficeIMO.Reporting.Crystal.CrystalReportContainer.HasReportDirectory.get -> bool
-OfficeIMO.Reporting.Crystal.CrystalReportContainer.IsEncrypted.get -> bool
-OfficeIMO.Reporting.Crystal.CrystalReportContainer.Sha256.get -> string!
-OfficeIMO.Reporting.Crystal.CrystalReportContainer.Streams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalContainerStream!>!
-OfficeIMO.Reporting.Crystal.CrystalReportImport
-OfficeIMO.Reporting.Crystal.CrystalReportOptions
-OfficeIMO.Reporting.Crystal.CrystalReportOptions.CrystalReportOptions() -> void
-OfficeIMO.Reporting.Crystal.CrystalReportOptions.FormatKey.get -> byte[]?
-OfficeIMO.Reporting.Crystal.CrystalReportOptions.FormatKey.set -> void
-static OfficeIMO.Reporting.Crystal.CrystalReportImport.CreateEstateFormat(OfficeIMO.Reporting.Crystal.CrystalReportOptions! options) -> OfficeIMO.Reporting.ReportEstateFormat!
-static OfficeIMO.Reporting.Crystal.CrystalReportImport.EstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
-static OfficeIMO.Reporting.Crystal.CrystalReportImport.InspectContainer(System.IO.Stream! source, OfficeIMO.OfficeLegacyImportLimits? limits = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.Crystal.CrystalReportContainer!
-static OfficeIMO.Reporting.Crystal.CrystalReportImport.InspectContainer(string! path, OfficeIMO.OfficeLegacyImportLimits? limits = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.Crystal.CrystalReportContainer!
+OfficeIMO.Reporting.Crystal.CrystalFormula
+OfficeIMO.Reporting.Crystal.CrystalFormula.Dependencies.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reporting.Crystal.CrystalFormula.Expression.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalFormula.Name.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalReport
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Clone() -> OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions!
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.CrystalReportLoadOptions() -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultMargin.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultPaperSize.get -> OfficeIMO.Drawing.OfficePageSize?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultPaperSize.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.FormatKey.get -> byte[]?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.FormatKey.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.SubstitutePrinterFonts.get -> bool
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.SubstitutePrinterFonts.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.UseSavedData.get -> bool
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.UseSavedData.set -> void
+static OfficeIMO.Reporting.Crystal.CrystalReport.CreateFormat(OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions! options) -> OfficeIMO.Reporting.ReportFormat!
+static OfficeIMO.Reporting.Crystal.CrystalReport.Format.get -> OfficeIMO.Reporting.ReportFormat!
+static OfficeIMO.Reporting.Crystal.CrystalReport.Load(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+static OfficeIMO.Reporting.Crystal.CrystalReport.Load(string! path, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+static OfficeIMO.Reporting.Crystal.CrystalReport.LoadAsync(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.LoadAsync(string! path, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadFormulas(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormula!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadFormulas(string! path, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormula!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadParameters(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameter!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadParameters(string! path, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameter!>!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadSavedRecords(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
+static OfficeIMO.Reporting.Crystal.CrystalReport.ReadSavedRecords(string! path, OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
+static OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.UntrustedDefaults.get -> OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions!

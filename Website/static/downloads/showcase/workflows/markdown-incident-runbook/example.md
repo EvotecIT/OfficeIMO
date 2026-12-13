@@ -1,6 +1,6 @@
 # Service incident runbook
 
-Owner: Operations \| Applies to: the Northwind request portal
+Maintained by Operations for the Northwind request portal.
 
 > [!WARNING] Before changing the service
 > Confirm impact and name the incident owner. Record evidence before restarting components.

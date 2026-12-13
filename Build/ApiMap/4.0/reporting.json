@@ -1,0 +1,94 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "reporting",
+  "title": "Reporting",
+  "packages": [
+    "OfficeIMO.Reporting",
+    "OfficeIMO.Reporting.Crystal",
+    "OfficeIMO.Reporting.Rdl",
+    "OfficeIMO.Reporting.Pdf",
+    "OfficeIMO.Reporting.Excel",
+    "OfficeIMO.Reporting.Word",
+    "OfficeIMO.Reporting.Html",
+    "OfficeIMO.Reporting.Rtf",
+    "OfficeIMO.Reporting.Csv"
+  ],
+  "intro": "The reporting packages are new in 4.0, so code written for 3.6 isn't affected. This section is for code built against a preview of the source.",
+  "entries": [
+    {
+      "id": "reporting-load-and-save",
+      "title": "Reports load and save in two calls",
+      "action": "change",
+      "replacement": "`CrystalReport.Load` and `RdlReport.Load` return a `ReportDocument` with the save methods on it. The compile, prepare and run steps happen inside the save. Use `WithData` to save several formats from one run. The OfficeIMO report exchange format is no longer public.",
+      "renames": [
+        {
+          "old": "ReportDefinition.Compile(...).Prepare(...).Run(...)",
+          "new": "ReportDocument.SaveAsPdf(...)",
+          "note": "Or any other save method."
+        },
+        {
+          "old": "CrystalReportImport.Load(...)",
+          "new": "CrystalReport.Load(...)"
+        },
+        {
+          "old": "CrystalReportImport.ExtractSavedRecords(...)",
+          "new": "CrystalReport.ReadSavedRecords(...)",
+          "note": "Returns a `DataTable`."
+        },
+        {
+          "old": "CrystalReportOptions",
+          "new": "CrystalReportLoadOptions",
+          "note": "`UseSavedData` selects the rows stored in the report."
+        },
+        {
+          "old": "ReportRunOptions",
+          "new": "ReportData"
+        },
+        {
+          "old": "ReportRunOptions.SetData(name, table)",
+          "new": "ReportData.Tables[name] = table"
+        },
+        {
+          "old": "ReportRunOptions.DataRefreshedAt",
+          "new": "ReportData.RefreshedAt"
+        },
+        {
+          "old": "SaveAsTabularXlsx(...)",
+          "new": "SaveAsExcel(...)"
+        },
+        {
+          "old": "SaveAsLayoutXlsx(...)",
+          "new": "SaveAsExcel(...)",
+          "note": "With `Layout = ReportExcelLayout.Pages`."
+        },
+        {
+          "old": "SaveAsFixedHtml(...)",
+          "new": "SaveAsHtml(...)"
+        },
+        {
+          "old": "SaveAsFlowHtml(...)",
+          "new": "SaveAsHtml(...)",
+          "note": "With `Layout = ReportHtmlLayout.Responsive`."
+        },
+        {
+          "old": "SaveAsDocx(...)",
+          "new": "SaveAsWord(...)"
+        },
+        {
+          "old": "RdlReport.Save(report, path, policy)",
+          "new": "report.SaveAsRdl(path, options)"
+        },
+        {
+          "old": "ReportEstate.Scan(...)",
+          "new": "ReportInventory.Scan(...)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "ReportPlan plan = RdlReport.Load(\"Sales.rdlc\").Compile(ReportOutputs.Pdf);\nvar options = new ReportRunOptions();\noptions.SetData(\"Sales\", sales);\nplan.Prepare(options).Run().SaveAsPdf(\"Sales.pdf\");",
+        "after": "RdlReport.Load(\"Sales.rdlc\").SaveAsPdf(\"Sales.pdf\", new ReportData(sales));"
+      }
+    }
+  ]
+}

@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
                 table.IsSystem || table.IsLinked || table.NativeDefinitionPage == null)
                 throw new NotSupportedException("Row edits require a fully loaded local Access table.");
             if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) &&
-                !AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection))
+                !AccessNativeWriter.SupportsUserScalarUpdateProfile(NativeHeader))
                 throw new NotSupportedException("Offline row edits are not qualified for this Access profile.");
 
             using AccessUpdateScope? scope = HasActiveUpdate ? null : BeginUpdate();
@@ -52,7 +52,7 @@ namespace OfficeIMO.Access {
                 AccessNativeTable native = ResolveNativeReadTable(table, cancellationToken)!;
                 var pending = batch.Value;
                 bool updateOnly = pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update);
-                bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection) && updateOnly &&
+                bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(NativeHeader) && updateOnly &&
                     (Profile != AccessFormatProfile.Ace12 ||
                         native.Indexes.Any(index => index.Descending.Any(descending => descending) ||
                             index.Columns.Any(c => c.Type == 10 && (c.SortOrder != 1033 || c.SortVersion != 0))) ||

@@ -1,6 +1,6 @@
 # Request API handover
 
-A sample integration guide for the fictional Northwind request service.
+How to create a request in the Northwind request service, read the answer and handle a refusal.
 
 ## Create a request
 
@@ -35,7 +35,7 @@ Content-Type: application/json
 ```
 
 > [!NOTE] Integration checklist
-> Agree authentication, retry behavior, validation errors, and rate limits with the service owner. The payloads here describe a fictional API.
+> Agree authentication, retry behavior, validation errors, and rate limits with the service owner.
 
 ## Support handover
 

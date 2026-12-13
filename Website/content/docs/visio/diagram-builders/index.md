@@ -22,25 +22,36 @@ Region, actor, and service positions are grid cells (column, row).
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-architecture.webp" data-pf-media><img src="/images/docs/visio-architecture.webp" alt="An architecture diagram of an ordering system with sign-in, orders, events and storage inside a virtual network" width="946" height="512" loading="lazy" decoding="async" /></a><figcaption>The builder places the shapes, regions and legend.</figcaption></figure>
+
+<!-- docs-picture: visio-architecture architecture.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
 
 using VisioDocument document = VisioDocument.Create("architecture.vsdx");
 
-document.ArchitectureDiagram("System Overview", diagram => diagram
+document.ArchitectureDiagram("Ordering platform", diagram => diagram
     .Title()
     .Legend()
     .Theme(VisioStyleTheme.Technical())
-    .PageSize(14, 8.5)
+    .PageSize(11, 6)
+    .ComponentSize(1.5, 0.9)
+    .Spacing(0.9, 0.7)
     .Region("vnet", "Virtual Network", 1, 0, 3, 2)
-    .Actor("users", "Users", 0, 1)
-    .Gateway("gateway", "Gateway", 1, 1)
-    .Service("api", "API", 2, 1)
-    .Database("database", "Database", 3, 1)
+    .Actor("users", "Customers", 0, 1)
+    .Service("gateway", "Web shop", 1, 1)
+    .Service("api", "Orders API", 2, 1)
+    .Service("database", "Order store", 3, 1)
+    .Security("identity", "Sign-in", 1, 0)
+    .Service("events", "Order events", 2, 0)
+    .Service("archive", "Archive", 3, 0)
     .DataFlow("users", "gateway", "HTTPS")
-    .ControlFlow("gateway", "api", "route")
-    .DataFlow("api", "database", "SQL"));
+    .ControlFlow("gateway", "identity", "check")
+    .DataFlow("gateway", "api", "order")
+    .DataFlow("api", "database", "SQL")
+    .DataFlow("api", "events", "publish")
+    .DataFlow("events", "archive", "store"));
 
 document.Save();
 ```
@@ -49,6 +60,9 @@ document.Save();
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-flowchart.webp" data-pf-media><img src="/images/docs/visio-flowchart.webp" alt="An approval flowchart with a decision and a loop back to review" width="349" height="800" loading="lazy" decoding="async" /></a><figcaption>Steps are laid out in order and the No branch returns to the review.</figcaption></figure>
+
+<!-- docs-picture: visio-flowchart approval.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;
@@ -71,6 +85,9 @@ document.Save();
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/visio-topology.webp" data-pf-media><img src="/images/docs/visio-topology.webp" alt="A network diagram with an edge subnet and a server zone" width="1269" height="577" loading="lazy" decoding="async" /></a><figcaption>Subnets are drawn around the nodes they contain.</figcaption></figure>
+
+<!-- docs-picture: visio-topology network-topology.vsdx -->
 ```csharp
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Diagrams;

@@ -18,7 +18,6 @@
     <ProjectReference Include="../OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj" />
     <None Update="Fixtures/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
-    <Compile Include="../OfficeIMO.TestAssets/ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />
     <Using Include="Xunit" />
     <Using Include="OfficeIMO.Reporting.Rtf" />
   </ItemGroup>

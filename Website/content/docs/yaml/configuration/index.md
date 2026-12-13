@@ -24,6 +24,7 @@ dotnet add package OfficeIMO.Yaml.Configuration
 
 ### C#
 
+<!-- docs-check: skip -->
 ```csharp
 using Microsoft.Extensions.Configuration;
 

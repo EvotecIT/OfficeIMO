@@ -38,13 +38,13 @@ public sealed class CrystalRdlExportTests {
             ReportPageBreak.BeforeBandAndRestartNumbering);
         var definition = Definition(dataset, title, pageHeader, footer, group);
         using var output = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
-        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, output));
         Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
         Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_BINDING"
             && item.LossKind == OfficeConversionLossKind.Omission);
 
         using var exported = new MemoryStream();
-        var conversion = RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, exported, OfficeLossPolicy.Report);
         Assert.Equal("RDL-2016", conversion.Target);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGINATION");
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT"
@@ -93,20 +93,20 @@ public sealed class CrystalRdlExportTests {
             format, dataset.Name);
         var positioned = Definition(dataset, Band(new CrystalStaticExpression("Title")),
             Band(new CrystalStaticExpression("Heading")), Band(new CrystalStaticExpression("Footer")), detail);
-        var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
+        var definition = new ReportDocument(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
             parameters: new[] { new ReportParameter("Scale", typeof(double), choices: new[] { new ReportParameterChoice(value, "Factor") })
                 .WithSavedValue(value, isFixed: true) });
         var parameter = Assert.Single(definition.Parameters);
-        if (parameter.GetChoices() is System.Collections.ICollection { SyncRoot: ReportParameterChoice[] choices }) {
+        if (parameter.Choices is System.Collections.ICollection { SyncRoot: ReportParameterChoice[] choices }) {
             choices[0] = new ReportParameterChoice(42d, "Changed");
         }
-        Assert.Equal(value, Assert.Single(parameter.GetChoices()).Value);
+        Assert.Equal(value, Assert.Single(parameter.Choices).Value);
         if (definition.Parameters is System.Collections.ICollection { SyncRoot: ReportParameter[] declarations }) {
             declarations[0] = new ReportParameter("Changed", typeof(string));
         }
         Assert.Same(parameter, Assert.Single(definition.Parameters));
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE"
             && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT"
@@ -131,11 +131,11 @@ public sealed class CrystalRdlExportTests {
         var bands = new ReportPageBands(new[] { header }, new[] { header }, new[] { footer }) {
             HeaderRecordDataset = dataset.Name, FooterRecordDataset = dataset.Name
         };
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] {
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, new[] { dataset }, new[] {
             new ReportSection(240, 150, 12, 12, 12, 12, 16, new[] { detail }, bands, UseStandardFontMetrics: true)
         }, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(report, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORDS"
             && item.LossKind == OfficeConversionLossKind.Approximation);
 
@@ -154,11 +154,11 @@ public sealed class CrystalRdlExportTests {
             .SelectMany(page => page.Descendants(Rdl + "Value"))).Value);
 
         var section = report.Sections.Single();
-        var titled = new ReportDefinition(report.Profile, report.Datasets, new[] {
+        var titled = new ReportDocument(report.Profile, report.Datasets, new[] {
             section with { PageBands = bands with { FirstPageHeader = new[] { Band(new CrystalStaticExpression("Title")), header } } }
         }, report.DefaultCulture);
         byte[] existing = output.ToArray();
-        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(titled, output));
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(titled, output));
         Assert.Contains(blocked.Report.Diagnostics,
             item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_ORDER" && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(existing, output.ToArray());
@@ -171,10 +171,10 @@ public sealed class CrystalRdlExportTests {
         var detail = Band(new CrystalStaticExpression("Value", "Value"), dataset: dataset.Name);
         var positioned = Definition(dataset, Band(new CrystalStaticExpression("Title")),
             Band(new CrystalStaticExpression("Heading")), Band(new CrystalStaticExpression("Footer")), detail);
-        var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
+        var definition = new ReportDocument(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
             parameters: new[] { new ReportParameter("Basis", typeof(string), choices: [new("001", "First"), new("=value", "=Label")]) });
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var parameter = Assert.Single(XDocument.Load(output).Descendants(Rdl + "ReportParameter"));
         Assert.Equal("String", parameter.Element(Rdl + "DataType")?.Value);
         Assert.Null(parameter.Element(Rdl + "AllowBlank"));
@@ -205,7 +205,7 @@ public sealed class CrystalRdlExportTests {
         var footer = Band(new CrystalStaticExpression("Footer"));
         string source = formula.Replace("\"x\"", "\"" + character + "\"");
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(FromFormula(source), output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(FromFormula(source), output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CHARACTER_COUNT_RANGE"
             && item.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(output);
@@ -218,11 +218,11 @@ public sealed class CrystalRdlExportTests {
         byte[] previous = output.ToArray();
         string weighted = source.Replace("matches + 1", "matches + 2");
         var blocked = Assert.Throws<OfficeConversionException>(() =>
-            RdlReport.Save(FromFormula(weighted), output, OfficeConversionLossPolicy.Allow));
+            ReportResultExports.SaveRdl(FromFormula(weighted), output, OfficeLossPolicy.Report));
         Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION");
         Assert.Equal(previous, output.ToArray());
 
-        ReportDefinition FromFormula(string expression) => Definition(dataset, title, header, footer,
+        ReportDocument FromFormula(string expression) => Definition(dataset, title, header, footer,
             Band(CrystalLocalNumberFormula.Compile("Matched characters", expression, field), "F0", dataset.Name));
     }
 
@@ -248,7 +248,7 @@ public sealed class CrystalRdlExportTests {
             currencyHighlights: highlights);
         var groupFooter = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { subtotal });
         using var output = new MemoryStream();
-        RdlReport.Save(FromGroupHeading(new CrystalStaticExpression("Order amount")), output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(FromGroupHeading(new CrystalStaticExpression("Order amount")), output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         Assert.Contains(xml.Descendants(Rdl + "Value"), item => item.Value == "Order amount");
         var textBox = Assert.Single(xml.Descendants(Rdl + "Textbox"), item =>
@@ -261,13 +261,13 @@ public sealed class CrystalRdlExportTests {
         Assert.Contains(">= 500D, \"#C0C0C0\", \"#FFFFFF\")))", fill);
 
         byte[] previous = output.ToArray();
-        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(
             FromGroupHeading(Described("Potentially blank group", new ReportExpressionDefinition.GroupKey())),
-            output, OfficeConversionLossPolicy.Allow));
+            output, OfficeLossPolicy.Report));
         Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Equal(previous, output.ToArray());
 
-        ReportDefinition FromGroupHeading(ReportExpression label) {
+        ReportDocument FromGroupHeading(ReportExpression label) {
             var groupHeader = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16),
                 new[] { new ReportTextItem(new ReportRectangle(0, 0, 200, 15), new[] { label }, 10) }, suppressIfBlank: true);
             return Definition(dataset, title, header, footer,
@@ -285,7 +285,7 @@ public sealed class CrystalRdlExportTests {
         var pageHeader = Band(new CrystalStaticExpression("Header"));
         var definition = Definition(dataset, title, pageHeader, blank, detail, blank);
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         var pageFooter = Assert.Single(xml.Descendants(Rdl + "PageFooter"));
         var lastRow = xml.Descendants(Rdl + "TablixRow").Last();
@@ -308,7 +308,7 @@ public sealed class CrystalRdlExportTests {
         try {
             string path = Path.Combine(folder, "report.rdlc");
             File.WriteAllText(path, "Existing definition");
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, path, OfficeConversionLossPolicy.Allow));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, path, OfficeLossPolicy.Report));
             Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION");
             Assert.Equal("Existing definition", File.ReadAllText(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(folder)));
@@ -349,12 +349,12 @@ public sealed class CrystalRdlExportTests {
             : [matrix];
         var section = new ReportSection(612, 792, 18, 18, 18, 18, matrixTop + 50, items,
             new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), Array.Empty<ReportItem>()));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] { section },
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, new[] { dataset }, new[] { section },
             System.Globalization.CultureInfo.GetCultureInfo("en-US"),
             parameters: new[] { new ReportParameter("Minimum", typeof(double)) });
 
         using var output = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
-        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        var blocked = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, output));
         Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
         Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
         if (includeChart) {
@@ -363,7 +363,7 @@ public sealed class CrystalRdlExportTests {
         }
 
         using var exported = new MemoryStream();
-        var conversion = RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, exported, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION"
             && item.LossKind == OfficeConversionLossKind.Approximation);
         var xml = XDocument.Load(exported);
@@ -389,10 +389,10 @@ public sealed class CrystalRdlExportTests {
             var tallBand = new ReportPositionedBandItem(dateBand.Rectangle with { Height = 760 }, [tallDate]);
             var tallMatrix = new ReportCrossTabItem(matrix.Rectangle, matrix.Name, matrix.Definition, matrix.Layout,
                 new ReportCrossTabPageHeader([tallBand], 3));
-            var oversizedReport = new ReportDefinition(definition.Profile, [dataset], [section with { Items = [tallMatrix] }],
+            var oversizedReport = new ReportDocument(definition.Profile, [dataset], [section with { Items = [tallMatrix] }],
                 definition.DefaultCulture, parameters: definition.Parameters);
-            var oversized = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(oversizedReport, output,
-                OfficeConversionLossPolicy.Allow));
+            var oversized = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(oversizedReport, output,
+                OfficeLossPolicy.Report));
             Assert.Contains(oversized.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER_SIZE");
             Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
         }
@@ -471,16 +471,16 @@ public sealed class CrystalRdlExportTests {
             });
         var section = new ReportSection(612, 792, 18, 18, 18, 18, 102, [matrix],
             new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), Array.Empty<ReportItem>()));
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section],
             System.Globalization.CultureInfo.GetCultureInfo("en-US"));
         using var strict = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
 
-        var rejected = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, strict));
+        var rejected = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, strict));
         Assert.Contains(rejected.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
         Assert.Equal("Existing definition", Encoding.UTF8.GetString(strict.ToArray()));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION"
             && item.LossKind == OfficeConversionLossKind.Approximation);
         var xml = XDocument.Load(output);
@@ -527,9 +527,9 @@ public sealed class CrystalRdlExportTests {
                 .Elements(Rdl + "Textbox").Select(box => Assert.Single(box.Descendants(Rdl + "Value")).Value).ToArray();
     }
 
-    private static ReportDefinition Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,
+    private static ReportDocument Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,
         ReportPositionedBandItem pageFooter, params ReportItem[] body) =>
-        new(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] {
+        new(ReportDocument.CrystalPositionedProfile, new[] { dataset }, new[] {
             new ReportSection(612, 792, 18, 18, 18, 18, body.Sum(item => item.Rectangle.Height), body,
                 new ReportPageBands(new ReportItem[] { title, pageHeader }, new[] { pageHeader }, new[] { pageFooter }),
                 UseStandardFontMetrics: true)

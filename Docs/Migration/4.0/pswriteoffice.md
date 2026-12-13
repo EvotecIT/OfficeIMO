@@ -152,6 +152,25 @@ Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPo
 Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report
 ```
 
+## Access commands
+
+`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Names of tables use `-TableName`, and `-Table` takes a table object.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Open-OfficeAccess -Table` | `Open-OfficeAccess -ReadOnly -TableName` |  |
+| `Get-OfficeAccessRow -Table` | `Get-OfficeAccessRow -TableName` | `-Table` accepts a table from `Get-OfficeAccessTable`. |
+
+```powershell
+# Before
+$db = Open-OfficeAccess -Path .\contacts.accdb -Table Contacts
+$db | Get-OfficeAccessRow -Table Contacts
+
+# After
+$db = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly -TableName Contacts
+$db | Get-OfficeAccessRow -TableName Contacts
+```
+
 ## OpenDocument option cmdlets use the shared loss policy
 
 `-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.

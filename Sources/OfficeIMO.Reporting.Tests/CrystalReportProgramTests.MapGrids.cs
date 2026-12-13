@@ -11,14 +11,14 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(2)]
     public void XiMapAxesAndAmountsStayLocalToTheMap(int dimensions) {
         using var native = MapGridReport(dimensions);
-        var definition = CrystalReportImport.Load(native);
+        var definition = CrystalReport.Load(native);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("West", 7.5m, "Zulu", 2);
         rows.Rows.Add("East", 3.5m, "Beta", 1);
         rows.Rows.Add("East", 5.0m, "Alpha", 2);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.ExcelData).Prepare(options).Run();
         using var selected = result.CopyData("Records");
         Assert.Equal(dimensions == 1 ? new[] { "Beta", "Alpha", "Zulu" } : new[] { "Zulu", "Beta", "Alpha" },
             selected.Rows.Cast<DataRow>().Select(row => (string)row["Accounts.City"]));
@@ -40,7 +40,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("operand")]
     public void XiMapGridRejectsUnboundReferencesAndMalformedBoundaries(string mutation) {
         using var native = MapGridReport(2, mutation);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.Load(native));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.Load(native));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
     }
 

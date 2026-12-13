@@ -36,16 +36,30 @@ dotnet add package OfficeIMO.Html.Pdf
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/html-to-pdf.webp" data-pf-media><img src="/images/docs/html-to-pdf.webp" alt="A PDF page with a heading and a table styled by CSS" width="1095" height="465" loading="lazy" decoding="async" /></a><figcaption>Page one of the PDF, with the CSS applied.</figcaption></figure>
+
+<!-- docs-picture: html-to-pdf quarterly-update.pdf -->
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 
 string html = """
+<style>
+  body { font-family: Arial, sans-serif; color: #1f2937; }
+  h1 { color: #1e3a8a; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #1e3a8a; color: white; text-align: left; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid #dbe3f0; }
+  .late { color: #b91c1c; font-weight: bold; }
+</style>
 <h1>Quarterly update</h1>
-<p>Generated directly by OfficeIMO.</p>
+<p>Three of four deliveries arrived on time.</p>
 <table>
-  <tr><th>Area</th><th>Status</th></tr>
-  <tr><td>PDF</td><td>Green</td></tr>
+  <tr><th>Delivery</th><th>Due</th><th>Status</th></tr>
+  <tr><td>Customer portal</td><td>3 October</td><td>On time</td></tr>
+  <tr><td>Reporting service</td><td>17 October</td><td>On time</td></tr>
+  <tr><td>Archive move</td><td>7 November</td><td class="late">Eight days late</td></tr>
+  <tr><td>Service desk training</td><td>28 November</td><td>On time</td></tr>
 </table>
 """;
 

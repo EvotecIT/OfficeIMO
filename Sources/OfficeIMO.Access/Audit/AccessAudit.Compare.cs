@@ -3,16 +3,10 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace OfficeIMO.Access {
-    public static partial class AccessAudit {
-        /// <summary>
-        /// Compares the decoded inventories and observed dependencies, with optional changes in one
-        /// selected table. Row comparison requires a single compatible primary key and scalar or binary fields.
-        /// </summary>
-        public static AccessAuditComparison Compare(AccessDocument before, AccessDocument after, string? tableName = null,
-            long maxRows = 1_000_000, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(before);
+    internal static partial class AccessAudit {
+        internal static AccessAuditComparison Compare(AccessDocument before, AccessDocument after, string? tableName,
+            long maxRows, CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(after);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRows);
             RequireCompleteCatalog(before);
             RequireCompleteCatalog(after);
 
@@ -26,12 +20,12 @@ namespace OfficeIMO.Access {
                 leftObjects.TryGetValue(key, out AccessAuditObject? original);
                 rightObjects.TryGetValue(key, out AccessAuditObject? updated);
                 if (original == null || updated == null) {
-                    changes.Add(new AccessAuditObjectChange(key.Kind, key.Name, original == null ? "added" : "removed", Array.Empty<string>()));
+                    changes.Add(new AccessAuditObjectChange(key.Kind, key.Name, original == null ? AccessAuditChangeKind.Added : AccessAuditChangeKind.Removed, Array.Empty<string>()));
                     continue;
                 }
 
                 string[] differences = ChangedProperties(original, updated);
-                if (differences.Length != 0) changes.Add(new AccessAuditObjectChange(key.Kind, key.Name, "modified", differences));
+                if (differences.Length != 0) changes.Add(new AccessAuditObjectChange(key.Kind, key.Name, AccessAuditChangeKind.Modified, differences));
             }
 
             AccessAuditRowChange[] rowChanges = tableName == null
@@ -39,7 +33,8 @@ namespace OfficeIMO.Access {
                 : CompareRows(before.Tables[tableName], after.Tables[tableName], maxRows, cancellationToken);
             return new AccessAuditComparison(ReportSchemaVersion, left.Profile, right.Profile, left.SourceSha256, right.SourceSha256,
                 InventoryCoverage(left), InventoryCoverage(right), changes.ToArray(),
-                SortReferences(right.References.Except(left.References)), SortReferences(left.References.Except(right.References)),
+                SortReferences(right.References.Except(left.References, AccessAuditReferenceComparer.Instance)),
+                SortReferences(left.References.Except(right.References, AccessAuditReferenceComparer.Instance)),
                 tableName, rowChanges);
         }
 
@@ -81,7 +76,8 @@ namespace OfficeIMO.Access {
                 left.TryGetValue(key, out string? original);
                 right.TryGetValue(key, out string? updated);
                 if (original == updated) continue;
-                changes.Add(new AccessAuditRowChange(key, original == null ? "added" : updated == null ? "removed" : "modified"));
+                changes.Add(new AccessAuditRowChange(key, original == null ? AccessAuditChangeKind.Added :
+                    updated == null ? AccessAuditChangeKind.Removed : AccessAuditChangeKind.Modified));
             }
             return changes.ToArray();
         }

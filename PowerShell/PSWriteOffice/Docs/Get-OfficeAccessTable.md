@@ -11,7 +11,7 @@ Lists native table definitions and schema without executing their content.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeAccessTable [[-Name] <string[]>] -Document <AccessDocument> [<CommonParameters>]
+Get-OfficeAccessTable [[-Name] <string[]>] [-Document <AccessDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)

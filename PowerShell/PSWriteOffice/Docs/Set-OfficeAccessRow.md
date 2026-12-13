@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # Set-OfficeAccessRow
 ## SYNOPSIS
-Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.
+Update one row by primary key in an open database. Save the document explicitly.
 
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Set-OfficeAccessRow -Table <AccessTable> -Key <int> -Values <psobject> [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeAccessRow [-InputObject] <psobject> -Key <int> [-Table <AccessTable>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,11 +21,27 @@ Update one row by primary key in a database opened with ReadWrite. Save the docu
 
 ### EXAMPLE 1
 ```powershell
-$table | Set-OfficeAccessRow -Key 12 -Values @{ DisplayName = 'Ada' }
+$table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
 ```
 
 
 ## PARAMETERS
+
+### -InputObject
+Changed fields. Omitted values remain untouched and explicit null clears the field.
+
+```yaml
+Type: PSObject
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Key
 Primary key of the existing row.
@@ -60,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Local table with an Int32 primary key.
+Local table with an Int32 or AutoNumber primary key.
 
 ```yaml
 Type: AccessTable
@@ -68,26 +84,10 @@ Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -Values
-Changed fields. Omitted values remain untouched and explicit null clears the field.
-
-```yaml
-Type: PSObject
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

@@ -36,14 +36,13 @@ internal static class EventMetadataProbe {
                 .WhereEqual(archive["BatchId"], "WhichBatch"));
             model.Queries.Add("CombinedItems", new AccessUnion(new AccessSelect(fields["Units"], fields["Batch"]),
                 new AccessSelect(archive.Add("Counted", AccessDataType.Int32), archive["BatchId"]), all: true));
-            using var app = model.BuildApplication();
-            var columns = app.Tables["Items"].Columns;
-            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
+            var columns = model.Tables["Items"].Columns;
+            var form = model.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
                 .Label("Title", "Item", 60, 60, 1200, 360)
                 .TextBox("Product", columns["Item"], 1400, 60, 1800, 360)
                 .CheckBox("Available", columns["Active"], 3400, 60, 360, 360)
                 .Button("Done", "Close", 4000, 60, 1200, 360));
-            var report = app.Reports.Add("Listing", new AccessDesign("List", 7200, 1440)
+            var report = model.Reports.Add("Listing", new AccessDesign("List", 7200, 1440)
                 .Label("Heading", "Items", 60, 60, 1200, 360));
             const string mouse = " MouseDown MouseMove MouseUp";
             const string input = mouse + " KeyDown KeyUp KeyPress";
@@ -61,18 +60,18 @@ internal static class EventMetadataProbe {
             var reportBindings = Resolve(metadata, new Target("Report", "_ReportEvents2", host + (expanded ? " NoData Page" : "")));
             Bind(form, formBindings);
             Bind(report, reportBindings);
-            var project = app.GetVbaProject();
+            var project = model.GetVbaProject();
             var sources = new[] { "Form_Inventory", "Report_Listing" }.ToDictionary(name => name, name => project.GetModule(name).Source);
-            var original = StreamHashes(app);
-            var archived = app.Tables["Archive"].Columns;
-            form.EditLayout(d => d.Bind(app.Queries["SelectedItems"], new Dictionary<AccessColumn, AccessColumn> {
+            var original = StreamHashes(model);
+            var archived = model.Tables["Archive"].Columns;
+            form.EditLayout(d => d.Bind(model.Queries["SelectedItems"], new Dictionary<AccessColumn, AccessColumn> {
                 [columns["Item"]] = archived["ProductName"], [columns["Active"]] = archived["Enabled"]
             }).FormView(AccessFormView.Single)
                 .Label("Note", "Status", 60, 600, 1400, 320));
-            report.EditLayout(d => d.Bind(app.Queries["CombinedItems"])
+            report.EditLayout(d => d.Bind(model.Queries["CombinedItems"])
                 .GroupBy(columns["Batch"], 420, 420).OrderBy(columns["Units"])
                 .Label("Note", "Summary", 60, 600, 1400, 320));
-            app.Save(file);
+            model.Save(file);
             using var loaded = AccessDocument.Load(file);
             var reopened = loaded.GetVbaProject();
             foreach (var source in sources)
@@ -80,7 +79,7 @@ internal static class EventMetadataProbe {
                     throw new InvalidDataException($"Changed procedure source in {source.Key}.");
             Check(loaded.Forms["Inventory"], formBindings);
             Check(loaded.Reports["Listing"], reportBindings);
-            var eventLinks = AccessAudit.Inspect(loaded).References.Where(r => r.Kind == "event-binding").ToArray();
+            var eventLinks = loaded.Audit().References.Where(r => r.Kind == "event-binding").ToArray();
             if (eventLinks.Length != formBindings.Length + reportBindings.Length ||
                 eventLinks.Any(r => r.Status != "resolved" || r.TargetKind != "vba-module" || r.SourceMember == null ||
                     r.TargetName != (r.SourceName == "Inventory" ? "Form_Inventory" : "Report_Listing")) ||

@@ -76,6 +76,18 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PrimaryKey</maml:name>
+          <maml:description>
+            <maml:para>Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
             <maml:para>Decimal scale.</maml:para>
@@ -195,6 +207,18 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PrimaryKey</maml:name>
+        <maml:description>
+          <maml:para>Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Scale</maml:name>
         <maml:description>
           <maml:para>Decimal scale.</maml:para>
@@ -278,6 +302,13 @@
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
+      <command:example>
+        <maml:title>Adds an AutoNumber primary key.</maml:title>
+        <dev:code>$table | Add-OfficeAccessColumn -Name ContactId -Type AutoNumber -PrimaryKey</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
     </command:examples>
     <command:relatedLinks />
   </command:command>
@@ -311,7 +342,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Key</maml:name>
           <maml:description>
-            <maml:para>Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.</maml:para>
+            <maml:para>Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -384,7 +415,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Key</maml:name>
         <maml:description>
-          <maml:para>Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.</maml:para>
+          <maml:para>Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -93217,47 +93248,457 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       <command:verb>Export</command:verb>
       <command:noun>OfficeReport</command:noun>
       <maml:description>
-        <maml:para>Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.</maml:para>
+        <maml:para>Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.</maml:para>
+      <maml:para>The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
+The result lists every difference from the report, or the export fails with FailOnLoss.</maml:para>
     </maml:description>
     <command:syntax>
-      <command:syntaxItem parameterSetName="LiteralPath">
+      <command:syntaxItem parameterSetName="Path">
         <maml:name>Export-OfficeReport</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Data</maml:name>
+          <maml:description>
+            <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DataPath</maml:name>
           <maml:description>
-            <maml:para>JSON file with named datasets.</maml:para>
+            <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>LiteralPath</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DatasetName</maml:name>
           <maml:description>
-            <maml:para>Local report definition without wildcard expansion.</maml:para>
+            <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ExcelLayout</maml:name>
+          <maml:description>
+            <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportExcelLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>File format written to OutputDirectory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HtmlLayout</maml:name>
+          <maml:description>
+            <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportHtmlLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>New PDF or XLSX file. An existing file is never replaced.</maml:para>
+            <maml:para>Destination file for one report. The extension selects the format.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Parameter</maml:name>
+          <maml:description>
+            <maml:para>Report parameter values by name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets input paths with provider wildcard expansion.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Show</maml:name>
+          <maml:description>
+            <maml:para>Open each exported file in its default application.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UseSavedData</maml:name>
+          <maml:description>
+            <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Export-OfficeReport</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Data</maml:name>
+          <maml:description>
+            <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DataPath</maml:name>
+          <maml:description>
+            <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DatasetName</maml:name>
+          <maml:description>
+            <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ExcelLayout</maml:name>
+          <maml:description>
+            <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportExcelLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>File format written to OutputDirectory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HtmlLayout</maml:name>
+          <maml:description>
+            <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportHtmlLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>Destination file for one report. The extension selects the format.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Parameter</maml:name>
+          <maml:description>
+            <maml:para>Report parameter values by name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Show</maml:name>
+          <maml:description>
+            <maml:para>Open each exported file in its default application.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UseSavedData</maml:name>
+          <maml:description>
+            <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -93287,38 +93728,224 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Data</maml:name>
+        <maml:description>
+          <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DataPath</maml:name>
         <maml:description>
-          <maml:para>JSON file with named datasets.</maml:para>
+          <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DatasetName</maml:name>
+        <maml:description>
+          <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ExcelLayout</maml:name>
+        <maml:description>
+          <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ReportExcelLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Format</maml:name>
+        <maml:description>
+          <maml:para>File format written to OutputDirectory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FormatKey</maml:name>
+        <maml:description>
+          <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Byte[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>HtmlLayout</maml:name>
+        <maml:description>
+          <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ReportHtmlLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
-          <maml:para>Local report definition without wildcard expansion.</maml:para>
+          <maml:para>Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutputDirectory</maml:name>
+        <maml:description>
+          <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
-          <maml:para>New PDF or XLSX file. An existing file is never replaced.</maml:para>
+          <maml:para>Destination file for one report. The extension selects the format.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Parameter</maml:name>
+        <maml:description>
+          <maml:para>Report parameter values by name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets input paths with provider wildcard expansion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Show</maml:name>
+        <maml:description>
+          <maml:para>Open each exported file in its default application.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>UseSavedData</maml:name>
+        <maml:description>
+          <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -93334,7 +93961,7 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.OfficeReportExportResult</maml:name>
+          <maml:name>OfficeIMO.OfficeConversionReport</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -93345,17 +93972,26 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Save a PDF using local rows.</maml:title>
-        <dev:code>Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf</dev:code>
+        <maml:title>Save a PDF from objects.</maml:title>
+        <dev:code>$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
+            Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales</dev:code>
         <dev:remarks>
-          <maml:para>The JSON file contains a datasets object with one array per named dataset. No queries are run.</maml:para>
+          <maml:para>A report with several datasets takes a hashtable with one entry per dataset name.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Check the destination before exporting a workbook.</maml:title>
-        <dev:code>Export-OfficeReport ./RegionalSales.rdlc ./sales.json ./sales.xlsx -WhatIf</dev:code>
+        <maml:title>Use rows from a JSON file and open the workbook.</maml:title>
+        <dev:code>Export-OfficeReport ./RegionalSales.rdlc ./Sales.xlsx -DataPath ./sales.json -Show</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Export a folder of Crystal reports from their saved data.</maml:title>
+        <dev:code>$key = [IO.File]::ReadAllBytes('./crystal-format.key')
+            Get-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key</dev:code>
+        <dev:remarks>
+          <maml:para>Crystal Reports encrypts saved data with a key that belongs to the file format. The module does not include it.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -96794,12 +97430,12 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Get-OfficeAccessRow</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Live database document.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
           <dev:type>
             <maml:name>AccessDocument</maml:name>
             <maml:uri />
@@ -96819,7 +97455,7 @@ and Set-OfficeYamlNode instead.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
             <maml:para>Table name.</maml:para>
           </maml:description>
@@ -96831,14 +97467,41 @@ and Set-OfficeYamlNode instead.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Table">
+        <maml:name>Get-OfficeAccessRow</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxRows</maml:name>
+          <maml:description>
+            <maml:para>Maximum rows emitted; a partial result produces a warning.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Table</maml:name>
+          <maml:description>
+            <maml:para>Table to read, for example from Get-OfficeAccessTable.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <dev:type>
+            <maml:name>AccessTable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
           <maml:para>Live database document.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
         <dev:type>
           <maml:name>AccessDocument</maml:name>
           <maml:uri />
@@ -96857,8 +97520,20 @@ and Set-OfficeYamlNode instead.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
+        <maml:description>
+          <maml:para>Table to read, for example from Get-OfficeAccessTable.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <dev:type>
+          <maml:name>AccessTable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>TableName</maml:name>
         <maml:description>
           <maml:para>Table name.</maml:para>
         </maml:description>
@@ -96892,7 +97567,7 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Streams native or modeled table rows as PowerShell objects.</maml:title>
-        <dev:code>$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation</dev:code>
+        <dev:code>$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -96915,12 +97590,12 @@ and Set-OfficeYamlNode instead.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Get-OfficeAccessTable</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
             <maml:para>Live database document.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
           <dev:type>
             <maml:name>AccessDocument</maml:name>
             <maml:uri />
@@ -96942,12 +97617,12 @@ and Set-OfficeYamlNode instead.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
           <maml:para>Live database document.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessDocument</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessDocument</command:parameterValue>
         <dev:type>
           <maml:name>AccessDocument</maml:name>
           <maml:uri />
@@ -113248,15 +113923,27 @@ and item limit match the original migration.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeReportInfo</command:noun>
       <maml:description>
-        <maml:para>Checks report definitions and returns compilation codes without running queries or reading saved rows.</maml:para>
+        <maml:para>Shows what Crystal Reports, RDL and RDLC files contain and which outputs they support.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Checks report definitions and returns compilation codes without running queries or reading saved rows.</maml:para>
+      <maml:para>No queries are run and no rows are read.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Get-OfficeReportInfo</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -113284,6 +113971,18 @@ and item limit match the original migration.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Get-OfficeReportInfo</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -113311,6 +114010,18 @@ and item limit match the original migration.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FormatKey</maml:name>
+        <maml:description>
+          <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Byte[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -113369,17 +114080,17 @@ and item limit match the original migration.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Inspect an RDLC definition.</maml:title>
-        <dev:code>(Get-OfficeReportInfo -LiteralPath ./RegionalSales.rdlc).OutputCodes</dev:code>
+        <maml:title>List the supported outputs of one report.</maml:title>
+        <dev:code>(Get-OfficeReportInfo -Path ./RegionalSales.rdlc).OutputCodes</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Check Crystal definitions without providing a key.</maml:title>
-        <dev:code>Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo</dev:code>
+        <maml:title>Check a folder of Crystal reports.</maml:title>
+        <dev:code>Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo | Select-Object Path, Profile, Finding</dev:code>
         <dev:remarks>
-          <maml:para>Protected definitions return a blocked finding. Compilation does not qualify rendering.</maml:para>
+          <maml:para>Encrypted reports show a blocked finding unless you supply FormatKey.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -132031,7 +132742,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:example>
         <maml:title>Create a contacts table.</maml:title>
         <dev:code>New-OfficeAccess -Path ./Contacts.accdb {
-                AccessTable Contacts { AccessColumn ContactId -Type AutoNumber; AccessColumn DisplayName -MaxLength 100 }
+                AccessTable Contacts { AccessColumn ContactId -Type AutoNumber -PrimaryKey; AccessColumn DisplayName -MaxLength 100 }
             }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -166034,7 +166745,7 @@ path in place of the dictionary.</maml:para>
       <command:verb>Open</command:verb>
       <command:noun>OfficeAccess</command:noun>
       <maml:description>
-        <maml:para>Reads a native database without running queries, macros, or linked connections.</maml:para>
+        <maml:para>Opens an Access database without running its queries, macros, VBA or linked connections.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -166043,6 +166754,30 @@ path in place of the dictionary.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Open-OfficeAccess</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowLoss</maml:name>
+          <maml:description>
+            <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+          <dev:type>
+            <maml:name>ScriptBlock</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxInputBytes</maml:name>
           <maml:description>
@@ -166067,6 +166802,18 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -166080,9 +166827,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ReadWrite</maml:name>
+          <maml:name>ReadOnly</maml:name>
           <maml:description>
-            <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+            <maml:para>Open without allowing edits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -166092,9 +166839,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
-            <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+            <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -166103,9 +166850,55 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Open-OfficeAccess</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowLoss</maml:name>
+          <maml:description>
+            <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+          <dev:type>
+            <maml:name>ScriptBlock</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -166143,9 +166936,21 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ReadWrite</maml:name>
+          <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+            <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReadOnly</maml:name>
+          <maml:description>
+            <maml:para>Open without allowing edits.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -166155,9 +166960,9 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Table</maml:name>
+          <maml:name>TableName</maml:name>
           <maml:description>
-            <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+            <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
@@ -166166,9 +166971,55 @@ path in place of the dictionary.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowLoss</maml:name>
+        <maml:description>
+          <maml:para>Accept reductions reported when the block's changes are saved.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>Content</maml:name>
+        <maml:description>
+          <maml:para>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ScriptBlock</command:parameterValue>
+        <dev:type>
+          <maml:name>ScriptBlock</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -166205,6 +167056,18 @@ path in place of the dictionary.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the saved FileInfo after the block completes.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>Path</maml:name>
         <maml:description>
@@ -166218,9 +167081,9 @@ path in place of the dictionary.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ReadWrite</maml:name>
+        <maml:name>ReadOnly</maml:name>
         <maml:description>
-          <maml:para>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</maml:para>
+          <maml:para>Open without allowing edits.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -166230,9 +167093,9 @@ path in place of the dictionary.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Table</maml:name>
+        <maml:name>TableName</maml:name>
         <maml:description>
-          <maml:para>Optional user-table selection for read-only inspection.</maml:para>
+          <maml:para>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
@@ -166255,6 +167118,11 @@ path in place of the dictionary.</maml:para>
           <maml:name>OfficeIMO.Access.AccessDocument</maml:name>
         </dev:type>
       </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
       <maml:alert>
@@ -166263,8 +167131,17 @@ path in place of the dictionary.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Reads a native database without running queries, macros, or linked connections.</maml:title>
-        <dev:code>Open-OfficeAccess -Path ./contacts.accdb -Table Contacts</dev:code>
+        <maml:title>Change rows and save the database when the block completes.</maml:title>
+        <dev:code>Open-OfficeAccess -Path ./contacts.accdb {
+                Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Read one table without allowing changes.</maml:title>
+        <dev:code>Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -178118,7 +178995,7 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
       <command:verb>Remove</command:verb>
       <command:noun>OfficeAccessRow</command:noun>
       <maml:description>
-        <maml:para>Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+        <maml:para>Delete one row by primary key in an open database. Save the document explicitly.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -178151,12 +179028,12 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
-            <maml:para>Local table with an Int32 primary key.</maml:para>
+            <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
           <dev:type>
             <maml:name>AccessTable</maml:name>
             <maml:uri />
@@ -178212,12 +179089,12 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
         <maml:description>
-          <maml:para>Local table with an Int32 primary key.</maml:para>
+          <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
         <dev:type>
           <maml:name>AccessTable</maml:name>
           <maml:uri />
@@ -193701,7 +194578,7 @@ document through the writer.</maml:para>
       <command:verb>Set</command:verb>
       <command:noun>OfficeAccessRow</command:noun>
       <maml:description>
-        <maml:para>Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.</maml:para>
+        <maml:para>Update one row by primary key in an open database. Save the document explicitly.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -193710,6 +194587,18 @@ document through the writer.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Set-OfficeAccessRow</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>InputObject</maml:name>
+          <maml:description>
+            <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+          <dev:type>
+            <maml:name>PSObject</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Key</maml:name>
           <maml:description>
@@ -193734,26 +194623,14 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Table</maml:name>
           <maml:description>
-            <maml:para>Local table with an Int32 primary key.</maml:para>
+            <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
           <dev:type>
             <maml:name>AccessTable</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Values</maml:name>
-          <maml:description>
-            <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
-          <dev:type>
-            <maml:name>PSObject</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -193783,6 +194660,18 @@ document through the writer.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>InputObject</maml:name>
+        <maml:description>
+          <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
+        <dev:type>
+          <maml:name>PSObject</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Key</maml:name>
         <maml:description>
@@ -193807,26 +194696,14 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Table</maml:name>
         <maml:description>
-          <maml:para>Local table with an Int32 primary key.</maml:para>
+          <maml:para>Local table with an Int32 or AutoNumber primary key.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">AccessTable</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">AccessTable</command:parameterValue>
         <dev:type>
           <maml:name>AccessTable</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Values</maml:name>
-        <maml:description>
-          <maml:para>Changed fields. Omitted values remain untouched and explicit null clears the field.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">PSObject</command:parameterValue>
-        <dev:type>
-          <maml:name>PSObject</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -193854,7 +194731,7 @@ document through the writer.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Update the contact with key 12 in the open document.</maml:title>
-        <dev:code>$table | Set-OfficeAccessRow -Key 12 -Values @{ DisplayName = 'Ada' }</dev:code>
+        <dev:code>$table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

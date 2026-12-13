@@ -16,7 +16,7 @@ internal sealed partial class CrystalReportProgram {
             Require(parameterReference.Pool == 5 && (uint)parameterReference.Index < (uint)_parameters.Count,
                 "Unresolved optional selection parameter");
             var parameter = _parameters[parameterReference.Index];
-            Require(parameterReference.Name == "?" + parameter.Name && parameter.IsOptional
+            Require(parameterReference.Name == "?" + parameter.Name && parameter.AllowsNull
                 && (parameter.AllowsMultipleValues && parameter.ValueType == typeof(string) && field.Type == CrystalSavedFieldType.String
                     || parameter.IsDateOnly && field.Type == CrystalSavedFieldType.Date),
                 "Incompatible optional selection field or parameter");

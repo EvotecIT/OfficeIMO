@@ -7,7 +7,7 @@ internal static class MigrationGuide {
     internal static void Create(string folder) {
         var document = MarkdownDocument.Create()
             .H1("Configuration migration guide")
-            .Paragraph("Move an illustrative report job from separate output settings to a named delivery block.")
+            .Paragraph("Move a report job from separate output settings to a named delivery block.")
             .Paragraph("Before you start, back up the configuration and use a temporary output folder for the first run.")
             .H2("Map the settings")
             .Table(table => table.Headers("Version 1", "Version 2", "Meaning")

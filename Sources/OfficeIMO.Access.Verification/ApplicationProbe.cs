@@ -120,7 +120,7 @@ namespace OfficeIMO.Access.Verification {
         }
 
         internal static AccessDocument Create(string extension) {
-            using var model = AccessDocument.Create(new AccessCreateOptions {
+            var model = AccessDocument.Create(new AccessCreateOptions {
                 Format = extension == "mdb" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb
             });
             var groups = model.Tables.Add("Groups");
@@ -147,7 +147,7 @@ namespace OfficeIMO.Access.Verification {
             var past = new AccessSelect(description, number);
             model.Queries.Add("CombinedItems", new AccessUnion(current, past, all: true));
             model.Queries.Add("UniqueItems", new AccessUnion(current, past));
-            return model.BuildApplication();
+            return model;
         }
     }
 }

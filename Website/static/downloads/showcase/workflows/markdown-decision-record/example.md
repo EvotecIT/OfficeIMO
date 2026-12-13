@@ -1,6 +1,6 @@
 # ADR-007: Keep report inputs with the output
 
-Status: Accepted \| Owner: Reporting team \| Date: 14 September 2026
+Accepted on 14 September 2026 by the reporting team.
 
 ## Context
 

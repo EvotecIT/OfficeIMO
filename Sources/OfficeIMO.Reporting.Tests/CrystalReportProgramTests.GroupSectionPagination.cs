@@ -11,7 +11,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalRdlKeepsThePrinterAllowanceWithinTheAuthoredPaperWidth() {
         var definition = ReadGroupSectionPagination(restart: false, groupPageBreak: false);
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_PRINTER_MARGIN"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         var report = XDocument.Load(output).Root!;
@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         foreach (string key in new[] { "Zulu", "Alpha", "Alpha", "Middle", "Alpha" }) rows.Rows.Add(key);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         var plan = definition.Compile(ReportOutputs.Pdf);
         var output = plan.Prepare(options).Run();
         string[] numbers = footerNumbers.Split(',');
@@ -55,13 +55,13 @@ public sealed partial class CrystalReportProgramTests {
         foreach (int index in new[] { 0, 2 }) Assert.Empty(output.Pages[index].Items.OfType<PlacedReportFilledBox>());
 
         using var emptyRows = rows.Clone();
-        options.SetData("Records", emptyRows);
+        options.Tables["Records"] = emptyRows;
         var empty = Assert.Single(plan.Prepare(options).Run().Pages);
         Assert.Equal(new[] { "Regional register", pageHeading, "1" }, Text(empty));
 
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(error.Report.Diagnostics, item =>
             item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" && item.Message.Contains("section-level page break"));
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
@@ -74,8 +74,8 @@ public sealed partial class CrystalReportProgramTests {
         var definition = ReadGroupSectionPagination(false, standalone: true, groupPageBreak: false);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add("A");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(594.95, page.Width);
         var box = Assert.Single(page.Items.OfType<PlacedReportFilledBox>());
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, error.Message);
     }
 
-    private static ReportDefinition ReadGroupSectionPagination(bool restart, int boxWidth = 10467, int boxEndSection = 2,
+    private static ReportDocument ReadGroupSectionPagination(bool restart, int boxWidth = 10467, int boxEndSection = 2,
         string formName = "crPaperSizeDefault", int setupOption = 4, bool groupPageBreak = true, bool standalone = false) {
         byte[] source = Definition(standalone ? Record(0x0064, Word(14), new byte[3]) : []);
         var limits = new OfficeLegacyImportLimits();

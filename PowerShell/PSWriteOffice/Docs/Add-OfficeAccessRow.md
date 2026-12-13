@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -Key
-Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.
+Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.
 
 ```yaml
 Type: Int32

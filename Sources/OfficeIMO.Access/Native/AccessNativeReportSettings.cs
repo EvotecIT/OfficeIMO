@@ -72,24 +72,24 @@ namespace OfficeIMO.Access {
             var data = record.Payload.GetBytes();
             using var writer = new BinaryWriter(new MemoryStream(blob));
             writer.BaseStream.Position = record.PayloadOffset;
-            writer.Write(settings.LeftMargin);
-            writer.Write(settings.TopMargin);
-            writer.Write(settings.RightMargin);
-            writer.Write(settings.BottomMargin);
+            writer.Write(settings.LeftMarginTwips);
+            writer.Write(settings.TopMarginTwips);
+            writer.Write(settings.RightMarginTwips);
+            writer.Write(settings.BottomMarginTwips);
             // Preserve DataOnly, reserved fields, unused item sizes and the
             // producer's original nonzero representation of DefaultSize.
             if (columns == null && Columns(data) == null) return;
-            if (columns?.ItemWidth is int width) {
+            if (columns?.ItemWidthTwips is int width) {
                 writer.BaseStream.Position = record.PayloadOffset + 20;
                 writer.Write(width);
-                writer.Write(columns.ItemHeight!.Value);
+                writer.Write(columns.ItemHeightTwips!.Value);
             }
             writer.BaseStream.Position = record.PayloadOffset + 28;
             int defaults = I32(data, 28);
-            writer.Write(columns?.ItemWidth != null ? 0 : defaults == 0 ? 1 : defaults);
+            writer.Write(columns?.ItemWidthTwips != null ? 0 : defaults == 0 ? 1 : defaults);
             writer.Write(columns?.Count ?? 1);
-            writer.Write(columns?.ColumnSpacing ?? I32(data, 36));
-            writer.Write(columns?.RowSpacing ?? 0);
+            writer.Write(columns?.ColumnSpacingTwips ?? I32(data, 36));
+            writer.Write(columns?.RowSpacingTwips ?? 0);
             writer.Write(columns?.Order == AccessReportColumnOrder.DownThenAcross ? 1954 : 1953);
         }
 
@@ -105,9 +105,9 @@ namespace OfficeIMO.Access {
 
         internal static byte[] SetOrientation(byte[] blob, byte[]? delta, AccessDesignerNode report, OfficePageOrientation orientation) {
             var paper = Read(report);
-            if (paper.Width == paper.Height)
+            if (paper.WidthTwips == paper.HeightTwips)
                 throw new NotSupportedException("A square sheet has no distinct portrait and landscape geometry.");
-            bool swap = (paper.Width > paper.Height) != (orientation == OfficePageOrientation.Landscape);
+            bool swap = (paper.WidthTwips > paper.HeightTwips) != (orientation == OfficePageOrientation.Landscape);
             return EditModes(blob, delta, report, (stream, offset, _) => {
                 if (swap) stream[offset] = (byte)(3 - stream[offset]);
             });

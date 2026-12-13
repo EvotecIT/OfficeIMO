@@ -37,7 +37,7 @@ internal static class WeeklyBrief {
                 new[] { "Close access issues", "Engineering", "Wednesday" },
                 new[] { "Review pilot expansion", "Product", "Friday" }
             })
-            .Paragraph(p => p.AddText("Prepared from sample data. Keep the brief focused on decisions and actions.").FontSize(OfficeLength.Points(theme.TypeScale.Caption.ToPoints())), color: muted)),
+            .Paragraph(p => p.AddText("Next brief: Friday 25 September. Send updates to the delivery lead by Thursday noon.").FontSize(OfficeLength.Points(theme.TypeScale.Caption.ToPoints())), color: muted)),
             options)
             .Meta(title: "The week in delivery", author: "OfficeIMO")
             .Save(Path.Combine(folder, "example.pdf"));

@@ -41,11 +41,11 @@ public sealed partial class OfficeVbaProject {
     public static OfficeVbaProject Load(byte[] projectBytes, OfficeVbaReadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(projectBytes);
         options ??= new OfficeVbaReadOptions();
-        ValidateLimits(options.MaximumProjectBytes, options.MaximumExpandedBytes);
-        if (projectBytes.Length > options.MaximumProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured input byte limit.");
+        ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
+        if (projectBytes.Length > options.MaxProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured input byte limit.");
         byte[] bytes = (byte[])projectBytes.Clone();
-        var readOptions = new OfficeCompoundReadOptions(maxStreamBytes: options.MaximumProjectBytes,
-            maxTotalStreamBytes: options.MaximumProjectBytes);
+        var readOptions = new OfficeCompoundReadOptions(maxStreamBytes: options.MaxProjectBytes,
+            maxTotalStreamBytes: options.MaxProjectBytes);
         if (!OfficeCompoundFileReader.TryRead(bytes, readOptions, out OfficeCompoundFile? compound, out string? error) || compound == null) {
             throw new InvalidDataException(error ?? "The VBA project is not a valid compound file.");
         }
@@ -60,8 +60,8 @@ public sealed partial class OfficeVbaProject {
             || !compound.Streams.TryGetValue("PROJECT", out byte[]? projectText)) {
             throw new InvalidDataException("A VBA project must contain PROJECT and VBA/dir streams.");
         }
-        if (!OfficeVbaCompression.TryDecompress(compressedDirectory, options.MaximumExpandedBytes, out byte[] directoryBytes, out string detail)
-            || !DirectoryModel.TryParse(directoryBytes, options.MaximumExpandedBytes, out DirectoryModel? directory, out detail, includeSignatureTranscripts: false)
+        if (!OfficeVbaCompression.TryDecompress(compressedDirectory, options.MaxExpandedBytes, out byte[] directoryBytes, out string detail)
+            || !DirectoryModel.TryParse(directoryBytes, options.MaxExpandedBytes, out DirectoryModel? directory, out detail, includeSignatureTranscripts: false)
             || directory == null) throw new InvalidDataException(detail);
         var project = new OfficeVbaProject(bytes, compound, directory, OfficeVbaText.Decode(projectText, directory.CodePage));
         project.IsProtected = OfficeVbaProjectText.IsProtected(project._projectText);
@@ -71,7 +71,7 @@ public sealed partial class OfficeVbaProject {
         if (moduleNames.Any(name => name.IndexOf('/') >= 0))
             throw new InvalidDataException("A VBA module name contains the PROJECT declaration delimiter.");
         var moduleKinds = new OfficeVbaProjectText.ModuleKindLookup(project._projectText, moduleNames);
-        int remaining = options.MaximumExpandedBytes - directoryBytes.Length;
+        int remaining = options.MaxExpandedBytes - directoryBytes.Length;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var streams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int moduleIndex = 0;
@@ -90,7 +90,7 @@ public sealed partial class OfficeVbaProject {
         foreach (OfficeVbaDirectoryCodec.ReferenceModel reference in directory.References) {
             project._references.Add(OfficeVbaDirectoryWriter.ReadReference(reference.Serialized, directory.CodePage));
         }
-        project._originalExpandedBytes = options.MaximumExpandedBytes - remaining;
+        project._originalExpandedBytes = options.MaxExpandedBytes - remaining;
         return project;
     }
 

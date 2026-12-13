@@ -1,20 +1,28 @@
 # OfficeIMO.Reporting.Word
 
-Editable document export for prepared OfficeIMO reports.
-
-From your application directory, reference the project in a sibling OfficeIMO checkout.
+Save Crystal, RDL and RDLC reports loaded with OfficeIMO.Reporting as editable Word documents.
 
 ```sh
-dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj
+dotnet add package OfficeIMO.Reporting.Word
+dotnet add package OfficeIMO.Reporting.Rdl
 ```
-
-Use the extension on a ReportResult compiled for this output. Review conversion diagnostics when allowing presentation differences.
 
 ```csharp
+using System.Data;
 using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Word;
+using OfficeIMO.Reporting.Rdl;
 
-result.SaveAsDocx("sales.docx", OfficeIMO.OfficeConversionLossPolicy.Allow);
+var sales = new DataTable("Sales");
+sales.Columns.Add("Region", typeof(string));
+sales.Columns.Add("Amount", typeof(decimal));
+sales.Rows.Add("North", 10m);
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+var data = new ReportData(sales);
+report.SaveAsWord("Sales.docx", data);
 ```
 
-See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.
+Word lays the text out again, so page breaks can move. The returned report lists anything left out, such as page numbers.
+
+See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for what renders today, parameters and the other formats.

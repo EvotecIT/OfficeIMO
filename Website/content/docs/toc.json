@@ -759,6 +759,16 @@
     ]
   },
   {
+    "title": "Reports",
+    "items": [
+      {
+        "title": "Crystal, RDL and RDLC reports",
+        "path": "reporting/index.md",
+        "href": "/docs/reporting/"
+      }
+    ]
+  },
+  {
     "title": "Visio",
     "items": [
       {

@@ -22,9 +22,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(4, DBNull.Value, encoded);
         rows.Rows.Add(1, 4, encoded);
         rows.Rows.Add(7, DBNull.Value, DBNull.Value);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.DataJson | ReportOutputs.TabularXlsx | ReportOutputs.Pdf)
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.Json | ReportOutputs.ExcelData | ReportOutputs.Pdf)
             .Prepare(options).Run();
         using var data = result.CopyData("Records");
         Assert.Equal(new[] { 4, 1, 6, 2, 7 }, data.Rows.Cast<System.Data.DataRow>().Select(row => (int)row[0]));
@@ -53,7 +53,7 @@ public sealed partial class CrystalReportProgramTests {
         using var sheet = package.GetEntry("xl/worksheets/sheet1.xml")!.Open();
         Assert.Equal(3, XDocument.Load(sheet).Descendants().Count(item => !item.HasElements && item.Value == encoded));
         using var rdl = new MemoryStream();
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Empty(rdl.ToArray());
     }
@@ -68,10 +68,10 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(1, DBNull.Value, DBNull.Value);
         rows.Rows.Add(id, parent, DBNull.Value);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         Assert.Equal("REPORT_GROUP_HIERARCHY", Assert.Throws<ReportException>(() =>
-            definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run()).Code);
+            definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run()).Code);
     }
 
     [Theory]
@@ -81,8 +81,8 @@ public sealed partial class CrystalReportProgramTests {
         var definition = HierarchyReport();
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(1, DBNull.Value, image);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         Assert.Equal("CRYSTAL_RECORD_PICTURE", Assert.Throws<ReportException>(() =>
             definition.Compile(ReportOutputs.Pdf).Prepare(options).Run()).Code);
     }
@@ -94,8 +94,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(1, DBNull.Value, DBNull.Value);
         rows.Rows.Add(2, 1, Convert.ToBase64String(EmbeddedBitmap()));
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         Assert.Equal("REPORT_GROUP_HIERARCHY", Assert.Throws<ReportException>(() =>
             definition.Compile(ReportOutputs.Pdf).Prepare(options).Run()).Code);
     }
@@ -106,16 +106,16 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         var image = EmbeddedBitmap();
         rows.Rows.Add(4, DBNull.Value, Convert.ToBase64String(image));
-        var options = new ReportRunOptions { MaxWork = 5000 };
-        options.SetData("Records", rows);
+        var options = new ReportData { MaxWork = 5000 };
+        options.Tables["Records"] = rows;
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
         // Keep the byte length unchanged but change 80 x 20 into a 40 x 40 source.
         BitConverter.GetBytes(40).CopyTo(image, 18);
         BitConverter.GetBytes(40).CopyTo(image, 22);
         rows.Rows[0][2] = Convert.ToBase64String(image);
-        var normal = new ReportRunOptions();
-        normal.SetData("Records", rows);
+        var normal = new ReportData();
+        normal.Tables["Records"] = rows;
         Assert.Equal("CRYSTAL_RECORD_PICTURE", Assert.Throws<ReportException>(() => plan.Prepare(normal).Run()).Code);
     }
 
@@ -129,8 +129,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(4, DBNull.Value, Convert.ToBase64String(bitmap));
         bitmap[bitmap.Length - 1] ^= 0x7f;
         rows.Rows.Add(1, 4, Convert.ToBase64String(bitmap));
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
         for (int i = 0; i < 2; i++) {
             if (fits) {
@@ -149,14 +149,14 @@ public sealed partial class CrystalReportProgramTests {
         var definition = HierarchyReport(limits: limit);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(4, DBNull.Value, Convert.ToBase64String(bitmap));
-        var one = new ReportRunOptions();
-        one.SetData("Records", rows);
+        var one = new ReportData();
+        one.Tables["Records"] = rows;
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Single(Assert.Single(plan.Prepare(one).Run().Pages).Items.OfType<PlacedReportImage>());
         bitmap[bitmap.Length - 1] ^= 0x7f;
         rows.Rows.Add(1, 4, Convert.ToBase64String(bitmap));
-        var both = new ReportRunOptions();
-        both.SetData("Records", rows);
+        var both = new ReportData();
+        both.Tables["Records"] = rows;
         Assert.Equal("CRYSTAL_RECORD_PICTURE", Assert.Throws<ReportException>(() => plan.Prepare(both).Run()).Code);
     }
 
@@ -172,8 +172,8 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(4, DBNull.Value, DBNull.Value, "Parent");
         rows.Rows.Add(1, 4, DBNull.Value, "Child");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal("REPORT_GROUP_HIERARCHY", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
     }
@@ -184,8 +184,8 @@ public sealed partial class CrystalReportProgramTests {
             alignment: 1, growth: [.. Dword(1), .. Dword(1), .. Name("Fit to box")]));
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(4, DBNull.Value, DBNull.Value, "Alpha Beta Gamma Delta Epsilon");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         var label = Assert.Single(page.Items.OfType<PlacedReportText>()).Rectangle;
         var line = Assert.Single(page.Items.OfType<PlacedReportRule>()).Rectangle;
@@ -193,7 +193,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(2, line.Top - label.Top - label.Height, 2);
     }
 
-    private static ReportDefinition HierarchyReport(int parent = 1, int indent = 300, OfficeLegacyImportLimits? limits = null,
+    private static ReportDocument HierarchyReport(int parent = 1, int indent = 300, OfficeLegacyImportLimits? limits = null,
         byte[]? text = null, bool pictureAsText = false) {
         byte[] bitmap = [
             .. Record(0x00b1, Record(0x00ae, NativeTextGeometry(1200, 300), Dword(0)),
